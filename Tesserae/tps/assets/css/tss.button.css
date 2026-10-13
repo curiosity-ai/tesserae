@@ -393,6 +393,87 @@ a {
         stroke-dasharray: var(--tss-spinner-arc);
     }
 
+/* SaveButton's Saved and Error: the live ring resolves as Button's outcome does. The arc closes into the
+   full circle as the track drops away, then the check draws in, or the x one stroke after the other.
+   Keyframes, since the ring may appear straight into this state; coming from Saving, the arc is at the
+   length the close starts from. Each rule's own values are the finished state, so a theme that stops all
+   animation (Graustufe) still shows the outcome. The button is filled (success, danger) by then, so the ring takes its text
+   colour, as the mark does; .tss-savebtn makes that outweigh a theme's own spinner colour. */
+    .tss-btn.tss-savebtn .tss-btn-spin-ring.tss-btn-spin-ring-live.tss-btn-spin-ring-resolved > .tss-spinner {
+        --tss-spinner-color: currentColor;
+    }
+
+    .tss-btn .tss-btn-spin-ring.tss-btn-spin-ring-live.tss-btn-spin-ring-resolved .tss-spinner-arc {
+        stroke-dasharray: 125.66 0;
+        animation: tss-btn-spin-close .3s cubic-bezier(.22, 1, .36, 1) both;
+    }
+
+    .tss-btn .tss-btn-spin-ring.tss-btn-spin-ring-live.tss-btn-spin-ring-resolved .tss-spinner-track {
+        opacity: 0;
+        animation: tss-btn-spin-track-out .3s cubic-bezier(.22, 1, .36, 1) both;
+    }
+
+    .tss-btn .tss-btn-spin-ring.tss-btn-spin-ring-live.tss-btn-spin-ring-check .tss-btn-spin-check,
+    .tss-btn .tss-btn-spin-ring.tss-btn-spin-ring-live.tss-btn-spin-ring-x .tss-btn-spin-x {
+        opacity: 1;
+        stroke-dashoffset: 0;
+        animation: tss-btn-spin-draw .27s cubic-bezier(.22, 1, .36, 1) .27s both;
+    }
+
+    .tss-btn .tss-btn-spin-ring.tss-btn-spin-ring-live.tss-btn-spin-ring-x .tss-btn-spin-x2 {
+        animation: tss-btn-spin-draw .21s cubic-bezier(.22, 1, .36, 1) .39s both;
+    }
+
+@keyframes tss-btn-spin-close {
+    from {
+        stroke-dasharray: var(--tss-spinner-arc);
+    }
+
+    to {
+        stroke-dasharray: 125.66 0;
+    }
+}
+
+@keyframes tss-btn-spin-track-out {
+    from {
+        opacity: 1;
+    }
+
+    to {
+        opacity: 0;
+    }
+}
+
+/* The mark stays invisible until it starts drawing: a round cap would otherwise show as a dot. */
+@keyframes tss-btn-spin-draw {
+    0% {
+        opacity: 0;
+        stroke-dashoffset: 1;
+    }
+
+    1% {
+        opacity: 1;
+        stroke-dashoffset: 1;
+    }
+
+    100% {
+        opacity: 1;
+        stroke-dashoffset: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tss-btn .tss-btn-spin-ring.tss-btn-spin-ring-live.tss-btn-spin-ring-resolved .tss-spinner-arc,
+    .tss-btn .tss-btn-spin-ring.tss-btn-spin-ring-live.tss-btn-spin-ring-resolved .tss-spinner-track {
+        animation: none;
+    }
+
+    .tss-btn .tss-btn-spin-ring.tss-btn-spin-ring-live.tss-btn-spin-ring-check .tss-btn-spin-check,
+    .tss-btn .tss-btn-spin-ring.tss-btn-spin-ring-live.tss-btn-spin-ring-x .tss-btn-spin-x {
+        animation: none;
+    }
+}
+
 .tss-btn.tss-btn-icononhover > i {
     opacity: 0;
     transition: opacity .15s ease-in-out;
