@@ -190,6 +190,9 @@ references. Open the reference for whatever you are working with. The full set:
   flickers (`references/text-block.md`).
 - `references/no-slop-ui.md` — design and review rules: reuse the component that
   exists, let the theme own the look, draw every state, avoid the generic AI look.
+- `references/layout-stability.md` — keep messages, loading states and refreshed
+  `Defer` regions from shifting what is on screen: append at the end, overlay without
+  covering anything important, reserve space, size a `Defer`, check with screenshots.
 - `references/creating-a-component.md` — build your own `IComponent`.
 - `references/markdown-block.md` ("Content sources") — `MarkdownContentSources`: which
   hosts rendered Markdown may load images, diagram pictures and chart data from
