@@ -48,6 +48,14 @@ namespace Tesserae
         /// <summary>Anything the application wants to carry along, such as the record the node stands for.</summary>
         public object Data { get; set; }
 
+        /// <summary>
+        /// What the node is recognised by when the map's data is replaced: a rectangle with the same key in the old
+        /// and the new tree moves and resizes to its new place instead of being drawn anew. A key is unique across the
+        /// whole tree (a record's id), so a node keeps its identity when it moves to another group. Null, the default,
+        /// matches the node by its <see cref="Path"/>.
+        /// </summary>
+        public string Key { get; set; }
+
         /// <summary>The group this node belongs to, or null for the root.</summary>
         public TreeMapNode Parent { get; private set; }
 
@@ -92,9 +100,16 @@ namespace Tesserae
         /// <summary>Adds a leaf and returns this node.</summary>
         public TreeMapNode Add(string label, double value, string category = null) => Add(new TreeMapNode(label, value, category));
 
-        // Layout, in map coordinates (the map at zoom 1 is 0..W by 0..H).
+        // Layout, in map coordinates (the map at zoom 1 is 0..W by 0..H). While a change of data animates, these are
+        // the rectangle drawn this frame, between From (where it was) and To (where the layout put it).
         internal double X0, Y0, X1, Y1;
         internal int    LeafIndex = -1;
+
+        // Identity across data changes (the Key, or the path), and the animation of a change.
+        internal string Id;
+        internal double Alpha = 1;
+        internal double FromX0, FromY0, FromX1, FromY1, FromAlpha;
+        internal double ToX0, ToY0, ToX1, ToY1;
     }
 
     /// <summary>
@@ -139,6 +154,7 @@ namespace Tesserae
         private const string UncategorizedColor = Theme.Colors.Neutral400;
         private const double DimAlpha           = 0.16;
         private const double ClickSlop          = 5;
+        private const double ChangeDuration     = 450;
 
         private readonly HTMLElement       _container;
         private readonly HTMLElement       _legend;
@@ -211,6 +227,23 @@ namespace Tesserae
         private static double      _lastWheel;
         private static EventTarget _wheelOwner;
 
+        // Data changes: where every rectangle was when new data arrived (by identity), and the leaves that left.
+        private bool                         _animateChanges = true;
+        private Dictionary<string, Snapshot> _changeFrom;
+        private readonly List<Snapshot>      _leaving = new List<Snapshot>();
+        private bool                         _changing;
+        private int                          _changeAnimation;
+
+        private sealed class Snapshot
+        {
+            public double X0, Y0, X1, Y1, Alpha;
+            public double CX0, CY0, CX1, CY1, CAlpha;   // as drawn this frame, for a leaf that is leaving
+            public string Id;
+            public string Color;
+            public bool   Dimmed;
+            public bool   IsLeaf;
+        }
+
         private sealed class Plate
         {
             public double      X, Y, W, H;
@@ -277,9 +310,19 @@ namespace Tesserae
         /// <summary>The current zoom factor, 1 for the whole map.</summary>
         public double Zoom => _k;
 
-        /// <summary>Replaces the tree. The root itself is not drawn: its children are the top-level groups.</summary>
+        /// <summary>
+        /// Replaces the tree. The root itself is not drawn: its children are the top-level groups.
+        /// <para>
+        /// On a map already on screen the change animates: a rectangle in both trees (matched by
+        /// <see cref="TreeMapNode.Key"/>, or by <see cref="TreeMapNode.Path"/>) moves and resizes to its new place,
+        /// a new one grows in from its centre and one that is gone shrinks out. Under reduced motion, or with
+        /// <see cref="AnimateChanges"/> off, the new tree is drawn at once. Calling it again with the same root after
+        /// changing the tree in place animates the same way.
+        /// </para>
+        /// </summary>
         public TreeMap Data(TreeMapNode root)
         {
+            CaptureForChange();
             _root        = root;
             _hover       = -1;
             _layoutDirty = true;
@@ -353,6 +396,21 @@ namespace Tesserae
         public TreeMap Unit(string unit)
         {
             _unit = unit;
+            return this;
+        }
+
+        /// <summary>
+        /// Whether replacing the data on a map already on screen animates the change (on by default). Turn it off for
+        /// a map whose data is replaced many times a second, such as one filling up while it streams in.
+        /// </summary>
+        public TreeMap AnimateChanges(bool animate = true)
+        {
+            _animateChanges = animate;
+            if (!animate)
+            {
+                _changeFrom = null;
+                if (_changing) EndChange();
+            }
             return this;
         }
 
@@ -430,14 +488,19 @@ namespace Tesserae
             EnsureLayout();
             if (_w <= 0 || _h <= 0) return this;
 
-            var nw = Math.Max(node.X1 - node.X0, 1e-6);
-            var nh = Math.Max(node.Y1 - node.Y0, 1e-6);
+            // While a change animates, the node's place is where it is going, not where it is drawn this frame.
+            var nx0 = _changing ? node.ToX0 : node.X0;
+            var ny0 = _changing ? node.ToY0 : node.Y0;
+            var nx1 = _changing ? node.ToX1 : node.X1;
+            var ny1 = _changing ? node.ToY1 : node.Y1;
+            var nw  = Math.Max(nx1 - nx0, 1e-6);
+            var nh  = Math.Max(ny1 - ny0, 1e-6);
             // A little margin around the node, unless that is all the zoom there is: a group as tall as the map fits
             // at zoom 1 exactly, and the margin would leave it there instead of filling what it can.
             var fit = Math.Min(_w / nw, _h / nh);
             var k   = Clamp(fit * 0.96 >= 1.05 ? fit * 0.96 : fit, 1, _maxZoom);
-            var cx = (node.X0 + node.X1) / 2;
-            var cy = (node.Y0 + node.Y1) / 2;
+            var cx = (nx0 + nx1) / 2;
+            var cy = (ny0 + ny1) / 2;
 
             AnimateTo(k, _w / 2 - cx * k, _h / 2 - cy * k);
             return this;
@@ -453,10 +516,13 @@ namespace Tesserae
             if (!_layoutDirty || _root is null || _w <= 0 || _h <= 0) return;
             _layoutDirty = false;
 
+            // A layout while a change animates (a new colour order, say) puts every rectangle in its place at once.
+            if (_changing && _changeFrom is null) EndChange();
+
             _leaves.Clear();
             _groups.Clear();
 
-            Sum(_root, 0);
+            Sum(_root, 0, null);
             _root.X0 = 0;
             _root.Y0 = 0;
             _root.X1 = _w;
@@ -466,11 +532,18 @@ namespace Tesserae
             AssignColors();
             ApplyHighlight();
             UpdateSummary();
+
+            if (_changeFrom is object) StartChange();
         }
 
-        private double Sum(TreeMapNode node, int depth)
+        private double Sum(TreeMapNode node, int depth, string parentPath)
         {
             node.Depth = depth;
+            node.Alpha = 1;
+
+            // The same path the Path property builds, without walking up from every node.
+            var path = depth == 0 ? "" : depth == 1 ? node.Label : parentPath + "/" + node.Label;
+            node.Id  = node.Key is object ? "k:" + node.Key : "p:" + path;
 
             if (node.IsLeaf)
             {
@@ -485,7 +558,7 @@ namespace Tesserae
             if (depth > 0) _groups.Add(node);
 
             double total = 0;
-            foreach (var child in node.Children) total += Sum(child, depth + 1);
+            foreach (var child in node.Children) total += Sum(child, depth + 1, path);
             node.Total = total;
             return total;
         }
@@ -590,6 +663,182 @@ namespace Tesserae
                 node.Y0 = y0;
                 node.Y1 = y0 += node.Total * scale;
             }
+        }
+
+        // ------------------------------------------------------------------------------------------------ data changes
+
+        private static bool PrefersReducedMotion() => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        // Remembers where every rectangle is drawn now, by identity, for the next layout to animate from. Only a map
+        // that is on screen and was laid out animates: the first data, or data set before mounting, is drawn at once.
+        private void CaptureForChange()
+        {
+            if (_changeFrom is object) return; // the next layout has not run yet: what is drawn is still the last one
+            if (!_animateChanges || _root is null || _w <= 0 || _h <= 0) return;
+            if (_leaves.Count == 0 && _groups.Count == 0) return;
+            if (!_container.IsMounted() || PrefersReducedMotion()) return;
+
+            var from = new Dictionary<string, Snapshot>();
+
+            for (var i = 0; i < _leaves.Count; i++)
+            {
+                var leaf = _leaves[i];
+                if (leaf.Id is null || from.ContainsKey(leaf.Id)) continue;
+
+                var c = i < _leafColor.Length ? _leafColor[i] : -1;
+                from[leaf.Id] = new Snapshot
+                {
+                    X0     = leaf.X0, Y0 = leaf.Y0, X1 = leaf.X1, Y1 = leaf.Y1,
+                    Alpha  = leaf.Alpha,
+                    Id     = leaf.Id,
+                    Color  = c >= 0 && c < _colorResolved.Length ? _colorResolved[c] : _secondary,
+                    Dimmed = _mask is object && i < _mask.Length && !_mask[i],
+                    IsLeaf = true
+                };
+            }
+
+            foreach (var g in _groups)
+            {
+                if (g.Id is null || from.ContainsKey(g.Id)) continue;
+                from[g.Id] = new Snapshot { X0 = g.X0, Y0 = g.Y0, X1 = g.X1, Y1 = g.Y1, Alpha = g.Alpha };
+            }
+
+            // A leaf still shrinking out of the last change carries on from where it is, or comes back if it returns.
+            foreach (var l in _leaving)
+            {
+                if (l.CAlpha <= 0.01 || l.Id is null || from.ContainsKey(l.Id)) continue;
+                from[l.Id] = new Snapshot { Id = l.Id, X0 = l.CX0, Y0 = l.CY0, X1 = l.CX1, Y1 = l.CY1, Alpha = l.CAlpha, Color = l.Color, Dimmed = l.Dimmed, IsLeaf = true };
+            }
+
+            _changeAnimation++;
+            _changeFrom = from;
+        }
+
+        // Runs after the layout of the new data: every rectangle animates from where it was (or from a point at its
+        // centre when it is new) to where the layout put it, and the leaves that are gone shrink to their centre.
+        private void StartChange()
+        {
+            var from = _changeFrom;
+            _changeFrom = null;
+            _leaving.Clear();
+            _changing = false;
+
+            var matched = new HashSet<string>();
+            var moved   = false;
+
+            void Prepare(TreeMapNode node)
+            {
+                node.ToX0 = node.X0;
+                node.ToY0 = node.Y0;
+                node.ToX1 = node.X1;
+                node.ToY1 = node.Y1;
+
+                if (node.Id is object && from.TryGetValue(node.Id, out var was))
+                {
+                    matched.Add(node.Id);
+                    node.FromX0    = was.X0;
+                    node.FromY0    = was.Y0;
+                    node.FromX1    = was.X1;
+                    node.FromY1    = was.Y1;
+                    node.FromAlpha = was.Alpha;
+
+                    if (Math.Abs(was.X0 - node.X0) > 0.25 || Math.Abs(was.Y0 - node.Y0) > 0.25
+                     || Math.Abs(was.X1 - node.X1) > 0.25 || Math.Abs(was.Y1 - node.Y1) > 0.25 || was.Alpha < 1) moved = true;
+                }
+                else
+                {
+                    var cx = (node.X0 + node.X1) / 2;
+                    var cy = (node.Y0 + node.Y1) / 2;
+                    node.FromX0    = node.FromX1 = cx;
+                    node.FromY0    = node.FromY1 = cy;
+                    node.FromAlpha = 0;
+                    moved          = true;
+                }
+            }
+
+            foreach (var leaf in _leaves) Prepare(leaf);
+            foreach (var g in _groups) Prepare(g);
+
+            foreach (var entry in from)
+            {
+                if (!entry.Value.IsLeaf || matched.Contains(entry.Key)) continue;
+                _leaving.Add(entry.Value);
+                moved = true;
+            }
+
+            // The same data again changes nothing on screen, so nothing moves.
+            if (!moved)
+            {
+                _leaving.Clear();
+                return;
+            }
+
+            _changing = true;
+            ApplyChange(0);
+
+            var token = ++_changeAnimation;
+            double start = -1;
+
+            void Step(double now)
+            {
+                if (token != _changeAnimation) return;
+                if (start < 0) start = now;
+                var t = Math.Min(1, (now - start) / ChangeDuration);
+
+                if (t >= 1)
+                {
+                    EndChange();
+                    return;
+                }
+
+                ApplyChange(t < 0.5 ? 4 * t * t * t : 1 - Math.Pow(-2 * t + 2, 3) / 2);
+                _sceneDirty = true;
+                Draw();
+                window.requestAnimationFrame(Step);
+            }
+
+            window.requestAnimationFrame(Step);
+        }
+
+        private void ApplyChange(double e)
+        {
+            void Place(TreeMapNode node)
+            {
+                node.X0    = node.FromX0 + (node.ToX0 - node.FromX0) * e;
+                node.Y0    = node.FromY0 + (node.ToY0 - node.FromY0) * e;
+                node.X1    = node.FromX1 + (node.ToX1 - node.FromX1) * e;
+                node.Y1    = node.FromY1 + (node.ToY1 - node.FromY1) * e;
+                node.Alpha = node.FromAlpha + (1 - node.FromAlpha) * e;
+            }
+
+            foreach (var leaf in _leaves) Place(leaf);
+            foreach (var g in _groups) Place(g);
+
+            foreach (var l in _leaving)
+            {
+                var cx = (l.X0 + l.X1) / 2;
+                var cy = (l.Y0 + l.Y1) / 2;
+                l.CX0    = l.X0 + (cx - l.X0) * e;
+                l.CY0    = l.Y0 + (cy - l.Y0) * e;
+                l.CX1    = l.X1 + (cx - l.X1) * e;
+                l.CY1    = l.Y1 + (cy - l.Y1) * e;
+                l.CAlpha = l.Alpha * (1 - e);
+            }
+        }
+
+        // Puts every rectangle where the layout put it and stops the animation.
+        private void EndChange()
+        {
+            _changeAnimation++;
+
+            if (_changing)
+            {
+                _changing = false;
+                ApplyChange(1);
+            }
+
+            _leaving.Clear();
+            RequestDraw();
         }
 
         // ------------------------------------------------------------------------------------------------ colours
@@ -854,6 +1103,10 @@ namespace Tesserae
             _w = w;
             _h = h;
 
+            // The layout scales with the box: what was captured for a change is in the old size, so it is dropped.
+            _changeFrom = null;
+            if (_changing) EndChange();
+
             var dpr = Math.Min(window.devicePixelRatio > 0 ? window.devicePixelRatio : 1, 2);
             _canvas.width        = (uint)Math.Max(1, Math.Round(w * dpr));
             _canvas.height       = (uint)Math.Max(1, Math.Round(h * dpr));
@@ -929,8 +1182,25 @@ namespace Tesserae
             // Leaves, one fill colour at a time. With a highlight, the others are drawn faded first.
             for (var pass = 0; pass < (_mask is object ? 2 : 1); pass++)
             {
-                var dimmed = _mask is object && pass == 0;
-                ctx.globalAlpha = dimmed ? DimAlpha : 1;
+                var dimmed    = _mask is object && pass == 0;
+                var baseAlpha = dimmed ? DimAlpha : 1;
+                ctx.globalAlpha = baseAlpha;
+
+                // Leaves that left in a data change, shrinking out beneath the ones taking their place.
+                if (pass == 0)
+                {
+                    foreach (var l in _leaving)
+                    {
+                        if (l.CAlpha <= 0 || l.CX1 < vx0 || l.CX0 > vx1 || l.CY1 < vy0 || l.CY0 > vy1) continue;
+                        var lw = (l.CX1 - l.CX0) * k;
+                        var lh = (l.CY1 - l.CY0) * k;
+                        if (lw <= 0 || lh <= 0) continue;
+                        ctx.globalAlpha = (l.Dimmed ? DimAlpha : 1) * l.CAlpha;
+                        ctx.fillStyle   = l.Color;
+                        ctx.fillRect(l.CX0 * k + tx, l.CY0 * k + ty, Math.Max(lw - (lw > 4 ? 0.5 : 0), 0.35), Math.Max(lh - (lh > 4 ? 0.5 : 0), 0.35));
+                    }
+                    ctx.globalAlpha = baseAlpha;
+                }
 
                 for (var c = 0; c < _leavesByColor.Length; c++)
                 {
@@ -948,6 +1218,7 @@ namespace Tesserae
                         if (w <= 0 || h <= 0) continue;
                         var gx = w > 4 ? 0.5 : 0;
                         var gy = h > 4 ? 0.5 : 0;
+                        if (_changing) ctx.globalAlpha = baseAlpha * leaf.Alpha;
                         ctx.fillRect(leaf.X0 * k + tx, leaf.Y0 * k + ty, Math.Max(w - gx, 0.35), Math.Max(h - gy, 0.35));
                     }
                 }
@@ -1043,8 +1314,11 @@ namespace Tesserae
                     if (text is null) continue;
 
                     ctx.fillStyle = _colorInk[_leafColor[i]];
+                    if (_changing) ctx.globalAlpha = leaf.Alpha;
                     ctx.fillText(text, nx, ny);
                 }
+
+                ctx.globalAlpha = 1;
             }
 
         }
