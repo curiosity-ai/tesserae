@@ -52,16 +52,25 @@ Both are checked, so the pair is never weaker than either.
 **Two instances of the same component keep the first one's handlers.** Identity is the component,
 not the instance, so re-rendering `MyChip(onPicked: a)` as `MyChip(onPicked: b)` reconciles the two
 and the node goes on calling `a`. Nothing about a rendered element says which closure is behind its
-listener, so no reconciler can see this. If a handler closes over something that changes between
-renders, read the current value inside the handler rather than capturing it:
+listener, so no reconciler can see this. The first instance's fields are no better: they hold the
+first render's state too. What a click acts on belongs on the element, with `UI.SetElementData`:
+when a node is kept, it is handed the data the newer render attached to its own element (or loses
+its data, when the newer render attached none), so a handler that reads `UI.GetElementData` acts
+on the render on screen.
 
 ```csharp
 //Wrong: the node keeps the first render's handler, and with it the first render's index.
-_stack.Render().addEventListener("click", _ => Select(index));
+var element = _stack.Render();
+element.addEventListener("click", _ => Select(index));
 
-//Right: the handler is the same either way, and reads what is current when it runs.
-_stack.Render().addEventListener("click", _ => Select(_currentIndex));
+//Right: every render attaches its index, and the handler reads the one now on the element.
+var element = _stack.Render();
+UI.SetElementData(element, index);
+element.addEventListener("click", _ => Select((int)UI.GetElementData(element)));
 ```
+
+The handler still runs on the first instance, so it reads only what the element carries: anything
+else it needs travels in the same data (a record or an object works).
 
 **An element spliced into a parent by hand carries no component.** `Div(Att("list"),
 chip.Render(), group.Render())` never passes a container, so those two are told apart only by their
