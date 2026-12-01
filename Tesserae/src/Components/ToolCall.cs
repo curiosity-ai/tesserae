@@ -242,6 +242,10 @@ namespace Tesserae
 
             InnerElement = Div(Att("tss-toolcall"), _header, _content);
 
+            //A DeltaComponent that keeps this element for a newer render hands it that render's call, so
+            //whoever reads the element (a ToolsUsed listing its rows) sees the call now on screen.
+            UI.SetElementData(InnerElement, this);
+
             _header.addEventListener("click", _ =>
             {
                 if (CanExpand) Toggle();
@@ -614,9 +618,6 @@ namespace Tesserae
 
         private event Action<ToolsUsed> Toggled;
 
-        //The ToolCall a row of the list was rendered from, on the row's element
-        private const string TOOL_PROPERTY = "__tssToolsUsedTool";
-
         /// <summary>
         /// Initializes a new instance of this class.
         /// </summary>
@@ -678,9 +679,7 @@ namespace Tesserae
         {
             if (tool == null) return this;
 
-            var row = tool.Render();
-            row[TOOL_PROPERTY] = tool;
-            _inlineList.appendChild(row);
+            _inlineList.appendChild(tool.Render());
 
             UpdateSummary();
             return this;
@@ -951,8 +950,8 @@ namespace Tesserae
             return this;
         }
 
-        // The calls the rows on screen were rendered from, in order. A row reconciled from a newer group
-        // still names the call it was first rendered from, which is the same call.
+        // The calls the rows on screen stand for, in order. A row a DeltaComponent kept for a newer group
+        // carries that group's call as its element data, so its label, icon and content are the newest.
         private List<ToolCall> ToolsOnScreen()
         {
             var tools = new List<ToolCall>();
@@ -961,7 +960,7 @@ namespace Tesserae
             {
                 var row = (HTMLElement)_inlineList.children[i];
 
-                if (row.HasOwnProperty(TOOL_PROPERTY) && row[TOOL_PROPERTY] is ToolCall tool) tools.Add(tool);
+                if (UI.GetElementData(row) is ToolCall tool) tools.Add(tool);
             }
 
             return tools;

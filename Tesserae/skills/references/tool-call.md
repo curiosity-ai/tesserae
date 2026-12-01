@@ -75,7 +75,9 @@ the line on screen keeps the last text it was given.
   also be shown somewhere else.
 - Safe to re-render every frame inside a `DeltaComponent` (a streamed chat reply): the calls listed
   and the open/folded state are read off the element on screen, so a group that grew between frames
-  opens with the calls it has now.
+  opens with the calls it has now, and its popup shows each call's newest label, icon and content.
+  A `ToolCall`'s element carries the `ToolCall` itself as its element data (`UI.GetElementData`),
+  so don't attach data of your own to it.
 
 ### Inline instead of a modal
 
