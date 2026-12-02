@@ -46,6 +46,7 @@ namespace Tesserae
         private          Item                     _focused;
         private          string                   _typeAhead     = "";
         private          double                   _typeAheadAt;
+        private readonly TreeRows                 _rows;
 
         /// <summary>
         /// Initializes a new instance of this class.
@@ -53,6 +54,8 @@ namespace Tesserae
         public Tree()
         {
             InnerElement = Ul(Att("tss-tree", role: "tree"));
+            _rows        = new TreeRows(InnerElement, _children);
+            _rows.Show();
 
             // Keyboard focus moves between the rows (a roving tab stop): the row that last had focus is the one
             // Tab lands on while focus is inside the tree, and from outside the tree itself is the tab stop and
@@ -287,7 +290,6 @@ namespace Tesserae
         {
             component.AttachTo(this, null);
             _children.Add(component);
-            InnerElement.appendChild(component.Render());
             component.InternalSelectionChanged += OnItemSelectionChanged;
 
             if (_cascade)
@@ -311,6 +313,8 @@ namespace Tesserae
             }
 
             if (_filter is object) component.ApplyFilter(_filter);
+
+            _rows.Added();
         }
 
         /// <summary>
@@ -321,7 +325,7 @@ namespace Tesserae
             _children.Clear();
             _anchor      = null;
             SelectedItem = null;
-            ClearChildren(InnerElement);
+            _rows.Cleared();
         }
 
         /// <summary>
@@ -399,7 +403,7 @@ namespace Tesserae
             {
                 newComponent.AttachTo(this, null);
                 _children[index] = newComponent;
-                InnerElement.replaceChild(newComponent.Render(), oldComponent.Render());
+                _rows.Replaced(index, newComponent, oldComponent);
                 newComponent.InternalSelectionChanged += OnItemSelectionChanged;
 
                 if (newComponent.IsSelected)
@@ -546,7 +550,7 @@ namespace Tesserae
                 parent.IsExpanded = true;
             }
 
-            item.Render().focus();
+            FocusRow(item);
 
             return this;
         }
@@ -558,12 +562,32 @@ namespace Tesserae
         {
             if (target is null) return null;
 
-            foreach (var item in Flatten(includeCollapsed: true))
-            {
-                if (item.Render() == target) return item;
-            }
+            var item = Item.Of(target.As<HTMLElement>());
 
-            return null;
+            return item is object && item.Tree == this ? item : null;
+        }
+
+        /// <summary>
+        /// Moves focus to a row, putting it in the page first: the rows of a long folder are drawn a page at a time, and
+        /// the keyboard can reach one that is not drawn yet.
+        /// </summary>
+        private void FocusRow(Item item)
+        {
+            DrawRow(item);
+            item.Render().focus();
+        }
+
+        private void DrawRow(Item item)
+        {
+            if (item.Parent is object)
+            {
+                DrawRow(item.Parent);
+                item.Parent.DrawChild(item);
+            }
+            else
+            {
+                _rows.Draw(item);
+            }
         }
 
         // Focus arriving on the tree itself (Tab from outside, or a click on its empty space) goes on to the row
@@ -579,7 +603,7 @@ namespace Tesserae
             if (target is null) target = visible.FirstOrDefault(i => i.IsSelected);
             if (target is null) target = visible[0];
 
-            target.Render().focus();
+            FocusRow(target);
         }
 
         private void OnFocusIn(Event e)
@@ -661,7 +685,7 @@ namespace Tesserae
                     }
                     else if (index + 1 < visible.Count && visible[index + 1].Parent == current)
                     {
-                        visible[index + 1].Render().focus();
+                        FocusRow(visible[index + 1]);
                     }
 
                     break;
@@ -673,7 +697,7 @@ namespace Tesserae
                     }
                     else if (current.Parent is object)
                     {
-                        current.Parent.Render().focus();
+                        FocusRow(current.Parent);
                     }
 
                     break;
@@ -739,7 +763,7 @@ namespace Tesserae
                 SelectRangeTo(target);
             }
 
-            target.Render().focus();
+            FocusRow(target);
         }
 
         // Typing a row's first letters focuses the next row whose text starts with them; letters typed in quick
@@ -762,7 +786,7 @@ namespace Tesserae
 
                 if ((candidate.Text ?? "").ToLowerInvariant().StartsWith(term))
                 {
-                    candidate.Render().focus();
+                    FocusRow(candidate);
                     return true;
                 }
             }
@@ -800,8 +824,11 @@ namespace Tesserae
             private readonly HTMLDivElement   _commandsDiv;
             private readonly HTMLUListElement _childContainer;
             private readonly TreeCommand[]    _commands;
+            private readonly TreeRows         _childRows;
+            private          string           _text;
 
             private readonly List<Item> _childItems = new List<Item>();
+            private          bool       _hasLazyChildren;
             private          bool       _isExpanded;
             private          bool       _isSelected;
             private          bool       _isPartiallySelected;
@@ -822,8 +849,10 @@ namespace Tesserae
             public Item(string text = null, UIcons? icon = null, params TreeCommand[] commands)
             {
                 _chevronSpan    = I(Att("tss-tree-chevron " + UIcons.AngleRight.ToCssClass()));
-                _textSpan = Span(Att("tss-tree-text",   text: text));
+                _text           = text;
+                _textSpan       = Span(Att("tss-tree-text",   text: text));
                 _childContainer = Ul(Att("tss-tree-children", role: "group"));
+                _childRows      = new TreeRows(_childContainer, _childItems);
                 _checkboxSpan   = I(Att("tss-tree-checkbox " + UIcons.Square.ToCssClass()));
                 _commands       = commands ?? new TreeCommand[0];
 
@@ -853,6 +882,7 @@ namespace Tesserae
                 InnerElement = Li(Att("tss-tree-item", role: "treeitem"), _headerDiv, _childContainer);
                 InnerElement.setAttribute("aria-selected", "false");
                 InnerElement.tabIndex = -1;
+                InnerElement[ItemMarker] = this;
 
                 _headerDiv.onclick    = ClickHandler;
                 _chevronSpan.onclick  = ChevronClickHandler;
@@ -860,14 +890,20 @@ namespace Tesserae
 
                 AttachContextMenu();
 
-                var hookContextMenu = _commands.FirstOrDefault(c => c.ShouldHookToContextMenu);
-
-                if (hookContextMenu is object)
+                // A plain loop rather than LINQ: a folder of thousands of files builds this many items at once, and the
+                // enumerator over an empty array was a measurable part of each.
+                for (var i = 0; i < _commands.Length; i++)
                 {
-                    OnContextMenu((_, e) => hookContextMenu.RaiseOnClick(e));
+                    var command = _commands[i];
+
+                    if (command.ShouldHookToContextMenu)
+                    {
+                        OnContextMenu((_, e) => command.RaiseOnClick(e));
+                        break;
+                    }
                 }
 
-                UpdateChevronVisibility();
+                // A new item has no children and nothing to open: the chevron and aria-expanded start in that state.
             }
 
             /// <summary>
@@ -906,8 +942,33 @@ namespace Tesserae
             /// </summary>
             public string Text
             {
-                get => _textSpan.innerText;
-                set => _textSpan.innerText = value;
+                // Kept beside the element: reading innerText lays the page out, which a filter over thousands of rows
+                // would do once per row.
+                get => _text;
+                set
+                {
+                    _text               = value;
+                    _textSpan.innerText = value;
+                }
+            }
+
+            private const string ItemMarker = "__tssTreeItem";
+
+            /// <summary>The item whose row the element is, or null.</summary>
+            internal static Item Of(HTMLElement element)
+            {
+                if (element is null || !element.HasOwnProperty(ItemMarker)) return null;
+
+                return element[ItemMarker].As<Item>();
+            }
+
+            internal Tree Tree => _tree;
+
+            /// <summary>Puts the row of one of this item's children in the page, and every row before it.</summary>
+            internal void DrawChild(Item child)
+            {
+                _childRows.Show();
+                _childRows.Draw(child);
             }
 
             /// <summary>
@@ -962,6 +1023,9 @@ namespace Tesserae
 
                 if (_isExpanded)
                 {
+                    // A folder's rows go in the page the first time it opens, not before.
+                    _childRows.Show();
+
                     InnerElement.classList.add("tss-expanded");
                     _chevronSpan.classList.remove(UIcons.AngleRight.ToCssClass());
                     _chevronSpan.classList.add(UIcons.AngleDown.ToCssClass());
@@ -1087,7 +1151,7 @@ namespace Tesserae
             /// <summary>
             /// Returns a value indicating whether the component has the given children.
             /// </summary>
-            public bool HasChildren => _childItems.Count > 0 || _childContainer.hasChildNodes();
+            public bool HasChildren => _childItems.Count > 0;
 
             /// <summary>Returns the items hanging from this one.</summary>
             public Item[] Children => _childItems.ToArray();
@@ -1103,7 +1167,7 @@ namespace Tesserae
             public void Add(Item component)
             {
                 _childItems.Add(component);
-                _childContainer.appendChild(component.Render());
+                _childRows.Added();
                 UpdateChevronVisibility();
                 component.AttachTo(_tree, this);
                 component.InternalSelectionChanged += OnChildSelectionChanged;
@@ -1155,7 +1219,7 @@ namespace Tesserae
             {
                 _childItems.Clear();
                 SelectedChild = null;
-                ClearChildren(_childContainer);
+                _childRows.Cleared();
                 UpdateChevronVisibility();
             }
 
@@ -1169,7 +1233,7 @@ namespace Tesserae
                 if (index >= 0)
                 {
                     _childItems[index] = newComponent;
-                    _childContainer.replaceChild(newComponent.Render(), oldComponent.Render());
+                    _childRows.Replaced(index, newComponent, oldComponent);
                     newComponent.AttachTo(_tree, this);
                     newComponent.InternalSelectionChanged += OnChildSelectionChanged;
 
@@ -1373,7 +1437,7 @@ namespace Tesserae
             /// <summary>
             /// Whether the item can be opened: it has children, or loads them when it is first expanded.
             /// </summary>
-            internal bool IsExpandable => HasChildren || _chevronSpan.classList.contains("tss-has-children");
+            internal bool IsExpandable => HasChildren || _hasLazyChildren;
 
             /// <summary>
             /// Runs what a plain click on the row runs - opening or closing it, and its <c>OnClick</c>. This is
@@ -1388,7 +1452,7 @@ namespace Tesserae
 
             private void UpdateChevronVisibility()
             {
-                if (HasChildren)
+                if (IsExpandable)
                 {
                     _chevronSpan.classList.add("tss-has-children");
                 }
@@ -1429,8 +1493,8 @@ namespace Tesserae
             public Item ItemsAsync(Func<Task<Item[]>> childrenAsync)
             {
                 bool alreadyRun = false;
-                _chevronSpan.classList.add("tss-has-children"); // Show chevron indicating there *might* be children or it's expandable
-                UpdateAriaExpanded();
+                _hasLazyChildren = true; // Expandable before anything has loaded: the chevron says there might be children
+                UpdateChevronVisibility();
 
                 ExpandedItem += s =>
                 {

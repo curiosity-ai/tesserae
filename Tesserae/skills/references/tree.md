@@ -91,6 +91,15 @@ var tree   = new Tree().Compact().Items(...);
 var search = SearchBox("Filter...").SearchAsYouType().OnSearch((s, term) => tree.Filter(term));
 ```
 
+## Large folders
+
+Build the whole tree up front, even with tens of thousands of items: a folder's rows are put in the
+page only when it is first opened, and then 200 at a time, the next ones as the reader scrolls near the
+end of what is drawn. Filtering, selection and the keyboard work on the items, not the page, so a
+filter finds a match that was never drawn and the arrow keys or `FocusItem` reach any row. Put the tree
+in a container that scrolls (`.Style(s => s.overflow = "auto")` with a bounded height); there is nothing
+to opt into.
+
 ## Example
 
 ```csharp

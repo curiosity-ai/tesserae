@@ -1,10 +1,12 @@
 ﻿/* Tree component */
+/* The tree's lists are blocks, not flex columns: a flex container lays every row out again when one changes, which in a
+   folder of thousands of files made each focus move or hover cost hundreds of milliseconds. */
 .tss-tree {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: flex;
-    flex-direction: column;
+    display: block;
+    position: relative;
 }
 
 .tss-tree-item {
@@ -12,8 +14,7 @@
     margin: 0;
     padding: 0;
     position: relative;
-    display: flex;
-    flex-direction: column;
+    display: block;
 }
 
 /* Hidden by Tree.Filter: neither the item nor anything below it matched. */
@@ -181,12 +182,25 @@
     margin: 0 0 0 16px;
     padding: 0;
     display: none;
-    flex-direction: column;
     border-left: 1px solid var(--tss-default-border-color);
 }
 
 .tss-tree-item.tss-expanded > .tss-tree-children {
-    display: flex;
+    display: block;
+}
+
+/* Marks the end of the rows drawn so far in a long folder (TreeRows). It takes no room: it covers the last stretch of
+   the list, so the next page is drawn before the reader reaches the end of this one, and it is still on screen when the
+   end itself is - as it is when a filter hides most of the rows drawn. */
+.tss-tree-more {
+    list-style: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 480px;
+    pointer-events: none;
+    visibility: hidden;
 }
 
 /* Compact density - row height, font size and indentation matching a code editor's file explorer */
