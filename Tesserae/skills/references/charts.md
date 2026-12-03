@@ -152,6 +152,14 @@ irregular spacing:
   follow the tick step (`HH:mm:ss` zoomed into a minute, `HH:mm`, `MM-dd`, `yyyy-MM`), so
   neighbouring labels never read the same.
 
+Dense series need no thinning on your side. When a series' X values never decrease (any
+time series), `LineChart` and `AreaChart` draw only the samples inside the visible window
+plus the neighbour across each edge, and keep at most the first, lowest, highest and last
+sample of each pixel column (M4): the stroke covers the same pixels, so spikes survive.
+The value axis, the spikeline lookup and the extent are bisected rather than scanned, so
+eight hours of one-second samples (28,800 points) pans at frame rate. Pass the raw samples;
+pre-averaging them loses exactly the spikes this keeps.
+
 ## Zoom, pan and spikelines
 
 - `.Zoomable(bool enable = true, bool wheelNeedsCtrl = true)` — wheel zooms the X axis,
