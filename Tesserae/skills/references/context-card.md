@@ -126,14 +126,14 @@ doc.OnContextMenu(() => new[]
 var shot = ContextCard("screenshot.png", UIcons.FileImage).SetSubLabel("Image").SetImage(url);
 var page = ContextCard("tesserae.dev/components", UIcons.Globe).SetSubLabel("Web page").Compact();
 
-var composer = VStack().WS().Children(attached, OmniBox(new OmniBox.Config(OmniBox.Mode.Chat)));
+var composer = VStack().WS().Children(attached, OmniBox(new OmniBox.Config(Tesserae.OmniBox.Mode.Chat)));
 ```
 
 An `OmniBox` in chat mode hosts the row itself, inside the box below the input — that is the usual
 place for these cards, and it wires each card's (x) to the row for you:
 
 ```csharp
-var omni = new OmniBox(new OmniBox.Config(OmniBox.Mode.Chat))
+var omni = new OmniBox(new OmniBox.Config(Tesserae.OmniBox.Mode.Chat))
     .WithContextToAdd(ContextCard("report-2026.pdf", UIcons.FilePdf).SetSubLabel("PDF").IconBackground("#ef4444"))
     .OnChat((s, m) => { Send(m.Text, s.ContextToAdd); s.ClearContext(); });
 

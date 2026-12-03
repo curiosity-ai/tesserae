@@ -42,7 +42,7 @@ dialog.Show();
 
 // Awaitable prebuilt row
 var answer = await Dialog("Delete?", "This cannot be undone.").YesNoAsync();
-if (answer == Dialog.Response.Yes) { /* ... */ }
+if (answer == Tesserae.Dialog.Response.Yes) { /* ... */ }
 ```
 
 ## Related

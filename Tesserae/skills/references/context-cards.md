@@ -66,7 +66,7 @@ attached.Add(ContextCard("Migration plan.docx", UIcons.FileWord).IconTint("#3b82
 Inside a chat composer, a compact group is what usually goes in `OmniBox`'s slot above the input:
 
 ```csharp
-var omni = OmniBox(new OmniBox.Config(OmniBox.Mode.Chat) { ChatHeader = attached });
+var omni = OmniBox(new OmniBox.Config(Tesserae.OmniBox.Mode.Chat) { ChatHeader = attached });
 
 omni.SetChatHeader(attached);   // or hand it over later
 ```
