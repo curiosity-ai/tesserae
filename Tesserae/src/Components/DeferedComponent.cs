@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
@@ -187,22 +188,29 @@ namespace Tesserae
 
                         ClearChildren(Container);
 
-                        if (r.IsCompleted)
+                        //IsFaulted is asked first: a faulted task is also completed, and reading the Result of
+                        //one throws - which left the container empty and a RefreshAsync() never completing.
+                        var succeeded = false;
+
+                        if (r.IsFaulted)
                         {
+                            //A failed generator has always ended up on the console, by way of an exception
+                            //thrown from this callback into FireAndForget. Now it is said outright.
+                            ShowFailure(Container, r.Exception);
+                        }
+                        else if (!r.IsCanceled)
+                        {
+                            succeeded = true;
+
                             if (r.Result is object)
                             {
                                 Container.appendChild(r.Result.Render());
                             }
                         }
-                        else
-                        {
-                            Container.appendChild(TextBlock("Error rendering async element").Danger());
-                            Container.appendChild(TextBlock(r.Exception.ToString()).XSmall());
-                        }
 
                         if (_refreshCompleted is object)
                         {
-                            _refreshCompleted.SetResult(r.IsCompleted);
+                            _refreshCompleted.SetResult(succeeded);
                             _refreshCompleted = null;
                         }
 
@@ -210,6 +218,32 @@ namespace Tesserae
                     }
                 })
                .FireAndForget();
+        }
+
+        /// <summary>
+        /// Puts the error of a failed generator in <paramref name="container"/> and on the console.
+        /// </summary>
+        internal static void ShowFailure(HTMLElement container, AggregateException failure)
+        {
+            //A task wraps what its generator threw, and the wrapper only says "One or more errors occurred".
+            var causes = new List<string>();
+
+            foreach (var inner in failure.Flatten().InnerExceptions)
+            {
+                console.error("Defer: the generator failed", inner);
+
+                causes.Add(inner.ToString());
+            }
+
+            if (causes.Count == 0)
+            {
+                console.error("Defer: the generator failed", failure);
+
+                causes.Add(failure.ToString());
+            }
+
+            container.appendChild(TextBlock("Error rendering async element").Danger().Render());
+            container.appendChild(TextBlock(string.Join("\n", causes)).XSmall().Render());
         }
 
         internal static DeferedComponent Observe<T1>(IObservable<T1> o1, Func<T1, Task<IComponent>> asyncGenerator, IComponent loadMessage = null)

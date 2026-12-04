@@ -57,7 +57,27 @@ namespace Tesserae.Tests.Samples
                         return TextBlock($"Loaded content for trigger value: {val}").Success();
                     })
                 )).SetTitle("Usage with Observables")))
+               .FlatSection(Stack().Children(
+                    Card(FailingDefer()).SetTitle("When loading fails")))
                .SeeAlso(typeof(DeferSample), typeof(ProgressIndicatorSample), typeof(ProgressModalSample), typeof(SkeletonSample));
+        }
+
+        private static IComponent FailingDefer()
+        {
+            var fail = new SettableObservable<bool>(false);
+
+            var defer = DeferWithProgress(fail, async (shouldFail, report) =>
+            {
+                report(0.5f, "Half way");
+
+                await Task.Delay(300);
+
+                if (shouldFail) throw new InvalidOperationException("The server did not answer.");
+
+                return (IComponent)TextBlock("Loaded.");
+            });
+
+            return DeferSample.FailureDemo("tss-deferprogress-sample", defer, fail);
         }
 
         public HTMLElement Render()
