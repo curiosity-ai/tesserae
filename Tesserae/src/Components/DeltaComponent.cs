@@ -96,6 +96,8 @@ namespace Tesserae
         /// </summary>
         public void ReplaceContent(IComponent newContent)
         {
+            if (ReactiveStats.On) ReactiveStats.DeltaPatch();
+
             var newRoot = newContent.Render();
 
             UI.MarkComponent(newRoot, newContent);
@@ -179,6 +181,8 @@ namespace Tesserae
         {
             if (!CanReconcile(current, next))
             {
+                if (ReactiveStats.On) ReactiveStats.DeltaNodeSwapped();
+
                 if (current.parentNode != null)
                 {
                     // Use the live `next` node instead of cloneNode(true) so
@@ -460,6 +464,8 @@ namespace Tesserae
                         }
                         else
                         {
+                            if (ReactiveStats.On) ReactiveStats.DeltaNodeSwapped();
+
                             if (_isAnimated && nextChild is HTMLElement newElement)
                             {
                                 newElement.classList.add("tss-fade-in");

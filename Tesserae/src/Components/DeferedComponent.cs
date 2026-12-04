@@ -21,6 +21,7 @@ namespace Tesserae
         private          TextBlock              _defaultLoadingMessageIfAny;
         private          bool                   _needsRefresh, _waitForComponentToBeMountedBeforeFullyInitiatingRender, _renderHasBeenCalled;
         private          DebouncerWithMaxDelay  _debouncer;
+        private          ReactiveStats.Source   _stats;
         private          int _loadingMessageDelay = 1000;
         private          TaskCompletionSource<bool> _refreshCompleted;
 
@@ -40,6 +41,8 @@ namespace Tesserae
             Container                                               = DIV(loadMessage.Render());
 
             _debouncer = new DebouncerWithMaxDelay(() => TriggerRefresh());
+
+            if (ReactiveStats.On) _stats = ReactiveStats.NewSource(ReactiveStats.KindDefer);
 
         }
 
@@ -70,6 +73,9 @@ namespace Tesserae
         public void Refresh()
         {
             _needsRefresh = true;
+
+            if (ReactiveStats.On) _stats = ReactiveStats.Write(_stats, ReactiveStats.KindDefer);
+
             _debouncer.RaiseOnValueChanged();
         }
 
@@ -81,6 +87,9 @@ namespace Tesserae
             if (_refreshCompleted is null) _refreshCompleted = new TaskCompletionSource<bool>();
 
             _needsRefresh = true;
+
+            if (ReactiveStats.On) _stats = ReactiveStats.Write(_stats, ReactiveStats.KindDefer);
+
             _debouncer.RaiseOnValueChanged();
             return _refreshCompleted.Task;
         }
@@ -166,6 +175,8 @@ namespace Tesserae
 
                     if (currentID == id)
                     {
+                        if (ReactiveStats.On) ReactiveStats.DeferLoaderShown();
+
                         ClearChildren(Container);
                         Container.appendChild(_loadMessage.Render());
                     }
@@ -184,6 +195,12 @@ namespace Tesserae
                         {
                             Container.classList.remove("tss-defer-with-loading-msg");
                         }
+
+                        if (ReactiveStats.On && _stats != null) _stats.Replaced(Container);
+
+                        //Counted here and not in the error branch below: a faulted task is also completed,
+                        //so that branch is not where a failed generator ends up.
+                        if (ReactiveStats.On && r.IsFaulted) ReactiveStats.DeferError();
 
                         ClearChildren(Container);
 
@@ -207,6 +224,10 @@ namespace Tesserae
                         }
 
                         Tippy.CheckRepositionNeeded(Container);
+                    }
+                    else if (ReactiveStats.On)
+                    {
+                        ReactiveStats.DeferStaleResult();
                     }
                 })
                .FireAndForget();

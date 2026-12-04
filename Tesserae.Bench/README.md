@@ -34,6 +34,7 @@ own work without Playwright round-trips in the measurement, and every nav button
 
 ```
 src/App.cs             the benchmark app — ten pages, plus the window.__bench hooks
+src/ReactiveScenarios.cs  fixed reactive steps for reactive-stats-test.js (window.__benchReactive)
 tps.json               Transpose config (reflection off; this is not a reflection test)
 playwright/            the harness, see the skill for what each script is for
 playwright/out/        screenshots, .cpuprofile traces, result JSON (gitignored, tens of MB)
@@ -48,6 +49,8 @@ The scripts split into three jobs:
 | `textdiff-samples.js` `compare.js` `compare-samples.js` `pixdiff.js` `capture-samples.js` `diffimg.js` | compare two builds |
 | `inspect.js` | explain one difference: an element's box and the properties behind it |
 | `all-samples.js` `smoke.js` | error gates over the samples gallery |
+| `reactive-stats.js` | count what the reactive layer does: writes, notifications, subscriber runs and their delay, elements a `Defer` discards. Works on any Tesserae app |
+| `reactive-stats-test.js` | regression test: `ReactiveStats` reports exactly what the fixed steps in `src/ReactiveScenarios.cs` did (writes, notifications, subscriber runs, elements a `Defer` discards) |
 | `toolcall-progress.js` | regression test: a streaming tool call's chip only grows, so its actions never slide back or past the container |
 
 ## Running it
