@@ -24,7 +24,9 @@ one element in place (see `text-block.md`). Use `Defer` when the structure chang
 - `.Debounce(delayInMs, millisecondsForLoadingMessage = 1000)` and `.Debounce(delayInMs, maxDelayInMs, …)` — coalesce rapid refreshes.
 - `.DoNotWaitForComponentMountingBeforeRendering()` — skip the mount wait (cheaper when many items render and immediate mounting is known).
 
-The `loadMessage` is any `IComponent` (e.g. `Spinner(...)`, `TextBlock("Loading...")`); shown after a short delay. If the task faults, an error block is rendered.
+The `loadMessage` is any `IComponent` (e.g. `Spinner(...)`, `TextBlock("Loading...")`); shown after a short delay.
+
+If the generator fails, the Defer shows "Error rendering async element" with the exception the generator threw, writes it to the console, and a pending `RefreshAsync()` completes. The next successful run replaces the error.
 
 ## Example
 
