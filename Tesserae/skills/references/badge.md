@@ -42,7 +42,7 @@ using static Tesserae.UI;
 
 var row = HStack().Children(
     Badge("Primary").Primary(),
-    Tag("Metadata").SetIcon(Icon.Transform(UIcons.Tags, UIconsWeight.Regular)).Outline(),
+    Tag("Metadata").SetIcon(Tesserae.Icon.Transform(UIcons.Tags, UIconsWeight.Regular)).Outline(),
     Chip("Removable").Filled().OnRemove(c => Toast().Success("Removed")));
 ```
 
