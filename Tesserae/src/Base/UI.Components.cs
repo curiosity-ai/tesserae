@@ -206,6 +206,54 @@ namespace Tesserae
         private const string ComponentMarker = "__tssComponent";
 
         /// <summary>
+        /// Attaches <paramref name="data"/> to <paramref name="element"/>, for a handler on that element to
+        /// read with <see cref="GetElementData"/> when it runs. Use it for what a click has to act on (the
+        /// item a row stands for, the content a chip opens) instead of a field or a captured variable.
+        /// </summary>
+        /// <remarks>
+        /// A <see cref="DeltaComponent"/> keeps an element across a redraw and patches the newer markup into
+        /// it, so the element goes on answering to the handlers of the component that first drew it, and
+        /// that component's fields hold the first render's state. What it does carry over is this data: a
+        /// kept element is handed whatever the newer render attached to its own element, or loses what it
+        /// had when the newer render attached nothing. A handler that reads it therefore acts on the render
+        /// on screen. Outside a <see cref="DeltaComponent"/> nothing replaces an element's data.
+        /// </remarks>
+        public static void SetElementData(HTMLElement element, object data)
+        {
+            if (element is null) return;
+
+            element[ElementDataKey] = data;
+        }
+
+        /// <summary>
+        /// Gets what <see cref="SetElementData"/> attached to <paramref name="element"/>, or null when
+        /// nothing was. Inside a <see cref="DeltaComponent"/> this is the newest render's data.
+        /// </summary>
+        public static object GetElementData(HTMLElement element)
+        {
+            return element is object && element.HasOwnProperty(ElementDataKey) ? element[ElementDataKey] : null;
+        }
+
+        /// <summary>
+        /// Hands <paramref name="kept"/> the data <paramref name="newer"/> carries, when a
+        /// <see cref="DeltaComponent"/> keeps <paramref name="kept"/> on screen in place of
+        /// <paramref name="newer"/>.
+        /// </summary>
+        internal static void CarryElementData(HTMLElement kept, HTMLElement newer)
+        {
+            if (newer.HasOwnProperty(ElementDataKey))
+            {
+                kept[ElementDataKey] = newer[ElementDataKey];
+            }
+            else if (kept.HasOwnProperty(ElementDataKey))
+            {
+                Transpose.Script.Write("delete {0}[{1}];", kept, ElementDataKey);
+            }
+        }
+
+        private const string ElementDataKey = "__tssElementData";
+
+        /// <summary>
         /// Tells a component that swaps out the element it renders what was just applied to it, so
         /// it can apply the same thing to the element that replaces it. Does nothing for every other
         /// component, which is all of them but <see cref="DeltaComponent"/>.
