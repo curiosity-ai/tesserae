@@ -744,6 +744,8 @@ and the page reads `window.__tssReactiveStats.snapshot()`. Off, it costs one boo
 - `Tesserae.Bench/playwright/reactive-stats.js` runs it over the bench app (or any Tesserae app) and prints the
   busiest places with the application line that created them. Use it before and after a change to when
   subscribers are told.
+- `Tesserae.Bench/playwright/reactive-stats-test.js` is the regression test for the counters: fixed steps in
+  `Tesserae.Bench/src/ReactiveScenarios.cs`, compared by count. A new counter gets a step and a check there.
 
 ### Test and screenshot in every theme
 

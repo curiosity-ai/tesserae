@@ -92,6 +92,15 @@ interaction there, drive the page yourself and read `window.__tssReactiveStats.s
 Writes are exact counts. Notifications and subscriber runs depend on timers, so run it twice before you
 trust a small difference. The wait columns are timings and do vary.
 
+`reactive-stats-test.js` is the regression test for the counters themselves. It runs the fixed steps of
+`Tesserae.Bench/src/ReactiveScenarios.cs` (`window.__benchReactive`) and compares the snapshot with what
+each step is written to do. It asserts counts only, never a timing. Run it after a change to
+`ReactiveStats`, to an observable type, or to `Defer` / `DeltaComponent`; a new counter gets a step there.
+
+```bash
+node reactive-stats-test.js --url http://127.0.0.1:5099/index.html     # exits 1 on a failure
+```
+
 ## Verifying rendering
 
 ```bash

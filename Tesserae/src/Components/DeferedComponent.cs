@@ -198,6 +198,10 @@ namespace Tesserae
 
                         if (ReactiveStats.On && _stats != null) _stats.Replaced(Container);
 
+                        //Counted here and not in the error branch below: a faulted task is also completed,
+                        //so that branch is not where a failed generator ends up.
+                        if (ReactiveStats.On && r.IsFaulted) ReactiveStats.DeferError();
+
                         ClearChildren(Container);
 
                         if (r.IsCompleted)
@@ -209,8 +213,6 @@ namespace Tesserae
                         }
                         else
                         {
-                            if (ReactiveStats.On) ReactiveStats.DeferError();
-
                             Container.appendChild(TextBlock("Error rendering async element").Danger());
                             Container.appendChild(TextBlock(r.Exception.ToString()).XSmall());
                         }
