@@ -1,0 +1,231 @@
+/* AnnotatedMarkdown: generated Markdown with the findings of a second pass on it.
+   Each kind marks its range with a different property, so overlapping kinds stay readable on one piece of text:
+   a citation draws a dotted bottom border, a note an inset underline, a verdict a text-decoration and an entity a
+   background. --tss-anm-line is the line colour of a range; an annotation's own Border sets it inline. */
+
+.tss-anm {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.tss-anm-range {
+    border-radius: 2px;
+    cursor: default;
+    transition: background-color 0.12s ease-in-out;
+}
+
+.tss-anm-range:focus-visible {
+    outline: 2px solid var(--tss-ring-color, var(--tss-primary-border-color));
+    outline-offset: 1px;
+}
+
+.tss-anm-citation {
+    --tss-anm-line: var(--tss-link-color);
+    border-bottom: 1px dotted var(--tss-anm-line);
+}
+
+.tss-anm-note {
+    box-shadow: inset 0 -2px 0 rgba(var(--tss-highlight-color-root), 0.55);
+}
+
+.tss-anm-note.tss-anm-citation {
+    box-shadow: inset 0 -3px 0 rgba(var(--tss-highlight-color-root), 0.4);
+}
+
+.tss-anm-entity {
+    background-color: rgba(var(--tss-primary-background-color-root), 0.1);
+}
+
+.tss-anm-verdict {
+    text-decoration-line: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+    text-decoration-skip-ink: none;
+}
+
+.tss-anm-verdict.tss-anm-supported {
+    text-decoration-style: solid;
+    text-decoration-color: var(--tss-success-background-color);
+}
+
+/* Wavy for the two that need the reader's attention, so the state does not rest on colour alone. */
+.tss-anm-verdict.tss-anm-not-supported {
+    text-decoration-style: wavy;
+    text-decoration-color: var(--tss-warning-background-color);
+}
+
+.tss-anm-verdict.tss-anm-contradicted {
+    text-decoration-style: wavy;
+    text-decoration-color: var(--tss-danger-background-color);
+    background-color: rgba(var(--tss-danger-background-color-root), 0.08);
+}
+
+.tss-anm-range:hover,
+.tss-anm-range[aria-expanded="true"] {
+    background-color: rgba(var(--tss-primary-background-color-root), 0.14);
+}
+
+/* The chip: a small superscript button after the words it is about. */
+.tss-anm-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    margin: 0 1px 0 2px;
+    vertical-align: super;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--tss-link-color);
+    background-color: rgba(var(--tss-primary-background-color-root), 0.1);
+    border: 1px solid transparent;
+    border-radius: 8px;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.12s ease-in-out, border-color 0.12s ease-in-out;
+}
+
+.tss-anm-chip i {
+    font-size: 10px;
+    line-height: 1;
+}
+
+.tss-anm-chip:hover,
+.tss-anm-chip[aria-expanded="true"] {
+    background-color: rgba(var(--tss-primary-background-color-root), 0.2);
+    border-color: var(--tss-link-color);
+}
+
+.tss-anm-chip:focus-visible {
+    outline: 2px solid var(--tss-ring-color, var(--tss-primary-border-color));
+    outline-offset: 1px;
+}
+
+.tss-anm-chip.tss-anm-supported     { color: var(--tss-success-background-color); background-color: rgba(var(--tss-success-background-color-root), 0.12); }
+.tss-anm-chip.tss-anm-not-supported { color: var(--tss-warning-background-color); background-color: rgba(var(--tss-warning-background-color-root), 0.14); }
+.tss-anm-chip.tss-anm-contradicted  { color: var(--tss-danger-background-color);  background-color: rgba(var(--tss-danger-background-color-root), 0.12); }
+.tss-anm-chip-note                  { color: var(--tss-secondary-foreground-color); background-color: var(--tss-subtle-fill-color, rgba(127, 127, 127, 0.12)); }
+
+/* The status line while the second pass runs. */
+.tss-anm-status {
+    color: var(--tss-secondary-foreground-color);
+    font-size: var(--tss-font-size-small);
+}
+
+.tss-anm-status .tss-spinner-container {
+    justify-content: flex-start;
+}
+
+.tss-anm-status .tss-spinner-label {
+    color: var(--tss-secondary-foreground-color);
+}
+
+/* The popover (Tippy, theme tss-popover: the card below draws the chrome). */
+.tss-anm-popover {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 360px;
+    padding: 10px 12px;
+    color: var(--tss-default-foreground-color);
+    background-color: var(--tss-default-background-color);
+    border: 1px solid var(--tss-default-border-color);
+    border-radius: var(--tss-border-radius-md, 6px);
+    box-shadow: var(--tss-shadow-md);
+    font-size: var(--tss-font-size-small);
+    line-height: 1.45;
+}
+
+.tss-anm-popover-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.tss-anm-popover-item + .tss-anm-popover-item {
+    padding-top: 10px;
+    border-top: 1px solid var(--tss-default-separator-color, var(--tss-default-border-color));
+}
+
+.tss-anm-popover-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--tss-secondary-foreground-color);
+    font-weight: 600;
+}
+
+.tss-anm-popover-note {
+    white-space: pre-line;
+}
+
+.tss-anm-source {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+}
+
+.tss-anm-source-head {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+}
+
+.tss-anm-source-number {
+    flex: none;
+    min-width: 16px;
+    padding: 0 4px;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 16px;
+    text-align: center;
+    color: var(--tss-link-color);
+    background-color: rgba(var(--tss-primary-background-color-root), 0.1);
+    border-radius: 8px;
+}
+
+.tss-anm-source-title {
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    color: var(--tss-default-foreground-color);
+}
+
+a.tss-anm-source-title,
+.tss-anm-source-clickable {
+    color: var(--tss-link-color);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+a.tss-anm-source-title:hover,
+.tss-anm-source-clickable:hover {
+    text-decoration: underline;
+}
+
+.tss-anm-source-snippet {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    padding-left: 8px;
+    border-left: 2px solid var(--tss-default-border-color);
+    color: var(--tss-secondary-foreground-color);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tss-anm-range,
+    .tss-anm-chip {
+        transition: none;
+    }
+}

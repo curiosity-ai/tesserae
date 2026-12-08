@@ -1,0 +1,47 @@
+/* ==========================================================================
+   Curiosity theme - Annotated Markdown
+   --------------------------------------------------------------------------
+   A citation chip counts, so it is a square Geist Mono cell in a hairline
+   frame, ink on paper, Signal under the pointer. The popover is the same
+   square paper cell as a menu: a 1px frame and no shadow.
+   ========================================================================== */
+
+body.tss-theme-curiosity .tss-anm-range {
+    border-radius: 0;
+}
+
+body.tss-theme-curiosity .tss-anm-citation {
+    --tss-anm-line: var(--tss-cur-signal);
+}
+
+body.tss-theme-curiosity .tss-anm-chip,
+body.tss-theme-curiosity .tss-anm-source-number {
+    border-radius: 0;
+    font-family: var(--tss-monospace-font-family);
+    font-weight: 500;
+    color: var(--tss-default-foreground-color);
+    background-color: var(--tss-default-background-color);
+    border: var(--tss-cur-hair);
+}
+
+body.tss-theme-curiosity .tss-anm-chip:hover,
+body.tss-theme-curiosity .tss-anm-chip[aria-expanded="true"] {
+    color: var(--tss-cur-signal);
+    border-color: var(--tss-cur-signal);
+    background-color: var(--tss-default-background-color);
+}
+
+body.tss-theme-curiosity .tss-anm-popover {
+    border-radius: 0;
+    border: var(--tss-cur-hair);
+    box-shadow: none;
+}
+
+body.tss-theme-curiosity .tss-anm-source-snippet {
+    border-left: var(--tss-cur-hair);
+}
+
+body.tss-theme-curiosity .tss-anm-chip.tss-anm-supported     { color: var(--tss-success-background-color); }
+body.tss-theme-curiosity .tss-anm-chip.tss-anm-not-supported { color: var(--tss-warning-background-color); }
+body.tss-theme-curiosity .tss-anm-chip.tss-anm-contradicted  { color: var(--tss-danger-background-color); }
+body.tss-theme-curiosity .tss-anm-chip-note                  { color: var(--tss-secondary-foreground-color); }
