@@ -681,7 +681,8 @@ namespace Tesserae
             return ClipToBlock(ref start, ref end, out hasRange);
         }
 
-        // A range stays in the block it starts in, without the whitespace at its edges.
+        // A range stays in one block, without the whitespace at its edges. When it runs over a block boundary (a model
+        // quoting a heading and the paragraph under it as one claim), it keeps the block that holds most of it.
         private bool ClipToBlock(ref int start, ref int end, out bool hasRange)
         {
             hasRange = false;
@@ -689,12 +690,17 @@ namespace Tesserae
             end   = Math.Max(0, Math.Min(_plainText.Length, end));
             if (end <= start) return false;
 
+            int[] best = null;
+            int bestOverlap = 0;
             foreach (var block in _blocks)
             {
-                if (start >= block[1] && !(start == block[1] && start == block[0])) continue;
-                if (start < block[0]) start = block[0];
-                end = Math.Min(end, block[1]);
-                break;
+                var overlap = Math.Min(end, block[1]) - Math.Max(start, block[0]);
+                if (overlap > bestOverlap) { best = block; bestOverlap = overlap; }
+            }
+            if (best is object)
+            {
+                start = Math.Max(start, best[0]);
+                end   = Math.Min(end, best[1]);
             }
 
             while (start < end && char.IsWhiteSpace(_plainText[start])) start++;
