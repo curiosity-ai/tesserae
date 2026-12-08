@@ -40,6 +40,29 @@ optional `Background` / `Color` / `Border` for the range (`.Colors(...)`).
 - `Annotation.NoteOn(anchor, note)`
 - `Annotation.VerdictOn(anchor, verdict, note = null, params AnnotationSource[])`
 - `Annotation.EntityOn(anchor, label, note = null)`
+- `Annotation.Ungrounded(anchor, note = null)`: a claim no source grounds (no sources, `NotSupported`, `Danger` tone): a red `?` chip.
+
+## Styling the chips
+
+Each chip takes a tone, so a host can show at a glance which claims are grounded:
+
+- `.WithTone(BadgeTone)` (`Tone`): `Danger` is a filled red chip; `Success`, `Warning`, `Primary`, `Info`, `AI`
+  and `Neutral` are tinted. The tone also colours a citation's underline.
+- `.WithVerdict(AnnotationVerdict)` on a citation: without an explicit tone the chip takes the verdict's
+  (supported: success, not supported: warning, contradicted: danger), and the words get the verdict's line.
+- `.ChipColors(background, color, border)` / `.WithChipClass("my-class")`: any CSS colour, or a class of your own.
+- A citation with no sources is a `?` chip.
+
+```csharp
+answer.SetAnnotations(claims.Select(c => c.Sources.Length == 0
+    ? Annotation.Ungrounded(AnnotationAnchor.Quote(c.Text), "No source backs this.")
+    : Annotation.Citation(AnnotationAnchor.Quote(c.Text), c.Sources).WithVerdict(c.Verdict)));
+```
+
+A rewrite tag carries the same: `<cite source="1" tone="success">`, `<cite source="2" verdict="contradicted">`,
+`<cite grounded="false">` (an ungrounded claim).
+
+## Sources
 
 `new AnnotationSource(id, title = null, url = null, snippet = null)`; sources with the same `Id`
 are one source. A title links to `Url` only when the sanitization allows links and the
@@ -63,7 +86,9 @@ Anchors (`AnnotationAnchor`):
 `.RewriteAnnotator(text => Task<AnnotatedRewrite>)`) takes the whole text back with:
 
 - `<cite source="1">words</cite>`: a range. `source` (or `sources`, `ref`) lists ids or numbers in
-  `sources`, separated by commas or spaces. Optional `note="…"` and `verdict="supported|not-supported|contradicted"`.
+  `sources`, separated by commas or spaces. Optional `note="…"`,
+  `verdict="supported|not-supported|contradicted"`, `tone="danger|warning|success|primary|info|ai|neutral"` and
+  `grounded="false"`.
 - `[1]`, `[1, 2]`, `[1][2]`: a point, after the words it cites.
 
 If the rewrite without its tags is the same text (whitespace aside), it is shown
