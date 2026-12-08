@@ -910,7 +910,7 @@ namespace Tesserae
 
         /// <summary>
         /// Creates a <see cref="Tesserae.AnnotatedMarkdown"/> component: Markdown a model generates, streamed in, with the
-        /// citations, notes, verdicts and entities of a second pass shown on it.
+        /// claims a judge found in it shown on it (see <see cref="Tesserae.AnnotationJudge"/>).
         /// </summary>
         /// <param name="markdown">The text so far.</param>
         /// <param name="sanitization">How strictly to sanitize the rendered HTML.</param>

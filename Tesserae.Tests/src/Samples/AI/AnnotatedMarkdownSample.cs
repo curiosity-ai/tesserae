@@ -7,7 +7,7 @@ using static Tesserae.Tests.Samples.SamplesHelper;
 
 namespace Tesserae.Tests.Samples
 {
-    [SampleDetails(Group = SampleGroup.AI, Order = 35, Icon = UIcons.QuoteRight, Description = "A model's answer with citations added in a second pass")]
+    [SampleDetails(Group = SampleGroup.AI, Order = 35, Icon = UIcons.QuoteRight, Description = "A model's answer, checked claim by claim by a judge")]
     public class AnnotatedMarkdownSample : IComponent, ISample
     {
         private const string ANSWER =
@@ -21,29 +21,17 @@ The Rhine rises in the **Swiss Alps** and flows for about 1,230 km to the North 
 
 The river carries more freight than any other waterway in Europe, and it was a frontier of the Roman Empire for centuries.";
 
-        // The same text, as a rewrite pass returns it: <cite> around what a source backs, [n] after it.
-        private const string REWRITE_SAME =
-@"## The Rhine in brief
-
-The Rhine rises in the **Swiss Alps** and <cite source=""1"">flows for about 1,230 km to the North Sea</cite>. It passes through Switzerland, Liechtenstein, Austria, Germany, France and the Netherlands [1].
-
-- **Basel** is where the river turns north [2].
-- The *Rhine Gorge* between Bingen and Bonn is a UNESCO World Heritage Site [2, 3].
-- Cologne Cathedral stands on its west bank.
-
-<cite source=""4"" verdict=""supported"">The river carries more freight than any other waterway in Europe</cite>, and it was a frontier of the Roman Empire for centuries [1].";
-
-        // A rewrite that changed words ("about" → "roughly", the last clause dropped): the text shown stays, the tags move.
-        private const string REWRITE_CHANGED =
-@"## The Rhine in brief
-
-The Rhine rises in the **Swiss Alps** and <cite source=""1"">flows for roughly 1,230 km to the North Sea</cite>. It passes through Switzerland, Liechtenstein, Austria, Germany, France and the Netherlands [1].
-
-- **Basel** is where the river turns north [2].
-- The *Rhine Gorge* between Bingen and Bonn is a UNESCO World Heritage Site [3].
-- Cologne Cathedral stands on its west bank.
-
-<cite source=""4"">The river carries more freight than any other waterway in Europe</cite>. <cite source=""1"">The Romans held it as their border.</cite>";
+        // What a judge returns for ANSWER, in the shape AnnotationJudge.Schema asks for.
+        private const string JUDGE_REPLY =
+@"{ ""claims"": [
+  { ""sentence"": 2, ""quote"": ""flows for about 1,230 km to the North Sea"", ""sources"": [""1""], ""verdict"": ""supported"", ""note"": """" },
+  { ""sentence"": 3, ""quote"": ""Switzerland, Liechtenstein, Austria, Germany, France and the Netherlands"", ""sources"": [""1""], ""verdict"": ""supported"", ""note"": """" },
+  { ""sentence"": 4, ""quote"": ""is where the river turns north"", ""sources"": [""2""], ""verdict"": ""supported"", ""note"": """" },
+  { ""sentence"": 5, ""quote"": ""between Bingen and Bonn"", ""sources"": [""3""], ""verdict"": ""contradicted"", ""note"": ""The listed valley ends at Koblenz, not Bonn."" },
+  { ""sentence"": 6, ""quote"": ""Cologne Cathedral stands on its west bank"", ""sources"": [], ""verdict"": ""not_supported"", ""note"": ""No source covers this."" },
+  { ""sentence"": 7, ""quote"": ""carries more freight than any other waterway in Europe"", ""sources"": [""4""], ""verdict"": ""supported"", ""note"": """" },
+  { ""sentence"": 7, ""quote"": ""a frontier of the Roman Empire for centuries"", ""sources"": [], ""verdict"": ""not_supported"", ""note"": ""No source covers this."" }
+] }";
 
         private static readonly AnnotationSource Atlas    = new AnnotationSource("1", "Rivers of Europe: an atlas", "https://example.org/atlas/rhine", "The Rhine flows about 1,230 km from the Swiss Alps to the North Sea, through six countries.");
         private static readonly AnnotationSource Gazette  = new AnnotationSource("2", "Basel city gazetteer", "https://example.org/gazetteer/basel", "At Basel the Rhine bends from west to north.");
@@ -58,15 +46,17 @@ The Rhine rises in the **Swiss Alps** and <cite source=""1"">flows for roughly 1
         {
             var random = new SampleRandom(35);
 
-            // 1. Stream, then a second pass.
+            // 1. Stream, then the judge. A real judge sends AnnotationJudge.Instructions, the sources and the numbered
+            //    sentences to a model, with AnnotationJudge.Schema as its output format; this one replies from a string.
             var live = AnnotatedMarkdown(ANSWER)
-               .Annotator(async text =>
+               .SetSources(AllSources)
+               .Judge(async numberedSentences =>
                 {
                     await Task.Delay(1200);
-                    return Findings();
+                    return AnnotationJudge.Parse(JUDGE_REPLY, AllSources);
                 })
-               .OnAnnotationClick((annotations, e) => console.log("Clicked", annotations.Length, "annotation(s)"));
-            live.SetAnnotations(Findings());
+               .OnAnnotationClick((annotations, e) => console.log("Clicked", annotations.Length, "claim(s)"));
+            live.SetAnnotations(AnnotationJudge.Parse(JUDGE_REPLY, AllSources));
 
             var generate = Button("Generate again").SetIcon(UIcons.Refresh);
             generate.OnClick(async () =>
@@ -85,104 +75,75 @@ The Rhine rises in the **Swiss Alps** and <cite source=""1"">flows for roughly 1
                 generate.Disabled(false);
             });
 
-            // 2. A rewrite pass that kept the text.
-            var rewriteSame = AnnotatedMarkdown(ANSWER).SetAnnotatedRewrite(REWRITE_SAME, AllSources);
+            // 2. What the judge reads, and what it returns.
+            var judgeInput = TextBlock(live.NumberedSentences()).Small().Secondary().Style(s => { s.whiteSpace = "pre-wrap"; s.fontFamily = "var(--tss-monospace-font-family)"; });
+            var judgeReply = TextBlock(JUDGE_REPLY).Small().Secondary().Style(s => { s.whiteSpace = "pre-wrap"; s.fontFamily = "var(--tss-monospace-font-family)"; });
 
-            // 3. A rewrite pass that changed words.
-            var unmatchedInfo = TextBlock().Secondary().Small();
-            var rewriteChanged = AnnotatedMarkdown(ANSWER)
-               .OnUnmatched(unplaced => unmatchedInfo.Text = unplaced.Length + " tag(s) not placed: their words are not in the text shown.");
-            rewriteChanged.SetAnnotatedRewrite(REWRITE_CHANGED, AllSources);
-
-            // 4. Anchored by sentence number.
-            var bySentence = AnnotatedMarkdown(ANSWER);
-            bySentence.SetAnnotations(new[]
+            // 3. Citations without a judge: a claim with sources and no verdict.
+            var citations = AnnotatedMarkdown(ANSWER).SetAnnotations(new[]
             {
-                Annotation.Citation(AnnotationAnchor.Sentence(2), Atlas),
-                Annotation.VerdictOn(AnnotationAnchor.Sentence(5), AnnotationVerdict.Contradicted, "The listed valley ends at Koblenz, not Bonn.", Heritage),
-                Annotation.Citation(AnnotationAnchor.Sentence(7), Freight),
+                new Annotation("flows for about 1,230 km to the North Sea").Cites(Atlas),
+                new Annotation(4).Cites(Gazette),
+                new Annotation("UNESCO World Heritage Site").Cites(Heritage, Atlas),
+                new Annotation(7, "carries more freight").Cites(Freight),
             });
-            var numbered = TextBlock(bySentence.NumberedSentences()).Small().Secondary().Style(s => s.whiteSpace = "pre-wrap");
 
-            // 4b. Styled bubbles: tone from a verdict, an explicit tone, a claim no source grounds.
+            // 4. Tones: from the verdict, or set.
             var datasheet = new AnnotationSource("d", "Panel datasheet", "https://example.org/panels/datasheet", "Output falls by 0.5% a year. Warranty: 25 years.");
             var survey    = new AnnotationSource("s", "Field survey of 2,000 roofs", "https://example.org/panels/survey", "Panels from every year lost output over time.");
-            var styled = AnnotatedMarkdown("Solar panels lose about 0.5% of their output each year. Most come with a 25-year warranty. They work best when cleaned every week. Panels made after 2020 never need replacing.")
+            var tones = AnnotatedMarkdown("Solar panels lose about 0.5% of their output each year. Most come with a 25-year warranty. They work best when cleaned every week. Panels made after 2020 never need replacing.")
                .SetAnnotations(new[]
                 {
-                    Annotation.Citation(AnnotationAnchor.Quote("lose about 0.5% of their output each year"), datasheet).WithVerdict(AnnotationVerdict.Supported),
-                    Annotation.Citation(AnnotationAnchor.Quote("Most come with a 25-year warranty"), datasheet).WithTone(BadgeTone.AI),
-                    Annotation.Ungrounded(AnnotationAnchor.Quote("They work best when cleaned every week"), "No source mentions cleaning."),
-                    Annotation.Citation(AnnotationAnchor.Quote("Panels made after 2020 never need replacing"), survey).WithVerdict(AnnotationVerdict.Contradicted),
+                    new Annotation(1).Cites(datasheet).WithVerdict(AnnotationVerdict.Supported),
+                    new Annotation(2, "25-year warranty").Cites(datasheet).WithTone(BadgeTone.AI),
+                    new Annotation(3).WithVerdict(AnnotationVerdict.NotSupported, "No source mentions cleaning."),
+                    new Annotation(4, "never need replacing").Cites(survey).WithVerdict(AnnotationVerdict.Contradicted, "Panels from every year lost output."),
                 });
-
-            var styledRewrite = AnnotatedMarkdown("Wind turbines turn at about 15 rpm. Their blades are recycled into new blades.")
-               .SetAnnotatedRewrite("Wind turbines turn at <cite source=\"1\" tone=\"success\">about 15 rpm</cite>. <cite grounded=\"false\" note=\"Most blades go to landfill.\">Their blades are recycled into new blades.</cite>",
-                    new[] { new AnnotationSource("1", "Turbine handbook") });
 
             // 5. Custom popover.
             var custom = AnnotatedMarkdown("Ada Lovelace wrote the first published program for Charles Babbage's Analytical Engine.")
-               .PopoverContent(found => Card(VStack().Children(found.Select(a => (IComponent)TextBlock(a.Label + ": " + a.Note).Small()).ToArray())).Padding(8.px()))
+               .PopoverContent(found => Card(VStack().Children(found.Select(a => (IComponent)TextBlock(a.Note).Small()).ToArray())).Padding(8.px()))
                .SetAnnotations(new[]
                 {
-                    Annotation.EntityOn(AnnotationAnchor.Quote("Ada Lovelace"), "Person", "Mathematician, 1815 to 1852"),
-                    Annotation.EntityOn(AnnotationAnchor.Quote("Charles Babbage"), "Person", "Engineer, 1791 to 1871"),
-                    Annotation.EntityOn(AnnotationAnchor.Quote("Analytical Engine"), "Machine", "Designed 1837, never completed"),
+                    new Annotation("Ada Lovelace").WithNote("Mathematician, 1815 to 1852").Cites(new AnnotationSource("l", "Lovelace biography")),
+                    new Annotation("Analytical Engine").WithNote("Designed 1837, never completed").Cites(new AnnotationSource("e", "Engine history")),
                 });
 
-            // 6. Waiting for a second pass.
-            var waiting = AnnotatedMarkdown("The status line shows while the second pass runs.").Annotating();
+            // 6. Waiting for the judge.
+            var waiting = AnnotatedMarkdown("The status line shows while the judge runs.").Annotating();
 
             _content = SectionStack().Secondary()
-               .SampleTitle(typeof(AnnotatedMarkdownSample), UIcons.QuoteRight, "Generated text, annotated in a second pass")
+               .SampleTitle(typeof(AnnotatedMarkdownSample), UIcons.QuoteRight, "A model's answer, checked by a judge")
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
-                        TextBlock("AnnotatedMarkdown shows Markdown a model generates. A second pass adds citations, notes, verdicts and entities. The host runs both passes; the component only shows them."),
-                        TextBlock("Anchor an annotation by quote, offsets, sentence number or not at all, or give the whole text back with <cite> tags and [n] markers.")
+                        TextBlock("AnnotatedMarkdown shows Markdown a model generates. A judge, a second model call, reads it as numbered sentences and returns the claims it finds, with sources and a verdict. The component shows them; the host makes both calls.")
                     )).SetTitle("Overview")))
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
-                        SampleSubTitle("Stream, then annotate"),
+                        SampleSubTitle("Stream, then judge"),
                         HStack().Children(generate),
                         live.WS(),
 
-                        SampleSubTitle("Rewrite pass, text kept"),
-                        rewriteSame.WS(),
+                        SampleSubTitle("What the judge reads"),
+                        judgeInput,
 
-                        SampleSubTitle("Rewrite pass, words changed"),
-                        rewriteChanged.WS(),
-                        unmatchedInfo,
+                        SampleSubTitle("What the judge returns"),
+                        judgeReply,
 
-                        SampleSubTitle("By sentence number"),
-                        numbered,
-                        bySentence.WS(),
+                        SampleSubTitle("Citations, no judge"),
+                        citations.WS(),
 
-                        SampleSubTitle("Styled bubbles"),
-                        styled.WS(),
-                        styledRewrite.WS(),
+                        SampleSubTitle("Tones"),
+                        tones.WS(),
 
                         SampleSubTitle("Custom popover"),
                         custom.WS(),
 
-                        SampleSubTitle("Second pass running"),
+                        SampleSubTitle("Judge running"),
                         waiting.WS()
                     )).SetTitle("Examples")))
                .SeeAlso(typeof(ChatSample), typeof(ContextCardSample), typeof(AnnotatedTextEditorSample));
         }
-
-        private static IEnumerable<Annotation> Findings() => new[]
-        {
-            Annotation.NoteOn(AnnotationAnchor.Quote("Swiss Alps"), "Lake Toma is the source most often named."),
-            Annotation.Citation(AnnotationAnchor.Quote("flows for about 1,230 km to the North Sea"), Atlas),
-            Annotation.Citation(AnnotationAnchor.Quote("Switzerland, Liechtenstein, Austria, Germany, France and the Netherlands"), Atlas),
-            Annotation.EntityOn(AnnotationAnchor.Quote("Basel"), "City"),
-            Annotation.Citation(AnnotationAnchor.Quote("is where the river turns north"), Gazette),
-            Annotation.VerdictOn(AnnotationAnchor.Quote("Rhine Gorge between Bingen and Bonn is a UNESCO World Heritage Site"), AnnotationVerdict.Contradicted, "The listed valley ends at Koblenz, not Bonn.", Heritage),
-            Annotation.EntityOn(AnnotationAnchor.Quote("Cologne Cathedral"), "Building"),
-            Annotation.VerdictOn(AnnotationAnchor.Quote("carries more freight than any other waterway in Europe"), AnnotationVerdict.Supported, null, Freight),
-            Annotation.Citation(AnnotationAnchor.Quote("carries more freight than any other waterway in Europe"), Freight),
-            Annotation.VerdictOn(AnnotationAnchor.Quote("a frontier of the Roman Empire for centuries"), AnnotationVerdict.NotSupported, "No source covers this."),
-        };
 
         public HTMLElement Render() => _content.Render();
     }

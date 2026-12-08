@@ -40,8 +40,6 @@ body.tss-theme-curiosity .tss-anm-source-snippet {
     border-left: var(--tss-cur-hair);
 }
 
-body.tss-theme-curiosity .tss-anm-chip-note { color: var(--tss-secondary-foreground-color); }
-
 /* A toned chip keeps the paper bubble; the tone is its ink and its frame. Danger is filled. */
 body.tss-theme-curiosity .tss-anm-chip[class*="tss-anm-tone-"] {
     color: var(--tss-anm-tone);

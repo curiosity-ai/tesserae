@@ -11,18 +11,16 @@ using DomText = Transpose.Core.dom.Text;
 namespace Tesserae
 {
     /// <summary>
-    /// Shows the Markdown a model generates (streamed in with <see cref="SetText"/>) and, after a second pass over it,
-    /// the annotations that pass found: citations to sources, notes, verdicts on claims and entities.
+    /// Shows the Markdown a model generates (streamed in with <see cref="SetText"/>) and, once a judge has read it,
+    /// the claims it found: each marked in the text, with a chip that names its sources and says whether they back it.
     /// <para>
-    /// The component calls no model. The host streams the text, calls <see cref="Complete"/>, and gives the second
-    /// pass's findings either as <see cref="Annotation"/>s (anchored by quote, by offsets into <see cref="PlainText"/>,
-    /// by sentence number from <see cref="NumberedSentences"/>, or not at all) or as a rewrite of the whole text with
-    /// <c>&lt;cite&gt;</c> tags and <c>[n]</c> markers (<see cref="SetAnnotatedRewrite"/>). Push them, or let the
-    /// component ask for them with <see cref="Annotator"/> / <see cref="RewriteAnnotator"/>.
+    /// The component calls no model. The host streams the text and calls <see cref="Complete"/>, which runs the
+    /// <see cref="Judge"/> the host gave: it gets <see cref="NumberedSentences"/> and returns <see cref="Annotation"/>s
+    /// (<see cref="AnnotationJudge"/> has the prompt, the schema and the parser). Or the host sets the annotations itself.
     /// </para>
     /// <para>
-    /// A range is underlined by kind and opens a popover on hover, focus or tap; a citation also gets a numbered chip.
-    /// Ranges can overlap. A range stays in one block and never reaches into a code block, a diagram or a chart.
+    /// A claim opens a popover on hover, focus or tap. Claims can overlap. A claim stays in one block and never reaches
+    /// into a code block, a diagram or a chart.
     /// </para>
     /// </summary>
     [Transpose.Name("tss.AnnotatedMarkdown")]
@@ -38,8 +36,7 @@ namespace Tesserae
         private readonly HTMLElement    _status;
         private readonly Spinner        _spinner;
 
-        private string                  _text          = "";
-        private string                  _renderSource  = "";
+        private string                  _text = "";
         private MarkdownSanitization    _sanitization;
         private MarkdownContentSources  _sources;
 
@@ -53,18 +50,13 @@ namespace Tesserae
         private readonly List<Segment> _segments  = new List<Segment>();
         private readonly List<int[]>   _blocks    = new List<int[]>();   // [start, end) of each block in _plainText
         private readonly List<int[]>   _sentences = new List<int[]>();   // [start, end) of each sentence in _plainText
-        private readonly Dictionary<int, int>  _markStarts = new Dictionary<int, int>();
-        private readonly Dictionary<int, int>  _markEnds   = new Dictionary<int, int>();
-        private readonly Dictionary<int, int>  _markPoints = new Dictionary<int, int>();
 
-        private Func<string, Task<IEnumerable<Annotation>>> _annotator;
-        private Func<string, Task<AnnotatedRewrite>>        _rewriteAnnotator;
+        private Func<string, Task<IEnumerable<Annotation>>> _judge;
         private Func<Annotation[], IComponent>              _popoverContent;
         private Action<Annotation[], MouseEvent>            _onAnnotationClick;
         private Action<AnnotationSource, MouseEvent>        _onSourceClick;
         private Action<Annotation[]>                        _onUnmatched;
         private int                                         _generation;
-        private bool                                        _rewriteWasIdentical;
 
         private sealed class Segment
         {
@@ -98,19 +90,16 @@ namespace Tesserae
             SetText(markdown);
         }
 
-        /// <summary>The Markdown shown, without any marks a rewrite added.</summary>
+        /// <summary>The Markdown shown.</summary>
         public string Text => _text;
 
-        /// <summary>
-        /// The text as the reader sees it, with the Markdown syntax gone: the blocks joined by a line break, code blocks,
-        /// diagrams and charts left out. <see cref="AnnotationAnchor.Offsets"/> and <see cref="AnnotationAnchor.Point"/> count in it.
-        /// </summary>
+        /// <summary>The text as the reader sees it: the blocks joined by a line break, code blocks, diagrams and charts left out.</summary>
         public string PlainText => _plainText;
 
-        /// <summary>The sentences of <see cref="PlainText"/>, in order. <see cref="AnnotationAnchor.Sentence"/> numbers them from 1.</summary>
+        /// <summary>The sentences of <see cref="PlainText"/>, in order. <see cref="Annotation.Sentence"/> numbers them from 1.</summary>
         public IReadOnlyList<string> Sentences => _sentences.Select(s => _plainText.Substring(s[0], s[1] - s[0])).ToList();
 
-        /// <summary>The sentences as one line each, <c>[1] First sentence.</c>, to give a second pass that anchors by sentence number.</summary>
+        /// <summary>The sentences as one line each, <c>[1] First sentence.</c>: what a judge reads (see <see cref="AnnotationJudge"/>).</summary>
         public string NumberedSentences()
         {
             var sb = new StringBuilder();
@@ -130,24 +119,17 @@ namespace Tesserae
         /// <summary>The sources, in the order of their chip numbers (from 1).</summary>
         public IReadOnlyList<AnnotationSource> Sources => _numbered;
 
-        /// <summary>Whether the last <see cref="SetAnnotatedRewrite"/> kept the text it rewrote word for word, so the rewrite is what is shown.</summary>
-        public bool RewriteWasIdentical => _rewriteWasIdentical;
-
-        /// <summary>Whether the status line of the second pass shows.</summary>
+        /// <summary>Whether the status line of the judge shows.</summary>
         public bool IsAnnotating => _status.style.display != "none";
 
         /// <summary>
-        /// Sets the text: call it with the whole text so far as it streams in. Annotations anchored by quote, offsets,
-        /// sentence or point stay and are placed again; the ones a rewrite added are dropped, since they belonged to the
-        /// text that was rewritten. A second pass still running is forgotten.
+        /// Sets the text: call it with the whole text so far as it streams in. The annotations stay and are placed
+        /// again. A judge still running is forgotten.
         /// </summary>
         public AnnotatedMarkdown SetText(string markdown)
         {
             _generation++;
-            _text                = markdown ?? "";
-            _renderSource        = _text;
-            _rewriteWasIdentical = false;
-            _annotations.RemoveAll(a => a.Anchor != null && a.Anchor.Type == AnnotationAnchorType.Marker);
+            _text = markdown ?? "";
             Annotating(false);
             Redraw();
             return this;
@@ -179,44 +161,30 @@ namespace Tesserae
             return this;
         }
 
-        /// <summary>
-        /// The text is complete: runs the second pass the host gave with <see cref="Annotator"/> or
-        /// <see cref="RewriteAnnotator"/>, showing the status line while it runs. Does nothing else without one.
-        /// </summary>
+        /// <summary>The text is complete: runs the <see cref="Judge"/>, showing the status line while it runs. Does nothing without one.</summary>
         public AnnotatedMarkdown Complete()
         {
             CompleteAsync().FireAndForget();
             return this;
         }
 
-        /// <summary>As <see cref="Complete"/>, for a host that waits for the second pass to end.</summary>
+        /// <summary>As <see cref="Complete"/>, for a host that waits for the judge to end.</summary>
         public async Task CompleteAsync()
         {
-            if (_annotator is null && _rewriteAnnotator is null) return;
+            if (_judge is null) return;
 
             int generation = ++_generation;
-            var text       = _text;
             Annotating(true);
 
             try
             {
-                if (_rewriteAnnotator is object)
-                {
-                    var rewrite = await _rewriteAnnotator(text);
-                    if (generation != _generation) return;
-                    if (rewrite is object) ApplyRewrite(rewrite.Text, rewrite.Sources);
-                }
-
-                if (_annotator is object)
-                {
-                    var found = await _annotator(text);
-                    if (generation != _generation) return;
-                    if (found is object) AddAnnotations(found);
-                }
+                var found = await _judge(NumberedSentences());
+                if (generation != _generation) return;
+                if (found is object) SetAnnotations(found);
             }
             catch (Exception e)
             {
-                console.error("AnnotatedMarkdown: the second pass failed", e);
+                console.error("AnnotatedMarkdown: the judge failed", e);
             }
             finally
             {
@@ -224,21 +192,17 @@ namespace Tesserae
             }
         }
 
-        /// <summary>The second pass <see cref="Complete"/> runs: gets the Markdown, returns annotations.</summary>
-        public AnnotatedMarkdown Annotator(Func<string, Task<IEnumerable<Annotation>>> annotator)
+        /// <summary>
+        /// The judge <see cref="Complete"/> runs: gets <see cref="NumberedSentences"/>, returns the claims it found, which
+        /// replace the annotations. <see cref="AnnotationJudge"/> has a prompt, a schema and a parser for one.
+        /// </summary>
+        public AnnotatedMarkdown Judge(Func<string, Task<IEnumerable<Annotation>>> judge)
         {
-            _annotator = annotator;
+            _judge = judge;
             return this;
         }
 
-        /// <summary>The second pass <see cref="Complete"/> runs: gets the Markdown, returns it rewritten with <c>&lt;cite&gt;</c> tags and <c>[n]</c> markers (see <see cref="SetAnnotatedRewrite"/>).</summary>
-        public AnnotatedMarkdown RewriteAnnotator(Func<string, Task<AnnotatedRewrite>> rewriteAnnotator)
-        {
-            _rewriteAnnotator = rewriteAnnotator;
-            return this;
-        }
-
-        /// <summary>Shows or hides the status line of the second pass, for a host that runs the pass itself.</summary>
+        /// <summary>Shows or hides the status line of the judge, for a host that runs it itself.</summary>
         public AnnotatedMarkdown Annotating(bool annotating = true)
         {
             _status.style.display = annotating ? "" : "none";
@@ -262,19 +226,8 @@ namespace Tesserae
             return this;
         }
 
-        /// <summary>Adds one annotation, for a second pass that streams them.</summary>
-        public AnnotatedMarkdown AddAnnotation(Annotation annotation)
-        {
-            if (annotation is object)
-            {
-                _annotations.Add(annotation);
-                Redraw();
-            }
-            return this;
-        }
-
-        /// <summary>Adds annotations.</summary>
-        public AnnotatedMarkdown AddAnnotations(IEnumerable<Annotation> annotations)
+        /// <summary>Adds annotations, for a judge that streams them.</summary>
+        public AnnotatedMarkdown AddAnnotations(params Annotation[] annotations)
         {
             if (annotations is object)
             {
@@ -284,18 +237,12 @@ namespace Tesserae
             return this;
         }
 
-        /// <summary>Removes every annotation, and the marks of a rewrite.</summary>
-        public AnnotatedMarkdown ClearAnnotations()
-        {
-            _annotations.Clear();
-            _renderSource = _text;
-            Redraw();
-            return this;
-        }
+        /// <summary>Removes every annotation.</summary>
+        public AnnotatedMarkdown ClearAnnotations() => SetAnnotations(null);
 
         /// <summary>
         /// Fixes the chip numbers: these sources are numbered 1, 2, 3… in this order, and any other source a
-        /// citation names follows in the order it first appears in the text. Without it every source is numbered by
+        /// claim names follows in the order it first appears in the text. Without it every source is numbered by
         /// first appearance.
         /// </summary>
         public AnnotatedMarkdown SetSources(IEnumerable<AnnotationSource> sources)
@@ -306,81 +253,6 @@ namespace Tesserae
             return this;
         }
 
-        /// <summary>
-        /// Applies a rewrite pass: <paramref name="rewrite"/> is the whole text again, with <c>&lt;cite source="1"&gt;…&lt;/cite&gt;</c>
-        /// around what a source backs and/or <c>[1]</c> / <c>[1, 2]</c> after it. A tag or marker names a source by
-        /// <see cref="AnnotationSource.Id"/> or by its number in <paramref name="sources"/>. A <c>&lt;cite&gt;</c> may also carry
-        /// <c>note="…"</c> and <c>verdict="supported|not-supported|contradicted"</c>.
-        /// <para>
-        /// When the rewrite without its tags is the same text (whitespace aside), the rewrite is shown. When the model
-        /// changed words, the text shown stays as it was and each tag moves to the same words in it; a tag whose words
-        /// are gone goes to <see cref="OnUnmatched"/>.
-        /// </para>
-        /// </summary>
-        public AnnotatedMarkdown SetAnnotatedRewrite(string rewrite, IEnumerable<AnnotationSource> sources)
-        {
-            _generation++;
-            Annotating(false);
-            ApplyRewrite(rewrite, sources?.ToList());
-            return this;
-        }
-
-        private void ApplyRewrite(string rewrite, List<AnnotationSource> sources)
-        {
-            sources = sources ?? new List<AnnotationSource>();
-            _annotations.RemoveAll(a => a.Anchor != null && a.Anchor.Type == AnnotationAnchorType.Marker);
-
-            var tags     = new List<AnnotatedMarkdownText.RewriteTag>();
-            var unplaced = new List<AnnotatedMarkdownText.RewriteTag>();
-            var clean    = AnnotatedMarkdownText.ParseRewrite(rewrite, sources, tags);
-
-            _rewriteWasIdentical = AnnotatedMarkdownText.FoldWhitespace(clean) == AnnotatedMarkdownText.FoldWhitespace(_text);
-
-            if (_rewriteWasIdentical) _text = clean;
-            else AnnotatedMarkdownText.AlignTags(clean, _text, tags, unplaced);
-
-            var ids  = new Dictionary<AnnotatedMarkdownText.RewriteTag, int>();
-            var made = new Dictionary<AnnotatedMarkdownText.RewriteTag, List<Annotation>>();
-            int next = 0;
-            foreach (var tag in tags.Concat(unplaced))
-            {
-                ids[tag]  = next;
-                made[tag] = ToAnnotations(tag, next).ToList();
-                next++;
-            }
-
-            var inFence = new List<AnnotatedMarkdownText.RewriteTag>();
-            _renderSource = AnnotatedMarkdownText.InsertMarks(_text, tags, ids, inFence);
-
-            _presetSources.Clear();
-            _presetSources.AddRange(sources.Where(s => s is object));
-
-            foreach (var tag in tags.Concat(unplaced)) _annotations.AddRange(made[tag]);
-
-            Redraw();
-        }
-
-        // One tag can say several things: the sources it cites, a verdict on its words, a note.
-        // A tag that cites (or says it is not grounded) is one citation, carrying the verdict and tone of the tag;
-        // one that does neither is a verdict or a note.
-        private static IEnumerable<Annotation> ToAnnotations(AnnotatedMarkdownText.RewriteTag tag, int id)
-        {
-            var anchor = AnnotationAnchor.Marker(id, tag.IsPoint);
-
-            if (tag.Sources.Count > 0 || tag.Tone.HasValue)
-            {
-                yield return new Annotation(AnnotationKind.Citation, anchor) { Sources = tag.Sources.ToList(), Note = tag.Note, Verdict = tag.Verdict, Tone = tag.Tone };
-            }
-            else if (tag.Verdict != AnnotationVerdict.None)
-            {
-                yield return new Annotation(AnnotationKind.Verdict, anchor) { Verdict = tag.Verdict, Note = tag.Note };
-            }
-            else
-            {
-                yield return new Annotation(AnnotationKind.Note, anchor) { Note = string.IsNullOrEmpty(tag.Note) ? null : tag.Note };
-            }
-        }
-
         /// <summary>Replaces the popover's content. Gets every annotation at the hovered place; return <c>null</c> for no popover.</summary>
         public AnnotatedMarkdown PopoverContent(Func<Annotation[], IComponent> content)
         {
@@ -389,7 +261,7 @@ namespace Tesserae
             return this;
         }
 
-        /// <summary>Called when a range or a chip is clicked, with every annotation at that place.</summary>
+        /// <summary>Called when a claim or a chip is clicked, with every annotation at that place.</summary>
         public AnnotatedMarkdown OnAnnotationClick(Action<Annotation[], MouseEvent> onClick)
         {
             _onAnnotationClick = onClick;
@@ -403,7 +275,7 @@ namespace Tesserae
             return this;
         }
 
-        /// <summary>Called after a render that could not place some annotations, with those annotations.</summary>
+        /// <summary>Called after a render that could not place some annotations (a sentence number out of range, a quote not in the text), with those annotations.</summary>
         public AnnotatedMarkdown OnUnmatched(Action<Annotation[]> onUnmatched)
         {
             _onUnmatched = onUnmatched;
@@ -422,7 +294,7 @@ namespace Tesserae
             DestroyPopovers();
 
             // Annotations change the DOM in place, so placing them again starts from a fresh render.
-            _markdown.Text = _renderSource;
+            _markdown.Text = _text;
 
             IndexText();
             PlaceAnnotations();
@@ -461,9 +333,6 @@ namespace Tesserae
             _segments.Clear();
             _blocks.Clear();
             _sentences.Clear();
-            _markStarts.Clear();
-            _markEnds.Clear();
-            _markPoints.Clear();
 
             var sb         = new StringBuilder();
             Node lastBlock = null;
@@ -471,25 +340,14 @@ namespace Tesserae
 
             foreach (var node in TextNodes(Root))
             {
-                var parent   = ((Node)node.parentNode).As<HTMLElement>();
-                var data     = node.textContent ?? "";
-                var marks    = new List<int[]>();
-                var stripped = StripMarks(data, marks);
-                if (marks.Count > 0) node.textContent = stripped;
+                var parent = ((Node)node.parentNode).As<HTMLElement>();
+                var data   = node.textContent ?? "";
 
-                // A mark in a code block or a diagram is dropped, and its annotation is left unplaced.
-                if (parent.closest(SKIP_SELECTOR) is object) continue;
+                if (data.Length == 0 || parent.closest(SKIP_SELECTOR) is object) continue;
 
                 var blockElement = parent.closest(BLOCK_SELECTOR);
-                var block        = (Node)blockElement ?? (Node)parent;
-                bool included    = stripped.Length > 0 && (blockElement is object || stripped.Trim().Length > 0);
-
-                if (!included)
-                {
-                    // Nothing to read here: its marks belong where the text has got to.
-                    foreach (var m in marks) RecordMark(m[0], m[1], sb.Length);
-                    continue;
-                }
+                if (blockElement is null && data.Trim().Length == 0) continue;   // whitespace between blocks
+                var block = (Node)blockElement ?? (Node)parent;
 
                 if (block != lastBlock)
                 {
@@ -503,10 +361,8 @@ namespace Tesserae
                     lastBlock = block;
                 }
 
-                foreach (var m in marks) RecordMark(m[0], m[1], sb.Length + m[2]);
-
-                _segments.Add(new Segment { Node = node, Start = sb.Length, End = sb.Length + stripped.Length, Block = blockIndex });
-                sb.Append(stripped);
+                _segments.Add(new Segment { Node = node, Start = sb.Length, End = sb.Length + data.Length, Block = blockIndex });
+                sb.Append(data);
             }
 
             if (blockIndex >= 0) _blocks[blockIndex][1] = sb.Length;
@@ -519,40 +375,6 @@ namespace Tesserae
                     _sentences.Add(new[] { block[0] + s.Item1, block[0] + s.Item2 });
                 }
             }
-        }
-
-        // Removes the private-use marks from one text node's text and lists them as (kind, id, place in the stripped text).
-        private static string StripMarks(string data, List<int[]> marks)
-        {
-            if (data.IndexOfAny(new[] { AnnotatedMarkdownText.MARK_START, AnnotatedMarkdownText.MARK_CLOSE, AnnotatedMarkdownText.MARK_POINT, AnnotatedMarkdownText.MARK_END }) < 0) return data;
-
-            var sb = new StringBuilder();
-            int i  = 0;
-            while (i < data.Length)
-            {
-                char c = data[i];
-                if (c == AnnotatedMarkdownText.MARK_START || c == AnnotatedMarkdownText.MARK_CLOSE || c == AnnotatedMarkdownText.MARK_POINT)
-                {
-                    int end = data.IndexOf(AnnotatedMarkdownText.MARK_END, i);
-                    if (end > i && int.TryParse(data.Substring(i + 1, end - i - 1), out var id))
-                    {
-                        marks.Add(new[] { (int)c, id, sb.Length });
-                        i = end + 1;
-                        continue;
-                    }
-                }
-                if (!AnnotatedMarkdownText.IsMarkChar(c)) sb.Append(c);
-                i++;
-            }
-            if (marks.Count == 0) marks.Add(new[] { 0, -1, 0 }); // stray mark characters only: still write the text back
-            return sb.ToString();
-        }
-
-        private void RecordMark(int kind, int id, int position)
-        {
-            if (id < 0) return;
-            var target = kind == AnnotatedMarkdownText.MARK_START ? _markStarts : kind == AnnotatedMarkdownText.MARK_CLOSE ? _markEnds : _markPoints;
-            target[id] = position;
         }
 
         private static IEnumerable<Node> TextNodes(Node root)
@@ -579,8 +401,6 @@ namespace Tesserae
             public int        Index;
             public int        Start;
             public int        End;
-            public bool       HasRange;
-            public bool       HasChip;
         }
 
         private void PlaceAnnotations()
@@ -591,15 +411,8 @@ namespace Tesserae
             for (int i = 0; i < _annotations.Count; i++)
             {
                 var a = _annotations[i];
-                if (TryResolve(a, out var start, out var end, out var hasRange))
-                {
-                    bool chip = !hasRange || a.Kind == AnnotationKind.Citation;
-                    placed.Add(new Placed { Annotation = a, Index = i, Start = start, End = end, HasRange = hasRange, HasChip = chip });
-                }
-                else
-                {
-                    _unmatched.Add(a);
-                }
+                if (TryResolve(a, out var start, out var end)) placed.Add(new Placed { Annotation = a, Index = i, Start = start, End = end });
+                else _unmatched.Add(a);
             }
 
             NumberSources(placed);
@@ -619,7 +432,7 @@ namespace Tesserae
             {
                 if (keys.Add(s.Key)) _numbered.Add(s);
             }
-            foreach (var p in placed.OrderBy(p => p.HasRange ? p.Start : p.End).ThenBy(p => p.Index))
+            foreach (var p in placed.OrderBy(p => p.Start).ThenBy(p => p.Index))
             {
                 foreach (var s in p.Annotation.Sources)
                 {
@@ -634,58 +447,30 @@ namespace Tesserae
             return 0;
         }
 
-        private bool TryResolve(Annotation a, out int start, out int end, out bool hasRange)
+        // The quote in its sentence; else the quote anywhere (a judge that numbered the sentence wrong); else the
+        // whole sentence (a judge that paraphrased). Without a sentence, the quote anywhere or nothing.
+        private bool TryResolve(Annotation a, out int start, out int end)
         {
             start = end = 0;
-            hasRange = false;
-            var anchor = a.Anchor;
+            bool hasSentence = a.Sentence >= 1 && a.Sentence <= _sentences.Count;
+            if (a.Sentence != 0 && !hasSentence) return false;
 
-            if (anchor is null)
+            if (!string.IsNullOrWhiteSpace(a.Quote))
             {
-                start = end = _plainText.Length;
-                return true;
+                if (hasSentence && FindQuote(a.Quote, _sentences[a.Sentence - 1][0], _sentences[a.Sentence - 1][1], out start, out end)) return ClipToBlock(ref start, ref end);
+                if (FindQuote(a.Quote, 0, _plainText.Length, out start, out end)) return ClipToBlock(ref start, ref end);
             }
 
-            switch (anchor.Type)
-            {
-                case AnnotationAnchorType.Point:
-                    start = end = Math.Max(0, Math.Min(_plainText.Length, anchor.Start));
-                    return true;
-
-                case AnnotationAnchorType.Offsets:
-                    start = anchor.Start;
-                    end   = anchor.Start + anchor.Length;
-                    break;
-
-                case AnnotationAnchorType.Sentence:
-                    if (anchor.SentenceId < 1 || anchor.SentenceId > _sentences.Count) return false;
-                    start = _sentences[anchor.SentenceId - 1][0];
-                    end   = _sentences[anchor.SentenceId - 1][1];
-                    break;
-
-                case AnnotationAnchorType.Quote:
-                    if (!FindQuote(anchor, out start, out end)) return false;
-                    break;
-
-                case AnnotationAnchorType.Marker:
-                    if (anchor.IsMarkerPoint)
-                    {
-                        if (!_markPoints.TryGetValue(anchor.MarkerId, out start)) return false;
-                        end = start;
-                        return true;
-                    }
-                    if (!_markStarts.TryGetValue(anchor.MarkerId, out start) || !_markEnds.TryGetValue(anchor.MarkerId, out end)) return false;
-                    break;
-            }
-
-            return ClipToBlock(ref start, ref end, out hasRange);
+            if (!hasSentence) return false;
+            start = _sentences[a.Sentence - 1][0];
+            end   = _sentences[a.Sentence - 1][1];
+            return ClipToBlock(ref start, ref end);
         }
 
-        // A range stays in one block, without the whitespace at its edges. When it runs over a block boundary (a model
-        // quoting a heading and the paragraph under it as one claim), it keeps the block that holds most of it.
-        private bool ClipToBlock(ref int start, ref int end, out bool hasRange)
+        // A range stays in one block, without the whitespace at its edges. When it runs over a block boundary (a quote
+        // of a heading and the paragraph under it), it keeps the block that holds most of it.
+        private bool ClipToBlock(ref int start, ref int end)
         {
-            hasRange = false;
             start = Math.Max(0, Math.Min(_plainText.Length, start));
             end   = Math.Max(0, Math.Min(_plainText.Length, end));
             if (end <= start) return false;
@@ -706,74 +491,31 @@ namespace Tesserae
             while (start < end && char.IsWhiteSpace(_plainText[start])) start++;
             while (end > start && char.IsWhiteSpace(_plainText[end - 1])) end--;
 
-            hasRange = end > start;
-            return hasRange;
+            return end > start;
         }
 
-        private bool FindQuote(AnnotationAnchor anchor, out int start, out int end)
+        // The first place the quote occurs in [from, to) of the plain text. Strict first (punctuation kept), then letters
+        // and digits only: a judge quoting from Markdown source brings back asterisks, one quoting from memory drops a comma.
+        private bool FindQuote(string quote, int from, int to, out int start, out int end)
         {
             start = end = 0;
-            if (string.IsNullOrWhiteSpace(anchor.Text)) return false;
+            var text = _plainText.Substring(from, to - from);
 
-            // Strict first (punctuation kept), then letters and digits only: a model quoting from Markdown source
-            // brings back asterisks and backticks, and one quoting from memory drops a comma.
             foreach (var lettersOnly in new[] { false, true })
             {
-                var haystack = AnnotatedMarkdownText.Fold(_plainText, lettersOnly, out var map);
-                var needle   = AnnotatedMarkdownText.Fold(anchor.Text, lettersOnly, out _);
+                var haystack = AnnotatedMarkdownText.Fold(text, lettersOnly, out var map);
+                var needle   = AnnotatedMarkdownText.Fold(quote, lettersOnly, out _);
                 if (needle.Length == 0) continue;
 
-                var hits = new List<int>();
-                int at   = haystack.IndexOf(needle, StringComparison.Ordinal);
-                while (at >= 0)
-                {
-                    hits.Add(at);
-                    at = haystack.IndexOf(needle, at + 1, StringComparison.Ordinal);
-                }
-                if (hits.Count == 0) continue;
+                int at = haystack.IndexOf(needle, StringComparison.Ordinal);
+                if (at < 0) continue;
 
-                int pick = hits[0];
-                if (anchor.Occurrence > 0)
-                {
-                    if (anchor.Occurrence > hits.Count) return false;
-                    pick = hits[anchor.Occurrence - 1];
-                }
-                else if (hits.Count > 1 && (!string.IsNullOrWhiteSpace(anchor.Prefix) || !string.IsNullOrWhiteSpace(anchor.Suffix)))
-                {
-                    var prefix = AnnotatedMarkdownText.Fold(anchor.Prefix ?? "", lettersOnly, out _);
-                    var suffix = AnnotatedMarkdownText.Fold(anchor.Suffix ?? "", lettersOnly, out _);
-                    int best   = -1;
-                    foreach (var hit in hits)
-                    {
-                        int score = CommonBefore(haystack, hit, prefix) + CommonAfter(haystack, hit + needle.Length, suffix);
-                        if (score > best) { best = score; pick = hit; }
-                    }
-                }
-
-                start = map[pick];
-                end   = map[pick + needle.Length - 1] + 1;
+                start = from + map[at];
+                end   = from + map[at + needle.Length - 1] + 1;
                 return true;
             }
 
             return false;
-        }
-
-        private static int CommonBefore(string text, int position, string prefix)
-        {
-            prefix = prefix.TrimEnd();
-            int n = 0, p = position - 1;
-            while (p >= 0 && text[p] == ' ') p--;
-            while (n < prefix.Length && p - n >= 0 && text[p - n] == prefix[prefix.Length - 1 - n]) n++;
-            return n;
-        }
-
-        private static int CommonAfter(string text, int position, string suffix)
-        {
-            suffix = suffix.TrimStart();
-            int n = 0, p = position;
-            while (p < text.Length && text[p] == ' ') p++;
-            while (n < suffix.Length && p + n < text.Length && text[p + n] == suffix[n]) n++;
-            return n;
         }
 
         private sealed class Piece
@@ -789,11 +531,7 @@ namespace Tesserae
         {
             // 1. Cut the text nodes at every place a range starts or ends, or a chip goes.
             var cuts = new HashSet<int>();
-            foreach (var p in placed)
-            {
-                if (p.HasRange) { cuts.Add(p.Start); cuts.Add(p.End); }
-                if (p.HasChip) cuts.Add(p.End);
-            }
+            foreach (var p in placed) { cuts.Add(p.Start); cuts.Add(p.End); }
 
             var pieces = new List<Piece>();
             foreach (var seg in _segments)
@@ -811,45 +549,24 @@ namespace Tesserae
                 pieces.Add(new Piece { Node = node, Start = from, End = seg.End, Block = seg.Block });
             }
 
-            // 2. Wrap each piece some range covers, with every annotation that covers it.
-            var firstPieceOf = new HashSet<int>();
+            // 2. Wrap each piece some range covers, with every annotation that covers it. A plain citation draws a
+            //    dotted line, a verdict an underline; the tone is the first covering annotation's that has one.
             foreach (var piece in pieces)
             {
-                var covering = placed.Where(p => p.HasRange && p.Start <= piece.Start && p.End >= piece.End).ToList();
+                var covering = placed.Where(p => p.Start <= piece.Start && p.End >= piece.End).ToList();
                 if (covering.Count == 0) continue;
 
                 var span = Span(Att("tss-anm-range"));
-                foreach (var kind in covering.Select(c => c.Annotation.Kind).Distinct()) span.classList.add("tss-anm-" + KindClass(kind));
-                foreach (var verdict in covering.Where(c => c.Annotation.Kind == AnnotationKind.Verdict || c.Annotation.Kind == AnnotationKind.Citation).Select(c => c.Annotation.Verdict).Distinct())
+                foreach (var verdict in covering.Select(c => c.Annotation.Verdict).Distinct())
                 {
-                    if (verdict == AnnotationVerdict.None) continue;
-                    span.classList.add("tss-anm-verdict");
-                    span.classList.add("tss-anm-" + VerdictClass(verdict));
+                    if (verdict == AnnotationVerdict.None) span.classList.add("tss-anm-citation");
+                    else { span.classList.add("tss-anm-verdict"); span.classList.add("tss-anm-" + VerdictClass(verdict)); }
                 }
-                var toned = covering.Where(c => c.Annotation.Kind == AnnotationKind.Citation).Select(c => c.Annotation.EffectiveTone).FirstOrDefault(t => t.HasValue);
-                if (toned.HasValue) span.classList.add("tss-anm-tone-" + toned.Value.ToString().ToLower());
+                var tone = covering.Select(c => c.Annotation.EffectiveTone).FirstOrDefault(t => t.HasValue);
+                if (tone.HasValue) span.classList.add("tss-anm-tone-" + tone.Value.ToString().ToLower());
                 if (covering.Count > 1) span.classList.add("tss-anm-overlap");
 
-                var styled = covering.OrderBy(c => Priority(c.Annotation.Kind)).FirstOrDefault(c => c.Annotation.Background != null || c.Annotation.Color != null || c.Annotation.Border != null);
-                if (styled is object)
-                {
-                    if (styled.Annotation.Background != null) span.style.background = styled.Annotation.Background;
-                    if (styled.Annotation.Color != null)      span.style.color      = styled.Annotation.Color;
-                    if (styled.Annotation.Border != null)     span.style.setProperty("--tss-anm-line", styled.Annotation.Border);
-                }
-
                 span.setAttribute(INDEX_ATTRIBUTE, string.Join(" ", covering.Select(c => c.Index)));
-
-                // A range without a chip of its own is reached from the keyboard at its first piece.
-                foreach (var c in covering)
-                {
-                    if (!c.HasChip && c.Start == piece.Start && firstPieceOf.Add(c.Index))
-                    {
-                        span.tabIndex = 0;
-                        span.setAttribute("role", "button");
-                        span.setAttribute("aria-label", AccessibleName(c.Annotation));
-                    }
-                }
 
                 piece.Node.parentNode.insertBefore(span, piece.Node);
                 span.appendChild(piece.Node);
@@ -857,7 +574,7 @@ namespace Tesserae
             }
 
             // 3. Chips, after the piece that ends where they go, in the order the annotations were given.
-            foreach (var group in placed.Where(p => p.HasChip).GroupBy(p => p.End))
+            foreach (var group in placed.GroupBy(p => p.End))
             {
                 var after = pieces.LastOrDefault(pc => pc.End == group.Key && pc.End > pc.Start);
                 var before = after is null ? pieces.FirstOrDefault(pc => pc.Start == group.Key) : null;
@@ -896,12 +613,12 @@ namespace Tesserae
         private HTMLElement MakeChip(Placed p)
         {
             var a    = p.Annotation;
-            var chip = Button(Att("tss-anm-chip tss-anm-chip-" + KindClass(a.Kind), type: "button"));
+            var chip = Button(Att("tss-anm-chip", type: "button"));
             chip.setAttribute(INDEX_ATTRIBUTE, p.Index.ToString());
 
             var numbers = a.Sources.Select(NumberOf).Where(n => n > 0).Distinct().ToList();
             // The numbers sit in a span of their own, so CentreChipNumbers can move their ink onto the centre.
-            if (a.Kind == AnnotationKind.Citation && numbers.Count > 0)
+            if (numbers.Count > 0)
             {
                 chip.appendChild(Span(Att("tss-anm-chip-text", text: string.Join(", ", numbers))));
             }
@@ -914,9 +631,6 @@ namespace Tesserae
             var tone = a.EffectiveTone;
             if (tone.HasValue) chip.classList.add("tss-anm-tone-" + tone.Value.ToString().ToLower());
             if (!string.IsNullOrWhiteSpace(a.ChipClass)) foreach (var c in a.ChipClass.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)) chip.classList.add(c);
-            if (a.ChipBackground != null) chip.style.background  = a.ChipBackground;
-            if (a.ChipColor      != null) chip.style.color       = a.ChipColor;
-            if (a.ChipBorder     != null) chip.style.borderColor = a.ChipBorder;
 
             chip.setAttribute("aria-label", AccessibleName(a));
             return chip;
@@ -1003,38 +717,9 @@ namespace Tesserae
 
         private string AccessibleName(Annotation a)
         {
-            switch (a.Kind)
-            {
-                case AnnotationKind.Citation:
-                    var numbers = a.Sources.Select(NumberOf).Where(n => n > 0).Distinct().ToList();
-                    var name    = numbers.Count == 1 ? "Source " + numbers[0] : numbers.Count > 1 ? "Sources " + string.Join(", ", numbers) : "No source";
-                    return a.Verdict == AnnotationVerdict.None ? name : name + ", " + VerdictText(a.Verdict).ToLower();
-                case AnnotationKind.Verdict: return VerdictText(a.Verdict);
-                case AnnotationKind.Entity:  return string.IsNullOrEmpty(a.Label) ? "Entity" : a.Label;
-                default:                     return "Note";
-            }
-        }
-
-        private static int Priority(AnnotationKind kind)
-        {
-            switch (kind)
-            {
-                case AnnotationKind.Verdict:  return 0;
-                case AnnotationKind.Citation: return 1;
-                case AnnotationKind.Note:     return 2;
-                default:                      return 3;
-            }
-        }
-
-        private static string KindClass(AnnotationKind kind)
-        {
-            switch (kind)
-            {
-                case AnnotationKind.Citation: return "citation";
-                case AnnotationKind.Note:     return "note";
-                case AnnotationKind.Verdict:  return "verdict";
-                default:                      return "entity";
-            }
+            var numbers = a.Sources.Select(NumberOf).Where(n => n > 0).Distinct().ToList();
+            var name    = numbers.Count == 1 ? "Source " + numbers[0] : numbers.Count > 1 ? "Sources " + string.Join(", ", numbers) : "No source";
+            return a.Verdict == AnnotationVerdict.None ? name : name + ", " + VerdictText(a.Verdict).ToLower();
         }
 
         private static string VerdictClass(AnnotationVerdict verdict)
@@ -1059,20 +744,14 @@ namespace Tesserae
             }
         }
 
+        // A chip with no source to number: the verdict's icon.
         private static UIcons IconOf(Annotation a)
         {
-            switch (a.Kind)
+            switch (a.Verdict)
             {
-                case AnnotationKind.Citation: return a.Sources.Count > 0 ? UIcons.Link : UIcons.Interrogation;
-                case AnnotationKind.Entity:   return UIcons.Tags;
-                case AnnotationKind.Verdict:
-                    switch (a.Verdict)
-                    {
-                        case AnnotationVerdict.Supported:    return UIcons.CheckCircle;
-                        case AnnotationVerdict.Contradicted: return UIcons.CrossCircle;
-                        default:                             return UIcons.Interrogation;
-                    }
-                default: return UIcons.CommentAlt;
+                case AnnotationVerdict.Supported:    return UIcons.CheckCircle;
+                case AnnotationVerdict.Contradicted: return UIcons.CrossCircle;
+                default:                             return UIcons.Interrogation;
             }
         }
 
@@ -1160,31 +839,22 @@ namespace Tesserae
             var card  = Div(Att("tss-anm-popover"));
             var shown = new HashSet<string>();
 
-            foreach (var a in annotations.OrderBy(x => Priority(x.Kind)))
+            foreach (var a in annotations.OrderByDescending(x => x.Verdict != AnnotationVerdict.None))
             {
-                var item = Div(Att("tss-anm-popover-item tss-anm-popover-" + KindClass(a.Kind)));
+                var item = Div(Att("tss-anm-popover-item"));
 
-                if (a.Kind == AnnotationKind.Verdict || (a.Kind == AnnotationKind.Citation && a.Verdict != AnnotationVerdict.None))
+                if (a.Verdict != AnnotationVerdict.None)
                 {
-                    var verdictIcon = a.Verdict == AnnotationVerdict.Supported ? UIcons.CheckCircle : a.Verdict == AnnotationVerdict.Contradicted ? UIcons.CrossCircle : UIcons.Interrogation;
-                    item.appendChild(Badge(VerdictText(a.Verdict)).Tone(a.EffectiveTone ?? ToneOf(a.Verdict)).SetIcon(Tesserae.Icon.Transform(verdictIcon, UIconsWeight.Regular)).Render());
+                    item.appendChild(Badge(VerdictText(a.Verdict)).Tone(a.EffectiveTone ?? ToneOf(a.Verdict)).SetIcon(Tesserae.Icon.Transform(IconOf(a), UIconsWeight.Regular)).Render());
                 }
-                if (a.Kind == AnnotationKind.Citation && a.Sources.Count == 0 && a.Verdict == AnnotationVerdict.None)
+                else if (a.Sources.Count == 0)
                 {
                     item.appendChild(Div(Att("tss-anm-popover-head"), I(UIcons.Interrogation), Span(Att(text: "No source"))));
-                }
-                if (a.Kind == AnnotationKind.Entity && !string.IsNullOrEmpty(a.Label))
-                {
-                    item.appendChild(Badge(a.Label).SetIcon(Tesserae.Icon.Transform(UIcons.Tags, UIconsWeight.Regular)).Render());
-                }
-                else if (a.Kind == AnnotationKind.Note)
-                {
-                    item.appendChild(Div(Att("tss-anm-popover-head"), I(UIcons.CommentAlt), Span(Att(text: "Note"))));
                 }
 
                 if (!string.IsNullOrWhiteSpace(a.Note)) item.appendChild(Div(Att("tss-anm-popover-note", text: a.Note)));
 
-                // A verdict and a citation on the same words often name the same source: list it once.
+                // Two claims on the same words often name the same source: list it once.
                 foreach (var source in a.Sources.Where(s => s is object && shown.Add(s.Key))) item.appendChild(SourceRow(source));
 
                 if (item.childElementCount > 0) card.appendChild(item);

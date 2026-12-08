@@ -112,5 +112,5 @@ queuedStack.Add(queued);                              // a VStack below the Chat
 - ContextCard (the attachment row above the composer) — `context-card.md`
 - ContextCards — a group of those behind one summary pill, or a compact row of pills for the sources a
   reply cites (usable with `WithReferences`) — `context-cards.md`
-- AnnotatedMarkdown — a reply's text with the citations of a second pass on it — `annotated-markdown.md`
+- AnnotatedMarkdown — a reply's text, checked claim by claim by a judge — `annotated-markdown.md`
 - Full docs & API: `/tesserae/ai-chat/chat`

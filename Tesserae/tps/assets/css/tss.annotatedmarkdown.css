@@ -1,7 +1,6 @@
-/* AnnotatedMarkdown: generated Markdown with the findings of a second pass on it.
-   Each kind marks its range with a different property, so overlapping kinds stay readable on one piece of text:
-   a citation draws a dotted bottom border, a note an inset underline, a verdict a text-decoration and an entity a
-   background. --tss-anm-line is the line colour of a range; an annotation's own Border sets it inline. */
+/* AnnotatedMarkdown: generated Markdown with the claims a judge found in it.
+   A plain citation draws a dotted bottom border and a judged claim a text-decoration, so the two stay readable when
+   they overlap. --tss-anm-line is the line colour of a citation. */
 
 .tss-anm {
     display: flex;
@@ -24,18 +23,6 @@
 .tss-anm-citation {
     --tss-anm-line: var(--tss-link-color);
     border-bottom: 1px dotted var(--tss-anm-line);
-}
-
-.tss-anm-note {
-    box-shadow: inset 0 -2px 0 rgba(var(--tss-highlight-color-root), 0.55);
-}
-
-.tss-anm-note.tss-anm-citation {
-    box-shadow: inset 0 -3px 0 rgba(var(--tss-highlight-color-root), 0.4);
-}
-
-.tss-anm-entity {
-    background-color: rgba(var(--tss-primary-background-color-root), 0.1);
 }
 
 .tss-anm-verdict {
@@ -136,10 +123,8 @@
     outline-offset: 1px;
 }
 
-.tss-anm-chip-note { color: var(--tss-secondary-foreground-color); background-color: var(--tss-subtle-fill-color, rgba(127, 127, 127, 0.12)); }
-
 /* Tones (Annotation.Tone, or the verdict's): one colour per tone in --tss-anm-tone, which the chip, a citation's
-   underline and a verdict's line all read. A chip with its own ChipBackground / ChipColor / ChipBorder sets them inline. */
+   underline and a verdict's line all read. */
 .tss-anm-tone-neutral { --tss-anm-tone: var(--tss-secondary-foreground-color); }
 .tss-anm-tone-primary { --tss-anm-tone: var(--tss-primary-background-color); }
 .tss-anm-tone-info    { --tss-anm-tone: var(--tss-link-color); }
