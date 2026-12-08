@@ -93,7 +93,7 @@ namespace Tesserae
             InnerElement.addEventListener("focusin",   (Action<Event>)(e => OnPointerOver(e, focus: true)));
             InnerElement.addEventListener("click",     (Action<Event>)OnClick);
 
-            this.WhenRemoved(DestroyPopovers);
+            ArmMountObserver();
 
             SetText(markdown);
         }
@@ -426,6 +426,33 @@ namespace Tesserae
 
             IndexText();
             PlaceAnnotations();
+            CentreChipNumbers();
+        }
+
+        // DomObserver's mount and removal callbacks fire once each, so removal re-arms the mount one: a component taken
+        // out of the page and put back listens again.
+        private void ArmMountObserver() => DomObserver.WhenMounted(InnerElement, OnMounted);
+
+        private void OnMounted()
+        {
+            Theme.OnThemeChanged += CentreChipNumbers;
+            Script.Write("document.fonts && document.fonts.addEventListener('loadingdone', {0});", (Action)OnFontsLoaded);
+            DomObserver.WhenRemoved(InnerElement, OnRemoved);
+            CentreChipNumbers();
+        }
+
+        private void OnRemoved()
+        {
+            Theme.OnThemeChanged -= CentreChipNumbers;
+            Script.Write("document.fonts && document.fonts.removeEventListener('loadingdone', {0});", (Action)OnFontsLoaded);
+            DestroyPopovers();
+            ArmMountObserver();
+        }
+
+        private void OnFontsLoaded()
+        {
+            ChipShifts.Clear();   // measured against a fallback font while the web font was loading
+            CentreChipNumbers();
         }
 
         private void IndexText()
@@ -867,8 +894,7 @@ namespace Tesserae
             chip.setAttribute(INDEX_ATTRIBUTE, p.Index.ToString());
 
             var numbers = a.Sources.Select(NumberOf).Where(n => n > 0).Distinct().ToList();
-            // The numbers sit in a span of their own, which the stylesheet trims to the digits' cap height, so the
-            // flex centring centres the digits rather than the font's line box (fonts put that box in different places).
+            // The numbers sit in a span of their own, so CentreChipNumbers can move their ink onto the centre.
             if (a.Kind == AnnotationKind.Citation && numbers.Count > 0)
             {
                 chip.appendChild(Span(Att("tss-anm-chip-text", text: string.Join(", ", numbers))));
@@ -889,6 +915,85 @@ namespace Tesserae
             chip.setAttribute("aria-label", AccessibleName(a));
             return chip;
         }
+
+        // ───────────────────────────── Centring the chip numbers ─────────────────────────────
+        //
+        // A font puts its digits wherever its designer chose inside the line box, and Chromium snaps the offset of a
+        // box inside the chip to a whole CSS pixel while it draws the circle and the glyphs where they fall. Centring
+        // the number's box with flexbox or text-box trimming therefore leaves the digits up to half a pixel off, high
+        // in one chip and low in the next. So the number's box fills the chip (no offset to snap), its line height
+        // places the text (not snapped either), and a translate (never snapped) moves the ink of the digits onto the
+        // centre: the ink box and the font's ascent and descent are measured with a canvas, in the chip's own font.
+
+        private static readonly Dictionary<string, string> ChipShifts = new Dictionary<string, string>();
+        private static CanvasRenderingContext2D _chipMeasurer;
+
+        private void CentreChipNumbers()
+        {
+            if (!InnerElement.isConnected) return;   // detached, nothing has a font yet
+
+            foreach (var node in Root.querySelectorAll(".tss-anm-chip-text"))
+            {
+                var span = node.As<HTMLElement>();
+                span.style.translate = ShiftOf(span);
+            }
+        }
+
+        private static string ShiftOf(HTMLElement span)
+        {
+            var style = window.getComputedStyle(span);
+            var font  = style.fontStyle + " " + style.fontWeight + " " + style.fontSize + " " + style.fontFamily;
+            var text  = span.textContent;
+            if (!style.fontSize.EndsWith("px")) return "";
+            span.style.translate = "";
+            var key   = font + "|" + style.letterSpacing + "|" + text;
+
+            if (ChipShifts.TryGetValue(key, out var shift)) return shift;
+
+            if (_chipMeasurer is null) _chipMeasurer = Canvas(Att()).getContext("2d").As<CanvasRenderingContext2D>();
+            if (_chipMeasurer is null) return "";
+
+            // The browser rounds a font's metrics to whole pixels at the size it draws, so the ink box is measured a
+            // hundred times larger and scaled down: [width, ink left, ink right, ink ascent], NaN where a browser lacks
+            // them (TextMetrics' ink box is not in the DOM declarations, so it is read here).
+            var m = Script.Write<double[]>(@"(function (c, st, w, sz, fam, t) {
+                if ('letterSpacing' in c) c.letterSpacing = '0px';
+                c.font = st + ' ' + w + ' ' + (sz * 100) + 'px ' + fam;
+                var ink = c.measureText(t);
+                return [ink.width, ink.actualBoundingBoxLeft, ink.actualBoundingBoxRight, ink.actualBoundingBoxAscent].map(function (v) { return Number(v) / 100; });
+            })({0}, {1}, {2}, {3}, {4}, {5})", _chipMeasurer, style.fontStyle, style.fontWeight, double.Parse(style.fontSize.Replace("px", "")), style.fontFamily, text);
+
+            // Where the line box puts the baseline is read from the layout rather than worked out from the font: an
+            // empty inline-block stands on the baseline, so its bottom edge is it.
+            var probe = Span(Att(styles: s => { s.display = "inline-block"; s.width = "0"; s.height = "0"; }));
+            span.appendChild(probe);
+            var box      = span.getBoundingClientRect().As<DOMRect>();
+            var baseline = probe.getBoundingClientRect().As<DOMRect>().bottom - box.top;
+            span.removeChild(probe);
+
+            if (m.Any(double.IsNaN) || box.height <= 0)
+            {
+                shift = "";
+            }
+            else
+            {
+                var spacing = style.letterSpacing == "normal" ? 0 : ParsePx(style.letterSpacing);
+
+                // The text is centred by its advance (and the tracking after each letter); its ink may sit to one side.
+                var advance = m[0] + spacing * text.Length;
+                var dx      = advance / 2 - (m[2] - m[1] + spacing * (text.Length - 1)) / 2;
+
+                // The digits stand on the baseline, so their middle is half their ink ascent above it. A comma's tail is left out.
+                var dy = box.height / 2 - (baseline - m[3] / 2);
+
+                shift = Math.Round(dx, 2) + "px " + Math.Round(dy, 2) + "px";
+            }
+
+            ChipShifts[key] = shift;
+            return shift;
+        }
+
+        private static double ParsePx(string value) => double.TryParse(value.Replace("px", ""), out var px) ? px : 0;
 
         private string AccessibleName(Annotation a)
         {

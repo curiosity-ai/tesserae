@@ -84,7 +84,8 @@
     font-size: 10px;
     font-weight: 600;
     line-height: 1;
-    font-variant-numeric: tabular-nums;
+    /* Proportional figures: a tabular 1 is drawn off-centre in a digit-wide cell. Lining: old-style ones are not cap high. */
+    font-variant-numeric: lining-nums proportional-nums;
     white-space: nowrap;
     color: var(--tss-link-color);
     background-color: rgba(var(--tss-primary-background-color-root), 0.1);
@@ -95,11 +96,14 @@
     transition: background-color 0.12s ease-in-out, border-color 0.12s ease-in-out;
 }
 
-/* Trimmed to the space from the baseline to the cap height, so the chip centres the digits themselves. Without
-   text-box support the line box is centred, which is a fraction of a pixel off in most fonts. */
+/* The number fills the chip and its line height places it: an offset of a box inside the chip is snapped to a whole
+   pixel, the position of text inside a line box is not. The component then sets a translate (also never snapped),
+   measured from the font, that moves the ink of the digits onto the centre. */
 .tss-anm-chip-text {
-    display: block;
-    text-box: trim-both cap alphabetic;
+    flex: 1 0 auto;
+    align-self: stretch;
+    line-height: 14px;
+    text-align: center;
 }
 
 .tss-anm-chip-icon {
