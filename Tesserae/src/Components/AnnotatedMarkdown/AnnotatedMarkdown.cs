@@ -985,28 +985,40 @@ namespace Tesserae
         {
             var target = TargetOf(e);
             if (target is null || target.HasOwnProperty("_tippy")) return;
-
-            var annotations = AnnotationsAt(target);
-            if (annotations.Length == 0) return;
-
-            var content = (_popoverContent ?? DefaultPopover)(annotations);
-            if (content is null) return;
-
-            var holder = Div(Att("tss-popover"), content.Render());
-            if (!int.TryParse(Layers.AboveCurrent(), out var zIndex)) zIndex = 9999;
-
-            Script.Write("tippy({0}, { content: {1}, interactive: true, placement: 'top', delay: [250, 0], appendTo: document.body, maxWidth: 380, theme: 'tss-popover', zIndex: {2}, trigger: 'mouseenter focus click', interactiveBorder: 8 });", target, holder, zIndex);
+            if (!EnsurePopover(target)) return;
 
             if (focus) Script.Write("{0}._tippy.show();", target);
             else       Script.Write("tippy.tssShowWhenHovered({0}._tippy, {0}, 250, {1});", target, (Func<bool>)(() => target.HasOwnProperty("_tippy")));
         }
 
+        // The popover is made on first use. It opens on hover and focus; a click (a tap, on a phone, where there is
+        // no hover and a tap can also focus) always opens it, so the two never toggle each other off.
+        private bool EnsurePopover(HTMLElement target)
+        {
+            if (target.HasOwnProperty("_tippy")) return true;
+
+            var annotations = AnnotationsAt(target);
+            if (annotations.Length == 0) return false;
+
+            var content = (_popoverContent ?? DefaultPopover)(annotations);
+            if (content is null) return false;
+
+            var holder = Div(Att("tss-popover"), content.Render());
+            if (!int.TryParse(Layers.AboveCurrent(), out var zIndex)) zIndex = 9999;
+
+            Script.Write("tippy({0}, { content: {1}, interactive: true, placement: 'top', delay: [250, 0], appendTo: document.body, maxWidth: 380, theme: 'tss-popover', zIndex: {2}, trigger: 'mouseenter focus', interactiveBorder: 8 });", target, holder, zIndex);
+            return true;
+        }
+
         private void OnClick(Event e)
         {
             var target = TargetOf(e);
-            if (target is null || _onAnnotationClick is null) return;
+            if (target is null) return;
+
+            if (EnsurePopover(target)) Script.Write("{0}._tippy.show();", target);
+
             var annotations = AnnotationsAt(target);
-            if (annotations.Length > 0) _onAnnotationClick(annotations, e.As<MouseEvent>());
+            if (annotations.Length > 0) _onAnnotationClick?.Invoke(annotations, e.As<MouseEvent>());
         }
 
         private void DestroyPopovers()
@@ -1019,7 +1031,8 @@ namespace Tesserae
 
         private IComponent DefaultPopover(Annotation[] annotations)
         {
-            var card = Div(Att("tss-anm-popover"));
+            var card  = Div(Att("tss-anm-popover"));
+            var shown = new HashSet<string>();
 
             foreach (var a in annotations.OrderBy(x => Priority(x.Kind)))
             {
@@ -1040,9 +1053,10 @@ namespace Tesserae
 
                 if (!string.IsNullOrWhiteSpace(a.Note)) item.appendChild(Div(Att("tss-anm-popover-note", text: a.Note)));
 
-                foreach (var source in a.Sources.Where(s => s is object)) item.appendChild(SourceRow(source));
+                // A verdict and a citation on the same words often name the same source: list it once.
+                foreach (var source in a.Sources.Where(s => s is object && shown.Add(s.Key))) item.appendChild(SourceRow(source));
 
-                card.appendChild(item);
+                if (item.childElementCount > 0) card.appendChild(item);
             }
 
             return Raw(card);
