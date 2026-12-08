@@ -104,6 +104,22 @@ The Rhine rises in the **Swiss Alps** and <cite source=""1"">flows for roughly 1
             });
             var numbered = TextBlock(bySentence.NumberedSentences()).Small().Secondary().Style(s => s.whiteSpace = "pre-wrap");
 
+            // 4b. Styled bubbles: tone from a verdict, an explicit tone, a claim no source grounds.
+            var datasheet = new AnnotationSource("d", "Panel datasheet", "https://example.org/panels/datasheet", "Output falls by 0.5% a year. Warranty: 25 years.");
+            var survey    = new AnnotationSource("s", "Field survey of 2,000 roofs", "https://example.org/panels/survey", "Panels from every year lost output over time.");
+            var styled = AnnotatedMarkdown("Solar panels lose about 0.5% of their output each year. Most come with a 25-year warranty. They work best when cleaned every week. Panels made after 2020 never need replacing.")
+               .SetAnnotations(new[]
+                {
+                    Annotation.Citation(AnnotationAnchor.Quote("lose about 0.5% of their output each year"), datasheet).WithVerdict(AnnotationVerdict.Supported),
+                    Annotation.Citation(AnnotationAnchor.Quote("Most come with a 25-year warranty"), datasheet).WithTone(BadgeTone.AI),
+                    Annotation.Ungrounded(AnnotationAnchor.Quote("They work best when cleaned every week"), "No source mentions cleaning."),
+                    Annotation.Citation(AnnotationAnchor.Quote("Panels made after 2020 never need replacing"), survey).WithVerdict(AnnotationVerdict.Contradicted),
+                });
+
+            var styledRewrite = AnnotatedMarkdown("Wind turbines turn at about 15 rpm. Their blades are recycled into new blades.")
+               .SetAnnotatedRewrite("Wind turbines turn at <cite source=\"1\" tone=\"success\">about 15 rpm</cite>. <cite grounded=\"false\" note=\"Most blades go to landfill.\">Their blades are recycled into new blades.</cite>",
+                    new[] { new AnnotationSource("1", "Turbine handbook") });
+
             // 5. Custom popover.
             var custom = AnnotatedMarkdown("Ada Lovelace wrote the first published program for Charles Babbage's Analytical Engine.")
                .PopoverContent(found => Card(VStack().Children(found.Select(a => (IComponent)TextBlock(a.Label + ": " + a.Note).Small()).ToArray())).Padding(8.px()))
@@ -140,6 +156,10 @@ The Rhine rises in the **Swiss Alps** and <cite source=""1"">flows for roughly 1
                         SampleSubTitle("By sentence number"),
                         numbered,
                         bySentence.WS(),
+
+                        SampleSubTitle("Styled bubbles"),
+                        styled.WS(),
+                        styledRewrite.WS(),
 
                         SampleSubTitle("Custom popover"),
                         custom.WS(),

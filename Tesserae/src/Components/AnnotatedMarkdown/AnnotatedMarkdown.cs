@@ -361,20 +361,21 @@ namespace Tesserae
         }
 
         // One tag can say several things: the sources it cites, a verdict on its words, a note.
+        // A tag that cites (or says it is not grounded) is one citation, carrying the verdict and tone of the tag;
+        // one that does neither is a verdict or a note.
         private static IEnumerable<Annotation> ToAnnotations(AnnotatedMarkdownText.RewriteTag tag, int id)
         {
             var anchor = AnnotationAnchor.Marker(id, tag.IsPoint);
-            bool cites = tag.Sources.Count > 0;
 
-            if (cites)
+            if (tag.Sources.Count > 0 || tag.Tone.HasValue)
             {
-                yield return new Annotation(AnnotationKind.Citation, anchor) { Sources = tag.Sources.ToList(), Note = tag.Verdict == AnnotationVerdict.None ? tag.Note : null };
+                yield return new Annotation(AnnotationKind.Citation, anchor) { Sources = tag.Sources.ToList(), Note = tag.Note, Verdict = tag.Verdict, Tone = tag.Tone };
             }
-            if (tag.Verdict != AnnotationVerdict.None)
+            else if (tag.Verdict != AnnotationVerdict.None)
             {
                 yield return new Annotation(AnnotationKind.Verdict, anchor) { Verdict = tag.Verdict, Note = tag.Note };
             }
-            else if (!cites)
+            else
             {
                 yield return new Annotation(AnnotationKind.Note, anchor) { Note = string.IsNullOrEmpty(tag.Note) ? null : tag.Note };
             }
@@ -565,7 +566,7 @@ namespace Tesserae
                 var a = _annotations[i];
                 if (TryResolve(a, out var start, out var end, out var hasRange))
                 {
-                    bool chip = !hasRange || a.Kind == AnnotationKind.Citation && a.Sources.Count > 0;
+                    bool chip = !hasRange || a.Kind == AnnotationKind.Citation;
                     placed.Add(new Placed { Annotation = a, Index = i, Start = start, End = end, HasRange = hasRange, HasChip = chip });
                 }
                 else
@@ -786,10 +787,14 @@ namespace Tesserae
 
                 var span = Span(Att("tss-anm-range"));
                 foreach (var kind in covering.Select(c => c.Annotation.Kind).Distinct()) span.classList.add("tss-anm-" + KindClass(kind));
-                foreach (var verdict in covering.Where(c => c.Annotation.Kind == AnnotationKind.Verdict).Select(c => c.Annotation.Verdict).Distinct())
+                foreach (var verdict in covering.Where(c => c.Annotation.Kind == AnnotationKind.Verdict || c.Annotation.Kind == AnnotationKind.Citation).Select(c => c.Annotation.Verdict).Distinct())
                 {
-                    if (verdict != AnnotationVerdict.None) span.classList.add("tss-anm-" + VerdictClass(verdict));
+                    if (verdict == AnnotationVerdict.None) continue;
+                    span.classList.add("tss-anm-verdict");
+                    span.classList.add("tss-anm-" + VerdictClass(verdict));
                 }
+                var toned = covering.Where(c => c.Annotation.Kind == AnnotationKind.Citation).Select(c => c.Annotation.EffectiveTone).FirstOrDefault(t => t.HasValue);
+                if (toned.HasValue) span.classList.add("tss-anm-tone-" + toned.Value.ToString().ToLower());
                 if (covering.Count > 1) span.classList.add("tss-anm-overlap");
 
                 var styled = covering.OrderBy(c => Priority(c.Annotation.Kind)).FirstOrDefault(c => c.Annotation.Background != null || c.Annotation.Color != null || c.Annotation.Border != null);
@@ -862,15 +867,15 @@ namespace Tesserae
             chip.setAttribute(INDEX_ATTRIBUTE, p.Index.ToString());
 
             var numbers = a.Sources.Select(NumberOf).Where(n => n > 0).Distinct().ToList();
-            if (a.Kind == AnnotationKind.Citation && numbers.Count > 0)
-            {
-                chip.textContent = string.Join(", ", numbers);
-            }
-            else
-            {
-                chip.appendChild(I(IconOf(a)));
-                if (a.Kind == AnnotationKind.Verdict && a.Verdict != AnnotationVerdict.None) chip.classList.add("tss-anm-" + VerdictClass(a.Verdict));
-            }
+            if (a.Kind == AnnotationKind.Citation && numbers.Count > 0) chip.textContent = string.Join(", ", numbers);
+            else                                                        chip.appendChild(I(IconOf(a)));
+
+            var tone = a.EffectiveTone;
+            if (tone.HasValue) chip.classList.add("tss-anm-tone-" + tone.Value.ToString().ToLower());
+            if (!string.IsNullOrWhiteSpace(a.ChipClass)) foreach (var c in a.ChipClass.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)) chip.classList.add(c);
+            if (a.ChipBackground != null) chip.style.background  = a.ChipBackground;
+            if (a.ChipColor      != null) chip.style.color       = a.ChipColor;
+            if (a.ChipBorder     != null) chip.style.borderColor = a.ChipBorder;
 
             chip.setAttribute("aria-label", AccessibleName(a));
             return chip;
@@ -882,7 +887,8 @@ namespace Tesserae
             {
                 case AnnotationKind.Citation:
                     var numbers = a.Sources.Select(NumberOf).Where(n => n > 0).Distinct().ToList();
-                    return numbers.Count == 1 ? "Source " + numbers[0] : numbers.Count > 1 ? "Sources " + string.Join(", ", numbers) : "Citation";
+                    var name    = numbers.Count == 1 ? "Source " + numbers[0] : numbers.Count > 1 ? "Sources " + string.Join(", ", numbers) : "No source";
+                    return a.Verdict == AnnotationVerdict.None ? name : name + ", " + VerdictText(a.Verdict).ToLower();
                 case AnnotationKind.Verdict: return VerdictText(a.Verdict);
                 case AnnotationKind.Entity:  return string.IsNullOrEmpty(a.Label) ? "Entity" : a.Label;
                 default:                     return "Note";
@@ -937,7 +943,7 @@ namespace Tesserae
         {
             switch (a.Kind)
             {
-                case AnnotationKind.Citation: return UIcons.Link;
+                case AnnotationKind.Citation: return a.Sources.Count > 0 ? UIcons.Link : UIcons.Interrogation;
                 case AnnotationKind.Entity:   return UIcons.Tags;
                 case AnnotationKind.Verdict:
                     switch (a.Verdict)
@@ -1038,11 +1044,16 @@ namespace Tesserae
             {
                 var item = Div(Att("tss-anm-popover-item tss-anm-popover-" + KindClass(a.Kind)));
 
-                if (a.Kind == AnnotationKind.Verdict)
+                if (a.Kind == AnnotationKind.Verdict || (a.Kind == AnnotationKind.Citation && a.Verdict != AnnotationVerdict.None))
                 {
-                    item.appendChild(Badge(VerdictText(a.Verdict)).Tone(ToneOf(a.Verdict)).SetIcon(Tesserae.Icon.Transform(IconOf(a), UIconsWeight.Regular)).Render());
+                    var verdictIcon = a.Verdict == AnnotationVerdict.Supported ? UIcons.CheckCircle : a.Verdict == AnnotationVerdict.Contradicted ? UIcons.CrossCircle : UIcons.Interrogation;
+                    item.appendChild(Badge(VerdictText(a.Verdict)).Tone(a.EffectiveTone ?? ToneOf(a.Verdict)).SetIcon(Tesserae.Icon.Transform(verdictIcon, UIconsWeight.Regular)).Render());
                 }
-                else if (a.Kind == AnnotationKind.Entity && !string.IsNullOrEmpty(a.Label))
+                if (a.Kind == AnnotationKind.Citation && a.Sources.Count == 0 && a.Verdict == AnnotationVerdict.None)
+                {
+                    item.appendChild(Div(Att("tss-anm-popover-head"), I(UIcons.Interrogation), Span(Att(text: "No source"))));
+                }
+                if (a.Kind == AnnotationKind.Entity && !string.IsNullOrEmpty(a.Label))
                 {
                     item.appendChild(Badge(a.Label).SetIcon(Tesserae.Icon.Transform(UIcons.Tags, UIconsWeight.Regular)).Render());
                 }

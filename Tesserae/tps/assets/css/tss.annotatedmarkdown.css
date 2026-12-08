@@ -108,10 +108,54 @@
     outline-offset: 1px;
 }
 
-.tss-anm-chip.tss-anm-supported     { color: var(--tss-success-background-color); background-color: rgba(var(--tss-success-background-color-root), 0.12); }
-.tss-anm-chip.tss-anm-not-supported { color: var(--tss-warning-background-color); background-color: rgba(var(--tss-warning-background-color-root), 0.14); }
-.tss-anm-chip.tss-anm-contradicted  { color: var(--tss-danger-background-color);  background-color: rgba(var(--tss-danger-background-color-root), 0.12); }
-.tss-anm-chip-note                  { color: var(--tss-secondary-foreground-color); background-color: var(--tss-subtle-fill-color, rgba(127, 127, 127, 0.12)); }
+.tss-anm-chip-note { color: var(--tss-secondary-foreground-color); background-color: var(--tss-subtle-fill-color, rgba(127, 127, 127, 0.12)); }
+
+/* Tones (Annotation.Tone, or the verdict's): one colour per tone in --tss-anm-tone, which the chip, a citation's
+   underline and a verdict's line all read. A chip with its own ChipBackground / ChipColor / ChipBorder sets them inline. */
+.tss-anm-tone-neutral { --tss-anm-tone: var(--tss-secondary-foreground-color); }
+.tss-anm-tone-primary { --tss-anm-tone: var(--tss-primary-background-color); }
+.tss-anm-tone-info    { --tss-anm-tone: var(--tss-link-color); }
+.tss-anm-tone-ai      { --tss-anm-tone: var(--tss-ai-accent, var(--tss-primary-background-color)); }
+.tss-anm-tone-success { --tss-anm-tone: var(--tss-success-background-color); }
+.tss-anm-tone-warning { --tss-anm-tone: var(--tss-warning-background-color); }
+.tss-anm-tone-danger  { --tss-anm-tone: var(--tss-danger-background-color); }
+
+.tss-anm-chip[class*="tss-anm-tone-"] {
+    color: var(--tss-anm-tone);
+    background-color: color-mix(in srgb, var(--tss-anm-tone) 14%, transparent);
+}
+
+.tss-anm-chip[class*="tss-anm-tone-"]:hover,
+.tss-anm-chip[class*="tss-anm-tone-"][aria-expanded="true"] {
+    background-color: color-mix(in srgb, var(--tss-anm-tone) 24%, transparent);
+    border-color: var(--tss-anm-tone);
+}
+
+/* Danger is the one to see from across the page: a filled chip. */
+.tss-anm-chip.tss-anm-tone-danger {
+    color: var(--tss-danger-foreground-color);
+    background-color: var(--tss-danger-background-color);
+}
+
+.tss-anm-chip.tss-anm-tone-danger:hover,
+.tss-anm-chip.tss-anm-tone-danger[aria-expanded="true"] {
+    color: var(--tss-danger-foreground-hover-color, var(--tss-danger-foreground-color));
+    background-color: var(--tss-danger-background-hover-color, var(--tss-danger-background-color));
+    border-color: transparent;
+}
+
+.tss-anm-citation[class*="tss-anm-tone-"] {
+    --tss-anm-line: var(--tss-anm-tone);
+}
+
+/* A citation that was checked draws the verdict's line, in its tone; the dotted border would be a second line. */
+.tss-anm-verdict[class*="tss-anm-tone-"] {
+    text-decoration-color: var(--tss-anm-tone);
+}
+
+.tss-anm-citation.tss-anm-verdict {
+    border-bottom-color: transparent;
+}
 
 /* The status line while the second pass runs. */
 .tss-anm-status {

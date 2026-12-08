@@ -7,12 +7,12 @@
    says what it is; dark mode keeps yellow on black, which reads.
    ========================================================================== */
 
-body.tss-theme-kontrast:not(.tss-dark-mode) .tss-anm-verdict.tss-anm-not-supported {
+body.tss-theme-kontrast:not(.tss-dark-mode) .tss-anm-verdict.tss-anm-not-supported:not(.tss-anm-tone-danger) {
     text-decoration-color: var(--tss-default-foreground-color);
     background-color: rgba(var(--tss-warning-background-color-root), 0.45);
 }
 
-body.tss-theme-kontrast:not(.tss-dark-mode) .tss-anm-chip.tss-anm-not-supported {
+body.tss-theme-kontrast:not(.tss-dark-mode) .tss-anm-chip.tss-anm-tone-warning {
     color: var(--tss-default-foreground-color);
     background-color: var(--tss-warning-background-color);
 }

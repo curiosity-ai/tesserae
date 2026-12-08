@@ -32,6 +32,7 @@ namespace Tesserae
             public List<AnnotationSource> Sources = new List<AnnotationSource>();
             public string                 Note;
             public AnnotationVerdict      Verdict;
+            public BadgeTone?             Tone;
         }
 
         /// <summary>
@@ -169,6 +170,16 @@ namespace Tesserae
                     case "verdict":
                         tag.Verdict = ParseVerdict(value);
                         break;
+                    case "tone":
+                        tag.Tone = ParseTone(value);
+                        break;
+                    case "grounded":
+                        if (value.Trim().ToLowerInvariant() == "false" || value.Trim() == "0" || value.Trim().ToLowerInvariant() == "no")
+                        {
+                            tag.Verdict = AnnotationVerdict.NotSupported;
+                            tag.Tone    = BadgeTone.Danger;
+                        }
+                        break;
                 }
             }
         }
@@ -183,6 +194,21 @@ namespace Tesserae
                 case "unsupported":  return AnnotationVerdict.NotSupported;
                 case "contradicted": return AnnotationVerdict.Contradicted;
                 default:             return AnnotationVerdict.None;
+            }
+        }
+
+        internal static BadgeTone? ParseTone(string value)
+        {
+            switch ((value ?? "").Trim().ToLowerInvariant())
+            {
+                case "neutral": return BadgeTone.Neutral;
+                case "primary": return BadgeTone.Primary;
+                case "success": return BadgeTone.Success;
+                case "warning": return BadgeTone.Warning;
+                case "danger":  return BadgeTone.Danger;
+                case "info":    return BadgeTone.Info;
+                case "ai":      return BadgeTone.AI;
+                default:        return null;
             }
         }
 

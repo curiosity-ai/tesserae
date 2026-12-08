@@ -135,7 +135,7 @@ namespace Tesserae
         public List<AnnotationSource> Sources    { get; set; } = new List<AnnotationSource>();
         /// <summary>A comment. The body of a note; an explanation on any other kind.</summary>
         public string                 Note       { get; set; }
-        /// <summary>For a verdict: the finding.</summary>
+        /// <summary>For a verdict: the finding. A citation can carry one too (see <see cref="WithVerdict"/>).</summary>
         public AnnotationVerdict      Verdict    { get; set; }
         /// <summary>For an entity: its type, such as "Person".</summary>
         public string                 Label      { get; set; }
@@ -148,6 +148,21 @@ namespace Tesserae
         /// <summary>Anything the host wants back in the callbacks.</summary>
         public object                 Data       { get; set; }
 
+        /// <summary>
+        /// The tone of the chip (and of a citation's underline): <see cref="BadgeTone.Danger"/> for a claim nothing
+        /// grounds, <see cref="BadgeTone.Success"/> for one that checked out. <c>null</c> takes it from
+        /// <see cref="Verdict"/> (supported: success, not supported: warning, contradicted: danger), else the kind's own.
+        /// </summary>
+        public BadgeTone?             Tone           { get; set; }
+        /// <summary>A CSS class for the chip, for a style the tones do not cover.</summary>
+        public string                 ChipClass      { get; set; }
+        /// <summary>A CSS background for the chip, in place of the tone's.</summary>
+        public string                 ChipBackground { get; set; }
+        /// <summary>A CSS colour for the chip text, in place of the tone's.</summary>
+        public string                 ChipColor      { get; set; }
+        /// <summary>A CSS colour for the chip border, in place of the tone's.</summary>
+        public string                 ChipBorder     { get; set; }
+
         /// <summary>Creates an annotation.</summary>
         public Annotation(AnnotationKind kind, AnnotationAnchor anchor = null)
         {
@@ -158,6 +173,13 @@ namespace Tesserae
         /// <summary>A citation of one or more sources.</summary>
         public static Annotation Citation(AnnotationAnchor anchor, params AnnotationSource[] sources)
             => new Annotation(AnnotationKind.Citation, anchor) { Sources = (sources ?? new AnnotationSource[0]).Where(s => s != null).ToList() };
+
+        /// <summary>
+        /// A claim no source grounds: a citation with no sources, verdict <see cref="AnnotationVerdict.NotSupported"/>, in
+        /// the <see cref="BadgeTone.Danger"/> tone, so its chip is a red question mark.
+        /// </summary>
+        public static Annotation Ungrounded(AnnotationAnchor anchor, string note = null)
+            => new Annotation(AnnotationKind.Citation, anchor) { Verdict = AnnotationVerdict.NotSupported, Tone = BadgeTone.Danger, Note = note };
 
         /// <summary>A free-form note.</summary>
         public static Annotation NoteOn(AnnotationAnchor anchor, string note)
@@ -170,6 +192,52 @@ namespace Tesserae
         /// <summary>An entity with its type.</summary>
         public static Annotation EntityOn(AnnotationAnchor anchor, string label, string note = null)
             => new Annotation(AnnotationKind.Entity, anchor) { Label = label, Note = note };
+
+        /// <summary>Sets the tone of the chip (see <see cref="Tone"/>).</summary>
+        public Annotation WithTone(BadgeTone tone)
+        {
+            Tone = tone;
+            return this;
+        }
+
+        /// <summary>Sets the verdict, for a citation that was also checked: the chip takes the verdict's tone, the words its underline.</summary>
+        public Annotation WithVerdict(AnnotationVerdict verdict)
+        {
+            Verdict = verdict;
+            return this;
+        }
+
+        /// <summary>Sets the colours of the chip. Any <c>null</c> keeps the tone's own.</summary>
+        public Annotation ChipColors(string background = null, string color = null, string border = null)
+        {
+            ChipBackground = background;
+            ChipColor      = color;
+            ChipBorder     = border;
+            return this;
+        }
+
+        /// <summary>Adds a CSS class to the chip.</summary>
+        public Annotation WithChipClass(string className)
+        {
+            ChipClass = className;
+            return this;
+        }
+
+        /// <summary>The tone the chip is drawn in: <see cref="Tone"/>, else the verdict's, else none.</summary>
+        internal BadgeTone? EffectiveTone
+        {
+            get
+            {
+                if (Tone.HasValue) return Tone;
+                switch (Verdict)
+                {
+                    case AnnotationVerdict.Supported:    return BadgeTone.Success;
+                    case AnnotationVerdict.NotSupported: return BadgeTone.Warning;
+                    case AnnotationVerdict.Contradicted: return BadgeTone.Danger;
+                    default:                             return null;
+                }
+            }
+        }
 
         /// <summary>Sets the colours of the range. Any <c>null</c> keeps the kind's own.</summary>
         public Annotation Colors(string background = null, string color = null, string border = null)

@@ -41,7 +41,17 @@ body.tss-theme-curiosity .tss-anm-source-snippet {
     border-left: var(--tss-cur-hair);
 }
 
-body.tss-theme-curiosity .tss-anm-chip.tss-anm-supported     { color: var(--tss-success-background-color); }
-body.tss-theme-curiosity .tss-anm-chip.tss-anm-not-supported { color: var(--tss-warning-background-color); }
-body.tss-theme-curiosity .tss-anm-chip.tss-anm-contradicted  { color: var(--tss-danger-background-color); }
-body.tss-theme-curiosity .tss-anm-chip-note                  { color: var(--tss-secondary-foreground-color); }
+body.tss-theme-curiosity .tss-anm-chip-note { color: var(--tss-secondary-foreground-color); }
+
+/* A toned chip keeps the square paper cell; the tone is its ink and its frame. Danger is filled. */
+body.tss-theme-curiosity .tss-anm-chip[class*="tss-anm-tone-"] {
+    color: var(--tss-anm-tone);
+    border-color: var(--tss-anm-tone);
+    background-color: var(--tss-default-background-color);
+}
+
+body.tss-theme-curiosity .tss-anm-chip.tss-anm-tone-danger {
+    color: var(--tss-danger-foreground-color);
+    border-color: var(--tss-danger-background-color);
+    background-color: var(--tss-danger-background-color);
+}
