@@ -867,8 +867,17 @@ namespace Tesserae
             chip.setAttribute(INDEX_ATTRIBUTE, p.Index.ToString());
 
             var numbers = a.Sources.Select(NumberOf).Where(n => n > 0).Distinct().ToList();
-            if (a.Kind == AnnotationKind.Citation && numbers.Count > 0) chip.textContent = string.Join(", ", numbers);
-            else                                                        chip.appendChild(I(IconOf(a)));
+            // The numbers sit in a span of their own, which the stylesheet trims to the digits' cap height, so the
+            // flex centring centres the digits rather than the font's line box (fonts put that box in different places).
+            if (a.Kind == AnnotationKind.Citation && numbers.Count > 0)
+            {
+                chip.appendChild(Span(Att("tss-anm-chip-text", text: string.Join(", ", numbers))));
+            }
+            else
+            {
+                chip.classList.add("tss-anm-chip-icon");
+                chip.appendChild(I(IconOf(a)));
+            }
 
             var tone = a.EffectiveTone;
             if (tone.HasValue) chip.classList.add("tss-anm-tone-" + tone.Value.ToString().ToLower());

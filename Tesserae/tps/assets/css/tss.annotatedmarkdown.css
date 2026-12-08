@@ -67,15 +67,17 @@
     background-color: rgba(var(--tss-primary-background-color-root), 0.14);
 }
 
-/* The chip: a small superscript button after the words it is about. */
+/* The chip: a small superscript bubble after the words it is about. One number or an icon makes a 16px circle
+   (border-box, so the border is inside the 16px); more numbers stretch it into a pill. */
 .tss-anm-chip {
+    box-sizing: border-box;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 2px;
+    flex: none;
     min-width: 16px;
     height: 16px;
-    padding: 0 4px;
+    padding: 0 3px;
     margin: 0 1px 0 2px;
     vertical-align: super;
     font-family: inherit;
@@ -83,18 +85,40 @@
     font-weight: 600;
     line-height: 1;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
     color: var(--tss-link-color);
     background-color: rgba(var(--tss-primary-background-color-root), 0.1);
     border: 1px solid transparent;
-    border-radius: 8px;
+    border-radius: 999px;
     cursor: pointer;
     user-select: none;
     transition: background-color 0.12s ease-in-out, border-color 0.12s ease-in-out;
 }
 
+/* Trimmed to the space from the baseline to the cap height, so the chip centres the digits themselves. Without
+   text-box support the line box is centred, which is a fraction of a pixel off in most fonts. */
+.tss-anm-chip-text {
+    display: block;
+    text-box: trim-both cap alphabetic;
+}
+
+.tss-anm-chip-icon {
+    width: 16px;
+    padding: 0;
+}
+
+/* The icon fonts carry their optical centre in the outline, so a 1em box centred in the chip centres the glyph. */
 .tss-anm-chip i {
+    display: block;
+    width: 10px;
+    height: 10px;
     font-size: 10px;
-    line-height: 1;
+    line-height: 10px;
+}
+
+.tss-anm-chip i::before {
+    display: block;
+    line-height: 10px;
 }
 
 .tss-anm-chip:hover,
@@ -227,15 +251,16 @@
 
 .tss-anm-source-number {
     flex: none;
+    box-sizing: border-box;
     min-width: 16px;
-    padding: 0 4px;
+    padding: 0 3px;
     font-size: 10px;
     font-weight: 600;
     line-height: 16px;
     text-align: center;
     color: var(--tss-link-color);
     background-color: rgba(var(--tss-primary-background-color-root), 0.1);
-    border-radius: 8px;
+    border-radius: 999px;
 }
 
 .tss-anm-source-title {

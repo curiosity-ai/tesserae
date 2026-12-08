@@ -496,8 +496,9 @@ body.tss-theme-phosphor :is(.tss-searchbox-container, .tss-dropdown-container, .
 }
 
 /* Character cells have square corners, everywhere: a component (the toolkit's or an app's own) that rounds a
-   box gets a square one here. The radio's ring and dot stay round: the terminal draws a radio as "( )". */
-body.tss-theme-phosphor [class*="tss-"]:not(.tss-option-mark) {
+   box gets a square one here. The radio's ring and dot stay round: the terminal draws a radio as "( )". So do the
+   AnnotatedMarkdown citation bubbles: a round mark reads as "a reference", a square cell as one more character. */
+body.tss-theme-phosphor [class*="tss-"]:not(.tss-option-mark, .tss-anm-chip, .tss-anm-source-number) {
     border-radius: 0 !important;
 }
 
