@@ -1365,6 +1365,27 @@ namespace Tesserae
         public static BottomNavigationItem BottomNavigationItem(string id, UIcons icon, string text, string href = null) => new BottomNavigationItem(id, icon, text, href);
 
         /// <summary>
+        /// Creates a <see cref="Tesserae.FileExplorerList"/>: one folder of a repository, a row per folder and file with the
+        /// last commit that changed it, folders first.
+        /// </summary>
+        public static FileExplorerList FileExplorerList(params FileExplorerEntry[] entries) => new FileExplorerList().Entries(entries);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.FileExplorerEntry"/>: a folder when <paramref name="isFolder"/> is true, a file otherwise.
+        /// </summary>
+        public static FileExplorerEntry FileExplorerEntry(string name, bool isFolder = false) => new FileExplorerEntry(name, isFolder);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.CommitList"/>: a repository's history, commits grouped by day, newest first.
+        /// </summary>
+        public static CommitList CommitList(params CommitListEntry[] entries) => new CommitList().Add(entries);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.CommitListEntry"/> for commit <paramref name="sha"/>.
+        /// </summary>
+        public static CommitListEntry CommitListEntry(string sha, string message, string author, DateTime time) => new CommitListEntry(sha, message, author, time);
+
+        /// <summary>
         /// Creates a <see cref="Tesserae.TaskBoard"/> component.
         /// </summary>
         public static TaskBoard TaskBoard() => new TaskBoard();

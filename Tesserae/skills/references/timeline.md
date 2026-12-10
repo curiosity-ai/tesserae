@@ -44,5 +44,6 @@ return timeline.Render();
 
 - Stack — `stack.md`
 - Conversation (issue-style thread on a rail) — `conversation.md`
+- CommitList (a repository's history, grouped by day) — `commit-list.md`
 - Grid — `/tesserae/layout/grid`
 - Full docs & API: `/tesserae/lists/timeline`

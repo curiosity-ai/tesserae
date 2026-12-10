@@ -220,8 +220,8 @@ sidebar-page-bar · sidebar-profile · sidebar-section-header · sidebar-separat
 sidebar-status-card · sidenav · stepper · text-breadcrumbs
 
 **Lists & Data** — rendering a collection of items
-conversation · details-grid · details-list · infinite-scrolling-list · items-list ·
-json-viewer · keyed-observable-stack · metadata-panel · observable-stack · sortable-stack ·
+commit-list · conversation · details-grid · details-list · file-explorer-list ·
+infinite-scrolling-list · items-list · json-viewer · keyed-observable-stack · metadata-panel · observable-stack · sortable-stack ·
 stateful-item-row · task-board · timeline · tree · virtualized-list
 
 **Search** — search inputs and their result surfaces
