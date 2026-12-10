@@ -1,0 +1,39 @@
+/* ==========================================================================
+   Kristall theme - BottomNavigation
+   --------------------------------------------------------------------------
+   The tab bar is a window's bottom bar: a nearly opaque strip of the
+   content pane under a hairline, its glyphs in the secondary label colour.
+   The current destination takes the accent: glyph and label tinted, the
+   glyph on the accent's selection pill. A badge is the system's red
+   notification capsule.
+   ========================================================================== */
+
+body.tss-theme-kristall .tss-bottomnav {
+    background: var(--tss-default-background-color);
+    border-top: 1px solid var(--tss-default-border-color);
+}
+
+body.tss-theme-kristall .tss-bottomnav-item.tss-bottomnav-selected {
+    color: var(--tss-kr-accent);
+}
+
+body.tss-theme-kristall .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-glyph {
+    background-color: rgba(var(--tss-kr-accent-rgb), 0.16);
+}
+
+body.tss-theme-kristall.tss-dark-mode .tss-bottomnav-item.tss-bottomnav-selected {
+    color: rgb(110, 180, 255);
+}
+
+body.tss-theme-kristall.tss-dark-mode .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-glyph {
+    background-color: rgba(var(--tss-kr-accent-rgb), 0.3);
+}
+
+body.tss-theme-kristall .tss-bottomnav-item:focus-visible {
+    box-shadow: 0 0 0 3px rgba(var(--tss-kr-accent-rgb), 0.45);
+}
+
+body.tss-theme-kristall .tss-bottomnav-badge {
+    background: rgb(255, 59, 48);
+    color: #fff;
+}

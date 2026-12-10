@@ -1355,6 +1355,16 @@ namespace Tesserae
         public static Sidenav Sidenav() => new Sidenav();
 
         /// <summary>
+        /// Creates a <see cref="Tesserae.BottomNavigation"/>: a phone app's bottom tab bar, holding the given items.
+        /// </summary>
+        public static BottomNavigation BottomNavigation(params BottomNavigationItem[] items) => new BottomNavigation().Add(items);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.BottomNavigationItem"/>: a link to <paramref name="href"/>, or a button when it is null.
+        /// </summary>
+        public static BottomNavigationItem BottomNavigationItem(string id, UIcons icon, string text, string href = null) => new BottomNavigationItem(id, icon, text, href);
+
+        /// <summary>
         /// Creates a <see cref="Tesserae.TaskBoard"/> component.
         /// </summary>
         public static TaskBoard TaskBoard() => new TaskBoard();

@@ -214,7 +214,7 @@ property-grid · questionnaire · save-button · saving-toast ·
 unsaved-changes-guard · validator
 
 **Navigation** — moving between pages, sections and tabs
-breadcrumb · card-pivot · inline-pagination · navbar · pagination · pivot ·
+bottom-navigation · breadcrumb · card-pivot · inline-pagination · navbar · pagination · pivot ·
 pivot-selector · segmented-pivot · sidebar · sidebar-brand · sidebar-divider ·
 sidebar-page-bar · sidebar-profile · sidebar-section-header · sidebar-separator ·
 sidebar-status-card · sidenav · stepper · text-breadcrumbs
