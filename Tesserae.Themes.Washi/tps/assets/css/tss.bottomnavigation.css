@@ -1,0 +1,41 @@
+/* ==========================================================================
+   Washi theme - BottomNavigation
+   --------------------------------------------------------------------------
+   The tab bar is the foot of a shoji panel: paper with a brushed rule
+   along its top. The current entry is a sheet laid on it, lifted a little,
+   with its glyph in vermilion. A badge is a small square seal.
+   ========================================================================== */
+
+body.tss-theme-washi .tss-bottomnav {
+    border-top: 1px solid var(--tss-default-border-color);
+}
+
+body.tss-theme-washi .tss-bottomnav-item {
+    border-radius: 2px;
+    color: rgb(var(--tss-default-foreground-color-root));
+}
+
+body.tss-theme-washi .tss-bottomnav-item.tss-bottomnav-selected,
+body.tss-theme-washi .tss-bottomnav-item.tss-bottomnav-selected:hover {
+    background: rgb(var(--tss-secondary-background-color-root));
+    box-shadow: var(--tss-wa-lift);
+}
+
+body.tss-theme-washi .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-glyph {
+    background-color: transparent;
+}
+
+body.tss-theme-washi .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-icon {
+    color: var(--tss-wa-shu);
+}
+
+body.tss-theme-washi .tss-bottomnav-badge,
+body.tss-theme-washi .tss-bottomnav-badge.tss-bottomnav-badge-primary {
+    border-radius: 2px;
+    background: var(--tss-wa-shu);
+    color: #fff;
+}
+
+body.tss-theme-washi .tss-bottomnav-badge.tss-bottomnav-badge-dot {
+    border-radius: 1px;
+}

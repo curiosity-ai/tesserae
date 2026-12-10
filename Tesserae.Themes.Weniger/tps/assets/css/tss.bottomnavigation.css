@@ -1,0 +1,71 @@
+/* ==========================================================================
+   Weniger theme - BottomNavigation
+   --------------------------------------------------------------------------
+   The tab bar is the row of keys at the foot of a device: the warm grey
+   plastic of its panel with a groove along its top edge. Each destination
+   is a key with its legend under the glyph; the current one is latched down
+   (the pressed fill) with its glyph in signal orange. A badge is an LED set
+   into the key: red with a count, orange or amber for the states.
+   ========================================================================== */
+
+body.tss-theme-weniger .tss-bottomnav {
+    border-top: 1px solid var(--tss-wg-groove);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+body.tss-theme-weniger.tss-dark-mode .tss-bottomnav {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+body.tss-theme-weniger .tss-bottomnav-item {
+    border-radius: var(--tss-wg-radius-key);
+    border: 1px solid transparent;
+    color: rgb(var(--tss-default-foreground-color-root));
+}
+
+body.tss-theme-weniger .tss-bottomnav-label {
+    font-weight: 500;
+    letter-spacing: 0.02em;
+}
+
+body.tss-theme-weniger .tss-bottomnav-item.tss-bottomnav-selected,
+body.tss-theme-weniger .tss-bottomnav-item:active {
+    background: var(--tss-wg-key-pressed);
+    border-color: var(--tss-wg-key-edge);
+    box-shadow: var(--tss-wg-pressed);
+}
+
+body.tss-theme-weniger .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-glyph {
+    background-color: transparent;
+}
+
+body.tss-theme-weniger .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-icon {
+    color: var(--tss-wg-orange);
+}
+
+body.tss-theme-weniger.tss-dark-mode .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-icon {
+    color: var(--tss-wg-orange-hi);
+}
+
+body.tss-theme-weniger .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-label {
+    font-weight: 600;
+}
+
+body.tss-theme-weniger .tss-bottomnav-item:focus-visible {
+    box-shadow: 0 0 0 2px rgba(236, 88, 26, 0.85);
+}
+
+body.tss-theme-weniger .tss-bottomnav-badge {
+    box-shadow: 0 0 0 2px var(--tss-wg-key-edge), 0 0 6px rgba(220, 53, 69, 0.55);
+}
+
+body.tss-theme-weniger .tss-bottomnav-badge.tss-bottomnav-badge-warning {
+    box-shadow: 0 0 0 2px var(--tss-wg-key-edge), 0 0 6px rgba(236, 88, 26, 0.55);
+}
+
+body.tss-theme-weniger .tss-bottomnav-badge.tss-bottomnav-badge-primary,
+body.tss-theme-weniger .tss-bottomnav-badge.tss-bottomnav-badge-dot {
+    background: var(--tss-wg-orange);
+    color: #fff;
+    box-shadow: 0 0 0 2px var(--tss-wg-key-edge), 0 0 6px rgba(236, 88, 26, 0.6);
+}

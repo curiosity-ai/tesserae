@@ -1,0 +1,52 @@
+/* ==========================================================================
+   Phosphor theme - BottomNavigation
+   --------------------------------------------------------------------------
+   The tab bar is the terminal's status line: a double rule above a row of
+   square cells, the current one the inverse-video cursor block. A badge is a
+   block in inverse video too, with no glow.
+   ========================================================================== */
+
+body.tss-theme-phosphor .tss-bottomnav {
+    gap: 0;
+    border-top: var(--tss-ph-double);
+}
+
+body.tss-theme-phosphor .tss-bottomnav-item {
+    border-radius: 0;
+}
+
+body.tss-theme-phosphor .tss-bottomnav-glyph {
+    border-radius: 0;
+}
+
+body.tss-theme-phosphor .tss-bottomnav-item.tss-bottomnav-selected,
+body.tss-theme-phosphor .tss-bottomnav-item.tss-bottomnav-selected:hover {
+    background: var(--tss-ph-cursor);
+    color: var(--tss-ph-on-cursor);
+    text-shadow: none;
+}
+
+body.tss-theme-phosphor .tss-bottomnav-item.tss-bottomnav-selected * {
+    color: var(--tss-ph-on-cursor);
+}
+
+body.tss-theme-phosphor .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-glyph {
+    background-color: transparent;
+}
+
+body.tss-theme-phosphor .tss-bottomnav-item:focus-visible {
+    box-shadow: none;
+    outline: 1px dashed currentColor;
+    outline-offset: -4px;
+}
+
+body.tss-theme-phosphor .tss-bottomnav-badge {
+    border-radius: 0;
+    text-shadow: none;
+}
+
+body.tss-theme-phosphor .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-badge {
+    background: var(--tss-ph-on-cursor);
+    color: var(--tss-ph-cursor);
+    box-shadow: 0 0 0 2px var(--tss-ph-cursor);
+}
