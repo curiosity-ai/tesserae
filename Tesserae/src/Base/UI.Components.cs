@@ -1386,6 +1386,12 @@ namespace Tesserae
         public static CommitListEntry CommitListEntry(string sha, string message, string author, DateTime time) => new CommitListEntry(sha, message, author, time);
 
         /// <summary>
+        /// Creates a <see cref="Tesserae.LogViewer"/>: a console that output lines are appended to, with ANSI colours, find,
+        /// follow-the-tail and only the visible lines in the page.
+        /// </summary>
+        public static LogViewer LogViewer(params string[] lines) => new LogViewer().Append(lines);
+
+        /// <summary>
         /// Creates a <see cref="Tesserae.TaskBoard"/> component.
         /// </summary>
         public static TaskBoard TaskBoard() => new TaskBoard();
