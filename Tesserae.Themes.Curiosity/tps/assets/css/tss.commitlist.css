@@ -1,0 +1,72 @@
+/* ==========================================================================
+   Curiosity theme - CommitList
+   --------------------------------------------------------------------------
+   Each day is a square panel framed by a hairline under a mono uppercase
+   label, joined by the hairline that runs down the left. Titles are ink and
+   turn Deep blue under the pointer. The id, its copy button and the browse
+   button are square hairline cells; a copied id flashes the Signal.
+   ========================================================================== */
+
+body.tss-theme-curiosity .tss-commitlist-rows {
+    border-radius: 0;
+    border: var(--tss-cur-hair);
+}
+
+body.tss-theme-curiosity .tss-commitlist-day::before {
+    width: 1px;
+    left: 7.5px;
+    background: var(--tss-default-border-color);
+}
+
+body.tss-theme-curiosity .tss-commitlist-day-title {
+    font-family: var(--tss-monospace-font-family);
+    font-size: var(--tss-font-size-xsmall);
+    font-weight: var(--tss-font-weight-regular);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+body.tss-theme-curiosity .tss-commitlist-day-icon {
+    color: var(--tss-default-foreground-color);
+}
+
+body.tss-theme-curiosity .tss-commitlist .tss-commitlist-title:hover {
+    color: var(--tss-link-color);
+}
+
+body.tss-theme-curiosity .tss-commitlist .tss-commitlist-title:focus-visible {
+    outline-color: var(--tss-default-foreground-color);
+}
+
+body.tss-theme-curiosity .tss-commitlist-shagroup,
+body.tss-theme-curiosity .tss-commitlist .tss-commitlist-browse,
+body.tss-theme-curiosity .tss-commitlist-toggle,
+body.tss-theme-curiosity .tss-commitlist-empty {
+    border-radius: 0;
+}
+
+body.tss-theme-curiosity .tss-commitlist-shagroup:hover,
+body.tss-theme-curiosity .tss-commitlist .tss-commitlist-browse:hover {
+    border-color: var(--tss-default-foreground-color);
+}
+
+body.tss-theme-curiosity .tss-commitlist-ref {
+    border-radius: 0;
+    color: var(--tss-default-foreground-color);
+    text-transform: lowercase;
+}
+
+body.tss-theme-curiosity .tss-commitlist-time {
+    font-family: var(--tss-monospace-font-family);
+}
+
+body.tss-theme-curiosity .tss-commitlist .tss-commitlist-copied,
+body.tss-theme-curiosity .tss-commitlist .tss-commitlist-copied:hover {
+    color: var(--tss-highlight-color);
+}
+
+@container tss-commitlist (max-width: 600px) {
+    body.tss-theme-curiosity .tss-commitlist-day::before {
+        left: 5.5px;
+    }
+}

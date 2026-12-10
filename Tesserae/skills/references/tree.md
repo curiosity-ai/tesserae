@@ -137,5 +137,6 @@ var files = new Tree().Compact().Selectable(TreeSelectionMode.Multiple).CascadeS
 ## Related
 
 - JsonViewer — a JSON document as a tree — `json-viewer.md`
+- FileExplorerList — one folder of a repository, flat, with each entry's last commit — `file-explorer-list.md`
 - Components overview — `/tesserae/components/`
 - Full docs & API: `/tesserae/lists/tree`

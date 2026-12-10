@@ -1,0 +1,49 @@
+/* ==========================================================================
+   Curiosity theme - FileExplorerList
+   --------------------------------------------------------------------------
+   A square panel framed by a hairline, the header a stone band. Rows are
+   square cells: they hover to stone, the current one is stone with the ink
+   bar on its leading edge, as the tree's selected row. Names are ink and turn
+   Deep blue only under the pointer; folder glyphs are ink, not blue, so the
+   accent stays for what is pointed at.
+   ========================================================================== */
+
+body.tss-theme-curiosity .tss-filelist {
+    border-radius: 0;
+    border: var(--tss-cur-hair);
+}
+
+body.tss-theme-curiosity .tss-filelist-header {
+    background: var(--tss-default-background-hover-color);
+}
+
+body.tss-theme-curiosity .tss-filelist-row.tss-selected {
+    background: var(--tss-default-background-hover-color);
+    box-shadow: inset 2px 0 0 var(--tss-default-foreground-color);
+}
+
+body.tss-theme-curiosity .tss-filelist-row:has(.tss-filelist-name:focus-visible) {
+    box-shadow: inset 0 0 0 2px var(--tss-default-foreground-color);
+}
+
+body.tss-theme-curiosity .tss-filelist-folder .tss-filelist-icon,
+body.tss-theme-curiosity .tss-filelist-parent .tss-filelist-icon,
+body.tss-theme-curiosity .tss-filelist-submodule .tss-filelist-icon {
+    color: var(--tss-default-foreground-color);
+}
+
+body.tss-theme-curiosity .tss-filelist .tss-filelist-name:hover .tss-filelist-label,
+body.tss-theme-curiosity .tss-filelist a.tss-filelist-message:hover {
+    color: var(--tss-link-color);
+}
+
+/* Times and sizes are figures: the mono voice, like every number the theme sets. */
+body.tss-theme-curiosity .tss-filelist-time,
+body.tss-theme-curiosity .tss-filelist-size {
+    font-family: var(--tss-monospace-font-family);
+    font-size: var(--tss-font-size-xsmall);
+}
+
+body.tss-theme-curiosity .tss-filelist-bar {
+    border-radius: 0;
+}

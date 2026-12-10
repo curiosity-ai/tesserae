@@ -1,0 +1,191 @@
+/* FileExplorerList - one folder of a repository: icon, name, last commit, when */
+
+/* The list adapts to its own width, not the window's: it sits in a side pane as often as on a page of its own. */
+.tss-filelist {
+    container-type: inline-size;
+    container-name: tss-filelist;
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    border: 1px solid var(--tss-default-border-color);
+    border-radius: var(--tss-border-radius-md);
+    background: var(--tss-default-background-color);
+    color: var(--tss-default-foreground-color);
+    font-size: var(--tss-font-size-small);
+    overflow: hidden;
+}
+
+.tss-filelist-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 16px;
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--tss-default-border-color);
+    background: var(--tss-secondary-background-color);
+}
+
+/* Blocks, not a flex column: a flex container lays every row out again when one changes. */
+.tss-filelist-rows {
+    display: block;
+}
+
+.tss-filelist-row {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 2fr) minmax(0, 3fr) 7.5em;
+    align-items: center;
+    column-gap: 12px;
+    min-height: 40px;
+    padding: 0 16px;
+    box-sizing: border-box;
+    border-top: 1px solid var(--tss-default-border-color);
+    cursor: pointer;
+}
+
+.tss-filelist-rows > .tss-filelist-row:first-child {
+    border-top: none;
+}
+
+.tss-filelist-with-size .tss-filelist-row {
+    grid-template-columns: 16px minmax(0, 2fr) minmax(0, 3fr) 5em 7.5em;
+}
+
+.tss-filelist-row:hover {
+    background: var(--tss-default-background-hover-color);
+}
+
+.tss-filelist-row.tss-selected {
+    background: var(--tss-default-background-active-color);
+}
+
+/* Keyboard focus is on the name, the mark on the whole row, inside its edge so an overflow cannot clip it. */
+.tss-filelist-row:has(.tss-filelist-name:focus-visible) {
+    box-shadow: inset 0 0 0 2px var(--tss-primary-border-color);
+}
+
+.tss-filelist-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    font-size: 14px;
+    line-height: 1;
+    color: var(--tss-secondary-foreground-color);
+}
+
+.tss-filelist-folder .tss-filelist-icon,
+.tss-filelist-parent .tss-filelist-icon,
+.tss-filelist-submodule .tss-filelist-icon {
+    color: var(--tss-link-color);
+}
+
+.tss-filelist .tss-filelist-name {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--tss-default-foreground-color);
+    text-decoration: none;
+    outline: none;
+}
+
+.tss-filelist .tss-filelist-name:hover .tss-filelist-label {
+    color: var(--tss-link-color);
+    text-decoration: underline;
+}
+
+.tss-filelist-target {
+    color: var(--tss-secondary-foreground-color);
+}
+
+.tss-filelist .tss-filelist-message {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--tss-secondary-foreground-color);
+    text-decoration: none;
+}
+
+.tss-filelist a.tss-filelist-message:hover {
+    color: var(--tss-link-color);
+    text-decoration: underline;
+}
+
+.tss-filelist-size,
+.tss-filelist-time {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: right;
+    color: var(--tss-secondary-foreground-color);
+    font-variant-numeric: tabular-nums;
+}
+
+.tss-filelist-empty {
+    padding: 24px 16px;
+    text-align: center;
+    color: var(--tss-secondary-foreground-color);
+}
+
+/* Placeholder rows, until the entries arrive */
+.tss-filelist-placeholder {
+    cursor: default;
+}
+
+.tss-filelist-placeholder:hover {
+    background: transparent;
+}
+
+.tss-filelist-bar {
+    display: block;
+    height: 10px;
+    border-radius: var(--tss-border-radius-sm);
+    background: var(--tss-default-background-hover-color);
+    animation: tss-filelist-pulse 1.4s ease-in-out infinite;
+}
+
+.tss-filelist-bar-icon {
+    width: 14px;
+    height: 14px;
+}
+
+.tss-filelist-bar-time {
+    width: 60px;
+    justify-self: end;
+}
+
+@keyframes tss-filelist-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tss-filelist-bar {
+        animation: none;
+    }
+}
+
+/* Narrow: the commit message goes, the name takes its room */
+@container tss-filelist (max-width: 560px) {
+    .tss-filelist-row,
+    .tss-filelist-with-size .tss-filelist-row {
+        grid-template-columns: 16px minmax(0, 1fr) 7.5em;
+        min-height: 44px;
+        padding: 0 12px;
+    }
+
+    .tss-filelist .tss-filelist-message,
+    .tss-filelist .tss-filelist-size,
+    .tss-filelist .tss-filelist-bar-message {
+        display: none;
+    }
+
+    .tss-filelist-header {
+        padding: 8px 12px;
+    }
+}
