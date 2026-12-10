@@ -1,0 +1,1517 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using TNT;
+using Transpose;
+using static TNT.T;
+using static Transpose.Core.dom;
+using static Tesserae.UI;
+
+namespace Tesserae
+{
+    /// <summary>
+    /// An architecture map: a system drawn as boxes inside boxes that open in place, like a set of drawers. The map starts at
+    /// the top level; a double-click opens a box where it stands and lays out what is inside, the rest of the map moving aside.
+    /// <para>
+    /// Links are given between any two boxes, usually leaves (a file importing another), and drawn between the deepest open
+    /// boxes on either side: links that land on the same pair are added up into one line whose width says how strong it is.
+    /// Lines leaving an open box meet at a gateway dot on its border, lined up with the box they go to, and carry their label
+    /// (HTTPS, SQL) where they cross between two areas of the map. Only the strong links inside a box shape its layout and are
+    /// drawn, so a one-off import does not flatten it into a row; selecting a box brings back all of its own.
+    /// </para>
+    /// <para>
+    /// A click selects a box and dims everything it does not connect to; a drag moves a box (and what is inside it), and an open
+    /// box grows to hold whatever was dragged past its edge. Dragging the background pans, the wheel or a pinch zooms.
+    /// <see cref="Changes"/> lights up what changed (lines added and removed, brighter for bigger changes, with new and gone
+    /// links) and <see cref="OpenChanges"/> opens just the boxes needed to show it.
+    /// </para>
+    /// </summary>
+    [Transpose.Name("tss.BoxMap")]
+    public sealed class BoxMap : IComponent, ISpecialCaseStyling
+    {
+        private const int    TABLE_ROWS    = 4;
+        private const double ROOT_TOP      = 20;
+        private const double OPEN_TOP      = 50;
+        private const double SIDE_PAD      = 18;
+        private const double OVERLAP_GAP   = 24;
+        private const int    ANIMATION_MS  = 440;
+
+        private static int _instances;
+
+        private readonly HTMLElement _container;
+        private readonly HTMLElement _stage;
+        private readonly HTMLElement _world;
+        private readonly Element     _svg;
+        private readonly HTMLElement _tip;
+        private readonly HTMLElement _toolbar;
+        private readonly HTMLElement _footer;
+        private readonly string      _markerPrefix;
+
+        private BoxMapNode                       _root;
+        private List<BoxMapLink>                 _links    = new List<BoxMapLink>();
+        private Dictionary<string, BoxMapNode>   _byId     = new Dictionary<string, BoxMapNode>();
+        private Dictionary<string, string[]>     _chains   = new Dictionary<string, string[]>();
+        private Dictionary<string, int>          _leaves   = new Dictionary<string, int>();
+        private Dictionary<string, Layout>       _raw;
+        private Dictionary<string, Rect>         _pos      = new Dictionary<string, Rect>();
+        private readonly Dictionary<string, HTMLElement> _els = new Dictionary<string, HTMLElement>();
+        private readonly HashSet<string>         _open     = new HashSet<string>();
+        private readonly HashSet<string>         _startOpen = new HashSet<string>();
+        private readonly HashSet<string>         _wide     = new HashSet<string>();
+        private Dictionary<string, Point>        _placed   = new Dictionary<string, Point>();
+        private string                           _storageKey;
+
+        private Dictionary<string, ChangeSum>    _changes;
+        private double                           _changeMax = 1;
+        private List<BoxMapLink>                 _newLinks  = new List<BoxMapLink>();
+        private List<BoxMapLink>                 _goneLinks = new List<BoxMapLink>();
+
+        private double _cx, _cy, _k = 1;
+        private string _sel;
+        private bool   _busy;
+        private bool   _mounted;
+        private bool   _fitted;
+
+        private Action<BoxMapNode>             _onSelect;
+        private Action<BoxMapNode>             _onOpenLeaf;
+        private Action<BoxMapNode, MouseEvent> _onContextMenu;
+        private Action<BoxMapNode, bool>       _onToggle;
+
+        private ResizeObserver _resizeObserver;
+
+        /// <summary>Gets the element sizing helpers apply to.</summary>
+        public HTMLElement StylingContainer => _container;
+
+        /// <summary>The map sizes its own container.</summary>
+        public bool PropagateStylesToWrapper => false;
+
+        /// <summary>Creates an empty map; give it boxes with <see cref="Data"/>.</summary>
+        public BoxMap()
+        {
+            _markerPrefix = "tss-boxmap-" + (++_instances);
+            _svg          = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            _svg.setAttribute("class", "tss-boxmap-edges");
+            _world        = Div(Att("tss-boxmap-world"));
+            _world.appendChild(_svg);
+            _stage        = Div(Att("tss-boxmap-stage"), _world);
+            _tip          = Div(Att("tss-boxmap-tip"));
+            _footer       = Div(Att("tss-boxmap-footer"));
+            _toolbar      = Div(Att("tss-boxmap-toolbar"));
+            _container    = Div(Att("tss-boxmap"), _stage, _tip, _footer, _toolbar);
+            _container.tabIndex = 0;
+            _container.setAttribute("role", "application");
+            _container.setAttribute("aria-label", "Box map".t());
+
+            BuildToolbar();
+            HookInteractions();
+
+            DomObserver.WhenMounted(_container, () =>
+            {
+                _mounted        = true;
+                _resizeObserver = new ResizeObserver((entries, obs) => { if (!_fitted && _pos.Count > 0) FitAll(false); });
+                _resizeObserver.observe(_container);
+                if (_root is object) Refresh(null, null, () => FitAll(false));
+            });
+
+            DomObserver.WhenRemoved(_container, () =>
+            {
+                _mounted = false;
+                _resizeObserver?.unobserve(_container);
+                _resizeObserver = null;
+            });
+        }
+
+        /// <summary>Renders the map.</summary>
+        public HTMLElement Render() => _container;
+
+        // ------------------------------------------------------------------------------------------------ public API
+
+        /// <summary>The root given to <see cref="Data"/>.</summary>
+        public BoxMapNode Root => _root;
+
+        /// <summary>The selected box, or null.</summary>
+        public BoxMapNode Selected => _sel is object && _byId.TryGetValue(_sel, out var n) ? n : null;
+
+        /// <summary>
+        /// Draws <paramref name="root"/>'s tree with <paramref name="links"/> between its boxes. The root is the canvas: its
+        /// children are what the map starts with. Links naming a box that is not in the tree are ignored. Boxes keep being
+        /// open, and dragged boxes keep their place, when the new tree has them again.
+        /// </summary>
+        public BoxMap Data(BoxMapNode root, IEnumerable<BoxMapLink> links = null)
+        {
+            _root  = root ?? throw new ArgumentNullException(nameof(root));
+            _byId  = new Dictionary<string, BoxMapNode>();
+            _chains = new Dictionary<string, string[]>();
+            _leaves = new Dictionary<string, int>();
+
+            Index(root, new List<string>());
+
+            _links = (links ?? Enumerable.Empty<BoxMapLink>()).Where(l => _byId.ContainsKey(l.From) && _byId.ContainsKey(l.To) && l.From != l.To).ToList();
+
+            _open.RemoveWhere(id => !_byId.ContainsKey(id));
+            _open.Add(root.Id);
+            foreach (var id in _startOpen)
+            {
+                if (_chains.TryGetValue(id, out var chain)) foreach (var a in chain) _open.Add(a);
+            }
+            if (_sel is object && !_byId.ContainsKey(_sel)) _sel = null;
+
+            _changes = null;
+            _newLinks.Clear();
+            _goneLinks.Clear();
+            _container.classList.remove("tss-boxmap-history");
+
+            foreach (var el in _els.Values) el.remove();
+            _els.Clear();
+
+            if (_mounted) Refresh(null, null, () => FitAll(false));
+            return this;
+        }
+
+        /// <summary>Opens boxes (and every box above them) once the map is drawn. Before <see cref="Data"/>, they open when it is.</summary>
+        public BoxMap Open(params string[] ids)
+        {
+            foreach (var id in ids ?? Array.Empty<string>())
+            {
+                _startOpen.Add(id);
+                if (!_chains.TryGetValue(id, out var chain)) continue;
+                foreach (var a in chain) _open.Add(a);
+            }
+
+            if (_mounted && _root is object) Refresh(null, null);
+            return this;
+        }
+
+        /// <summary>Closes a box and everything inside it.</summary>
+        public BoxMap Close(string id)
+        {
+            if (!_byId.ContainsKey(id) || id == _root?.Id) return this;
+            CloseTree(id);
+            if (_mounted) Refresh(id, null);
+            return this;
+        }
+
+        /// <summary>Closes every box back to the top level, and fits the map.</summary>
+        public BoxMap CloseAll()
+        {
+            if (_root is null) return this;
+            _open.Clear();
+            _open.Add(_root.Id);
+            _sel = null;
+            if (_mounted) Refresh(null, null, () => FitAll(true));
+            return this;
+        }
+
+        /// <summary>Whether a box is open.</summary>
+        public bool IsOpen(string id) => _open.Contains(id) && CanOpen(id);
+
+        /// <summary>Selects a box (null clears the selection): it and what it connects to stay bright, the rest dims.</summary>
+        public BoxMap Select(string id)
+        {
+            _sel = id is object && _byId.ContainsKey(id) ? id : null;
+            if (_sel is object && !Visible(_sel)) { foreach (var a in _chains[_sel].Take(_chains[_sel].Length - 1)) _open.Add(a); if (_mounted) Refresh(null, null); }
+            else PaintSelection();
+            return this;
+        }
+
+        /// <summary>Zooms and pans so the whole map is in view.</summary>
+        public BoxMap Fit()
+        {
+            FitAll(true);
+            return this;
+        }
+
+        /// <summary>Puts every dragged box back where the layout wants it.</summary>
+        public BoxMap Tidy()
+        {
+            _placed.Clear();
+            SavePlaced();
+            if (_raw is object) { _pos = Place(); RenderNodes(); RenderEdges(); }
+            return this;
+        }
+
+        /// <summary>
+        /// Keeps where boxes were dragged to in the browser's local storage under <paramref name="key"/>, so a reload (or
+        /// another map with the same key) puts them back. Positions are relative to the box they sit in.
+        /// </summary>
+        public BoxMap RememberPositions(string key)
+        {
+            _storageKey = key;
+            _placed     = LoadPlaced();
+            return this;
+        }
+
+        /// <summary>
+        /// Lights up what changed. <paramref name="leaves"/> maps box ids (usually leaves) to what changed in them; every box
+        /// above adds them up and shows <c>+added −removed</c>, glowing brighter the bigger its share. Boxes with no change dim.
+        /// <paramref name="added"/> and <paramref name="removed"/> are links that appeared or went away: drawn in the accent
+        /// colour, and dashed.
+        /// </summary>
+        public BoxMap Changes(IReadOnlyDictionary<string, BoxMapChange> leaves, IEnumerable<BoxMapLink> added = null, IEnumerable<BoxMapLink> removed = null)
+        {
+            if (leaves is null)
+            {
+                return ClearChanges();
+            }
+
+            _changes = new Dictionary<string, ChangeSum>();
+
+            foreach (var kv in leaves)
+            {
+                if (!_chains.TryGetValue(kv.Key, out var chain)) continue;
+
+                foreach (var id in chain)
+                {
+                    if (id == _root.Id) continue;
+                    if (!_changes.TryGetValue(id, out var sum)) _changes[id] = sum = new ChangeSum();
+                    sum.Added   += kv.Value.Added;
+                    sum.Removed += kv.Value.Removed;
+                    sum.Leaves.Add((kv.Key, kv.Value));
+                }
+
+                if (kv.Value.IsNew && _changes.TryGetValue(kv.Key, out var own)) own.IsNew = true;
+            }
+
+            _changeMax = Math.Max(1, _changes.Values.Select(c => (double)(c.Added + c.Removed)).DefaultIfEmpty(0).Max());
+            _newLinks  = (added ?? Enumerable.Empty<BoxMapLink>()).Where(l => _byId.ContainsKey(l.From) && _byId.ContainsKey(l.To)).ToList();
+            _goneLinks = (removed ?? Enumerable.Empty<BoxMapLink>()).Where(l => _byId.ContainsKey(l.From) && _byId.ContainsKey(l.To)).ToList();
+            _container.classList.add("tss-boxmap-history");
+
+            if (_mounted && _raw is object) { RenderNodes(); PaintSelection(); }
+            return this;
+        }
+
+        /// <summary>Back to the map without changes.</summary>
+        public BoxMap ClearChanges()
+        {
+            _changes = null;
+            _newLinks.Clear();
+            _goneLinks.Clear();
+            _container.classList.remove("tss-boxmap-history");
+            if (_mounted && _raw is object) { RenderNodes(); PaintSelection(); }
+            return this;
+        }
+
+        /// <summary>
+        /// Opens just enough boxes to show every change given to <see cref="Changes"/>: down to the changed leaves when there are
+        /// at most <paramref name="maxLeaves"/> of them, to the boxes holding them otherwise. Then fits the map.
+        /// </summary>
+        public BoxMap OpenChanges(int maxLeaves = 30)
+        {
+            if (_changes is null) return this;
+
+            var leaves  = _changes.Keys.Where(id => _byId[id].IsLeaf).ToList();
+            var targets = leaves.Count <= maxLeaves ? leaves : leaves.Select(id => _byId[id].Parent.Id).Distinct().ToList();
+
+            foreach (var t in targets) foreach (var a in _chains[t].Take(_chains[t].Length - 1)) _open.Add(a);
+
+            if (_mounted) Refresh(null, null, () => FitAll(true));
+            return this;
+        }
+
+        /// <summary>Called with the selected box when the selection changes, or null when it is cleared.</summary>
+        public BoxMap OnSelect(Action<BoxMapNode> handler)
+        {
+            _onSelect = handler;
+            return this;
+        }
+
+        /// <summary>Called when a box with nothing inside (a file) is double-clicked: open it in an editor, show its diff.</summary>
+        public BoxMap OnOpenLeaf(Action<BoxMapNode> handler)
+        {
+            _onOpenLeaf = handler;
+            _container.classList.toggle("tss-boxmap-leaf-opens", handler is object);
+            return this;
+        }
+
+        /// <summary>Called when a box is opened (true) or closed (false).</summary>
+        public BoxMap OnToggle(Action<BoxMapNode, bool> handler)
+        {
+            _onToggle = handler;
+            return this;
+        }
+
+        /// <summary>
+        /// Called on a right-click with the box under the pointer (the root on the background) and the event, whose position a
+        /// <see cref="ContextMenu"/> can be shown at. Without a handler the browser's own menu shows.
+        /// </summary>
+        public BoxMap OnContextMenu(Action<BoxMapNode, MouseEvent> handler)
+        {
+            _onContextMenu = handler;
+            return this;
+        }
+
+        /// <summary>Puts <paramref name="component"/> in the bottom-left corner over the map: a caption, a timeline, a picker.</summary>
+        public BoxMap Footer(IComponent component)
+        {
+            ClearChildren(_footer);
+            if (component is object) _footer.appendChild(component.Render());
+            return this;
+        }
+
+        /// <summary>Hides the zoom, Fit, Tidy and Close all buttons in the bottom-right corner.</summary>
+        public BoxMap HideToolbar(bool hide = true)
+        {
+            _toolbar.classList.toggle("tss-boxmap-hidden", hide);
+            return this;
+        }
+
+        // ------------------------------------------------------------------------------------------------ tree
+
+        private void Index(BoxMapNode node, List<string> above)
+        {
+            var chain = new List<string>(above) { node.Id };
+
+            if (_byId.ContainsKey(node.Id)) throw new ArgumentException("Two boxes share the id " + node.Id);
+
+            _byId[node.Id]   = node;
+            _chains[node.Id] = chain.ToArray();
+
+            var leaves = 0;
+
+            foreach (var c in node.Children)
+            {
+                Index(c, chain);
+                leaves += c.IsLeaf ? 1 : _leaves[c.Id];
+            }
+
+            _leaves[node.Id] = leaves;
+        }
+
+        private bool CanOpen(string id) => _byId.TryGetValue(id, out var n) && !n.IsLeaf;
+
+        private bool Visible(string id)
+        {
+            var c = _chains[id];
+            for (var i = 0; i < c.Length - 1; i++) if (!IsOpen(c[i])) return false;
+            return true;
+        }
+
+        // The box a link end is drawn at: the first closed box on the way down to it.
+        private string Rep(string id)
+        {
+            foreach (var a in _chains[id]) if (!IsOpen(a)) return a;
+            return id;
+        }
+
+        private bool Contains(string outer, string inner) => Array.IndexOf(_chains[inner], outer) >= 0;
+
+        // The box an area of the map is named after: two levels below the root. A label shows on an arrow between two areas.
+        private string Zone(string id)
+        {
+            var c = _chains[id];
+            return c[Math.Min(2, c.Length - 1)];
+        }
+
+        private bool IsQuiet(string id) => _chains[id].Any(x => _byId[x].Quiet);
+
+        private void CloseTree(string id)
+        {
+            _open.Remove(id);
+            foreach (var c in _byId[id].Children) CloseTree(c.Id);
+        }
+
+        // ------------------------------------------------------------------------------------------------ layout
+
+        private sealed class Layout
+        {
+            public string       Id;
+            public double       X, Y, W, H;
+            public List<Layout> Children;
+        }
+
+        private sealed class Rect
+        {
+            public double X, Y, W, H;
+            public Rect(double x, double y, double w, double h) { X = x; Y = y; W = w; H = h; }
+        }
+
+        private sealed class Point
+        {
+            public double X, Y;
+            public Point(double x, double y) { X = x; Y = y; }
+        }
+
+        private sealed class ChangeSum
+        {
+            public int  Added, Removed;
+            public bool IsNew;
+            public readonly List<(string Id, BoxMapChange Change)> Leaves = new List<(string, BoxMapChange)>();
+        }
+
+        private (double W, double H) SizeOf(BoxMapNode n)
+        {
+            switch (n.Kind)
+            {
+                case BoxMapKind.Table:
+                {
+                    var c    = n.Columns.Count;
+                    var rows = _wide.Contains(n.Id) ? c : Math.Min(c, TABLE_ROWS) + (c > TABLE_ROWS ? 1 : 0);
+                    return (230, 34 + rows * 20 + 8);
+                }
+                case BoxMapKind.File:     return (Math.Min(260, Math.Max(120, n.Name.Length * 7.3 + 26)), 36);
+                case BoxMapKind.Actor:    return (Math.Max(120, n.Name.Length * 10 + 48), 40);
+                case BoxMapKind.External: return (184, 66);
+                default:                  return (214, 76);
+            }
+        }
+
+        // Every link becomes a layout link between two children of their lowest open common box. Only the strong ones shape
+        // the layout: one-off imports would otherwise flatten it into a row.
+        private Dictionary<string, List<BoxMapLayout.Link>> LayoutLinks(Dictionary<string, int> indexInParent)
+        {
+            var pairs = new Dictionary<string, (string Box, string S, string T, double W)>();
+
+            foreach (var e in _links)
+            {
+                var a = _chains[e.From];
+                var b = _chains[e.To];
+                var i = 0;
+                while (i < a.Length && i < b.Length && a[i] == b[i]) i++;
+                if (i == 0 || i >= a.Length || i >= b.Length) continue;
+
+                var box = a[i - 1];
+                if (!IsOpen(box) || !Visible(box)) continue;
+
+                var key = a[i] + ">" + b[i];
+                pairs[key] = pairs.TryGetValue(key, out var v) ? (v.Box, v.S, v.T, v.W + e.Weight) : (box, a[i], b[i], e.Weight);
+            }
+
+            var maxW = new Dictionary<string, double>();
+            foreach (var p in pairs.Values) maxW[p.Box] = Math.Max(maxW.TryGetValue(p.Box, out var m) ? m : 0, p.W);
+
+            // A weak link still places a box that has no other: a box connected only weakly is better beside what it uses
+            // than packed away with the boxes that connect to nothing.
+            var strong = new HashSet<string>();
+            foreach (var p in pairs.Values)
+            {
+                var top = maxW[p.Box];
+                if (top < 3 || p.W >= Math.Max(3, top * 0.06)) { strong.Add(p.S); strong.Add(p.T); }
+            }
+
+            var byBox = new Dictionary<string, List<BoxMapLayout.Link>>();
+
+            foreach (var kv in pairs)
+            {
+                var e = kv.Value;
+                var top = maxW[e.Box];
+                if (top >= 3 && e.W < Math.Max(3, top * 0.06) && strong.Contains(e.S) && strong.Contains(e.T)) continue;
+                if (pairs.TryGetValue(e.T + ">" + e.S, out var back) && back.W > e.W) continue;
+                if (_byId[e.S].Quiet || _byId[e.T].Quiet) continue;
+
+                if (!byBox.TryGetValue(e.Box, out var list)) byBox[e.Box] = list = new List<BoxMapLayout.Link>();
+                list.Add(new BoxMapLayout.Link { S = indexInParent[e.S], T = indexInParent[e.T], W = e.W });
+            }
+
+            return byBox;
+        }
+
+        private void ComputeLayout()
+        {
+            var index = new Dictionary<string, int>();
+            foreach (var n in _byId.Values) for (var i = 0; i < n.Children.Count; i++) index[n.Children[i].Id] = i;
+
+            var links = LayoutLinks(index);
+            _raw = new Dictionary<string, Layout>();
+
+            Func<BoxMapNode, Layout> build = null;
+            build = n =>
+            {
+                var l = new Layout { Id = n.Id };
+                _raw[n.Id] = l;
+
+                if (!IsOpen(n.Id))
+                {
+                    var (w, h) = SizeOf(n);
+                    l.W = w;
+                    l.H = h;
+                    return l;
+                }
+
+                l.Children = n.Children.Select(build).ToList();
+
+                var items = l.Children.Select(c => new BoxMapLayout.Item { W = c.W, H = c.H }).ToArray();
+                var size  = BoxMapLayout.Arrange(items, links.TryGetValue(n.Id, out var ll) ? ll : new List<BoxMapLayout.Link>());
+                var top   = n == _root ? ROOT_TOP : OPEN_TOP;
+
+                for (var i = 0; i < items.Length; i++)
+                {
+                    l.Children[i].X = SIDE_PAD + items[i].X;
+                    l.Children[i].Y = top + items[i].Y;
+                }
+
+                var (minW, _) = SizeOf(n);
+                l.W = Math.Max(minW, size.W + SIDE_PAD * 2);
+                l.H = size.H + top + SIDE_PAD;
+                return l;
+            };
+
+            build(_root);
+        }
+
+        // The layout's positions, overridden by hand placements; boxes never overlap (the smaller one is pushed out the shortest
+        // way), and an open box grows to hold whatever was dragged past its edge.
+        private Dictionary<string, Rect> Place()
+        {
+            var rel = new Dictionary<string, Rect>();
+
+            Action<Layout> fit = null;
+            fit = n =>
+            {
+                var w   = n.W;
+                var h   = n.H;
+                var top = n.Id == _root.Id ? ROOT_TOP : OPEN_TOP;
+                var rs  = new List<Rect>();
+
+                foreach (var c in n.Children ?? new List<Layout>())
+                {
+                    fit(c);
+                    var r = rel[c.Id];
+
+                    if (_placed.TryGetValue(c.Id, out var m))
+                    {
+                        r.X = Math.Max(12, m.X);
+                        r.Y = Math.Max(top, m.Y);
+                    }
+                    else
+                    {
+                        r.X = c.X;
+                        r.Y = c.Y;
+                    }
+
+                    rs.Add(r);
+                }
+
+                if (_placed.Count > 0)
+                {
+                    for (var pass = 0; pass < 30; pass++)
+                    {
+                        var moved = false;
+
+                        for (var i = 0; i < rs.Count; i++)
+                        {
+                            for (var j = i + 1; j < rs.Count; j++)
+                            {
+                                var A  = rs[i];
+                                var B  = rs[j];
+                                var ox = Math.Min(A.X + A.W, B.X + B.W) + OVERLAP_GAP - Math.Max(A.X, B.X);
+                                var oy = Math.Min(A.Y + A.H, B.Y + B.H) + OVERLAP_GAP - Math.Max(A.Y, B.Y);
+                                if (ox <= 0 || oy <= 0) continue;
+
+                                var big   = A.W * A.H >= B.W * B.H ? A : B;
+                                var small = big == A ? B : A;
+
+                                if (ox < oy) small.X += small.X + small.W / 2 >= big.X + big.W / 2 ? ox : -ox;
+                                else small.Y += small.Y + small.H / 2 >= big.Y + big.H / 2 ? oy : -oy;
+
+                                small.X = Math.Max(12, small.X);
+                                small.Y = Math.Max(top, small.Y);
+                                moved   = true;
+                            }
+                        }
+
+                        if (!moved) break;
+                    }
+                }
+
+                foreach (var r in rs)
+                {
+                    w = Math.Max(w, r.X + r.W + SIDE_PAD);
+                    h = Math.Max(h, r.Y + r.H + SIDE_PAD);
+                }
+
+                rel[n.Id] = new Rect(n.X, n.Y, w, h);
+            };
+
+            fit(_raw[_root.Id]);
+
+            var p = new Dictionary<string, Rect>();
+
+            Action<Layout, double, double> walk = null;
+            walk = (n, ox, oy) =>
+            {
+                var r = rel[n.Id];
+                var x = ox + r.X;
+                var y = oy + r.Y;
+                p[n.Id] = new Rect(x, y, r.W, r.H);
+                foreach (var c in n.Children ?? new List<Layout>()) walk(c, x, y);
+            };
+
+            walk(_raw[_root.Id], 0, 0);
+            return p;
+        }
+
+        // ------------------------------------------------------------------------------------------------ drawing
+
+        private static string Esc(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            return s.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;").Replace("'", "&#39;");
+        }
+
+        private static string Kilo(double n) => n >= 1000 ? (Math.Round(n / 100) / 10).ToString() + "k" : Math.Round(n).ToString();
+
+        private static string F(double v) => (Math.Round(v * 10) / 10).ToString();
+
+        private string ChangeHtml(string id)
+        {
+            if (_changes is null || !_changes.TryGetValue(id, out var c)) return "";
+            return "<i class=\"tss-boxmap-delta\">+" + Kilo(c.Added) + " −" + Kilo(c.Removed) + "</i>";
+        }
+
+        private string TableHtml(BoxMapNode n)
+        {
+            var all  = _wide.Contains(n.Id);
+            var cols = all ? n.Columns : n.Columns.Take(TABLE_ROWS).ToList();
+            var sb   = new StringBuilder();
+
+            sb.Append("<div class=\"tss-boxmap-th\">").Append(Esc(n.Name)).Append("</div>");
+
+            foreach (var c in cols)
+            {
+                var key = c.Key == BoxMapColumnKey.Primary ? "<i class=\"tss-boxmap-key\">PK</i>" : c.Key == BoxMapColumnKey.Foreign ? "<i class=\"tss-boxmap-key\">FK</i>" : "";
+                sb.Append("<div class=\"tss-boxmap-tr\"><span>").Append(key).Append(Esc(c.Name)).Append("</span><em>").Append(Esc(c.Type)).Append("</em></div>");
+            }
+
+            if (!all && n.Columns.Count > TABLE_ROWS) sb.Append("<div class=\"tss-boxmap-tr tss-boxmap-more\">").Append(Esc(string.Format("{0} more".t(), n.Columns.Count - TABLE_ROWS))).Append("</div>");
+
+            return sb.ToString();
+        }
+
+        private string NodeHtml(BoxMapNode n)
+        {
+            if (n.Kind == BoxMapKind.Table) return TableHtml(n) + ChangeHtml(n.Id);
+
+            var summary = n.Kind == BoxMapKind.File || n.Kind == BoxMapKind.Actor || string.IsNullOrEmpty(n.Summary) ? "" : "<span class=\"tss-boxmap-summary\">" + Esc(n.Summary) + "</span>";
+            var head    = "<b class=\"tss-boxmap-name\">" + Esc(n.Name) + "</b>" + summary;
+
+            if (_changes is object && _changes.ContainsKey(n.Id)) return head + ChangeHtml(n.Id);
+
+            var badge = CanOpen(n.Id) && !IsOpen(n.Id) ? n.Badge ?? Kilo(_leaves[n.Id]) : n.IsLeaf ? n.Badge : null;
+            return head + (string.IsNullOrEmpty(badge) ? "" : "<i class=\"tss-boxmap-count\">" + Esc(badge) + "</i>");
+        }
+
+        private static string KindClass(BoxMapKind kind)
+        {
+            switch (kind)
+            {
+                case BoxMapKind.System:    return "tss-boxmap-system";
+                case BoxMapKind.Container: return "tss-boxmap-container";
+                case BoxMapKind.Datastore: return "tss-boxmap-datastore";
+                case BoxMapKind.Actor:     return "tss-boxmap-actor";
+                case BoxMapKind.Outside:   return "tss-boxmap-outside";
+                case BoxMapKind.External:  return "tss-boxmap-external";
+                case BoxMapKind.File:      return "tss-boxmap-file";
+                case BoxMapKind.Table:     return "tss-boxmap-table";
+                default:                   return "tss-boxmap-group";
+            }
+        }
+
+        private void RenderNodes()
+        {
+            var live = new HashSet<string>();
+
+            foreach (var kv in _pos)
+            {
+                var id = kv.Key;
+                if (id == _root.Id) continue;
+                live.Add(id);
+
+                var n     = _byId[id];
+                var r     = kv.Value;
+                var fresh = false;
+
+                if (!_els.TryGetValue(id, out var el))
+                {
+                    el = Div(Att("tss-boxmap-node tss-boxmap-new"));
+                    el.setAttribute("data-id", id);
+                    _world.insertBefore(el, _svg);
+                    _els[id] = el;
+                    fresh    = true;
+
+                    if (n.Parent != _root && _pos.TryGetValue(n.Parent.Id, out var par))
+                    {
+                        SetBox(el, new Rect(par.X + 20, par.Y + OPEN_TOP, r.W, r.H));
+                    }
+                }
+
+                ChangeSum cg = null;
+                var changed = _changes is object && _changes.TryGetValue(id, out cg);
+                var heat    = changed ? Math.Min(1, Math.Log10(1 + cg.Added + cg.Removed) / Math.Log10(1 + _changeMax)) : 0;
+                el.style.setProperty("--tss-boxmap-heat", (Math.Round(heat * 100) / 100).ToString());
+
+                el.className = "tss-boxmap-node " + KindClass(n.Kind)
+                             + (changed ? " tss-boxmap-changed" : "")
+                             + (changed && cg.IsNew ? " tss-boxmap-added" : "")
+                             + (IsOpen(id) ? " tss-boxmap-open" : "")
+                             + (CanOpen(id) && !IsOpen(id) ? " tss-boxmap-can-open" : "")
+                             + (fresh ? " tss-boxmap-new" : "")
+                             + (_sel == id ? " tss-boxmap-selected" : "");
+                el.style.zIndex = _chains[id].Length.ToString();
+                el.innerHTML    = NodeHtml(n);
+
+                if (fresh)
+                {
+                    var _ = el.offsetWidth; // the start position is laid out first, so moving to the end position animates
+                    el.classList.remove("tss-boxmap-new");
+                }
+
+                SetBox(el, r);
+            }
+
+            foreach (var id in _els.Keys.ToList())
+            {
+                if (live.Contains(id)) continue;
+                _els[id].remove();
+                _els.Remove(id);
+            }
+        }
+
+        private static void SetBox(HTMLElement el, Rect r)
+        {
+            el.style.left   = F(r.X) + "px";
+            el.style.top    = F(r.Y) + "px";
+            el.style.width  = F(r.W) + "px";
+            el.style.height = F(r.H) + "px";
+        }
+
+        private sealed class Pair
+        {
+            public string          A, B;
+            public int             AB, BA;
+            public double          W;
+            public HashSet<string> Labels = new HashSet<string>();
+        }
+
+        private List<Pair> VisibleLinks()
+        {
+            var m = new Dictionary<string, Pair>();
+
+            foreach (var e in _links)
+            {
+                var s = Rep(e.From);
+                var t = Rep(e.To);
+                if (s == t || !_pos.ContainsKey(s) || !_pos.ContainsKey(t) || Contains(s, t) || Contains(t, s)) continue;
+
+                var fwd = string.Compare(s, t, StringComparison.Ordinal) < 0;
+                var k   = fwd ? s + "|" + t : t + "|" + s;
+
+                if (!m.TryGetValue(k, out var v)) m[k] = v = new Pair { A = fwd ? s : t, B = fwd ? t : s };
+                if (fwd) v.AB++; else v.BA++;
+                v.W += e.Weight;
+                if (!string.IsNullOrEmpty(e.Label)) v.Labels.Add(e.Label);
+            }
+
+            return m.Values.ToList();
+        }
+
+        private static double[] Side(Rect r, Rect other)
+        {
+            var cx = r.X + r.W / 2;
+            var cy = r.Y + r.H / 2;
+            var oy = other.Y + other.H / 2;
+
+            if (other.X >= r.X + r.W) return new[] { r.X + r.W, cy, 1, 0 };
+            if (other.X + other.W <= r.X) return new[] { r.X, cy, -1, 0 };
+            return oy > cy ? new[] { cx, r.Y + r.H, 0, 1 } : new[] { cx, r.Y, 0, -1 };
+        }
+
+        private static (string D, double MX, double MY) Curve(double x1, double y1, double dx1, double dy1, double x2, double y2, double dx2, double dy2)
+        {
+            var d = Math.Sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
+            var c = Math.Max(24, Math.Min(160, d / 2.4));
+            var p = new[] { x1, y1, x1 + dx1 * c, y1 + dy1 * c, x2 + dx2 * c, y2 + dy2 * c, x2, y2 };
+
+            return ("M" + F(p[0]) + "," + F(p[1]) + " C" + F(p[2]) + "," + F(p[3]) + " " + F(p[4]) + "," + F(p[5]) + " " + F(p[6]) + "," + F(p[7]),
+                    0.125 * p[0] + 0.375 * p[2] + 0.375 * p[4] + 0.125 * p[6],
+                    0.125 * p[1] + 0.375 * p[3] + 0.375 * p[5] + 0.125 * p[7]);
+        }
+
+        // A gateway: the point on an open box's border where its lines to one neighbour leave, lined up with that neighbour.
+        private double[] Port(string box, string other)
+        {
+            var r = _pos[box];
+            var o = _pos[other];
+            var s = Side(r, o);
+
+            if (s[2] != 0) return new[] { s[0], Math.Max(r.Y + OPEN_TOP, Math.Min(r.Y + r.H - 16, o.Y + o.H / 2)), s[2], 0 };
+            return new[] { Math.Max(r.X + 20, Math.Min(r.X + r.W - 20, o.X + o.W / 2)), s[1], 0, s[3] };
+        }
+
+        private sealed class Trunk
+        {
+            public string          Box, A, B;
+            public int             AB, BA;
+            public double          W;
+            public HashSet<string> Labels = new HashSet<string>();
+            public HashSet<string> Ends   = new HashSet<string>();
+        }
+
+        private sealed class Branch
+        {
+            public string N, Box, Other, Trunk;
+            public double W;
+        }
+
+        // Every visible link becomes one trunk between the two children of its lowest common box, plus thin branches inside
+        // the open boxes on either side, from the box it really starts at to the gateway.
+        private (Dictionary<string, Trunk> Trunks, List<Branch> Branches) Bundles()
+        {
+            var trunks   = new Dictionary<string, Trunk>();
+            var branches = new Dictionary<string, Branch>();
+
+            foreach (var e in VisibleLinks())
+            {
+                var A = _chains[e.A];
+                var B = _chains[e.B];
+                var i = 0;
+                while (A[i] == B[i]) i++;
+
+                var ca  = A[i];
+                var cb  = B[i];
+                var fwd = string.Compare(ca, cb, StringComparison.Ordinal) < 0;
+                var k   = fwd ? ca + "|" + cb : cb + "|" + ca;
+
+                if (!trunks.TryGetValue(k, out var t)) trunks[k] = t = new Trunk { Box = A[i - 1], A = fwd ? ca : cb, B = fwd ? cb : ca };
+
+                if (fwd) { t.AB += e.AB; t.BA += e.BA; }
+                else     { t.AB += e.BA; t.BA += e.AB; }
+
+                t.W += e.W;
+                foreach (var l in e.Labels) t.Labels.Add(l);
+                t.Ends.Add(e.A);
+                t.Ends.Add(e.B);
+
+                foreach (var (n, box, other) in new[] { (e.A, ca, cb), (e.B, cb, ca) })
+                {
+                    if (n == box) continue;
+                    var bk = n + "|" + box + "|" + other;
+                    if (!branches.TryGetValue(bk, out var br)) branches[bk] = br = new Branch { N = n, Box = box, Other = other, Trunk = k };
+                    br.W += e.W;
+                }
+            }
+
+            return (trunks, branches.Values.ToList());
+        }
+
+        private HashSet<string> HotSet()
+        {
+            var s = new HashSet<string> { _sel };
+            foreach (var e in VisibleLinks())
+            {
+                if (e.A == _sel) s.Add(e.B);
+                if (e.B == _sel) s.Add(e.A);
+            }
+            foreach (var id in _chains[_sel]) s.Add(id);
+            return s;
+        }
+
+        private double[] End(string box, string other) => IsOpen(box) ? Port(box, other) : Side(_pos[box], _pos[other]);
+
+        private void RenderEdges()
+        {
+            double W = 0, H = 0;
+            foreach (var r in _pos.Values)
+            {
+                W = Math.Max(W, r.X + r.W);
+                H = Math.Max(H, r.Y + r.H);
+            }
+
+            _svg.setAttribute("width", F(W));
+            _svg.setAttribute("height", F(H));
+
+            var hot = _sel is object;
+            var (trunks, branches) = Bundles();
+
+            Func<Trunk, bool> hotTrunk = t => hot && (t.A == _sel || t.B == _sel || t.Ends.Contains(_sel));
+
+            // Quiet: inside a box only its strong connections show, and utility hubs stay silent, until something is selected.
+            var maxW = new Dictionary<string, double>();
+            foreach (var t in trunks.Values) maxW[t.Box] = Math.Max(maxW.TryGetValue(t.Box, out var m) ? m : 0, t.W);
+
+            foreach (var k in trunks.Keys.ToList())
+            {
+                var t     = trunks[k];
+                var shown = hotTrunk(t) || (!IsQuiet(t.A) && !IsQuiet(t.B) && !(t.Box != _root.Id && t.W < maxW[t.Box] * 0.15));
+                if (!shown) trunks.Remove(k);
+            }
+
+            var paths  = new StringBuilder();
+            var dots   = new StringBuilder();
+            var labels = new StringBuilder();
+            var arrow  = _markerPrefix + "-a";
+            var accent = _markerPrefix + "-n";
+
+            foreach (var br in branches)
+            {
+                if (!trunks.TryGetValue(br.Trunk, out var trunk)) continue;
+
+                var pe = End(br.Box, br.Other);
+                var P  = new Rect(pe[0] - 1, pe[1] - 1, 2, 2);
+                var s  = Side(_pos[br.N], P);
+                var c  = Curve(s[0], s[1], s[2], s[3], pe[0], pe[1], -pe[2], -pe[3]);
+                var isHot = hot && (br.N == _sel || br.Box == _sel || br.Other == _sel);
+
+                paths.Append("<path class=\"tss-boxmap-e tss-boxmap-branch").Append(isHot ? " tss-boxmap-hot" : "").Append("\" stroke-width=\"")
+                     .Append(F(Math.Min(2.2, 0.8 + Math.Log(br.W, 2) * 0.3))).Append("\" d=\"").Append(c.D).Append("\"/>");
+            }
+
+            foreach (var t in trunks.Values)
+            {
+                var a = End(t.A, t.B);
+                var b = End(t.B, t.A);
+                var c = Curve(a[0], a[1], a[2], a[3], b[0], b[1], b[2], b[3]);
+                var isHot = hotTrunk(t);
+
+                paths.Append("<path class=\"tss-boxmap-e").Append(isHot ? " tss-boxmap-hot" : "").Append(t.W <= 2 ? " tss-boxmap-weak" : "")
+                     .Append("\" stroke-width=\"").Append(F(Math.Min(4, 1.1 + Math.Log(t.W, 2) * 0.45))).Append("\" d=\"").Append(c.D).Append("\"")
+                     .Append(t.BA > 0 ? " marker-start=\"url(#" + arrow + ")\"" : "")
+                     .Append(t.AB > 0 ? " marker-end=\"url(#" + arrow + ")\"" : "")
+                     .Append("/>");
+
+                if (IsOpen(t.A)) dots.Append("<circle class=\"tss-boxmap-gateway").Append(isHot ? " tss-boxmap-hot" : "").Append("\" cx=\"").Append(F(a[0])).Append("\" cy=\"").Append(F(a[1])).Append("\" r=\"4.5\"/>");
+                if (IsOpen(t.B)) dots.Append("<circle class=\"tss-boxmap-gateway").Append(isHot ? " tss-boxmap-hot" : "").Append("\" cx=\"").Append(F(b[0])).Append("\" cy=\"").Append(F(b[1])).Append("\" r=\"4.5\"/>");
+
+                var lab = string.Join(" · ", t.Labels.OrderBy(l => l).Take(2));
+
+                if (lab.Length > 0 && ((Zone(t.A) != Zone(t.B) && t.W > 2) || isHot))
+                {
+                    var lw = lab.Length * 6.6 + 14;
+                    labels.Append("<g class=\"tss-boxmap-label").Append(isHot ? " tss-boxmap-hot" : "").Append("\"><rect x=\"").Append(F(c.MX - lw / 2)).Append("\" y=\"").Append(F(c.MY - 11))
+                          .Append("\" width=\"").Append(F(lw)).Append("\" height=\"22\" rx=\"11\"/><text x=\"").Append(F(c.MX)).Append("\" y=\"").Append(F(c.MY + 4))
+                          .Append("\" text-anchor=\"middle\">").Append(Esc(lab)).Append("</text></g>");
+                }
+            }
+
+            if (_changes is object)
+            {
+                foreach (var (list, cls) in new[] { (_newLinks, "tss-boxmap-new-link"), (_goneLinks, "tss-boxmap-gone-link") })
+                {
+                    var seen = new HashSet<string>();
+
+                    foreach (var l in list)
+                    {
+                        var a = Rep(l.From);
+                        var b = Rep(l.To);
+                        if (a == b || !_pos.ContainsKey(a) || !_pos.ContainsKey(b) || Contains(a, b) || Contains(b, a) || !seen.Add(a + ">" + b)) continue;
+
+                        var A  = _pos[a];
+                        var B  = _pos[b];
+                        var s1 = Side(A, B);
+                        var s2 = Side(B, A);
+
+                        paths.Append("<path class=\"tss-boxmap-e ").Append(cls).Append("\" stroke-width=\"2.2\" d=\"")
+                             .Append(Curve(s1[0], s1[1], s1[2], s1[3], s2[0], s2[1], s2[2], s2[3]).D).Append("\"")
+                             .Append(cls == "tss-boxmap-new-link" ? " marker-end=\"url(#" + accent + ")\"" : "").Append("/>");
+                    }
+                }
+            }
+
+            _svg.innerHTML = "<defs>"
+                           + "<marker id=\"" + accent + "\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path class=\"tss-boxmap-arrow-new\" d=\"M0,1 L9,5 L0,9 z\"/></marker>"
+                           + "<marker id=\"" + arrow + "\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path class=\"tss-boxmap-arrow\" d=\"M0,1 L9,5 L0,9 z\"/></marker>"
+                           + "</defs>" + paths + dots + labels;
+        }
+
+        private void PaintSelection()
+        {
+            var hot = _sel is object ? HotSet() : new HashSet<string>();
+            _container.classList.toggle("tss-boxmap-dim", _sel is object);
+
+            foreach (var kv in _els)
+            {
+                kv.Value.classList.toggle("tss-boxmap-hot", hot.Contains(kv.Key));
+                kv.Value.classList.toggle("tss-boxmap-selected", kv.Key == _sel);
+            }
+
+            if (_raw is object) RenderEdges();
+        }
+
+        // ------------------------------------------------------------------------------------------------ camera
+
+        private void ApplyCamera(bool ease)
+        {
+            _world.classList.toggle("tss-boxmap-ease", ease);
+            _world.style.transform = "translate(" + F(_cx) + "px," + F(_cy) + "px) scale(" + (Math.Round(_k * 10000) / 10000).ToString() + ")";
+        }
+
+        private void FitTo(Rect r, double pad, double maxK)
+        {
+            var vw     = Math.Max(1, _container.clientWidth);
+            var vh     = Math.Max(1, _container.clientHeight);
+            var bottom = Math.Max(_footer.offsetHeight, _toolbar.classList.contains("tss-boxmap-hidden") ? 0 : _toolbar.offsetHeight) + 16;
+
+            _k  = Math.Max(0.05, Math.Min(maxK, Math.Min((vw - pad * 2) / r.W, (vh - pad * 2 - bottom) / r.H)));
+            _cx = (vw - r.W * _k) / 2 - r.X * _k;
+            _cy = pad + (vh - pad * 2 - bottom - r.H * _k) / 2 - r.Y * _k;
+        }
+
+        private void FitAll(bool ease)
+        {
+            if (_root is null || !_pos.TryGetValue(_root.Id, out var r)) return;
+            if (_container.clientWidth == 0) return;
+            _fitted = true;
+            FitTo(r, 30, 1.2);
+            ApplyCamera(ease);
+        }
+
+        private void ZoomAt(double px, double py, double f)
+        {
+            var k = Math.Max(0.05, Math.Min(2.5, _k * f));
+            f   = k / _k;
+            _cx = px - (px - _cx) * f;
+            _cy = py - (py - _cy) * f;
+            _k  = k;
+            _fitted = true;
+            ApplyCamera(false);
+        }
+
+        private void Refresh(string anchor, string focus, Action after = null)
+        {
+            if (_root is null || _busy) return;
+            _busy = true;
+
+            Rect before = null;
+            if (anchor is object) _pos.TryGetValue(anchor, out before);
+
+            ComputeLayout();
+            _pos = Place();
+            _svg.classList.add("tss-boxmap-hidden");
+            RenderNodes();
+
+            if (focus is object && before is object && _pos.TryGetValue(focus, out var r))
+            {
+                var vw   = _container.clientWidth;
+                var vh   = _container.clientHeight;
+                var fits = r.W * _k < vw - 60 && r.H * _k < vh - 100;
+
+                if (fits)
+                {
+                    _cx += (before.X - r.X) * _k;
+                    _cy += (before.Y - r.Y) * _k;
+                    var nx = r.X * _k + _cx;
+                    var ny = r.Y * _k + _cy;
+                    _cx += Math.Min(0, vw - 30 - (nx + r.W * _k)) + Math.Max(0, 30 - nx);
+                    _cy += Math.Min(0, vh - 70 - (ny + r.H * _k)) + Math.Max(0, 30 - ny);
+                }
+                else FitTo(r, 40, 1.15);
+            }
+            else if (before is object && anchor is object && _pos.TryGetValue(anchor, out var a))
+            {
+                _cx += (before.X - a.X) * _k;
+                _cy += (before.Y - a.Y) * _k;
+            }
+
+            ApplyCamera(true);
+            PaintSelection();
+
+            window.setTimeout(_ =>
+            {
+                _svg.classList.remove("tss-boxmap-hidden");
+                _busy = false;
+                after?.Invoke();
+            }, ANIMATION_MS);
+        }
+
+        private void Toggle(string id)
+        {
+            var n = _byId[id];
+
+            if (n.Kind == BoxMapKind.Table)
+            {
+                if (n.Columns.Count > TABLE_ROWS)
+                {
+                    if (!_wide.Remove(id)) _wide.Add(id);
+                    Refresh(id, null);
+                }
+                return;
+            }
+
+            if (!CanOpen(id))
+            {
+                _onOpenLeaf?.Invoke(n);
+                return;
+            }
+
+            if (IsOpen(id))
+            {
+                CloseTree(id);
+                if (_sel is object && !Visible(_sel)) _sel = null;
+                Refresh(id, null);
+                _onToggle?.Invoke(n, false);
+            }
+            else
+            {
+                _open.Add(id);
+                Refresh(id, id);
+                _onToggle?.Invoke(n, true);
+            }
+        }
+
+        // ------------------------------------------------------------------------------------------------ positions
+
+        private void SavePlaced()
+        {
+            if (string.IsNullOrEmpty(_storageKey)) return;
+            var text = string.Join("\n", _placed.Select(kv => kv.Key + "\t" + Math.Round(kv.Value.X) + "\t" + Math.Round(kv.Value.Y)));
+            localStorage.setItem("tss-boxmap:" + _storageKey, text);
+        }
+
+        private Dictionary<string, Point> LoadPlaced()
+        {
+            var placed = new Dictionary<string, Point>();
+            var text   = localStorage.getItem("tss-boxmap:" + _storageKey);
+            if (string.IsNullOrEmpty(text)) return placed;
+
+            foreach (var line in text.Split('\n'))
+            {
+                var parts = line.Split('\t');
+                if (parts.Length == 3 && double.TryParse(parts[1], out var x) && double.TryParse(parts[2], out var y)) placed[parts[0]] = new Point(x, y);
+            }
+
+            return placed;
+        }
+
+        // ------------------------------------------------------------------------------------------------ toolbar and tooltip
+
+        private void BuildToolbar()
+        {
+            Func<string, string, Action, HTMLElement> button = (text, tip, act) =>
+            {
+                var b = Button(Att("tss-boxmap-button"));
+                b.type        = "button";
+                b.textContent = text;
+                b.title       = tip;
+                b.setAttribute("aria-label", tip);
+                b.addEventListener("click", (Action<Event>)(e => act()));
+                return b;
+            };
+
+            _toolbar.appendChild(button("−", "Zoom out".t(), () => ZoomAt(_container.clientWidth / 2.0, _container.clientHeight / 2.0, 0.8)));
+            _toolbar.appendChild(button("+", "Zoom in".t(), () => ZoomAt(_container.clientWidth / 2.0, _container.clientHeight / 2.0, 1.25)));
+            _toolbar.appendChild(button("Fit".t(), "Fit the whole map (0)".t(), () => FitAll(true)));
+            _toolbar.appendChild(button("Tidy".t(), "Put dragged boxes back".t(), () => Tidy()));
+            _toolbar.appendChild(button("Close all".t(), "Close every box".t(), () => CloseAll()));
+        }
+
+        private string    _tipFor;
+        private double    _tipTimer;
+
+        private void Hover(MouseEvent e, string id)
+        {
+            if (id != _tipFor)
+            {
+                _tipFor = id;
+                _tip.classList.remove("tss-boxmap-tip-on");
+                window.clearTimeout(_tipTimer);
+                if (id is object) _tipTimer = window.setTimeout(_ => ShowTip(id), 280);
+            }
+
+            if (_tip.classList.contains("tss-boxmap-tip-on") || id is object) MoveTip(e);
+        }
+
+        private void MoveTip(MouseEvent e)
+        {
+            var cr = _container.getBoundingClientRect().As<DOMRect>();
+            var px = e.clientX - cr.left;
+            var py = e.clientY - cr.top;
+            var x  = Math.Max(4, Math.Min(px + 16, cr.width - _tip.offsetWidth - 12));
+            var y  = py + 18 + _tip.offsetHeight > cr.height ? py - _tip.offsetHeight - 12 : py + 18;
+            _tip.style.left = F(x) + "px";
+            _tip.style.top  = F(Math.Max(4, y)) + "px";
+        }
+
+        private void HideTip()
+        {
+            _tipFor = null;
+            window.clearTimeout(_tipTimer);
+            _tip.classList.remove("tss-boxmap-tip-on");
+        }
+
+        private void ShowTip(string id)
+        {
+            if (!_byId.TryGetValue(id, out var n)) return;
+
+            var sb = new StringBuilder();
+            sb.Append("<b>").Append(Esc(n.Name)).Append("</b>");
+
+            if (_changes is object && _changes.TryGetValue(id, out var cg))
+            {
+                sb.Append("<div class=\"tss-boxmap-tip-meta\">").Append(Esc(string.Format("+{0} −{1} in {2}".t(), cg.Added, cg.Removed, cg.Leaves.Count == 1 ? "1 file".t() : string.Format("{0} files".t(), cg.Leaves.Count))))
+                  .Append(n.IsLeaf && _onOpenLeaf is object ? " · " + Esc("Double-click to open".t()) : "").Append("</div><div class=\"tss-boxmap-tip-meta\">");
+
+                foreach (var (leafId, c) in cg.Leaves.Take(8))
+                {
+                    var what = c.IsNew ? "new ".t() : c.IsDeleted ? "deleted ".t() : "";
+                    sb.Append(Esc(what + _byId[leafId].Name + " +" + c.Added + " −" + c.Removed)).Append("<br>");
+                }
+
+                if (cg.Leaves.Count > 8) sb.Append(Esc(string.Format("…and {0} more".t(), cg.Leaves.Count - 8)));
+                sb.Append("</div>");
+
+                var note = cg.Leaves.Count == 1 ? cg.Leaves[0].Change.Note : null;
+                if (!string.IsNullOrEmpty(note)) sb.Append("<div class=\"tss-boxmap-tip-meta\">").Append(Esc(note)).Append("</div>");
+            }
+            else
+            {
+                if (!string.IsNullOrEmpty(n.Summary)) sb.Append("<p>").Append(Esc(n.Summary)).Append("</p>");
+
+                var meta = new List<string>();
+                if (n.Kind == BoxMapKind.Table) meta.Add(string.Format("{0} columns".t(), n.Columns.Count) + (n.Columns.Count > TABLE_ROWS ? " · " + "Double-click for all".t() : ""));
+                if (!string.IsNullOrEmpty(n.Meta)) meta.Add(n.Meta);
+                else if (CanOpen(id)) meta.Add(string.Format("{0} inside".t(), n.Children.Count));
+                if (CanOpen(id)) meta.Add(IsOpen(id) ? "Double-click to close".t() : "Double-click to open".t());
+                else if (_onOpenLeaf is object && n.Kind != BoxMapKind.Table) meta.Add("Double-click to open".t());
+
+                if (meta.Count > 0) sb.Append("<div class=\"tss-boxmap-tip-meta\">").Append(Esc(string.Join(" · ", meta))).Append("</div>");
+                if (!string.IsNullOrEmpty(n.Detail)) sb.Append("<code>").Append(Esc(n.Detail)).Append("</code>");
+            }
+
+            _tip.innerHTML = sb.ToString();
+            _tip.classList.add("tss-boxmap-tip-on");
+        }
+
+        // ------------------------------------------------------------------------------------------------ pointer
+
+        private readonly Dictionary<int, double[]> _pointers = new Dictionary<int, double[]>();
+        private bool          _dragged;
+        private double[]      _last;
+        private double        _pinchDistance, _pinchK;
+        private string        _moving;
+        private List<string>  _movingIds;
+        private double        _lastPad = -1e9;
+
+        private static int PointerId(Event e) => Script.Write<int>("{0}.pointerId", e);
+
+        private double[] Local(MouseEvent e)
+        {
+            var r = _container.getBoundingClientRect().As<DOMRect>();
+            return new[] { e.clientX - r.left, e.clientY - r.top };
+        }
+
+        private string NodeAt(Event e)
+        {
+            var me = e.As<MouseEvent>();
+            var el = document.elementFromPoint(me.clientX, me.clientY)?.As<HTMLElement>()?.closest(".tss-boxmap-node");
+            return el?.getAttribute("data-id");
+        }
+
+        private void HookInteractions()
+        {
+            _stage.addEventListener("pointerdown", (Action<Event>)(e =>
+            {
+                var me = e.As<MouseEvent>();
+                if (me.button != 0) return;
+
+                var id = PointerId(e);
+                var p  = Local(me);
+                _pointers[id] = p;
+                Script.Write("try { {0}.setPointerCapture({1}); } catch (x) { }", _stage, id);
+
+                _dragged = false;
+                _last    = p;
+                _moving  = null;
+
+                if (_pointers.Count == 1)
+                {
+                    var nid = NodeAt(e);
+
+                    if (nid is object)
+                    {
+                        var r = _els[nid].getBoundingClientRect().As<DOMRect>();
+                        if (!IsOpen(nid) || me.clientY - r.top < 46 * _k)
+                        {
+                            _moving    = nid;
+                            _movingIds = _pos.Keys.Where(x => Contains(nid, x)).ToList();
+                        }
+                    }
+                }
+                else if (_pointers.Count == 2)
+                {
+                    var pts = _pointers.Values.Take(2).ToArray();
+                    _pinchDistance = Math.Max(1, Math.Sqrt(Math.Pow(pts[0][0] - pts[1][0], 2) + Math.Pow(pts[0][1] - pts[1][1], 2)));
+                    _pinchK        = _k;
+                    _moving        = null;
+                }
+            }));
+
+            _stage.addEventListener("pointermove", (Action<Event>)(e =>
+            {
+                var me = e.As<MouseEvent>();
+                var id = PointerId(e);
+
+                if (!_pointers.ContainsKey(id))
+                {
+                    Hover(me, NodeAt(e));
+                    return;
+                }
+
+                var p = Local(me);
+                _pointers[id] = p;
+
+                if (_pointers.Count >= 2)
+                {
+                    var pts = _pointers.Values.Take(2).ToArray();
+                    var d   = Math.Sqrt(Math.Pow(pts[0][0] - pts[1][0], 2) + Math.Pow(pts[0][1] - pts[1][1], 2));
+                    ZoomAt((pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2, _pinchK * d / _pinchDistance / _k);
+                    return;
+                }
+
+                var dx = p[0] - _last[0];
+                var dy = p[1] - _last[1];
+
+                if (!_dragged && Math.Abs(dx) + Math.Abs(dy) <= 3) return;
+
+                if (_moving is object && _pos.ContainsKey(_moving))
+                {
+                    if (!_dragged) _container.classList.add("tss-boxmap-moving");
+                    _dragged = true;
+                    HideTip();
+
+                    foreach (var mid in _movingIds)
+                    {
+                        var r = _pos[mid];
+                        r.X += dx / _k;
+                        r.Y += dy / _k;
+                        if (_els.TryGetValue(mid, out var el))
+                        {
+                            el.style.left = F(r.X) + "px";
+                            el.style.top  = F(r.Y) + "px";
+                        }
+                    }
+
+                    _last = p;
+                    RenderEdges();
+                    return;
+                }
+
+                _dragged = true;
+                _container.classList.add("tss-boxmap-panning");
+                _cx  += dx;
+                _cy  += dy;
+                _last = p;
+                _fitted = true;
+                ApplyCamera(false);
+                HideTip();
+            }));
+
+            Action<Event> release = e =>
+            {
+                var id = PointerId(e);
+                if (!_pointers.Remove(id)) return;
+                _container.classList.remove("tss-boxmap-panning");
+
+                if (e.type != "pointerup") { EndMove(); return; }
+
+                if (_moving is object && _dragged)
+                {
+                    EndMove();
+                    return;
+                }
+
+                _moving = null;
+                if (_dragged || _pointers.Count > 0) return;
+
+                var nid = NodeAt(e);
+                _sel = nid is object ? (_sel == nid ? null : nid) : null;
+                PaintSelection();
+                _onSelect?.Invoke(Selected);
+            };
+
+            _stage.addEventListener("pointerup", release);
+            _stage.addEventListener("pointercancel", release);
+            _stage.addEventListener("pointerleave", (Action<Event>)(e => HideTip()));
+
+            _stage.addEventListener("dblclick", (Action<Event>)(e =>
+            {
+                var nid = NodeAt(e);
+                if (nid is null) return;
+                e.preventDefault();
+                if (CanOpen(nid)) _sel = null;
+                Toggle(nid);
+            }));
+
+            _stage.addEventListener("contextmenu", (Action<Event>)(e =>
+            {
+                if (_onContextMenu is null) return;
+                e.preventDefault();
+                HideTip();
+                var nid = NodeAt(e);
+                _onContextMenu(nid is object ? _byId[nid] : _root, e.As<MouseEvent>());
+            }));
+
+            // A mouse wheel zooms; a trackpad pans with two fingers and zooms by pinching (which arrives as ctrl+wheel). Mouse
+            // wheels send whole steps, trackpads small, fractional, often sideways deltas; a fling can end in big steps, so the
+            // trackpad reading holds for a moment after one.
+            _stage.addEventListener("wheel", (Action<Event>)(e =>
+            {
+                var we = e.As<WheelEvent>();
+                we.preventDefault();
+                HideTip();
+
+                var now    = we.timeStamp;
+                var padish = we.deltaMode == 0 && (we.deltaX != 0 || Math.Abs(we.deltaY - Math.Round(we.deltaY)) > 0.001 || Math.Abs(we.deltaY) < 50);
+                if (padish) _lastPad = now;
+
+                var p = Local(we);
+
+                if (we.shiftKey && !we.ctrlKey && !we.metaKey)
+                {
+                    _cx -= we.deltaY != 0 ? we.deltaY : we.deltaX;
+                    ApplyCamera(false);
+                }
+                else if (we.ctrlKey || we.metaKey || (!padish && now - _lastPad > 400))
+                {
+                    ZoomAt(p[0], p[1], Math.Exp(-we.deltaY * (we.deltaMode != 0 ? 0.05 : 0.0022)));
+                }
+                else
+                {
+                    _cx -= we.deltaX;
+                    _cy -= we.deltaY;
+                    _fitted = true;
+                    ApplyCamera(false);
+                }
+            }), new AddEventListenerOptions { passive = false });
+
+            _container.addEventListener("keydown", (Action<Event>)(e =>
+            {
+                var ke = e.As<KeyboardEvent>();
+                if (ke.ctrlKey || ke.metaKey || ke.altKey) return;
+                if (ke.target != _container) return;
+
+                switch (ke.key)
+                {
+                    case "Escape": _sel = null; PaintSelection(); _onSelect?.Invoke(null); break;
+                    case "0":
+                    case "f":      FitAll(true); break;
+                    case "+":
+                    case "=":      ZoomAt(_container.clientWidth / 2.0, _container.clientHeight / 2.0, 1.25); break;
+                    case "-":
+                    case "_":      ZoomAt(_container.clientWidth / 2.0, _container.clientHeight / 2.0, 0.8); break;
+                    default:       return;
+                }
+
+                ke.preventDefault();
+            }));
+        }
+
+        private void EndMove()
+        {
+            _container.classList.remove("tss-boxmap-moving");
+
+            if (_moving is object && _dragged && _pos.ContainsKey(_moving))
+            {
+                var r   = _pos[_moving];
+                var par = _pos[_byId[_moving].Parent.Id];
+                _placed[_moving] = new Point(Math.Round(r.X - par.X), Math.Round(r.Y - par.Y));
+                SavePlaced();
+                _pos = Place();
+                RenderNodes();
+                RenderEdges();
+            }
+
+            _moving = null;
+        }
+    }
+}

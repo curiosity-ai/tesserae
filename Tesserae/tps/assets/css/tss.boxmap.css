@@ -1,0 +1,546 @@
+/* BoxMap: an architecture map of boxes that open in place */
+
+.tss-boxmap {
+    --tss-boxmap-ink: var(--tss-default-foreground-color);
+    --tss-boxmap-muted: var(--tss-secondary-foreground-color);
+    --tss-boxmap-paper: var(--tss-default-background-color);
+    --tss-boxmap-card: var(--tss-default-background-color);
+    --tss-boxmap-line: var(--tss-default-foreground-color);
+    --tss-boxmap-data: color-mix(in srgb, var(--tss-success-background-color) 22%, var(--tss-default-background-color));
+    --tss-boxmap-accent: var(--tss-success-background-color);
+    --tss-boxmap-removed: var(--tss-danger-background-color);
+    --tss-boxmap-radius: 8px;
+    --tss-boxmap-name-font: var(--tss-sansserif-font-family);
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    height: 100%;
+    min-height: 320px;
+    background: var(--tss-boxmap-paper);
+    color: var(--tss-boxmap-ink);
+    font-family: var(--tss-sansserif-font-family);
+    font-size: 14px;
+    line-height: 1.4;
+    outline: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+    .tss-boxmap *,
+    .tss-boxmap *::before,
+    .tss-boxmap *::after {
+        box-sizing: border-box;
+    }
+
+    .tss-boxmap:focus-visible {
+        box-shadow: inset 0 0 0 2px var(--tss-boxmap-ink);
+    }
+
+.tss-boxmap-stage {
+    position: absolute;
+    inset: 0;
+    cursor: grab;
+    touch-action: none;
+}
+
+.tss-boxmap-panning .tss-boxmap-stage,
+.tss-boxmap-moving,
+.tss-boxmap-moving * {
+    cursor: grabbing !important;
+}
+
+.tss-boxmap-world {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform-origin: 0 0;
+}
+
+    .tss-boxmap-world.tss-boxmap-ease {
+        transition: transform .42s cubic-bezier(.3, .7, .2, 1);
+    }
+
+/* Boxes */
+
+.tss-boxmap-node {
+    position: absolute;
+    overflow: hidden;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--tss-boxmap-line) 55%, transparent);
+    border-radius: var(--tss-boxmap-radius);
+    background: var(--tss-boxmap-card);
+    color: var(--tss-boxmap-ink);
+    cursor: grab;
+    transition: left .42s cubic-bezier(.3, .7, .2, 1), top .42s cubic-bezier(.3, .7, .2, 1), width .42s cubic-bezier(.3, .7, .2, 1), height .42s cubic-bezier(.3, .7, .2, 1), opacity .25s;
+}
+
+    .tss-boxmap-node.tss-boxmap-new {
+        opacity: 0;
+    }
+
+.tss-boxmap-moving .tss-boxmap-node {
+    transition: opacity .25s;
+}
+
+.tss-boxmap-name {
+    display: block;
+    overflow: hidden;
+    font-family: var(--tss-boxmap-name-font);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -.01em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.tss-boxmap-summary {
+    display: -webkit-box;
+    overflow: hidden;
+    margin-top: 3px;
+    color: var(--tss-boxmap-muted);
+    font-size: 13px;
+    line-height: 1.3;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+.tss-boxmap-count {
+    position: absolute;
+    right: 9px;
+    bottom: 6px;
+    color: var(--tss-boxmap-muted);
+    font-size: 12px;
+    font-style: normal;
+    font-weight: 500;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+/* A box with something inside it: a second sheet peeks out from behind */
+.tss-boxmap-can-open {
+    box-shadow: 4px 4px 0 -1px var(--tss-boxmap-paper), 4px 4px 0 0 color-mix(in srgb, var(--tss-boxmap-line) 55%, transparent);
+}
+
+.tss-boxmap-open {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    background: color-mix(in srgb, var(--tss-boxmap-ink) 3%, var(--tss-boxmap-paper));
+    box-shadow: none;
+    cursor: default;
+}
+
+    .tss-boxmap-open > .tss-boxmap-name {
+        display: inline;
+        font-size: 17px;
+    }
+
+    .tss-boxmap-open > .tss-boxmap-summary {
+        display: inline;
+        margin-left: 10px;
+        -webkit-line-clamp: unset;
+    }
+
+    .tss-boxmap-open > .tss-boxmap-count {
+        display: none;
+    }
+
+.tss-boxmap-system {
+    border: 2px solid var(--tss-boxmap-line);
+}
+
+.tss-boxmap-container {
+    border: 1.5px solid var(--tss-boxmap-line);
+}
+
+.tss-boxmap-file {
+    padding: 8px 10px;
+    border-color: color-mix(in srgb, var(--tss-boxmap-line) 28%, transparent);
+    border-radius: calc(var(--tss-boxmap-radius) - 2px);
+}
+
+    .tss-boxmap-file .tss-boxmap-name {
+        font-family: var(--tss-sansserif-font-family);
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 1.3;
+        letter-spacing: 0;
+    }
+
+.tss-boxmap-leaf-opens .tss-boxmap-file:hover {
+    border-color: color-mix(in srgb, var(--tss-boxmap-line) 60%, transparent);
+}
+
+.tss-boxmap-actor {
+    padding: 9px 16px;
+    border: 1.5px solid var(--tss-boxmap-line);
+    border-radius: 999px;
+    text-align: center;
+}
+
+.tss-boxmap-external {
+    border-style: dashed;
+}
+
+    .tss-boxmap-external .tss-boxmap-name {
+        font-weight: 500;
+    }
+
+.tss-boxmap-outside {
+    border: 1.5px dashed color-mix(in srgb, var(--tss-boxmap-line) 70%, transparent);
+}
+
+    .tss-boxmap-outside.tss-boxmap-open {
+        background: transparent;
+    }
+
+.tss-boxmap-datastore {
+    border: 1.5px solid var(--tss-boxmap-line);
+    border-radius: var(--tss-boxmap-radius) var(--tss-boxmap-radius) 16px 16px;
+    background: var(--tss-boxmap-data);
+}
+
+    .tss-boxmap-datastore.tss-boxmap-open {
+        background: color-mix(in srgb, var(--tss-boxmap-data) 45%, var(--tss-boxmap-paper));
+    }
+
+/* Tables */
+
+.tss-boxmap-table {
+    padding: 0;
+    border-color: color-mix(in srgb, var(--tss-boxmap-line) 45%, transparent);
+    border-radius: calc(var(--tss-boxmap-radius) - 2px);
+}
+
+.tss-boxmap-th {
+    overflow: hidden;
+    padding: 0 10px;
+    border-bottom: 1px solid color-mix(in srgb, var(--tss-boxmap-line) 25%, transparent);
+    background: var(--tss-boxmap-data);
+    font-family: var(--tss-boxmap-name-font);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 34px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.tss-boxmap-tr {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 10px;
+    font-size: 12px;
+    line-height: 20px;
+    white-space: nowrap;
+}
+
+    .tss-boxmap-th + .tss-boxmap-tr {
+        margin-top: 4px;
+    }
+
+    .tss-boxmap-tr span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .tss-boxmap-tr em {
+        overflow: hidden;
+        flex: none;
+        max-width: 45%;
+        color: var(--tss-boxmap-muted);
+        font-style: normal;
+        text-overflow: ellipsis;
+    }
+
+.tss-boxmap-key {
+    margin-right: 5px;
+    color: var(--tss-boxmap-muted);
+    font-size: 9px;
+    font-style: normal;
+    font-weight: 600;
+    letter-spacing: .02em;
+}
+
+.tss-boxmap-more {
+    color: var(--tss-boxmap-muted);
+}
+
+/* Selection: what the selected box connects to stays bright */
+
+.tss-boxmap-selected {
+    outline: 2.5px solid var(--tss-boxmap-ink);
+    outline-offset: 2px;
+}
+
+.tss-boxmap-dim .tss-boxmap-node:not(.tss-boxmap-hot) {
+    opacity: .28;
+}
+
+.tss-boxmap-dim .tss-boxmap-node.tss-boxmap-open:not(.tss-boxmap-hot) {
+    opacity: .7;
+}
+
+/* Changes */
+
+.tss-boxmap-history .tss-boxmap-node:not(.tss-boxmap-changed):not(.tss-boxmap-open) {
+    opacity: .3;
+}
+
+.tss-boxmap-history .tss-boxmap-node.tss-boxmap-open:not(.tss-boxmap-changed) {
+    opacity: .55;
+}
+
+.tss-boxmap-changed {
+    border-color: var(--tss-boxmap-accent);
+    box-shadow: 0 0 0 calc(1px + var(--tss-boxmap-heat, 0) * 4px) color-mix(in srgb, var(--tss-boxmap-accent) calc(25% + var(--tss-boxmap-heat, 0) * 45%), transparent);
+}
+
+    .tss-boxmap-changed.tss-boxmap-open {
+        box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--tss-boxmap-accent) 50%, transparent);
+    }
+
+.tss-boxmap-added {
+    border-style: dashed;
+    border-width: 1.5px;
+}
+
+.tss-boxmap-delta {
+    position: absolute;
+    right: 8px;
+    bottom: 5px;
+    padding: 2px 4px;
+    border-radius: 4px;
+    background: var(--tss-boxmap-card);
+    color: var(--tss-boxmap-accent);
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.tss-boxmap-open.tss-boxmap-changed {
+    padding-right: 104px;
+}
+
+.tss-boxmap-open > .tss-boxmap-delta {
+    top: 12px;
+    right: 12px;
+    bottom: auto;
+}
+
+.tss-boxmap-file.tss-boxmap-changed {
+    overflow: visible;
+}
+
+    .tss-boxmap-file.tss-boxmap-changed .tss-boxmap-delta {
+        top: -9px;
+        right: 6px;
+        bottom: auto;
+        border: 1px solid color-mix(in srgb, var(--tss-boxmap-accent) 50%, transparent);
+    }
+
+.tss-boxmap-table .tss-boxmap-delta {
+    top: 9px;
+    bottom: auto;
+    background: var(--tss-boxmap-data);
+}
+
+/* Lines */
+
+.tss-boxmap-edges {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 50;
+    overflow: visible;
+    pointer-events: none;
+    transition: opacity .2s;
+}
+
+    .tss-boxmap-edges.tss-boxmap-hidden {
+        opacity: 0;
+    }
+
+.tss-boxmap-e {
+    fill: none;
+    stroke: var(--tss-boxmap-ink);
+    stroke-opacity: .42;
+    stroke-linecap: round;
+}
+
+.tss-boxmap-branch {
+    stroke-opacity: .13;
+}
+
+.tss-boxmap-weak {
+    stroke-opacity: .16;
+    stroke-dasharray: 3 4;
+}
+
+.tss-boxmap-e.tss-boxmap-hot {
+    stroke-opacity: .95;
+}
+
+.tss-boxmap-dim .tss-boxmap-e:not(.tss-boxmap-hot) {
+    stroke-opacity: .08;
+}
+
+.tss-boxmap-arrow {
+    fill: var(--tss-boxmap-ink);
+    fill-opacity: .75;
+}
+
+.tss-boxmap-arrow-new {
+    fill: var(--tss-boxmap-accent);
+}
+
+.tss-boxmap-new-link {
+    stroke: var(--tss-boxmap-accent);
+    stroke-opacity: .95;
+}
+
+.tss-boxmap-gone-link {
+    stroke: var(--tss-boxmap-removed);
+    stroke-dasharray: 5 5;
+    stroke-opacity: .6;
+}
+
+.tss-boxmap-gateway {
+    fill: var(--tss-boxmap-paper);
+    stroke: var(--tss-boxmap-ink);
+    stroke-width: 1.5;
+}
+
+.tss-boxmap-dim .tss-boxmap-gateway:not(.tss-boxmap-hot) {
+    opacity: .2;
+}
+
+.tss-boxmap-label rect {
+    fill: var(--tss-boxmap-paper);
+    stroke: color-mix(in srgb, var(--tss-boxmap-line) 30%, transparent);
+}
+
+.tss-boxmap-label text {
+    fill: var(--tss-boxmap-ink);
+    font-family: var(--tss-sansserif-font-family);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.tss-boxmap-dim .tss-boxmap-label:not(.tss-boxmap-hot) {
+    opacity: .15;
+}
+
+/* Hover card */
+
+.tss-boxmap-tip {
+    position: absolute;
+    z-index: 9;
+    max-width: 320px;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--tss-boxmap-line) 25%, transparent);
+    border-radius: var(--tss-boxmap-radius);
+    background: var(--tss-boxmap-card);
+    box-shadow: var(--tss-shadow-md);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .12s;
+}
+
+    .tss-boxmap-tip.tss-boxmap-tip-on {
+        opacity: 1;
+    }
+
+    .tss-boxmap-tip b {
+        display: block;
+        font-family: var(--tss-boxmap-name-font);
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 1.25;
+    }
+
+    .tss-boxmap-tip p {
+        margin: 4px 0 0;
+        font-size: 13px;
+        line-height: 1.4;
+    }
+
+    .tss-boxmap-tip code {
+        display: block;
+        margin-top: 4px;
+        color: var(--tss-boxmap-muted);
+        font-family: var(--tss-monospace-font-family);
+        font-size: 12px;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+.tss-boxmap-tip-meta {
+    margin-top: 6px;
+    color: var(--tss-boxmap-muted);
+    font-size: 12px;
+}
+
+/* Corners: the application's footer on the left, the buttons on the right */
+
+.tss-boxmap-footer {
+    position: absolute;
+    left: 12px;
+    right: 260px;
+    bottom: 12px;
+    z-index: 60;
+    display: flex;
+    align-items: flex-end;
+    pointer-events: none;
+}
+
+    .tss-boxmap-footer > * {
+        pointer-events: auto;
+    }
+
+.tss-boxmap-toolbar {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 60;
+    display: flex;
+    gap: 6px;
+}
+
+    .tss-boxmap-toolbar.tss-boxmap-hidden {
+        display: none;
+    }
+
+.tss-boxmap-button {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid color-mix(in srgb, var(--tss-boxmap-line) 30%, transparent);
+    border-radius: var(--tss-border-radius-md);
+    background: var(--tss-boxmap-card);
+    color: var(--tss-boxmap-ink);
+    font-family: var(--tss-sansserif-font-family);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+    .tss-boxmap-button:hover {
+        border-color: var(--tss-boxmap-line);
+    }
+
+    .tss-boxmap-button:focus-visible {
+        outline: 2px solid var(--tss-boxmap-ink);
+        outline-offset: 2px;
+    }
+
+@media (prefers-reduced-motion: reduce) {
+    .tss-boxmap-node,
+    .tss-boxmap-world.tss-boxmap-ease,
+    .tss-boxmap-edges {
+        transition: none;
+    }
+}
