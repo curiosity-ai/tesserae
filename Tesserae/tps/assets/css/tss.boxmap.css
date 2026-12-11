@@ -505,20 +505,29 @@
 
 /* Corners: the application's footer on the left, the buttons on the right */
 
-.tss-boxmap-footer {
+.tss-boxmap-bottom {
     position: absolute;
     left: 12px;
-    right: 260px;
+    right: 12px;
     bottom: 12px;
     z-index: 60;
     display: flex;
     align-items: flex-end;
+    gap: 12px;
     pointer-events: none;
+}
+
+.tss-boxmap-footer {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: flex-end;
 }
 
     .tss-boxmap-footer > * {
         pointer-events: auto;
         max-width: 100%;
+        overflow: hidden;
         padding: 2px 6px;
         border: 1px solid color-mix(in srgb, var(--tss-boxmap-line) 30%, transparent);
         border-radius: var(--tss-border-radius-md);
@@ -527,12 +536,11 @@
     }
 
 .tss-boxmap-toolbar {
-    position: absolute;
-    right: 12px;
-    bottom: 12px;
-    z-index: 60;
+    flex: none;
+    margin-left: auto;
     display: flex;
     gap: 6px;
+    pointer-events: auto;
 }
 
     .tss-boxmap-toolbar.tss-boxmap-hidden {

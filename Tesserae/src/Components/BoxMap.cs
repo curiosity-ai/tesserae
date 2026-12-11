@@ -55,6 +55,7 @@ namespace Tesserae
         private readonly HTMLElement _tip;
         private readonly HTMLElement _toolbar;
         private readonly HTMLElement _footer;
+        private readonly HTMLElement _bottom;
         private readonly string      _markerPrefix;
 
         private BoxMapNode                       _root;
@@ -121,7 +122,8 @@ namespace Tesserae
             _tip          = Div(Att("tss-boxmap-tip"));
             _footer       = Div(Att("tss-boxmap-footer"));
             _toolbar      = Div(Att("tss-boxmap-toolbar"));
-            _container    = Div(Att("tss-boxmap"), _stage, _tip, _footer, _toolbar);
+            _bottom       = Div(Att("tss-boxmap-bottom"), _footer, _toolbar); // one row, so a wide footer shrinks instead of running under the buttons
+            _container    = Div(Att("tss-boxmap"), _stage, _tip, _bottom);
             _container.tabIndex = 0;
             _container.setAttribute("role", "application");
             _container.setAttribute("aria-label", "Box map".t());
@@ -1263,7 +1265,7 @@ namespace Tesserae
         {
             var vw     = Math.Max(1, _container.clientWidth);
             var vh     = Math.Max(1, _container.clientHeight);
-            var bottom = Math.Max(_footer.offsetHeight, _toolbar.classList.contains("tss-boxmap-hidden") ? 0 : _toolbar.offsetHeight) + 16;
+            var bottom = _bottom.offsetHeight + 16;
 
             _k  = Math.Max(0.05, Math.Min(maxK, Math.Min((vw - pad * 2) / r.W, (vh - pad * 2 - bottom) / r.H)));
             _cx = (vw - r.W * _k) / 2 - r.X * _k;
