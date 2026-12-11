@@ -1390,6 +1390,25 @@ namespace Tesserae
         /// follow-the-tail and only the visible lines in the page.
         /// </summary>
         public static LogViewer LogViewer(params string[] lines) => new LogViewer().Append(lines);
+      
+        /// Creates a <see cref="Tesserae.BoxMap"/>: an architecture map of boxes that open in place, with the links between them.
+        /// </summary>
+        public static BoxMap BoxMap(BoxMapNode root = null, IEnumerable<BoxMapLink> links = null)
+        {
+            var map = new BoxMap();
+            if (root is object) map.Data(root, links);
+            return map;
+        }
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.BoxMapNode"/>: one box of a <see cref="Tesserae.BoxMap"/>.
+        /// </summary>
+        public static BoxMapNode BoxMapNode(string id, string name, string summary = null, BoxMapKind kind = BoxMapKind.Group) => new BoxMapNode(id, name, summary, kind);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.BoxMapLink"/> from box <paramref name="from"/> to box <paramref name="to"/>.
+        /// </summary>
+        public static BoxMapLink BoxMapLink(string from, string to, double weight = 1, string label = null) => new BoxMapLink(from, to, weight, label);
 
         /// <summary>
         /// Creates a <see cref="Tesserae.TaskBoard"/> component.

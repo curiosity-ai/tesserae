@@ -229,7 +229,7 @@ mark-highlighter · omni-box · omni-result · search-ask-box · search-box ·
 searchable-grouped-list · searchable-list
 
 **Charts & Visualization** — numbers and relationships, drawn
-activity-calendar · bar-list · charts · contribution-bar · data-table · diagram · flint-chart · gantt-chart · mermaid · metric ·
+activity-calendar · bar-list · box-map · charts · contribution-bar · data-table · diagram · flint-chart · gantt-chart · mermaid · metric ·
 node-view · sparkline · target-bar · tree-map · trend-badge · uptime
 
 **Feedback & Status** — progress, notifications and empty states
