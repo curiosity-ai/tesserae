@@ -106,6 +106,23 @@ namespace Tesserae.Tests.Samples
 
             map.Footer(HStack().Gap(8.px()).Children(changes, openChanges, now));
 
+            var (bigRoot, bigLinks) = BuildLarge();
+
+            var drawn = TextBlock("").Small().Secondary();
+            var big   = BoxMap(bigRoot, bigLinks).H(620.px());
+
+            big.Footer(HStack().Gap(8.px()).AlignItemsCenter().Children(
+                Button("Open everything").SetIcon(UIcons.FolderOpen).OnClick(() => big.Open(Leaves(bigRoot).Select(l => l.Parent.Id).Distinct().ToArray())),
+                Button("Close all").OnClick(() => big.CloseAll()),
+                drawn));
+
+            double counter = 0;
+            counter = window.setInterval(_ =>
+            {
+                if (!big.Render().isConnected) { window.clearInterval(counter); return; }
+                drawn.Text = big.DrawnBoxes + " of " + bigRoot.Children.Sum(c => Leaves(c).Count() + 1) + "+ boxes have an element";
+            }, 500);
+
             _content = SectionStack().Secondary()
                .SampleTitle(typeof(BoxMapSample), UIcons.DiagramNested, "A codebase as boxes you open in place, with arrows")
                .FlatSection(Stack().Children(
@@ -123,10 +140,63 @@ namespace Tesserae.Tests.Samples
                         map,
                         readout.PT(8)
                     )).SetTitle("Usage")))
+               .FlatSection(Stack().Children(
+                    Card(VStack().WS().Children(
+                        SampleSubTitle("A large codebase: 3,600 files in 120 modules, about 20,000 imports. Open everything and zoom: only what is near the viewport gets an element, text goes when it is too small to read, and boxes too small to see are left out"),
+                        big
+                    )).SetTitle("At scale")))
                .SeeAlso(typeof(TreeMapSample), typeof(DiagramSample), typeof(TreeSample));
         }
 
         public HTMLElement Render() => _content.Render();
+
+        // A made-up codebase big enough to need lazy rendering: packages of modules of files, importing mostly nearby.
+        private static (BoxMapNode Root, List<BoxMapLink> Links) BuildLarge()
+        {
+            const int PACKAGES = 24, MODULES = 5, FILES = 30;
+
+            var random = new SampleRandom(4242);
+            var root   = BoxMapNode("big", "Monorepo");
+            var files  = new List<string>();
+
+            for (var p = 0; p < PACKAGES; p++)
+            {
+                var package = BoxMapNode("p" + p, "package-" + p, FILES * MODULES + " files", BoxMapKind.Container);
+
+                for (var m = 0; m < MODULES; m++)
+                {
+                    var module = BoxMapNode("p" + p + "m" + m, "module-" + m);
+
+                    for (var f = 0; f < FILES; f++)
+                    {
+                        var id = "p" + p + "m" + m + "f" + f;
+                        module.Add(BoxMapNode(id, "file_" + f + ".cs", null, BoxMapKind.File).WithMeta(random.Next(20, 900) + " lines"));
+                        files.Add(id);
+                    }
+
+                    package.Add(module);
+                }
+
+                root.Add(package);
+            }
+
+            var links = new List<BoxMapLink>();
+
+            for (var i = 0; i < files.Count; i++)
+            {
+                for (var n = 0; n < 6; n++)
+                {
+                    var roll = random.NextDouble();
+                    var j    = roll < 0.6 ? i - i % FILES + random.Next(FILES)                                    // same module
+                             : roll < 0.9 ? i - i % (FILES * MODULES) + random.Next(FILES * MODULES)               // same package
+                             : (i / (FILES * MODULES) + 1 + random.Next(3)) % PACKAGES * FILES * MODULES + random.Next(FILES * MODULES); // a package nearby
+
+                    if (j != i) links.Add(BoxMapLink(files[i], files[j], random.Next(1, 6)));
+                }
+            }
+
+            return (root, links);
+        }
 
         private static IEnumerable<BoxMapNode> Leaves(BoxMapNode n) => n.IsLeaf ? new[] { n } : n.Children.SelectMany(Leaves);
 

@@ -78,6 +78,19 @@ such as shared helpers: drawn faintly and kept out of the layout's decisions),
 - `.OnToggle(Action<BoxMapNode, bool>)` — a box was opened (`true`) or closed.
 - `.OnContextMenu(Action<BoxMapNode, MouseEvent>)` — right click on a box; show a `ContextMenu` with `ShowAt`.
 
+## Large maps
+
+Rendering is lazy by default, so a map of thousands of boxes stays responsive:
+
+- Only boxes inside the viewport (plus half a viewport around it) have an element; panning past that draws the next window.
+- Boxes too small to see at the current zoom are not drawn; an open box whose children are too small shows a hatch instead. At most ~900 boxes are drawn at once: past that, the smallest fold first.
+- Zoomed out far enough that no text is readable, boxes are drawn without text.
+- Arrows off screen, and the branches inside boxes too small to read, are not drawn.
+- Very deep layered graphs are packed into a near-landscape block instead of one long strip.
+
+- `.LazyRendering(bool lazy = true)` — `false` draws every box of every open level at every zoom (small maps, printing).
+- `.DrawnBoxes` — how many boxes have an element now.
+
 ## Sizing
 
 The map fills the box it is given, so give it a height (`.H(600.px())`, or `.S()`

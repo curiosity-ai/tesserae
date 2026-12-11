@@ -188,7 +188,20 @@ namespace Tesserae
             for (var i = 0; i < used.Count; i++) layerOf[used[i]] = i;
             for (var i = 0; i < count; i++) layer[i] = layerOf[layer[i]];
 
-            var layers = new List<int>[used.Count];
+            // A dense group has long paths, and one column per step would stretch it into a strip far wider than any screen.
+            // So the layers are capped at what gives the group a landscape shape, neighbouring layers sharing a column.
+            var avgW      = members.Average(m => items[m].W) + LAYER_GAP;
+            var avgH      = members.Average(m => items[m].H) + NODE_GAP;
+            var maxLayers = Math.Max(2, (int)Math.Ceiling(Math.Sqrt(ASPECT * count * avgH / avgW)));
+            var layerCount = used.Count;
+
+            if (layerCount > maxLayers * 5 / 4)
+            {
+                for (var i = 0; i < count; i++) layer[i] = layer[i] * maxLayers / layerCount;
+                layerCount = maxLayers;
+            }
+
+            var layers = new List<int>[layerCount];
             for (var l = 0; l < layers.Length; l++) layers[l] = new List<int>();
             for (var i = 0; i < count; i++) layers[layer[i]].Add(i);
 
@@ -235,6 +248,21 @@ namespace Tesserae
                     layers[l] = sorted;
                     for (var i = 0; i < sorted.Count; i++) rank[sorted[i]] = i;
                 }
+            }
+
+            // A column far taller than the shape calls for (a hub and everything it uses) is split into several, in order.
+            var perColumn = Math.Max(4, (int)Math.Ceiling((double)count / maxLayers));
+
+            if (layers.Any(ly => ly.Count > perColumn * 2))
+            {
+                var split = new List<List<int>>();
+                foreach (var ly in layers)
+                {
+                    for (var i = 0; i < ly.Count; i += perColumn) split.Add(ly.Skip(i).Take(perColumn).ToList());
+                }
+
+                layers = split.ToArray();
+                for (var l = 0; l < layers.Length; l++) foreach (var u in layers[l]) layer[u] = l;
             }
 
             // 4. Columns by layer; along a column each box as close to its neighbours as the boxes before it allow.

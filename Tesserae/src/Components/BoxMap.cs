@@ -37,6 +37,15 @@ namespace Tesserae
         private const double OVERLAP_GAP   = 24;
         private const int    ANIMATION_MS  = 440;
 
+        // Lazy rendering: only what is near the viewport, and big enough on screen to read, gets an element.
+        private const double CULL_MARGIN   = 0.5;  // the drawn window reaches this many viewports past each edge
+        private const double REDRAW_ZOOM   = 1.6;  // a zoom by more than this since the last draw redraws
+        private const double MIN_BOX_W_PX  = 12;   // a box narrower than this on screen is not drawn
+        private const double MIN_BOX_H_PX  = 4;    // ... nor one lower than this
+        private const double MIN_TEXT_K    = 0.28; // below this zoom no text is readable, so none is drawn
+        private const int    MAX_DRAWN     = 900;  // more boxes than this in the window and the smallest are folded instead
+        private const double MIN_BRANCH_PX = 90;   // the lines inside an open box narrower than this on screen are not drawn
+
         private static int _instances;
 
         private readonly HTMLElement _container;
@@ -53,6 +62,7 @@ namespace Tesserae
         private Dictionary<string, BoxMapNode>   _byId     = new Dictionary<string, BoxMapNode>();
         private Dictionary<string, string[]>     _chains   = new Dictionary<string, string[]>();
         private Dictionary<string, int>          _leaves   = new Dictionary<string, int>();
+        private HashSet<string>                  _quiet    = new HashSet<string>();  // quiet boxes and everything inside them
         private Dictionary<string, Layout>       _raw;
         private Dictionary<string, Rect>         _pos      = new Dictionary<string, Rect>();
         private readonly Dictionary<string, HTMLElement> _els = new Dictionary<string, HTMLElement>();
@@ -68,6 +78,19 @@ namespace Tesserae
         private List<BoxMapLink>                 _goneLinks = new List<BoxMapLink>();
 
         private double _cx, _cy, _k = 1;
+
+        private bool                             _lazy = true;
+        private Rect                             _window;      // the area elements exist for; null draws everything
+        private double                           _windowK = 1; // the zoom it was drawn at
+        private double                           _minW;        // the narrowest box drawn at that zoom, in world units
+        private Rect                             _shown;       // what the viewport showed after the last camera change
+        private uint                             _cullFrame;
+        private bool                             _animateFresh;
+        private readonly Dictionary<string, string> _html = new Dictionary<string, string>();
+        private HashSet<string>                  _hot = new HashSet<string>();
+        private List<Pair>                       _pairs;
+        private Dictionary<string, Rect>         _pairsFor;
+        private List<BoxMapLink>                 _pairsLinks;
         private string _sel;
         private bool   _busy;
         private bool   _mounted;
@@ -109,7 +132,7 @@ namespace Tesserae
             DomObserver.WhenMounted(_container, () =>
             {
                 _mounted        = true;
-                _resizeObserver = new ResizeObserver((entries, obs) => { if (!_fitted && _pos.Count > 0) FitAll(false); });
+                _resizeObserver = new ResizeObserver((entries, obs) => { if (!_fitted && _pos.Count > 0) FitAll(false); else ScheduleRedraw(false); });
                 _resizeObserver.observe(_container);
                 if (_root is object) Refresh(null, null, () => FitAll(false));
             });
@@ -144,6 +167,7 @@ namespace Tesserae
             _byId  = new Dictionary<string, BoxMapNode>();
             _chains = new Dictionary<string, string[]>();
             _leaves = new Dictionary<string, int>();
+            _quiet  = new HashSet<string>();
 
             Index(root, new List<string>());
 
@@ -164,6 +188,8 @@ namespace Tesserae
 
             foreach (var el in _els.Values) el.remove();
             _els.Clear();
+            _html.Clear();
+            _pairs = null;
 
             if (_mounted) Refresh(null, null, () => FitAll(false));
             return this;
@@ -221,6 +247,22 @@ namespace Tesserae
             FitAll(true);
             return this;
         }
+
+        /// <summary>
+        /// Draws only what is near the viewport and large enough on screen to see (on by default): boxes far off screen, or
+        /// smaller than a few pixels, get no element, text is left out while zoomed too far out to read it, and the lines
+        /// inside an open box are left out while the box is small on screen. What is drawn follows the camera as it pans
+        /// and zooms. Turn it off to keep an element for every visible box, for instance to print the map.
+        /// </summary>
+        public BoxMap LazyRendering(bool lazy = true)
+        {
+            _lazy = lazy;
+            if (_mounted && _raw is object) Redraw(null);
+            return this;
+        }
+
+        /// <summary>How many boxes have an element right now; with <see cref="LazyRendering"/> only those near the viewport.</summary>
+        public int DrawnBoxes => _els.Count;
 
         /// <summary>Puts every dragged box back where the layout wants it.</summary>
         public BoxMap Tidy()
@@ -368,6 +410,8 @@ namespace Tesserae
             _byId[node.Id]   = node;
             _chains[node.Id] = chain.ToArray();
 
+            if (node.Quiet || (node.Parent is object && _quiet.Contains(node.Parent.Id))) _quiet.Add(node.Id);
+
             var leaves = 0;
 
             foreach (var c in node.Children)
@@ -404,7 +448,7 @@ namespace Tesserae
             return c[Math.Min(2, c.Length - 1)];
         }
 
-        private bool IsQuiet(string id) => _chains[id].Any(x => _byId[x].Quiet);
+        private bool IsQuiet(string id) => _quiet.Contains(id);
 
         private void CloseTree(string id)
         {
@@ -710,28 +754,34 @@ namespace Tesserae
 
         private void RenderNodes()
         {
-            var live = new HashSet<string>();
+            var live  = new HashSet<string>();
+            var bare  = Bare;
+            var added = document.createDocumentFragment();
 
             foreach (var kv in _pos)
             {
                 var id = kv.Key;
                 if (id == _root.Id) continue;
+
+                var r = kv.Value;
+                if (!Drawn(r)) continue;
                 live.Add(id);
 
                 var n     = _byId[id];
-                var r     = kv.Value;
                 var fresh = false;
 
                 if (!_els.TryGetValue(id, out var el))
                 {
-                    el = Div(Att("tss-boxmap-node tss-boxmap-new"));
+                    el = Div(Att("tss-boxmap-node"));
                     el.setAttribute("data-id", id);
-                    _world.insertBefore(el, _svg);
                     _els[id] = el;
-                    fresh    = true;
 
-                    if (n.Parent != _root && _pos.TryGetValue(n.Parent.Id, out var par))
+                    // Only a box that appears because its parent opened grows out of it; one scrolled into view is just there.
+                    if (_animateFresh && n.Parent != _root && _pos.TryGetValue(n.Parent.Id, out var par))
                     {
+                        _world.insertBefore(el, _svg); // laid out at its start position before it moves, so not batched
+                        fresh = true;
+                        el.className = "tss-boxmap-node tss-boxmap-new";
                         SetBox(el, new Rect(par.X + 20, par.Y + OPEN_TOP, r.W, r.H));
                     }
                 }
@@ -739,17 +789,40 @@ namespace Tesserae
                 ChangeSum cg = null;
                 var changed = _changes is object && _changes.TryGetValue(id, out cg);
                 var heat    = changed ? Math.Min(1, Math.Log10(1 + cg.Added + cg.Removed) / Math.Log10(1 + _changeMax)) : 0;
+                var open    = IsOpen(id);
+                var folded  = false;
+
+                if (open && _lazy)
+                {
+                    foreach (var c in n.Children)
+                    {
+                        if (_pos.TryGetValue(c.Id, out var cr) && !BigEnough(cr)) { folded = true; break; }
+                    }
+                }
+
                 el.style.setProperty("--tss-boxmap-heat", (Math.Round(heat * 100) / 100).ToString());
 
                 el.className = "tss-boxmap-node " + KindClass(n.Kind)
                              + (changed ? " tss-boxmap-changed" : "")
                              + (changed && cg.IsNew ? " tss-boxmap-added" : "")
-                             + (IsOpen(id) ? " tss-boxmap-open" : "")
-                             + (CanOpen(id) && !IsOpen(id) ? " tss-boxmap-can-open" : "")
+                             + (open ? " tss-boxmap-open" : "")
+                             + (CanOpen(id) && !open ? " tss-boxmap-can-open" : "")
+                             + (folded ? " tss-boxmap-folded" : "")
+                             + (bare ? " tss-boxmap-bare" : "")
                              + (fresh ? " tss-boxmap-new" : "")
+                             + (_hot.Contains(id) ? " tss-boxmap-hot" : "")
                              + (_sel == id ? " tss-boxmap-selected" : "");
                 el.style.zIndex = _chains[id].Length.ToString();
-                el.innerHTML    = NodeHtml(n);
+
+                var html = bare ? "" : NodeHtml(n);
+
+                if (!_html.TryGetValue(id, out var drawn) || drawn != html)
+                {
+                    el.innerHTML = html;
+                    _html[id]    = html;
+                }
+
+                if (el.parentElement is null) added.appendChild(el);
 
                 if (fresh)
                 {
@@ -760,11 +833,14 @@ namespace Tesserae
                 SetBox(el, r);
             }
 
+            _world.insertBefore(added, _svg);
+
             foreach (var id in _els.Keys.ToList())
             {
                 if (live.Contains(id)) continue;
                 _els[id].remove();
                 _els.Remove(id);
+                _html.Remove(id);
             }
         }
 
@@ -784,15 +860,30 @@ namespace Tesserae
             public HashSet<string> Labels = new HashSet<string>();
         }
 
+        // Cached until the boxes on screen change: every link resolves to the boxes it is drawn between once, not on every draw.
         private List<Pair> VisibleLinks()
         {
+            if (_pairs is object && ReferenceEquals(_pairsFor, _pos) && ReferenceEquals(_pairsLinks, _links)) return _pairs;
+
+            var reps = new Dictionary<string, string>();
+
+            Action<BoxMapNode, string> walk = null;
+            walk = (n, closed) =>
+            {
+                reps[n.Id] = closed ?? n.Id;
+                var below = closed ?? (IsOpen(n.Id) ? null : n.Id);
+                foreach (var c in n.Children) walk(c, below);
+            };
+            walk(_root, null);
+
             var m = new Dictionary<string, Pair>();
 
             foreach (var e in _links)
             {
-                var s = Rep(e.From);
-                var t = Rep(e.To);
-                if (s == t || !_pos.ContainsKey(s) || !_pos.ContainsKey(t) || Contains(s, t) || Contains(t, s)) continue;
+                var s = reps[e.From];
+                var t = reps[e.To];
+                if (s == t || !_pos.ContainsKey(s) || !_pos.ContainsKey(t)) continue;
+                if ((IsOpen(s) && Contains(s, t)) || (IsOpen(t) && Contains(t, s))) continue;
 
                 var fwd = string.Compare(s, t, StringComparison.Ordinal) < 0;
                 var k   = fwd ? s + "|" + t : t + "|" + s;
@@ -803,7 +894,102 @@ namespace Tesserae
                 if (!string.IsNullOrEmpty(e.Label)) v.Labels.Add(e.Label);
             }
 
-            return m.Values.ToList();
+            _pairs      = m.Values.ToList();
+            _pairsFor   = _pos;
+            _pairsLinks = _links;
+            return _pairs;
+        }
+
+        // ------------------------------------------------------------------------------------------------ lazy rendering
+
+        // The part of the map the viewport shows, in map coordinates, widened by margin viewports on every side.
+        private Rect ViewRect(double margin)
+        {
+            var vw = _container.clientWidth;
+            var vh = _container.clientHeight;
+            if (vw == 0 || vh == 0) return null;
+
+            var w = vw / _k;
+            var h = vh / _k;
+            return new Rect(-_cx / _k - w * margin, -_cy / _k - h * margin, w * (1 + 2 * margin), h * (1 + 2 * margin));
+        }
+
+        private static bool Intersects(Rect a, Rect b) => a.X < b.X + b.W && b.X < a.X + a.W && a.Y < b.Y + b.H && b.Y < a.Y + a.H;
+
+        private static bool Covers(Rect outer, Rect inner) => inner.X >= outer.X && inner.Y >= outer.Y && inner.X + inner.W <= outer.X + outer.W && inner.Y + inner.H <= outer.Y + outer.H;
+
+        private static Rect Union(Rect a, Rect b)
+        {
+            var x = Math.Min(a.X, b.X);
+            var y = Math.Min(a.Y, b.Y);
+            return new Rect(x, y, Math.Max(a.X + a.W, b.X + b.W) - x, Math.Max(a.Y + a.H, b.Y + b.H) - y);
+        }
+
+        private bool BigEnough(Rect r) => !_lazy || (r.W * _k >= MIN_BOX_W_PX && r.H * _k >= MIN_BOX_H_PX && r.W >= _minW);
+
+        // Sets the drawn window, and how narrow a box in it may be so that no more than MAX_DRAWN of them are drawn.
+        private void SetWindow(Rect window)
+        {
+            _window  = window;
+            _windowK = _k;
+            _minW    = 0;
+
+            if (window is null) return;
+
+            var widths = new List<double>();
+
+            foreach (var kv in _pos)
+            {
+                var r = kv.Value;
+                if (kv.Key != _root.Id && Intersects(r, window) && BigEnough(r)) widths.Add(r.W);
+            }
+
+            if (widths.Count <= MAX_DRAWN) return;
+
+            widths.Sort((a, b) => b.CompareTo(a));
+            _minW = widths[MAX_DRAWN] + 0.5; // ties fold together, so a row of equal boxes is never half drawn
+        }
+
+        private bool Drawn(Rect r) => !_lazy || _window is null || (Intersects(r, _window) && BigEnough(r));
+
+        private bool Bare => _lazy && _k < MIN_TEXT_K;
+
+        // The box a link's curve can reach: its two ends, plus how far a curve bends out of them.
+        private static Rect CurveBounds(double[] a, double[] b) => new Rect(Math.Min(a[0], b[0]) - 160, Math.Min(a[1], b[1]) - 160, Math.Abs(a[0] - b[0]) + 320, Math.Abs(a[1] - b[1]) + 320);
+
+        private bool OnScreen(double[] a, double[] b) => !_lazy || _window is null || Intersects(CurveBounds(a, b), _window);
+
+        // Called after every camera change: draws again only once the viewport leaves the drawn window, or the zoom moved
+        // far enough that a different set of boxes is big enough to draw. At most once per frame.
+        private void ScheduleRedraw(bool ease)
+        {
+            var previous = _shown;
+            _shown = ViewRect(0);
+
+            if (!_lazy || !_mounted || _raw is null || _shown is null || _cullFrame != 0) return;
+
+            var zoom = _k / _windowK;
+            if (_window is object && Covers(_window, _shown) && zoom < REDRAW_ZOOM && zoom > 1 / REDRAW_ZOOM && (_k < MIN_TEXT_K) == (_windowK < MIN_TEXT_K)) return;
+
+            // An eased move keeps what the viewport shows now until the move has ended, so nothing vanishes mid-way.
+            var also = ease ? previous : null;
+
+            _cullFrame = window.requestAnimationFrame(_ =>
+            {
+                _cullFrame = 0;
+                Redraw(also);
+                if (also is object) window.setTimeout(__ => Redraw(null), ANIMATION_MS + 20);
+            });
+        }
+
+        private void Redraw(Rect also)
+        {
+            if (_raw is null) return;
+
+            var w = _lazy ? ViewRect(CULL_MARGIN) : null;
+            SetWindow(w is object && also is object ? Union(w, also) : w);
+            RenderNodes();
+            RenderEdges();
         }
 
         private static double[] Side(Rect r, Rect other)
@@ -856,12 +1042,26 @@ namespace Tesserae
 
         // Every visible link becomes one trunk between the two children of its lowest common box, plus thin branches inside
         // the open boxes on either side, from the box it really starts at to the gateway.
+        private (Dictionary<string, Trunk> Trunks, List<Branch> Branches) _bundles;
+        private List<Pair>                                                 _bundlesFor;
+
+        // Cached with the links they are made of.
         private (Dictionary<string, Trunk> Trunks, List<Branch> Branches) Bundles()
+        {
+            var pairs = VisibleLinks();
+            if (_bundles.Trunks is object && ReferenceEquals(_bundlesFor, pairs)) return _bundles;
+
+            _bundles    = MakeBundles(pairs);
+            _bundlesFor = pairs;
+            return _bundles;
+        }
+
+        private (Dictionary<string, Trunk> Trunks, List<Branch> Branches) MakeBundles(List<Pair> pairs)
         {
             var trunks   = new Dictionary<string, Trunk>();
             var branches = new Dictionary<string, Branch>();
 
-            foreach (var e in VisibleLinks())
+            foreach (var e in pairs)
             {
                 var A = _chains[e.A];
                 var B = _chains[e.B];
@@ -918,23 +1118,33 @@ namespace Tesserae
                 H = Math.Max(H, r.Y + r.H);
             }
 
-            _svg.setAttribute("width", F(W));
-            _svg.setAttribute("height", F(H));
+            // While lazy, the drawing covers only the drawn window: an SVG the size of a large map is repainted whole on
+            // every camera move.
+            var frame = _lazy && _window is object ? _window : new Rect(0, 0, W, H);
+
+            _svg.setAttribute("width", F(frame.W));
+            _svg.setAttribute("height", F(frame.H));
+            _svg.setAttribute("viewBox", F(frame.X) + " " + F(frame.Y) + " " + F(frame.W) + " " + F(frame.H));
+            _svg.As<HTMLElement>().style.left     = F(frame.X) + "px";
+            _svg.As<HTMLElement>().style.top      = F(frame.Y) + "px";
+            _svg.As<HTMLElement>().style.overflow = ReferenceEquals(frame, _window) ? "hidden" : "visible";
 
             var hot = _sel is object;
-            var (trunks, branches) = Bundles();
+            var (allTrunks, branches) = Bundles();
 
             Func<Trunk, bool> hotTrunk = t => hot && (t.A == _sel || t.B == _sel || t.Ends.Contains(_sel));
 
             // Quiet: inside a box only its strong connections show, and utility hubs stay silent, until something is selected.
             var maxW = new Dictionary<string, double>();
-            foreach (var t in trunks.Values) maxW[t.Box] = Math.Max(maxW.TryGetValue(t.Box, out var m) ? m : 0, t.W);
+            foreach (var t in allTrunks.Values) maxW[t.Box] = Math.Max(maxW.TryGetValue(t.Box, out var m) ? m : 0, t.W);
 
-            foreach (var k in trunks.Keys.ToList())
+            var trunks = new Dictionary<string, Trunk>();
+
+            foreach (var kv in allTrunks)
             {
-                var t     = trunks[k];
+                var t     = kv.Value;
                 var shown = hotTrunk(t) || (!IsQuiet(t.A) && !IsQuiet(t.B) && !(t.Box != _root.Id && t.W < maxW[t.Box] * 0.15));
-                if (!shown) trunks.Remove(k);
+                if (shown) trunks[kv.Key] = t;
             }
 
             var paths  = new StringBuilder();
@@ -946,10 +1156,14 @@ namespace Tesserae
             foreach (var br in branches)
             {
                 if (!trunks.TryGetValue(br.Trunk, out var trunk)) continue;
+                if (_lazy && _pos[br.Box].W * _k < MIN_BRANCH_PX) continue;
+                if (!BigEnough(_pos[br.N])) continue;
 
                 var pe = End(br.Box, br.Other);
                 var P  = new Rect(pe[0] - 1, pe[1] - 1, 2, 2);
                 var s  = Side(_pos[br.N], P);
+                if (!OnScreen(s, pe)) continue;
+
                 var c  = Curve(s[0], s[1], s[2], s[3], pe[0], pe[1], -pe[2], -pe[3]);
                 var isHot = hot && (br.N == _sel || br.Box == _sel || br.Other == _sel);
 
@@ -957,10 +1171,16 @@ namespace Tesserae
                      .Append(F(Math.Min(2.2, 0.8 + Math.Log(br.W, 2) * 0.3))).Append("\" d=\"").Append(c.D).Append("\"/>");
             }
 
+            var bare = Bare;
+
             foreach (var t in trunks.Values)
             {
+                if (!BigEnough(_pos[t.A]) || !BigEnough(_pos[t.B])) continue;
+
                 var a = End(t.A, t.B);
                 var b = End(t.B, t.A);
+                if (!OnScreen(a, b)) continue;
+
                 var c = Curve(a[0], a[1], a[2], a[3], b[0], b[1], b[2], b[3]);
                 var isHot = hotTrunk(t);
 
@@ -975,7 +1195,7 @@ namespace Tesserae
 
                 var lab = string.Join(" · ", t.Labels.OrderBy(l => l).Take(2));
 
-                if (lab.Length > 0 && ((Zone(t.A) != Zone(t.B) && t.W > 2) || isHot))
+                if (!bare && lab.Length > 0 && ((Zone(t.A) != Zone(t.B) && t.W > 2) || isHot))
                 {
                     var lw = lab.Length * 6.6 + 14;
                     labels.Append("<g class=\"tss-boxmap-label").Append(isHot ? " tss-boxmap-hot" : "").Append("\"><rect x=\"").Append(F(c.MX - lw / 2)).Append("\" y=\"").Append(F(c.MY - 11))
@@ -1000,6 +1220,7 @@ namespace Tesserae
                         var B  = _pos[b];
                         var s1 = Side(A, B);
                         var s2 = Side(B, A);
+                        if (!BigEnough(A) || !BigEnough(B) || !OnScreen(s1, s2)) continue;
 
                         paths.Append("<path class=\"tss-boxmap-e ").Append(cls).Append("\" stroke-width=\"2.2\" d=\"")
                              .Append(Curve(s1[0], s1[1], s1[2], s1[3], s2[0], s2[1], s2[2], s2[3]).D).Append("\"")
@@ -1017,6 +1238,7 @@ namespace Tesserae
         private void PaintSelection()
         {
             var hot = _sel is object ? HotSet() : new HashSet<string>();
+            _hot = hot;
             _container.classList.toggle("tss-boxmap-dim", _sel is object);
 
             foreach (var kv in _els)
@@ -1034,6 +1256,7 @@ namespace Tesserae
         {
             _world.classList.toggle("tss-boxmap-ease", ease);
             _world.style.transform = "translate(" + F(_cx) + "px," + F(_cy) + "px) scale(" + (Math.Round(_k * 10000) / 10000).ToString() + ")";
+            ScheduleRedraw(ease);
         }
 
         private void FitTo(Rect r, double pad, double maxK)
@@ -1078,7 +1301,8 @@ namespace Tesserae
             ComputeLayout();
             _pos = Place();
             _svg.classList.add("tss-boxmap-hidden");
-            RenderNodes();
+
+            var shownBefore = ViewRect(0);
 
             if (focus is object && before is object && _pos.TryGetValue(focus, out var r))
             {
@@ -1103,6 +1327,14 @@ namespace Tesserae
                 _cy += (before.Y - a.Y) * _k;
             }
 
+            // Drawn over what the viewport showed before and what it shows after, so the move has both ends to slide between.
+            var shownAfter = _lazy ? ViewRect(CULL_MARGIN) : null;
+            SetWindow(shownAfter is object && shownBefore is object ? Union(shownAfter, shownBefore) : shownAfter);
+
+            _animateFresh = true;
+            RenderNodes();
+            _animateFresh = false;
+
             ApplyCamera(true);
             PaintSelection();
 
@@ -1110,6 +1342,7 @@ namespace Tesserae
             {
                 _svg.classList.remove("tss-boxmap-hidden");
                 _busy = false;
+                if (_lazy) Redraw(null);
                 after?.Invoke();
             }, ANIMATION_MS);
         }

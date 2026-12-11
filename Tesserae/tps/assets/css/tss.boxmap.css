@@ -321,6 +321,25 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* Lazy rendering: zoomed too far out to read, a box is a plain block; an open box whose children are too small to
+   draw is filled, so it reads as holding something. */
+.tss-boxmap-bare {
+    padding: 0;
+    background: color-mix(in srgb, var(--tss-boxmap-ink) 10%, var(--tss-boxmap-card));
+}
+
+.tss-boxmap-bare.tss-boxmap-open {
+    background: color-mix(in srgb, var(--tss-boxmap-ink) 4%, var(--tss-boxmap-paper));
+}
+
+.tss-boxmap-changed.tss-boxmap-bare {
+    background: color-mix(in srgb, var(--tss-boxmap-accent) calc(20% + var(--tss-boxmap-heat, 0) * 60%), var(--tss-boxmap-card));
+}
+
+.tss-boxmap-open.tss-boxmap-folded {
+    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--tss-boxmap-ink) 8%, transparent) 0 2px, transparent 2px 7px), color-mix(in srgb, var(--tss-boxmap-ink) 4%, var(--tss-boxmap-paper));
+}
+
 .tss-boxmap-open.tss-boxmap-changed {
     padding-right: 104px;
 }
@@ -499,6 +518,12 @@
 
     .tss-boxmap-footer > * {
         pointer-events: auto;
+        max-width: 100%;
+        padding: 2px 6px;
+        border: 1px solid color-mix(in srgb, var(--tss-boxmap-line) 30%, transparent);
+        border-radius: var(--tss-border-radius-md);
+        background: var(--tss-boxmap-card);
+        box-sizing: border-box;
     }
 
 .tss-boxmap-toolbar {
