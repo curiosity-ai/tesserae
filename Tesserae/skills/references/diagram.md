@@ -87,6 +87,7 @@ var entry = DiagramNode("Entry point").SetIcon(UIcons.CursorFinger).Primary()
 
 - NodeView — an editable node graph with typed interfaces — `node-view.md`
 - Tree — hierarchy rather than flow — `tree.md`
+- BoxMap — nested boxes that open in place, with dependency arrows — `box-map.md`
 - Plan — a task list with progress, when the steps are sequential — `plan.md`
 - Grid — for a layout rather than a graph — `grid.md`
 - Full docs & API: `/tesserae/charts/diagram`
