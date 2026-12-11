@@ -193,7 +193,7 @@ horizontal-split-view · hub · masonry · section-stack · split-view · stack 
 
 **Text & Content** — text, labels and rich content blocks
 badge · code-diff · icon-tile · inline-label · keyboard-shortcut · label ·
-list-item-text · markdown-block · section-title · text-block
+list-item-text · log-viewer · markdown-block · section-title · text-block
 
 **Buttons & Commands** — things the user clicks to do something
 action-button · button · command-bar · command-palette · context-menu ·

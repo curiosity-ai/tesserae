@@ -93,6 +93,7 @@
                 "tps/assets/css/tss.taskboard.css",
                 "tps/assets/css/tss.filelist.css",
                 "tps/assets/css/tss.commitlist.css",
+                "tps/assets/css/tss.logviewer.css",
                 "tps/assets/css/tss.diagram.css",
                 "tps/assets/css/tss.uptime.css",
                 "tps/assets/css/tss.activitycalendar.css",

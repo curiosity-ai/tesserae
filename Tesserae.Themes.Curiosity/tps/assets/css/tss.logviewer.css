@@ -1,0 +1,83 @@
+/* ==========================================================================
+   Curiosity theme - LogViewer
+   --------------------------------------------------------------------------
+   A square panel framed by a hairline, the toolbar a stone band. The find
+   field and the tools are square hairline cells; a pressed tool is ink on
+   paper. Line numbers and times are the mono voice in ash; a selected line
+   is stone with the ink bar on its leading edge, as the tree's selected row.
+   The jump button is a square ink slab, the current match the Signal.
+   ========================================================================== */
+
+body.tss-theme-curiosity .tss-logviewer {
+    border-radius: 0;
+    border: var(--tss-cur-hair);
+}
+
+body.tss-theme-curiosity .tss-logviewer-toolbar {
+    background: var(--tss-default-background-hover-color);
+}
+
+body.tss-theme-curiosity .tss-logviewer-findbox {
+    border-radius: 0;
+    border: var(--tss-cur-hair);
+}
+
+body.tss-theme-curiosity .tss-logviewer-findbox:focus-within {
+    border: var(--tss-cur-frame);
+    box-shadow: none;
+}
+
+body.tss-theme-curiosity .tss-logviewer-find-count {
+    font-family: var(--tss-monospace-font-family);
+}
+
+body.tss-theme-curiosity .tss-logviewer-tool {
+    border-radius: 0;
+}
+
+body.tss-theme-curiosity .tss-logviewer-tool[aria-pressed="true"] {
+    background: var(--tss-default-foreground-color);
+    color: var(--tss-default-background-color);
+}
+
+body.tss-theme-curiosity .tss-logviewer-tool:focus-visible,
+body.tss-theme-curiosity .tss-logviewer-jump:focus-visible {
+    outline-color: var(--tss-default-foreground-color);
+}
+
+body.tss-theme-curiosity .tss-logviewer-viewport:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--tss-default-foreground-color);
+}
+
+body.tss-theme-curiosity .tss-logviewer-line.tss-selected {
+    background-color: var(--tss-default-background-hover-color);
+}
+
+body.tss-theme-curiosity .tss-logviewer-line.tss-selected .tss-logviewer-ln {
+    box-shadow: inset 2px 0 0 var(--tss-default-foreground-color);
+}
+
+body.tss-theme-curiosity .tss-logviewer-match {
+    border-radius: 0;
+}
+
+body.tss-theme-curiosity .tss-logviewer-match-current {
+    background-color: var(--tss-cur-signal);
+    color: #fff;
+    outline: none;
+}
+
+body.tss-theme-curiosity .tss-logviewer-jump {
+    border-radius: 0;
+    background: var(--tss-default-foreground-color);
+    color: var(--tss-default-background-color);
+    box-shadow: none;
+    font-family: var(--tss-monospace-font-family);
+    font-size: var(--tss-font-size-xsmall);
+    letter-spacing: .04em;
+}
+
+body.tss-theme-curiosity .tss-logviewer-jump:hover {
+    background: var(--tss-cur-deep);
+    color: #fff;
+}

@@ -1386,6 +1386,11 @@ namespace Tesserae
         public static CommitListEntry CommitListEntry(string sha, string message, string author, DateTime time) => new CommitListEntry(sha, message, author, time);
 
         /// <summary>
+        /// Creates a <see cref="Tesserae.LogViewer"/>: a console that output lines are appended to, with ANSI colours, find,
+        /// follow-the-tail and only the visible lines in the page.
+        /// </summary>
+        public static LogViewer LogViewer(params string[] lines) => new LogViewer().Append(lines);
+      
         /// Creates a <see cref="Tesserae.BoxMap"/>: an architecture map of boxes that open in place, with the links between them.
         /// </summary>
         public static BoxMap BoxMap(BoxMapNode root = null, IEnumerable<BoxMapLink> links = null)
