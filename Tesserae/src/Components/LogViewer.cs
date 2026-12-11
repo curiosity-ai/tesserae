@@ -1123,7 +1123,7 @@ namespace Tesserae
 
         private void ApplyWrap()
         {
-            var wrap = _wrapSetting ?? (_width > 0 && _width < AUTO_WRAP_WIDTH);
+            var wrap = _wrapSetting.HasValue ? _wrapSetting.Value : _width > 0 && _width < AUTO_WRAP_WIDTH;
             if (wrap == _wrap && !_measureDirty) return;
 
             _wrap = wrap;
