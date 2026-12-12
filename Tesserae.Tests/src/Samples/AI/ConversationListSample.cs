@@ -69,6 +69,7 @@ namespace Tesserae.Tests.Samples
                .ClosedLabel("Conversations")
                .EmptyMessage("Conversations you start will show up here");
 
+            list.HeaderCommand(UIcons.Plus, "New conversation", () => Toast().Information("New conversation"));
             list.OnSelect(item => Toast().Information("Opened \"" + item.Title + "\""));
             list.ItemMenu(item => MenuFor(list, item));
             list.SetItems(Generate(random));
