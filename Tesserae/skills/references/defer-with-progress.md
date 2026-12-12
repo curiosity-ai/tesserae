@@ -22,6 +22,8 @@ Same `IDefer` surface as Defer:
 
 Progress fraction is `0f`–`1f` (the default indicator multiplies by 100).
 
+A failed generator is handled as in Defer: the error and its cause are shown and logged, and a pending `RefreshAsync()` completes (`defer.md`).
+
 ## Example
 
 ```csharp

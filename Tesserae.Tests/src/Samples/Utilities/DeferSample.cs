@@ -33,6 +33,8 @@ namespace Tesserae.Tests.Samples
                             ))),
                     stack.HeightAuto()
                 )).SetTitle("Usage")))
+               .FlatSection(Stack().Children(
+                    Card(FailingDefer()).SetTitle("When loading fails")))
                .SeeAlso(typeof(DeferWithProgressSample), typeof(BindingSample), typeof(SkeletonSample), typeof(SpinnerSample));
             SetChildren(stack, 5);
         }
@@ -70,6 +72,45 @@ namespace Tesserae.Tests.Samples
                         )).Skeleton()
                     )));
             }
+        }
+
+        // The generator fails on demand, so the page loads clean and the failure is one click away.
+        private static IComponent FailingDefer()
+        {
+            var fail = new SettableObservable<bool>(false);
+
+            var defer = Defer(fail, async shouldFail =>
+            {
+                await Task.Delay(300);
+
+                if (shouldFail) throw new InvalidOperationException("The server did not answer.");
+
+                return (IComponent)TextBlock("Loaded.");
+            });
+
+            return FailureDemo("tss-defer-sample", defer, fail);
+        }
+
+        /// <summary>
+        /// The controls around a Defer that can be told to fail: Fail and Load set what its next run does, and
+        /// Refresh waits for <see cref="IDefer.RefreshAsync"/> and says when it came back.
+        /// </summary>
+        internal static IComponent FailureDemo(string id, IDefer defer, SettableObservable<bool> fail)
+        {
+            var status = TextBlock().Secondary().Id(id + "-status");
+
+            return VStack().WS().Children(
+                HStack().Children(
+                    Button("Fail").Id(id + "-fail").OnClick(() => fail.Value = true),
+                    Button("Load").Id(id + "-load").OnClick(() => fail.Value = false),
+                    Button("Refresh").Id(id + "-refresh").OnClick(() =>
+                    {
+                        status.Text = "Refreshing";
+
+                        defer.RefreshAsync().ContinueWith(_ => status.Text = "Refreshed").FireAndForget();
+                    })),
+                defer.Id(id + "-failing"),
+                status);
         }
 
         public HTMLElement Render()
