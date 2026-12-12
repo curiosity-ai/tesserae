@@ -1,0 +1,18 @@
+/* ==========================================================================
+   Kontrast theme - Annotated Markdown
+   --------------------------------------------------------------------------
+   Signal yellow is the warning colour, and a yellow line on white paper is
+   far below 7:1. In light mode a claim the sources do not back is marked like
+   a sign: an ink wavy line on a yellow band. The wavy line, not the colour,
+   says what it is; dark mode keeps yellow on black, which reads.
+   ========================================================================== */
+
+body.tss-theme-kontrast:not(.tss-dark-mode) .tss-anm-verdict.tss-anm-not-supported:not(.tss-anm-tone-danger) {
+    text-decoration-color: var(--tss-default-foreground-color);
+    background-color: rgba(var(--tss-warning-background-color-root), 0.45);
+}
+
+body.tss-theme-kontrast:not(.tss-dark-mode) .tss-anm-chip.tss-anm-tone-warning {
+    color: var(--tss-default-foreground-color);
+    background-color: var(--tss-warning-background-color);
+}
