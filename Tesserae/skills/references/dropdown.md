@@ -43,7 +43,7 @@ Dropdown:
 - `.NoItemsText(string)` — the message shown on the box when there are no options (default "There are no options available"; same as `UI.Dropdown(string noItemsText)`). Never shown with `.SearchAsync(...)`.
 - `.Attach(handler)` — fires on every selection change, including each toggle inside a multi-select popup (use for validation: set `.IsInvalid` and `.Error`).
 - `.Validation(rule, validator)` — reserves a one-line band under the box for the error message from the start, so validating never moves the fields below; a long message is ellipsized there with the full text as its tooltip.
-- `.OnChange(handler)` — fires once, when the popup closes, with the selection the User settled on (for a single-select dropdown that is as soon as an option is picked, since picking one closes the popup).
+- `.OnChange(handler)` — fires once, when the popup closes, with the selection the User settled on (for a single-select dropdown that is as soon as an option is picked, since picking one closes the popup). Only the User's picks count: a selection made in code (`.Selected()`, `IsSelected = ...`) is never reported, and picking the option that is already selected changes nothing.
 - `.SelectedItems` / `.SelectedText` — current selection. `.AsObservable()` for the selected list.
 
 Keyboard and pointer: the closed box is in the tab order and opens on Enter, Space, ArrowDown or
@@ -139,7 +139,9 @@ var dd = Dropdown()
   holds (in single-select mode that unselects the others). `AddItems(item)` first if it
   is not listed yet, but keep in mind it skips an instance whose key is already there,
   and selecting an instance the dropdown does not hold does nothing. Selecting from
-  code raises `OnInput`, and in single-select mode `OnChange`, like a User pick would.
+  code raises `OnInput` (and so `Attach`), but never `OnChange`: that reports what the
+  User picked, the way a native select's `change` event does - neither at once nor
+  when the popup next closes or the dropdown leaves the page.
   Calling `Items(...)` again with the new item `.Selected()` also works, but replaces
   the whole list.
 

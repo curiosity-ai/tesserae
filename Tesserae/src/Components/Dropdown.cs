@@ -973,10 +973,18 @@ namespace Tesserae
 
         private void OnItemSelected(Item sender)
         {
+            // Only a pick the User made is a change: a caller's Selected() / IsSelected = ... is the dropdown being
+            // told what it shows, like assigning an input's value, and is never reported - neither now nor when the
+            // popup next closes (a programmatic selection used to set the flag Hide reports, so it surfaced as a change
+            // when the dropdown left the page).
+            var byUser = sender.IsBeingPickedByUser;
+
             if (Mode == SelectMode.Single)
             {
                 if (sender.IsSelected)
                 {
+                    var wasSelected = _selectedChildren.Count == 1 && ReferenceEquals(_selectedChildren[0], sender);
+
                     // For single select drop downs, when one item is selected then we need to ensure here that any other are UN-selected ("there can be only one")
                     _isClearingOtherSelections = true;
 
@@ -995,24 +1003,32 @@ namespace Tesserae
                         _isClearingOtherSelections = false;
                     }
 
-                    // Same as the multi-select branch below: the selection moved, and Hide is what reports it (which for a single-select dropdown is right here, since picking an option closes the popup)
-                    _isChanged = true;
+                    // The selection is brought up to date before Hide reports it, so a change handler reads the option
+                    // just picked rather than the one it replaced.
+                    UpdateStateBasedUponCurrentSelections();
 
-                    Hide();
+                    if (byUser)
+                    {
+                        // Picking the option that was already selected changes nothing, the way a native select does not
+                        _isChanged = _isChanged || !wasSelected;
+
+                        // Picking an option closes the popup, and Hide is what reports the change
+                        Hide();
+                    }
                 }
                 else
                 {
                     // If this is an item getting unselected by the "item.IsSelected = false" loop just above then we can ignore it since we're already processing the OnItemSelected logic for the item that IS being selected
                     if (_isClearingOtherSelections) return;
 
-                    // Otherwise the caller deselected the item itself (the UI can't - clicking an option in a single-select dropdown always selects it), which still has to
-                    // refresh the selected-items bar below and is a change like any other. Not a Hide, though - closing the popup on the User is not this caller's intent.
-                    _isChanged = true;
+                    // Otherwise the caller deselected the item itself (the UI can't - clicking an option in a single-select dropdown always selects it),
+                    // which still has to refresh the selected-items bar below - and, being the caller's, is not a change.
+                    UpdateStateBasedUponCurrentSelections();
                 }
             }
             else
             {
-                _isChanged = true;
+                if (byUser) _isChanged = true;
 
                 int count = _lastRenderedItems.Count(v => v.IsSelected);
 
@@ -1024,9 +1040,9 @@ namespace Tesserae
                 {
                     _childContainer.classList.remove("tss-dropdown-has-multi");
                 }
-            }
 
-            UpdateStateBasedUponCurrentSelections();
+                UpdateStateBasedUponCurrentSelections();
+            }
 
             if (_callSelectOnChangingItemSelections)
             {
@@ -1908,19 +1924,32 @@ namespace Tesserae
                 return this;
             }
 
+            // True only while a click on the row - the pointer's, or the keyboard's Enter, which clicks the current row - is
+            // selecting it: the one way a User picks an option, and so the only selection the dropdown reports as a change.
+            internal bool IsBeingPickedByUser { get; private set; }
+
             private void OnItemClick(Event e)
             {
                 if (Type == ItemType.Item && IsEnabled)
                 {
-                    if (IsMountedWithinMultiSelectDropdown)
+                    IsBeingPickedByUser = true;
+
+                    try
                     {
-                        // If this is a multi-select dropdown then clicking an item should toggle its selection on or off
-                        IsSelected = !IsSelected;
+                        if (IsMountedWithinMultiSelectDropdown)
+                        {
+                            // If this is a multi-select dropdown then clicking an item should toggle its selection on or off
+                            IsSelected = !IsSelected;
+                        }
+                        else
+                        {
+                            // If this is a single-select dropdown then clciking it will ALWAYS set it to selected (and setting this property will fire off loads of other logic that will result in the dropdown's list of options being hidden)
+                            IsSelected = true;
+                        }
                     }
-                    else
+                    finally
                     {
-                        // If this is a single-select dropdown then clciking it will ALWAYS set it to selected (and setting this property will fire off loads of other logic that will result in the dropdown's list of options being hidden)
-                        IsSelected = true;
+                        IsBeingPickedByUser = false;
                     }
                 }
             }
