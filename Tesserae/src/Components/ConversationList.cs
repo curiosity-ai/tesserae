@@ -205,6 +205,7 @@ namespace Tesserae
         private readonly HTMLElement _root;
         private readonly HTMLElement _openHost;
         private readonly HTMLElement _flyoutHost;
+        private readonly HTMLElement _headerButtons;
         private readonly HTMLElement _titleElement;
         private readonly HTMLElement _searchRow;
         private readonly HTMLElement _filterSummary;
@@ -268,7 +269,8 @@ namespace Tesserae
             _filterButton.Render().setAttribute("aria-haspopup", "menu");
             _filterButton.OnClick(() => ShowFilterMenu());
 
-            var header = Div(Att("tss-convlist-header"), _titleElement, Div(Att("tss-convlist-header-buttons"), _searchButton.Render(), _filterButton.Render()));
+            _headerButtons = Div(Att("tss-convlist-header-buttons"), _searchButton.Render(), _filterButton.Render());
+            var header = Div(Att("tss-convlist-header"), _titleElement, _headerButtons);
 
             _searchBox = TextBox().SetPlaceholder("Search conversations".t()).Class("tss-convlist-search-box");
             _searchBox.OnInput((s, e) => SetSearch(_searchBox.Text));
@@ -368,6 +370,24 @@ namespace Tesserae
         public ConversationList Title(string title)
         {
             _titleElement.textContent = title ?? "";
+            return this;
+        }
+
+        /// <summary>
+        /// Adds a button to the header, before search and filter: a command about the list as a whole, such as starting a
+        /// new conversation. The header is also what the rail's flyout shows, so the command is there when the list is closed.
+        /// </summary>
+        /// <param name="icon">The button's icon.</param>
+        /// <param name="tooltip">Its tooltip, which is also its accessible name.</param>
+        /// <param name="onClick">What it does.</param>
+        /// <param name="id">An optional id for the button.</param>
+        public ConversationList HeaderCommand(UIcons icon, string tooltip, Action onClick, string id = null)
+        {
+            var button = Button().SetIcon(icon).NoBorder().NoBackground().LessPadding().Class("tss-convlist-header-button").Tooltip(tooltip);
+            button.Render().setAttribute("aria-label", tooltip ?? "");
+            if (!string.IsNullOrEmpty(id)) button.Id(id);
+            button.OnClick(() => onClick?.Invoke());
+            _headerButtons.insertBefore(button.Render(), _searchButton.Render());
             return this;
         }
 

@@ -109,8 +109,13 @@ list.OnSelect(item => Open(item.Id))
         ContextMenuItem("Archive").OnClick(() => Archive(item)),
     })
     .EmptyMessage("Chats you start will show up here")
-    .ClosedLabel("Chats", UIcons.TimePast);   // the rail glyph and its accessible name
+    .ClosedLabel("Chats", UIcons.TimePast)    // the rail glyph and its accessible name
+    .HeaderCommand(UIcons.Plus, "New chat", () => StartChat());   // before search and filter
 ```
+
+`HeaderCommand(icon, tooltip, onClick, id)` adds a button to the header for a command about the
+whole list; the tooltip is also its accessible name. The rail's flyout shows the same header, so the
+command stays reachable while the list is closed.
 
 `ItemMenu` gives every row a "⋯" button (on hover; always visible on touch screens) and a
 right-click menu. A menu opened from the flyout keeps the flyout open until it closes.
