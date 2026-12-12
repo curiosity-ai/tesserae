@@ -38,9 +38,24 @@ writing a component, a `Raw(...)` element or a block of CSS, **look**:
    an extension every component has - `.Tooltip(...)`, `.Collapse()`, `.Skeleton()`,
    `.AriaLabel(...)`, the sizing and spacing helpers. `references/icomponent.md`
    lists them all.
-3. **Check the application.** An app built on Tesserae usually has its own shared
-   components (a record card, a page header, a picker for its own data). Grep the
-   app's source before writing another one.
+3. **Check the application and the packages it imports.** Tesserae is rarely the only
+   component library in a project. The app usually has its own shared components (a
+   record card, a page header, a picker for its own data), and the packages it
+   references often ship more: other Tesserae packages (`Tesserae.Monaco`'s code
+   editor, the components in a theme package such as `Tesserae.Themes.Curiosity`), a
+   product SDK built on Tesserae, or the app's own shared libraries. Look in all of
+   them before writing another one:
+
+   ```bash
+   grep -rn 'PackageReference\|ProjectReference' --include=*.csproj .   # what the project imports
+   ls .claude/skills/                                                   # skills those packages installed
+   grep -rln ': IComponent\|ComponentBase' --include=*.cs .              # the app's own components
+   ```
+
+   A package that ships a skill (as Tesserae does) has its component list there; for
+   one that does not, read its documentation or the XML docs beside its DLL. Prefer
+   the most specific match: a component the app or its SDK already built for this
+   exact data beats a generic Tesserae one, and both beat a new one.
 4. **Compose, then configure, then extend.** Most "new components" are a `Stack` of
    existing ones with fluent configuration. Write a new `IComponent`
    (`references/creating-a-component.md`) only when composition cannot express it,
@@ -175,7 +190,8 @@ Don't ship any of these unless the application's own design system asks for it:
 
 Before calling a screen done, take a screenshot (light and dark) and check:
 
-- [ ] Every custom piece was looked for first (references, extensions, the app).
+- [ ] Every custom piece was looked for first (Tesserae references, extensions, the
+      app, and the other packages it imports).
 - [ ] No hex colours, pixel font sizes, `Render().style` or ad-hoc CSS.
 - [ ] One primary action; one left edge; spacing from the scale.
 - [ ] Loading, empty, error and disabled states are drawn.

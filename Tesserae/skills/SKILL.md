@@ -155,7 +155,8 @@ Read `references/no-slop-ui.md` first. The short version:
 
 - **Don't reinvent the wheel.** Search `references/` by what the thing *does*
   (`grep -ril 'empty' references/`), then `references/icomponent.md`, then the app's
-  own shared components. A spinner, a placeholder, an empty state, a table, a tree,
+  own shared components and the components of the other packages it imports (other
+  Tesserae packages, a product SDK, the app's own libraries). A spinner, a placeholder, an empty state, a table, a tree,
   a toast, a confirm dialog, a status pill all exist already, themed and accessible;
   a hand-rolled copy is wrong in every theme it was not written for.
 - **Let the theme own the look**: colour and text tokens, fluent helpers, no hex,
