@@ -67,9 +67,19 @@ such as shared helpers: drawn faintly and kept out of the layout's decisions),
 
 ## Changes between two versions
 
-- `.Changes(IReadOnlyDictionary<string, BoxMapChange> leaves, IEnumerable<BoxMapLink> added = null, IEnumerable<BoxMapLink> removed = null)` — marks what changed. Keys are **leaf** ids; groups add up their leaves. A changed box glows by how much it changed (log scale) and shows `+added −removed`; `new BoxMapChange(added, removed, isNew: true)` marks a box that did not exist before. `added` links are drawn green, `removed` links dashed red.
+- `.Changes(IReadOnlyDictionary<string, BoxMapChange> leaves, IEnumerable<BoxMapLink> added = null, IEnumerable<BoxMapLink> removed = null)` — marks what changed. Keys are **leaf** ids; groups add up their leaves. A changed box glows by how much it changed (log scale) and names its change on a chip: `+added −removed`, or `new`, `gone` or `moved` when every leaf under it is. Each kind has its own hue (new green, gone red and struck through, moved blue, the rest amber), so colour is never the only signal. `added` links are drawn green, `removed` links dashed red.
+- `BoxMapChange`: `new BoxMapChange(added, removed, isNew: true)` for a leaf that did not exist before, `isDeleted: true` for one that is gone (keep it in the tree so it can be shown), `{ MovedFrom = "old/path.ts" }` for one that moved or was renamed (its lines count only what changed in the move), `{ Note = "…" }` for a line in the hover card.
 - `.OpenChanges(int maxLeaves = 30)` — opens what it takes to show the changed leaves; with more than `maxLeaves`, only their parents.
 - `.ClearChanges()`.
+
+### Walking through the changes
+
+While changes are shown, the toolbar has `‹ 3 of 41 ›`, and `n` / `p` step too. Each step selects one changed leaf, opens
+the boxes above it and moves the camera to it with its neighbours. The order is how a change is read: what is gone first,
+then what changed or moved, then what is new; within each, the leaves most depended on (incoming link weight) first.
+
+- `.NextChange()` / `.PreviousChange()` / `.FocusChange(int index)` — step from code; `ChangeCount` and `ChangeIndex` (-1 before the first step) say where the walk is. Each step raises `OnSelect`.
+- `.Focus(string id)` — selects any box and moves the camera to it, opening what is above it (`Select` does not move the camera).
 
 ## Events
 
@@ -104,7 +114,8 @@ map.OnOpenLeaf(n => Toast().Information(n.Name, n.Detail ?? ""));
 
 var diff = new Dictionary<string, BoxMapChange>
 {
-    ["f:web/cart.ts"] = new BoxMapChange(84, 12),
+    ["f:web/cart.ts"]     = new BoxMapChange(84, 12),
+    ["f:web/checkout.ts"] = new BoxMapChange(3, 1) { MovedFrom = "web/pay.ts" },
 };
 
 map.Footer(HStack().Children(

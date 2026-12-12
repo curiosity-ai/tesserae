@@ -77,6 +77,10 @@ namespace Tesserae
         private double                           _changeMax = 1;
         private List<BoxMapLink>                 _newLinks  = new List<BoxMapLink>();
         private List<BoxMapLink>                 _goneLinks = new List<BoxMapLink>();
+        private List<string>                     _tour      = new List<string>(); // the changed leaves in the order a reader walks them
+        private int                              _tourAt    = -1;
+        private HTMLElement                      _tourBar;
+        private HTMLElement                      _tourLabel;
 
         private double _cx, _cy, _k = 1;
 
@@ -187,6 +191,7 @@ namespace Tesserae
             _newLinks.Clear();
             _goneLinks.Clear();
             _container.classList.remove("tss-boxmap-history");
+            ResetTour();
 
             foreach (var el in _els.Values) el.remove();
             _els.Clear();
@@ -314,13 +319,21 @@ namespace Tesserae
                     sum.Leaves.Add((kv.Key, kv.Value));
                 }
 
-                if (kv.Value.IsNew && _changes.TryGetValue(kv.Key, out var own)) own.IsNew = true;
+            }
+
+            // A box is new, gone or moved when every leaf under it is; anything else is a change to it.
+            foreach (var sum in _changes.Values)
+            {
+                sum.IsNew     = sum.Leaves.All(l => l.Change.IsNew);
+                sum.IsDeleted = sum.Leaves.All(l => l.Change.IsDeleted);
+                sum.IsMoved   = sum.Leaves.All(l => l.Change.IsMoved);
             }
 
             _changeMax = Math.Max(1, _changes.Values.Select(c => (double)(c.Added + c.Removed)).DefaultIfEmpty(0).Max());
             _newLinks  = (added ?? Enumerable.Empty<BoxMapLink>()).Where(l => _byId.ContainsKey(l.From) && _byId.ContainsKey(l.To)).ToList();
             _goneLinks = (removed ?? Enumerable.Empty<BoxMapLink>()).Where(l => _byId.ContainsKey(l.From) && _byId.ContainsKey(l.To)).ToList();
             _container.classList.add("tss-boxmap-history");
+            BuildTour();
 
             if (_mounted && _raw is object) { RenderNodes(); PaintSelection(); }
             return this;
@@ -333,6 +346,7 @@ namespace Tesserae
             _newLinks.Clear();
             _goneLinks.Clear();
             _container.classList.remove("tss-boxmap-history");
+            ResetTour();
             if (_mounted && _raw is object) { RenderNodes(); PaintSelection(); }
             return this;
         }
@@ -351,6 +365,58 @@ namespace Tesserae
             foreach (var t in targets) foreach (var a in _chains[t].Take(_chains[t].Length - 1)) _open.Add(a);
 
             if (_mounted) Refresh(null, null, () => FitAll(true));
+            return this;
+        }
+
+        /// <summary>
+        /// Selects a box and brings it into view with what is around it, opening the boxes above it. Unlike
+        /// <see cref="Select"/>, the camera moves to it.
+        /// </summary>
+        public BoxMap Focus(string id)
+        {
+            if (id is null || _root is null || id == _root.Id || !_byId.ContainsKey(id)) return this;
+
+            _sel = id;
+
+            var opened = false;
+            foreach (var a in _chains[id].Take(_chains[id].Length - 1)) opened |= _open.Add(a);
+
+            if (!_mounted || _raw is null) return this;
+
+            if (opened) Refresh(null, null, () => FocusCamera(id));
+            else
+            {
+                PaintSelection();
+                FocusCamera(id);
+            }
+
+            return this;
+        }
+
+        /// <summary>
+        /// How many changed leaves <see cref="NextChange"/> walks through. They are ordered the way a change is read: what went
+        /// away first, then what changed or moved, then what is new; within each, the leaves most depended on first.
+        /// </summary>
+        public int ChangeCount => _tour.Count;
+
+        /// <summary>Where the walk through the changes is (0-based), or -1 before it started.</summary>
+        public int ChangeIndex => _tourAt;
+
+        /// <summary>Focuses the next changed leaf (n). After the last it starts again.</summary>
+        public BoxMap NextChange() => FocusChange(_tour.Count == 0 ? -1 : (_tourAt + 1) % _tour.Count);
+
+        /// <summary>Focuses the previous changed leaf (p). Before the first it goes to the last.</summary>
+        public BoxMap PreviousChange() => FocusChange(_tour.Count == 0 ? -1 : (_tourAt <= 0 ? _tour.Count : _tourAt) - 1);
+
+        /// <summary>Focuses the changed leaf at <paramref name="index"/> in the walk (see <see cref="ChangeCount"/>).</summary>
+        public BoxMap FocusChange(int index)
+        {
+            if (index < 0 || index >= _tour.Count) return this;
+
+            _tourAt = index;
+            PaintTour();
+            Focus(_tour[index]);
+            _onSelect?.Invoke(Selected);
             return this;
         }
 
@@ -399,6 +465,47 @@ namespace Tesserae
         {
             _toolbar.classList.toggle("tss-boxmap-hidden", hide);
             return this;
+        }
+
+        // ------------------------------------------------------------------------------------------------ change tour
+
+        // Gone first, then changed and moved, then new, as a change is read; within each, the leaves most depended on first.
+        private void BuildTour()
+        {
+            var dependents = new Dictionary<string, double>();
+
+            foreach (var l in _links.Concat(_newLinks).Concat(_goneLinks))
+            {
+                dependents[l.To] = (dependents.TryGetValue(l.To, out var w) ? w : 0) + l.Weight;
+            }
+
+            _tour = _changes.Where(kv => _byId[kv.Key].IsLeaf)
+                            .Select(kv => kv)
+                            .OrderBy(kv => kv.Value.IsDeleted ? 0 : kv.Value.IsNew ? 2 : 1)
+                            .ThenByDescending(kv => dependents.TryGetValue(kv.Key, out var w) ? w : 0)
+                            .ThenByDescending(kv => kv.Value.Added + kv.Value.Removed)
+                            .ThenBy(kv => kv.Key, StringComparer.Ordinal)
+                            .Select(kv => kv.Key)
+                            .ToList();
+            _tourAt = -1;
+            PaintTour();
+        }
+
+        private void ResetTour()
+        {
+            _tour.Clear();
+            _tourAt = -1;
+            PaintTour();
+        }
+
+        private void PaintTour()
+        {
+            if (_tourBar is null) return;
+
+            _tourBar.classList.toggle("tss-boxmap-hidden", _tour.Count == 0);
+            _tourLabel.textContent = _tourAt < 0
+                ? (_tour.Count == 1 ? "1 change".t() : string.Format("{0} changes".t(), _tour.Count))
+                : string.Format("{0} of {1}".t(), _tourAt + 1, _tour.Count);
         }
 
         // ------------------------------------------------------------------------------------------------ tree
@@ -482,7 +589,7 @@ namespace Tesserae
         private sealed class ChangeSum
         {
             public int  Added, Removed;
-            public bool IsNew;
+            public bool IsNew, IsDeleted, IsMoved;
             public readonly List<(string Id, BoxMapChange Change)> Leaves = new List<(string, BoxMapChange)>();
         }
 
@@ -703,7 +810,16 @@ namespace Tesserae
         private string ChangeHtml(string id)
         {
             if (_changes is null || !_changes.TryGetValue(id, out var c)) return "";
-            return "<i class=\"tss-boxmap-delta\">+" + Kilo(c.Added) + " −" + Kilo(c.Removed) + "</i>";
+            return "<i class=\"tss-boxmap-delta\">" + Esc(ChangeText(c)) + "</i>";
+        }
+
+        // A change is named in words, not only by its colour: new, gone and moved say so, the rest counts lines.
+        private static string ChangeText(ChangeSum c)
+        {
+            if (c.IsNew)     return "new".t() + " +" + Kilo(c.Added);
+            if (c.IsDeleted) return "gone".t() + " −" + Kilo(c.Removed);
+            if (c.IsMoved)   return c.Added + c.Removed == 0 ? "moved".t() : "moved".t() + " +" + Kilo(c.Added) + " −" + Kilo(c.Removed);
+            return "+" + Kilo(c.Added) + " −" + Kilo(c.Removed);
         }
 
         private string TableHtml(BoxMapNode n)
@@ -807,6 +923,8 @@ namespace Tesserae
                 el.className = "tss-boxmap-node " + KindClass(n.Kind)
                              + (changed ? " tss-boxmap-changed" : "")
                              + (changed && cg.IsNew ? " tss-boxmap-added" : "")
+                             + (changed && cg.IsDeleted ? " tss-boxmap-removed" : "")
+                             + (changed && cg.IsMoved ? " tss-boxmap-moved" : "")
                              + (open ? " tss-boxmap-open" : "")
                              + (CanOpen(id) && !open ? " tss-boxmap-can-open" : "")
                              + (folded ? " tss-boxmap-folded" : "")
@@ -1267,9 +1385,37 @@ namespace Tesserae
             var vh     = Math.Max(1, _container.clientHeight);
             var bottom = _bottom.offsetHeight + 16;
 
-            _k  = Math.Max(0.05, Math.Min(maxK, Math.Min((vw - pad * 2) / r.W, (vh - pad * 2 - bottom) / r.H)));
+            _k  = ZoomFor(r, pad, maxK);
             _cx = (vw - r.W * _k) / 2 - r.X * _k;
             _cy = pad + (vh - pad * 2 - bottom - r.H * _k) / 2 - r.Y * _k;
+        }
+
+        // The box with room around it, and its parent too while that still leaves the names readable.
+        private void FocusCamera(string id)
+        {
+            if (!_pos.TryGetValue(id, out var r) || _container.clientWidth == 0) return;
+
+            const double around = 120;
+            var target = new Rect(r.X - around, r.Y - around, r.W + around * 2, r.H + around * 2);
+            var parent = _byId[id].Parent;
+
+            if (parent is object && parent != _root && _pos.TryGetValue(parent.Id, out var pr))
+            {
+                var both = Union(target, pr);
+                if (ZoomFor(both, 40, 1) >= 0.6) target = both;
+            }
+
+            _fitted = true;
+            FitTo(target, 40, 1);
+            ApplyCamera(true);
+        }
+
+        private double ZoomFor(Rect r, double pad, double maxK)
+        {
+            var vw     = Math.Max(1, _container.clientWidth);
+            var vh     = Math.Max(1, _container.clientHeight);
+            var bottom = _bottom.offsetHeight + 16;
+            return Math.Max(0.05, Math.Min(maxK, Math.Min((vw - pad * 2) / r.W, (vh - pad * 2 - bottom) / r.H)));
         }
 
         private void FitAll(bool ease)
@@ -1423,6 +1569,14 @@ namespace Tesserae
                 return b;
             };
 
+            // Shown while there are changes: walks them one at a time.
+            _tourLabel = Span(Att("tss-boxmap-tour-label"));
+            _tourBar   = Div(Att("tss-boxmap-tour tss-boxmap-hidden"),
+                             button("‹", "Previous change (p)".t(), () => PreviousChange()),
+                             _tourLabel,
+                             button("›", "Next change (n)".t(), () => NextChange()));
+            _toolbar.appendChild(_tourBar);
+
             _toolbar.appendChild(button("−", "Zoom out".t(), () => ZoomAt(_container.clientWidth / 2.0, _container.clientHeight / 2.0, 0.8)));
             _toolbar.appendChild(button("+", "Zoom in".t(), () => ZoomAt(_container.clientWidth / 2.0, _container.clientHeight / 2.0, 1.25)));
             _toolbar.appendChild(button("Fit".t(), "Fit the whole map (0)".t(), () => FitAll(true)));
@@ -1478,15 +1632,16 @@ namespace Tesserae
 
                 foreach (var (leafId, c) in cg.Leaves.Take(8))
                 {
-                    var what = c.IsNew ? "new ".t() : c.IsDeleted ? "deleted ".t() : "";
+                    var what = c.IsNew ? "new ".t() : c.IsDeleted ? "deleted ".t() : c.IsMoved ? "moved ".t() : "";
                     sb.Append(Esc(what + _byId[leafId].Name + " +" + c.Added + " −" + c.Removed)).Append("<br>");
                 }
 
                 if (cg.Leaves.Count > 8) sb.Append(Esc(string.Format("…and {0} more".t(), cg.Leaves.Count - 8)));
                 sb.Append("</div>");
 
-                var note = cg.Leaves.Count == 1 ? cg.Leaves[0].Change.Note : null;
-                if (!string.IsNullOrEmpty(note)) sb.Append("<div class=\"tss-boxmap-tip-meta\">").Append(Esc(note)).Append("</div>");
+                var only = cg.Leaves.Count == 1 ? cg.Leaves[0].Change : null;
+                if (only is object && only.IsMoved) sb.Append("<div class=\"tss-boxmap-tip-meta\">").Append(Esc("Moved from".t())).Append("</div><code>").Append(Esc(only.MovedFrom)).Append("</code>");
+                if (!string.IsNullOrEmpty(only?.Note)) sb.Append("<div class=\"tss-boxmap-tip-meta\">").Append(Esc(only.Note)).Append("</div>");
             }
             else
             {
@@ -1724,6 +1879,8 @@ namespace Tesserae
                     case "=":      ZoomAt(_container.clientWidth / 2.0, _container.clientHeight / 2.0, 1.25); break;
                     case "-":
                     case "_":      ZoomAt(_container.clientWidth / 2.0, _container.clientHeight / 2.0, 0.8); break;
+                    case "n":      if (_tour.Count == 0) return; NextChange(); break;
+                    case "p":      if (_tour.Count == 0) return; PreviousChange(); break;
                     default:       return;
                 }
 

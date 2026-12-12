@@ -9,6 +9,8 @@
     --tss-boxmap-data: color-mix(in srgb, var(--tss-success-background-color) 22%, var(--tss-default-background-color));
     --tss-boxmap-accent: var(--tss-success-background-color);
     --tss-boxmap-removed: var(--tss-danger-background-color);
+    --tss-boxmap-modified: var(--tss-warning-background-color);
+    --tss-boxmap-moved: var(--tss-colors-blue-600);
     --tss-boxmap-radius: 8px;
     --tss-boxmap-name-font: var(--tss-sansserif-font-family);
     position: relative;
@@ -292,19 +294,39 @@
     opacity: .55;
 }
 
+/* One hue per kind of change, the same on a box, its glow and its chip: new is the accent (as new links are), gone is
+   the removed colour (as gone links are), moved has its own, and anything else is a modification. */
 .tss-boxmap-changed {
-    border-color: var(--tss-boxmap-accent);
-    box-shadow: 0 0 0 calc(1px + var(--tss-boxmap-heat, 0) * 4px) color-mix(in srgb, var(--tss-boxmap-accent) calc(25% + var(--tss-boxmap-heat, 0) * 45%), transparent);
+    --tss-boxmap-hue: var(--tss-boxmap-modified);
+    border-color: var(--tss-boxmap-hue);
+    box-shadow: 0 0 0 calc(1px + var(--tss-boxmap-heat, 0) * 4px) color-mix(in srgb, var(--tss-boxmap-hue) calc(25% + var(--tss-boxmap-heat, 0) * 45%), transparent);
 }
 
     .tss-boxmap-changed.tss-boxmap-open {
-        box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--tss-boxmap-accent) 50%, transparent);
+        box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--tss-boxmap-hue) 50%, transparent);
     }
 
-.tss-boxmap-added {
+.tss-boxmap-changed.tss-boxmap-moved {
+    --tss-boxmap-hue: var(--tss-boxmap-moved);
+}
+
+.tss-boxmap-changed.tss-boxmap-added {
+    --tss-boxmap-hue: var(--tss-boxmap-accent);
+}
+
+.tss-boxmap-changed.tss-boxmap-removed {
+    --tss-boxmap-hue: var(--tss-boxmap-removed);
+}
+
+.tss-boxmap-added,
+.tss-boxmap-removed {
     border-style: dashed;
     border-width: 1.5px;
 }
+
+    .tss-boxmap-removed > .tss-boxmap-name {
+        text-decoration: line-through;
+    }
 
 .tss-boxmap-delta {
     position: absolute;
@@ -313,7 +335,7 @@
     padding: 2px 4px;
     border-radius: 4px;
     background: var(--tss-boxmap-card);
-    color: var(--tss-boxmap-accent);
+    color: var(--tss-boxmap-hue, var(--tss-boxmap-accent));
     font-size: 11px;
     font-style: normal;
     font-weight: 600;
@@ -333,7 +355,7 @@
 }
 
 .tss-boxmap-changed.tss-boxmap-bare {
-    background: color-mix(in srgb, var(--tss-boxmap-accent) calc(20% + var(--tss-boxmap-heat, 0) * 60%), var(--tss-boxmap-card));
+    background: color-mix(in srgb, var(--tss-boxmap-hue) calc(20% + var(--tss-boxmap-heat, 0) * 60%), var(--tss-boxmap-card));
 }
 
 .tss-boxmap-open.tss-boxmap-folded {
@@ -358,7 +380,7 @@
         top: -9px;
         right: 6px;
         bottom: auto;
-        border: 1px solid color-mix(in srgb, var(--tss-boxmap-accent) 50%, transparent);
+        border: 1px solid color-mix(in srgb, var(--tss-boxmap-hue) 50%, transparent);
     }
 
 .tss-boxmap-table .tss-boxmap-delta {
@@ -546,6 +568,25 @@
     .tss-boxmap-toolbar.tss-boxmap-hidden {
         display: none;
     }
+
+.tss-boxmap-tour {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: 6px;
+}
+
+    .tss-boxmap-tour.tss-boxmap-hidden {
+        display: none;
+    }
+
+.tss-boxmap-tour-label {
+    min-width: 72px;
+    text-align: center;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
 
 .tss-boxmap-button {
     min-width: 34px;
