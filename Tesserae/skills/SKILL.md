@@ -172,6 +172,8 @@ references. Open the reference for whatever you are working with. The full set:
   Text that changes is bound, not deferred: `TextBlock(obs, v => $"…{v}")` updates
   the one element in place; `DeferSync(obs, v => TextBlock(...))` rebuilds it and
   flickers (`references/text-block.md`).
+- `references/reactive-stats.md` — `ReactiveStats`: count writes, notifications, subscriber runs and
+  `Defer` rebuilds in a running app, and find the line that causes them.
 - `references/creating-a-component.md` — build your own `IComponent`.
 - `references/markdown-block.md` ("Content sources") — `MarkdownContentSources`: which
   hosts rendered Markdown may load images, diagram pictures and chart data from

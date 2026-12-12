@@ -42,6 +42,7 @@ namespace Tesserae.Bench
             MountToBody(HStack().S().Children(nav, content.HS().W(1).Grow()));
 
             ExposeHarness();
+            ReactiveScenarios.Expose();
         }
 
         private static Button NavButton(string id, string text, UIcons icon) =>

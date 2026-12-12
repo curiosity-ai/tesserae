@@ -18,6 +18,7 @@ namespace Tesserae
         private readonly bool _shouldHookNestedObservables;
 
         private DebouncerWithMaxDelay _debouncer;
+        private ReactiveStats.Source _stats;
 
         /// <summary>Gets or sets the debounce delay in milliseconds for raising value changed events.</summary>
         public int Delay
@@ -28,7 +29,7 @@ namespace Tesserae
             }
             set
             {
-                _debouncer = new DebouncerWithMaxDelay(() => ValueChanged?.Invoke(Value), delayInMs: value);
+                _debouncer = new DebouncerWithMaxDelay(Notify, delayInMs: value);
             }
         }
 
@@ -49,7 +50,9 @@ namespace Tesserae
                     HookValue(i);
             }
 
-            _debouncer = new DebouncerWithMaxDelay(() => ValueChanged?.Invoke(_set), delayInMs: 1);
+            _debouncer = new DebouncerWithMaxDelay(Notify, delayInMs: 1);
+
+            if (ReactiveStats.On) _stats = ReactiveStats.NewSource(ReactiveStats.KindSet);
         }
 
         /// <summary>Registers a callback for changes, and executes it immediately with the current value.</summary>
@@ -81,8 +84,19 @@ namespace Tesserae
             return new Subscription(() => ValueChanged -= handler);
         }
 
+        private void Notify()
+        {
+            var handlers = ValueChanged;
+
+            if (ReactiveStats.On && _stats != null) _stats.Notified(handlers);
+
+            handlers?.Invoke(_set);
+        }
+
         private void RaiseOnValueChanged()
         {
+            if (ReactiveStats.On) _stats = ReactiveStats.Write(_stats, ReactiveStats.KindSet);
+
             _debouncer.RaiseOnValueChanged();
         }
 

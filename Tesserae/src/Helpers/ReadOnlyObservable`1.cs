@@ -15,6 +15,7 @@ namespace Tesserae
         private IEqualityComparer<T> _comparer;
 
         private DebouncerWithMaxDelay _debouncer;
+        private ReactiveStats.Source _stats;
 
         /// <summary>
         /// Gets or sets the delay.
@@ -27,7 +28,7 @@ namespace Tesserae
             }
             set
             {
-                _debouncer = new DebouncerWithMaxDelay(() => ValueChanged?.Invoke(_value), delayInMs: value);
+                _debouncer = new DebouncerWithMaxDelay(Notify, delayInMs: value);
             }
         }
 
@@ -36,7 +37,9 @@ namespace Tesserae
             _value    = value;
             _comparer = comparer ?? EqualityComparer<T>.Default;
 
-            _debouncer = new DebouncerWithMaxDelay(() => ValueChanged?.Invoke(_value));
+            _debouncer = new DebouncerWithMaxDelay(Notify);
+
+            if (ReactiveStats.On) _stats = ReactiveStats.NewSource(ReactiveStats.KindValue);
         }
 
         private event ObservableEvent.ValueChanged<T> ValueChanged;
@@ -92,8 +95,19 @@ namespace Tesserae
             }
         }
 
+        private void Notify()
+        {
+            var handlers = ValueChanged;
+
+            if (ReactiveStats.On && _stats != null) _stats.Notified(handlers);
+
+            handlers?.Invoke(_value);
+        }
+
         protected void RaiseOnValueChanged()
         {
+            if (ReactiveStats.On) _stats = ReactiveStats.Write(_stats, ReactiveStats.KindValue);
+
             _debouncer.RaiseOnValueChanged();
         }
     }
