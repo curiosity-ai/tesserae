@@ -16,3 +16,114 @@
 .tss-taskboard-card.tss-taskboard-card-locked {
     cursor: default;
 }
+
+/* --------------------------------------------------------------------------
+   Compact layout: a board narrower than its compact width (TaskBoard.CompactBelow)
+   shows one column at a time, as wide as the board, and snaps from one to the
+   next. The tabs above name the columns with their counts; the one on screen is
+   marked, and tapping one scrolls to it. The board measures itself, so a board
+   in a narrow panel on a desktop gets the same layout as one on a phone.
+   -------------------------------------------------------------------------- */
+
+.tss-taskboard-tabs {
+    display: none;
+}
+
+.tss-taskboard-compact > .tss-taskboard-tabs {
+    display: flex;
+    flex: none;
+    gap: 4px;
+    padding: 8px 8px 0 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.tss-taskboard-compact > .tss-taskboard-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.tss-taskboard-tab {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    gap: 6px;
+    margin: 0;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: var(--tss-border-radius-md);
+    background: transparent;
+    color: var(--tss-secondary-foreground-color);
+    font: inherit;
+    font-size: var(--tss-font-size-small);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.tss-taskboard-tab:hover {
+    background: var(--tss-default-background-hover-color);
+}
+
+.tss-taskboard-tab.tss-taskboard-tab-active {
+    background: var(--tss-secondary-background-color);
+    color: var(--tss-default-foreground-color);
+    font-weight: var(--tss-font-weight-semibold);
+}
+
+.tss-taskboard-tab:focus-visible {
+    outline: 2px solid var(--tss-primary-background-color);
+    outline-offset: -2px;
+}
+
+.tss-taskboard-tab-count {
+    min-width: 18px;
+    padding: 0 6px;
+    border-radius: var(--tss-border-radius-full);
+    background: var(--tss-default-background-hover-color);
+    color: var(--tss-secondary-foreground-color);
+    font-weight: var(--tss-font-weight-regular);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.tss-taskboard-tab-active .tss-taskboard-tab-count {
+    background: var(--tss-default-background-color);
+}
+
+.tss-taskboard-compact > .tss-taskboard-scroller {
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+}
+
+.tss-taskboard-compact > .tss-taskboard-scroller::-webkit-scrollbar {
+    display: none;
+}
+
+/* A card being carried to another column: the board scrolls towards the edge it is held against, which
+   snapping would undo. */
+.tss-taskboard-compact.tss-taskboard-dragging > .tss-taskboard-scroller {
+    scroll-snap-type: none;
+}
+
+/* The last column's right margin is not part of what the board can scroll, so without something after it
+   the last column could not come to rest centred like the others. */
+.tss-taskboard-compact > .tss-taskboard-scroller > .tss-taskboard::after {
+    content: "";
+    flex: none;
+    width: 8px;
+}
+
+.tss-taskboard-column.tss-taskboard-column-compact {
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+}
+
+/* On a touch screen a card is picked up by holding a finger on it; the hold must not select its text or
+   open the browser's callout instead. */
+@media (pointer: coarse) {
+    .tss-taskboard-column:not(.tss-taskboard-column-readonly) .tss-taskboard-card:not(.tss-taskboard-card-locked) {
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+}
