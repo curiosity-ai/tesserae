@@ -149,6 +149,21 @@ and raw `new UnitSize("calc(100% - 32px)")` for anything else.
 - Modal / popover that must escape clipping → `Layer` (usually via `Dialog`,
   `Modal`, `ContextMenu`).
 
+## Before you build a screen or a component
+
+Read `references/no-slop-ui.md` first. The short version:
+
+- **Don't reinvent the wheel.** Search `references/` by what the thing *does*
+  (`grep -ril 'empty' references/`), then `references/icomponent.md`, then the app's
+  own shared components. A spinner, a placeholder, an empty state, a table, a tree,
+  a toast, a confirm dialog, a status pill all exist already, themed and accessible;
+  a hand-rolled copy is wrong in every theme it was not written for.
+- **Let the theme own the look**: colour and text tokens, fluent helpers, no hex,
+  no pixel font sizes, no `Render().style`.
+- **Draw every state**: loading, empty, error, disabled - not only the happy path.
+- **No AI slop**: no gradients, glass, hero banners, metric-card walls, fake charts
+  or hover transforms.
+
 ## Reference library — `references/`
 
 Detailed, per-topic docs live in `references/`, one file per component or topic,
@@ -172,6 +187,8 @@ references. Open the reference for whatever you are working with. The full set:
   Text that changes is bound, not deferred: `TextBlock(obs, v => $"…{v}")` updates
   the one element in place; `DeferSync(obs, v => TextBlock(...))` rebuilds it and
   flickers (`references/text-block.md`).
+- `references/no-slop-ui.md` — design and review rules: reuse the component that
+  exists, let the theme own the look, draw every state, avoid the generic AI look.
 - `references/creating-a-component.md` — build your own `IComponent`.
 - `references/markdown-block.md` ("Content sources") — `MarkdownContentSources`: which
   hosts rendered Markdown may load images, diagram pictures and chart data from

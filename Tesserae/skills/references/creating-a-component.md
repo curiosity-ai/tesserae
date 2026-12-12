@@ -5,6 +5,9 @@ description: How to build a custom Tesserae UI component by implementing ICompon
 
 # Creating a component (IComponent)
 
+> **First check it does not exist.** Most of what gets written as a new component is
+> already in the toolkit - see `no-slop-ui.md`, "Don't reinvent the wheel".
+
 Every Tesserae component is just a class that knows how to produce a DOM
 element. The contract is one method:
 
@@ -157,6 +160,7 @@ helpers in `Tesserae/src/Extensions/`, and a sample in `Tesserae.Tests/`.)
 
 ## Related
 
+- `no-slop-ui` — check the component does not already exist, and the design rules it should follow.
 - `javascript-interop` — call JS from C# when you need browser APIs in `Render()`.
 - `wrap-a-javascript-library` — back a component with an existing JS library.
 - Layout/sizing — `icomponent.md`, `stack.md`, `grid.md`.
