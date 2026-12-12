@@ -209,6 +209,8 @@ namespace Tesserae.Tests.Samples
             ["f:crew/board.tsx"]               = new BoxMapChange(6, 2),
             ["t:sailings"]                     = new BoxMapChange(3, 0),
             ["f:lib/dates.ts"]                 = new BoxMapChange(2, 7),
+            ["f:server/rules/waitlist.ts"]     = new BoxMapChange(3, 1) { MovedFrom = "server/waitlist.ts" },
+            ["f:server/jobs/cleanup.ts"]       = new BoxMapChange(0, 58, isDeleted: true),
         };
 
         private static (BoxMapNode Root, List<BoxMapLink> Links) Build()

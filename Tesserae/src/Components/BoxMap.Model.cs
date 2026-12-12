@@ -245,5 +245,14 @@ namespace Tesserae
 
         /// <summary>A line for the hover card, such as the commits that made it; null draws nothing.</summary>
         public string Note { get; set; }
+
+        /// <summary>
+        /// Where the leaf was before, when it moved or was renamed (a file's previous path): it is marked moved rather than new,
+        /// and its lines count only what changed in the move. Null for a leaf that stayed where it was.
+        /// </summary>
+        public string MovedFrom { get; set; }
+
+        /// <summary>Whether <see cref="MovedFrom"/> is set.</summary>
+        public bool IsMoved => !string.IsNullOrEmpty(MovedFrom);
     }
 }
