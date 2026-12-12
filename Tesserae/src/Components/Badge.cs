@@ -33,6 +33,19 @@ namespace Tesserae
             _textSpan  = Span(Att("tss-token-text", text: text ?? string.Empty));
             _content   = Span(Att("tss-token-content"), _textSpan);
             InnerElement = Span(Att($"tss-token {cssClass}"), _content);
+
+            //Records the intent only: the listener is installed when OnClick gives the token a handler.
+            AttachClick();
+        }
+
+        /// <summary>
+        /// Registers a callback invoked when the token is clicked, and shows it as clickable. A click on the remove
+        /// button does not count: that one raises <see cref="OnRemove"/> only.
+        /// </summary>
+        public override T OnClick(ComponentEventHandler<T, MouseEvent> onClick, bool clearPrevious = true)
+        {
+            InnerElement.classList.add("tss-token-clickable");
+            return base.OnClick(onClick, clearPrevious);
         }
 
         /// <summary>
