@@ -33,7 +33,10 @@ namespace Tesserae
         [Name("Echo")]          Echo,
         [Name("Cobalt")]        Cobalt,
         [Name("Ember")]         Ember,
-        [Name("Bubblegum")]     Bubblegum
+        [Name("Bubblegum")]     Bubblegum,
+        [Name("Scout")]         Scout,
+        [Name("Schema")]        Schema,
+        [Name("Sage")]          Sage
     }
 
     /// <summary>
@@ -70,6 +73,9 @@ namespace Tesserae
             PixelAvatarDesign.Cobalt,
             PixelAvatarDesign.Ember,
             PixelAvatarDesign.Bubblegum,
+            PixelAvatarDesign.Scout,
+            PixelAvatarDesign.Schema,
+            PixelAvatarDesign.Sage,
         };
 
         // Shorthand so the palette rows below stay readable.
@@ -108,6 +114,12 @@ namespace Tesserae
             // A hot pink coat shading into magenta, with a peach chest and a mint sock.
             palettes[PixelAvatarDesign.Bubblegum] = PixelAvatarPalette.FromColors("Bubblegum", C("#33CC59"), C("#F5399A"), C("#FBC191"), C("#F5399A"), C("#F5399A"), C("#F5399A"), C("#E5148C"), C("#E5148C"), C("#FBC191"), C("#FBC191"), C("#6FE0D0"), C("#F5399A"));
 
+            // Scout, the reviewer: Lynx warmed to gold, with dark brown tufts on the ear tips.
+            palettes[PixelAvatarDesign.Scout] = PixelAvatarPalette.FromColors("Scout", C("#338CCC"), C("#EAC8A1"), C("#F5DEC3"), C("#A46A3E"), C("#834D27"), C("#CE9B6B"), C("#CE9B6B"), C("#CE9B6B"), C("#834D27"), C("#F9E7D2"), C("#61381D"), C("#CEAD8A")).WithAccent(C("#3A2614"));
+            // Schema, the planner: Cobalt with pale ear tips.
+            palettes[PixelAvatarDesign.Schema] = PixelAvatarPalette.FromColors("Schema", C("#CC7333"), C("#2F66CC"), C("#8CC3F7"), C("#4A85E8"), C("#1E3A6E"), C("#2F66CC"), C("#1E3A6E"), C("#BCC4CD"), C("#BCC4CD"), C("#8CC3F7"), C("#1E3A6E"), C("#2F66CC")).WithAccent(C("#E8F1FF"));
+            // Sage, the explorer: a coral coat with amber ears, tail and chest, an orange forepaw and a brick shade (Ember without the plum).
+            palettes[PixelAvatarDesign.Sage] = PixelAvatarPalette.FromColors("Sage", C("#33CCB2"), C("#F9BE2C"), C("#FBD36A"), C("#F9BE2C"), C("#F0606A"), C("#F0606A"), C("#F0606A"), C("#C23B46"), C("#F98A34"), C("#FBD36A"), C("#9E2A36"), C("#F0606A"));
             return palettes;
         }
     }
