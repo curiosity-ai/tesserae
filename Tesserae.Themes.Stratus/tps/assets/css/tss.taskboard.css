@@ -24,3 +24,14 @@ body.tss-theme-stratus .tss-taskboard-card.sortable-drag {
 body.tss-theme-stratus .tss-taskboard-column-readonly .tss-taskboard-card:hover {
     box-shadow: var(--tss-str-elev-1);
 }
+
+/* Compact layout tabs: the language's tab bar, the column on screen marked with the navy rule under it. */
+body.tss-theme-stratus .tss-taskboard-tab {
+    border-radius: 0;
+}
+
+body.tss-theme-stratus .tss-taskboard-tab.tss-taskboard-tab-active {
+    background: transparent;
+    color: var(--tss-primary-background-color);
+    box-shadow: inset 0 -2px 0 var(--tss-primary-background-color);
+}
