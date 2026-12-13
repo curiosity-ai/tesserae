@@ -41,6 +41,7 @@ tone also brings a default icon (`Info`, `CheckCircle`, `TriangleWarning`,
 - `.NoIcon()` — drop the tile.
 - `.Action(string text, Action onClick)` — a button at the far end, drawn in the banner's own tone.
 - `.Action(IComponent)` — whatever you build instead: a pair of buttons, a link, a dropdown.
+  In a narrow column (under about 12rem left for the message) the action wraps onto its own line under it, so the message keeps its width.
 - `.OnDismiss(Action onDismiss, bool hide = true)` — show the `[x]`; pressing it runs the handler and takes the banner out of the page. Pass `hide: false` when something else removes it.
 - `.Dismiss()` — dismiss programmatically, as though the `[x]` had been pressed.
 - `.Compact(bool = true)` — tighter strip, smaller tile.
