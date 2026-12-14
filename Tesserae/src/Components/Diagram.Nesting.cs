@@ -82,7 +82,7 @@ namespace Tesserae
                 _zoom    = z;
                 _offsetX = x - shape.X * z;
                 _offsetY = y - shape.Y * z;
-                SetBackdropOpacity(1 - 0.85 * t);
+                SetBackdropOpacity(1 - t);
                 RenderFrame();
             });
 
@@ -152,7 +152,7 @@ namespace Tesserae
                 _zoom    = z;
                 _offsetX = x - shape.X * z;
                 _offsetY = y - shape.Y * z;
-                SetBackdropOpacity(0.15 + 0.85 * t);
+                SetBackdropOpacity(t);
                 RenderFrame();
             });
 

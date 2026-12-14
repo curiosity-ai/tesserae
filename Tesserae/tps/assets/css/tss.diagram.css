@@ -154,8 +154,11 @@
 }
 
 /* Cards: a header over rows. The sizes here are the ones Diagram.Card computes its box from: keep them in step. */
-.tss-diagram-card {
+:where(.tss-diagram-card) {
     --tss-diagram-accent: var(--tss-secondary-text-color);
+}
+
+.tss-diagram-card {
     display: flex;
     flex-direction: column;
     overflow: visible;
@@ -337,8 +340,12 @@
 }
 
 /* The box a shape grows into when it opens its child diagram. */
-.tss-diagram-zoombox {
+/* The default accent, below the kind classes so a box opened from a table keeps the table's colour. */
+:where(.tss-diagram-zoombox) {
     --tss-diagram-accent: var(--tss-primary-background-color);
+}
+
+.tss-diagram-zoombox {
     position: absolute;
     z-index: 2;
     display: flex;
