@@ -155,7 +155,7 @@
 
 /* Cards: a header over rows. The sizes here are the ones Diagram.Card computes its box from: keep them in step. */
 :where(.tss-diagram-card) {
-    --tss-diagram-accent: var(--tss-secondary-text-color);
+    --tss-diagram-accent: var(--tss-secondary-foreground-color);
 }
 
 .tss-diagram-card {
@@ -237,7 +237,7 @@
 
 .tss-diagram-card-subtitle {
     font-size: 11px;
-    color: var(--tss-secondary-text-color);
+    color: var(--tss-secondary-foreground-color);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -253,13 +253,19 @@
     padding: 2px 6px;
     border-radius: 4px;
     background: var(--tss-secondary-background-color);
-    color: var(--tss-secondary-text-color);
+    color: var(--tss-secondary-foreground-color);
 }
 
 .tss-diagram-card-opens {
     flex: none;
     font-size: 12px;
-    color: var(--tss-secondary-text-color);
+    color: var(--tss-secondary-foreground-color);
+}
+
+/* A card with no rows is all header: the tint reaches the bottom border. */
+.tss-diagram-card-header:last-child {
+    flex: 1;
+    border-radius: 7px;
 }
 
 .tss-diagram-card-rows {
@@ -303,15 +309,15 @@
     text-overflow: ellipsis;
     font-family: var(--tss-monospace-font-family, monospace);
     font-size: 11px;
-    color: var(--tss-secondary-text-color);
+    color: var(--tss-secondary-foreground-color);
 }
 
 .tss-diagram-card-more {
-    color: var(--tss-secondary-text-color);
+    color: var(--tss-secondary-foreground-color);
     font-style: italic;
 }
 
-/* Ports sit on the card's edge at each row; a connected one is filled. */
+/* Ports sit on the card's edge at each row, on the side the router attached the edge to; a connected one is filled. */
 .tss-diagram-port {
     position: absolute;
     top: 50%;
@@ -326,8 +332,8 @@
     transition: opacity 0.15s ease-in-out;
 }
 
-.tss-diagram-port-in  { left: -4px; }
-.tss-diagram-port-out { right: -4px; }
+.tss-diagram-port-left  { left: -4px; }
+.tss-diagram-port-right { right: -4px; }
 
 .tss-diagram-card:hover .tss-diagram-port,
 .tss-diagram-port-connected {
@@ -391,7 +397,7 @@
 
 .tss-diagram-zoombox-crumb {
     padding: 4px 6px;
-    color: var(--tss-secondary-text-color);
+    color: var(--tss-secondary-foreground-color);
 }
 
     .tss-diagram-zoombox-back:hover,
@@ -409,7 +415,7 @@
 }
 
 .tss-diagram-zoombox-sep {
-    color: var(--tss-secondary-text-color);
+    color: var(--tss-secondary-foreground-color);
 }
 
 .tss-diagram-zoombox-current {

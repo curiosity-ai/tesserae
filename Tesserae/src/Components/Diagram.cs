@@ -428,15 +428,21 @@ namespace Tesserae
             Add(to);
             _edges.Add(new Edge { From = from, FromPort = fromPort, To = to, ToPort = toPort, Label = label, Line = line, Arrow = arrow, Color = color });
 
-            if (from is Card fc) fc.MarkPortConnected(fromPort, outgoing: true);
-            if (to is Card tc) tc.MarkPortConnected(toPort, outgoing: false);
-
             RequestAutoArrange();
             return this;
         }
 
-        private sealed class Edge
+        internal sealed class Edge
         {
+            public readonly EdgeEnd Start;
+            public readonly EdgeEnd End;
+
+            public Edge()
+            {
+                Start = new EdgeEnd { Edge = this, IsStart = true };
+                End   = new EdgeEnd { Edge = this, IsStart = false };
+            }
+
             public Shape        From;
             public int          FromPort;
             public Shape        To;
@@ -445,6 +451,30 @@ namespace Tesserae
             public DiagramLine  Line;
             public DiagramArrow Arrow;
             public string       Color;
+        }
+
+        /// <summary>Where one end of an edge meets its shape, worked out again on every render.</summary>
+        internal sealed class EdgeEnd
+        {
+            public Edge   Edge;
+            public bool   IsStart;
+            public int    Side;
+            public bool   OnPort;
+            public double BaseX;   // the anchor before ends sharing a side are spread apart
+            public double BaseY;
+            public double X;
+            public double Y;
+
+            public Shape   Shape => IsStart ? Edge.From : Edge.To;
+            public EdgeEnd Other => IsStart ? Edge.End : Edge.Start;
+
+            public void Set(int side, double x, double y, bool onPort)
+            {
+                Side   = side;
+                OnPort = onPort;
+                BaseX  = X = x;
+                BaseY  = Y = y;
+            }
         }
 
         private sealed class GroupInfo
@@ -569,6 +599,7 @@ namespace Tesserae
 
             foreach (var g in _groups) DrawGroup(ctx, g, palette, z, vx0, vy0, vx1, vy1);
 
+            RouteEdges();
             foreach (var e in _edges) DrawEdge(ctx, e, palette, z, vx0, vy0, vx1, vy1, e.From == _hover || e.To == _hover);
 
             if (_canvasMode)
@@ -619,7 +650,7 @@ namespace Tesserae
             {
                 Background        = Get("--tss-default-background-color", "#ffffff"),
                 Foreground        = Get("--tss-default-foreground-color", "#1f2328"),
-                Muted             = Get("--tss-secondary-text-color", "#6e7781"),
+                Muted             = Get("--tss-secondary-foreground-color", "#6e7781"),
                 Border            = Get("--tss-default-border-color", "#d0d7de"),
                 Line              = Get("--tss-diagram-line-color", "#b8bcc2"),
                 Primary           = Get("--tss-primary-background-color", "#0969da"),
@@ -984,75 +1015,176 @@ namespace Tesserae
 
         // ── edges ────────────────────────────────────────────────────────
 
-        private static void DrawEdge(CanvasRenderingContext2D ctx, Edge edge, DiagramPalette p, double z, double vx0, double vy0, double vx1, double vy1, bool highlighted)
-        {
-            var from = edge.From;
-            var to   = edge.To;
+        private const int SIDE_RIGHT  = 0;
+        private const int SIDE_LEFT   = 1;
+        private const int SIDE_BOTTOM = 2;
+        private const int SIDE_TOP    = 3;
 
-            var arrowLength = Math.Max(7, 4 / z);
-            var anchorGap   = edge.FromPort >= 0 || edge.ToPort >= 0 ? 0 : 4;
+        /// <summary>The radius of a port's dot (.tss-diagram-port is 8px): an arrow's tip stops at its rim.</summary>
+        private const double PORT_RADIUS = 4;
+
+        /// <summary>
+        /// Decides where every edge meets its shapes: the side it leaves and enters by, the port's row when it has one, and,
+        /// where several edges share a side without ports, a spread along that side in the order of their other ends, so
+        /// they neither meet in one point nor cross on the way in. It also tells each card which of its dots are in use.
+        /// </summary>
+        private void RouteEdges()
+        {
+            foreach (var s in _shapes)
+            {
+                for (int i = 0; i < 4; i++) s.Sides[i]?.Clear();
+                s.BeginPorts();
+            }
+
+            foreach (var e in _edges)
+            {
+                Route(e);
+                Attach(e.Start);
+                Attach(e.End);
+            }
+
+            foreach (var s in _shapes)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    var ends = s.Sides[i];
+                    if (ends is object && ends.Count > 1) Spread(s, i, ends);
+                }
+
+                s.EndPorts();
+            }
+        }
+
+        private static void Route(Edge e)
+        {
+            var from = e.From;
+            var to   = e.To;
 
             var fromCenterX = from.X + from.MeasuredWidth  / 2;
             var fromCenterY = from.Y + from.MeasuredHeight / 2;
             var toCenterX   = to.X   + to.MeasuredWidth    / 2;
             var toCenterY   = to.Y   + to.MeasuredHeight   / 2;
 
-            double sx, sy, ex, ey, c1x, c1y, c2x, c2y;
-            var endArrow   = edge.Arrow != DiagramArrow.None;
-            var startArrow = edge.Arrow == DiagramArrow.Both;
+            double fromPortY = 0, toPortY = 0;
+            var fromPort = e.FromPort >= 0 && from.TryGetPortY(e.FromPort, out fromPortY);
+            var toPort   = e.ToPort   >= 0 && to.TryGetPortY(e.ToPort, out toPortY);
 
             var dx = toCenterX - fromCenterX;
             var dy = toCenterY - fromCenterY;
-            var usesPorts = (edge.FromPort >= 0 && from.TryGetPortY(edge.FromPort, out _)) || (edge.ToPort >= 0 && to.TryGetPortY(edge.ToPort, out _));
 
-            if (usesPorts || Math.Abs(dx) >= Math.Abs(dy))
+            if (fromPort || toPort || Math.Abs(dx) >= Math.Abs(dy))
             {
-                var fy = edge.FromPort >= 0 && from.TryGetPortY(edge.FromPort, out var py1) ? py1 : fromCenterY;
-                var ty = edge.ToPort   >= 0 && to.TryGetPortY(edge.ToPort, out var py2) ? py2 : toCenterY;
+                var fy = fromPort ? fromPortY : fromCenterY;
+                var ty = toPort   ? toPortY   : toCenterY;
 
-                var overlapping = Math.Abs(dx) < (from.MeasuredWidth + to.MeasuredWidth) / 2;
+                int fromSide, toSide;
 
-                if (overlapping && usesPorts)
+                if ((fromPort || toPort) && Math.Abs(dx) < (from.MeasuredWidth + to.MeasuredWidth) / 2)
                 {
                     // One above the other: leave and enter on the right, as a bracket.
-                    sx  = from.X + from.MeasuredWidth + anchorGap;
-                    ex  = to.X + to.MeasuredWidth + anchorGap + (endArrow ? arrowLength : 0);
-                    sy  = fy;
-                    ey  = ty;
-                    var reach = Math.Max(sx, ex) + 40 + Math.Abs(ty - fy) * 0.15;
-                    c1x = reach;
-                    c1y = sy;
-                    c2x = reach;
-                    c2y = ey;
+                    fromSide = SIDE_RIGHT;
+                    toSide   = SIDE_RIGHT;
                 }
                 else
                 {
-                    var dir = dx >= 0 ? 1 : -1;
-                    sx = dir > 0 ? from.X + from.MeasuredWidth + anchorGap : from.X - anchorGap;
-                    ex = dir > 0 ? to.X - anchorGap - (endArrow ? arrowLength : 0) : to.X + to.MeasuredWidth + anchorGap + (endArrow ? arrowLength : 0);
-                    sy = fy;
-                    ey = ty;
-
-                    var bend = Math.Min(80, Math.Max(24, Math.Abs(ex - sx) / 2)) * dir;
-                    c1x = sx + bend;
-                    c1y = sy;
-                    c2x = ex - bend;
-                    c2y = ey;
+                    fromSide = dx >= 0 ? SIDE_RIGHT : SIDE_LEFT;
+                    toSide   = dx >= 0 ? SIDE_LEFT  : SIDE_RIGHT;
                 }
+
+                // A port end is the centre of its dot; any other end is on the box's outline.
+                var fromInset = fromPort ? from.PortInset : 0;
+                var toInset   = toPort   ? to.PortInset   : 0;
+                e.Start.Set(fromSide, fromSide == SIDE_RIGHT ? from.X + from.MeasuredWidth - fromInset : from.X + fromInset, fy, fromPort);
+                e.End.Set(toSide,     toSide   == SIDE_RIGHT ? to.X + to.MeasuredWidth - toInset       : to.X + toInset,     ty, toPort);
             }
             else
             {
-                var dir = dy >= 0 ? 1 : -1;
-                sx = fromCenterX;
-                sy = dir > 0 ? from.Y + from.MeasuredHeight + anchorGap : from.Y - anchorGap;
-                ex = toCenterX;
-                ey = dir > 0 ? to.Y - anchorGap - (endArrow ? arrowLength : 0) : to.Y + to.MeasuredHeight + anchorGap + (endArrow ? arrowLength : 0);
+                var down = dy >= 0;
+                e.Start.Set(down ? SIDE_BOTTOM : SIDE_TOP, fromCenterX, down ? from.Y + from.MeasuredHeight : from.Y, false);
+                e.End.Set(down ? SIDE_TOP : SIDE_BOTTOM,   toCenterX,   down ? to.Y : to.Y + to.MeasuredHeight,       false);
+            }
+        }
 
-                var bend = Math.Min(80, Math.Max(24, Math.Abs(ey - sy) / 2)) * dir;
-                c1x = sx;
-                c1y = sy + bend;
-                c2x = ex;
-                c2y = ey - bend;
+        private static void Attach(EdgeEnd end)
+        {
+            var shape = end.Shape;
+
+            if (end.OnPort)
+            {
+                shape.UsePort(end.IsStart ? end.Edge.FromPort : end.Edge.ToPort, end.Side == SIDE_RIGHT);
+                return;
+            }
+
+            var ends = shape.Sides[end.Side];
+            if (ends is null) shape.Sides[end.Side] = ends = new List<EdgeEnd>();
+            ends.Add(end);
+        }
+
+        private static void Spread(Shape shape, int side, List<EdgeEnd> ends)
+        {
+            var vertical = side == SIDE_LEFT || side == SIDE_RIGHT;
+
+            // Ordered by where the other end is, so the edges fan out without crossing each other.
+            ends.Sort((a, b) => vertical ? a.Other.BaseY.CompareTo(b.Other.BaseY) : a.Other.BaseX.CompareTo(b.Other.BaseX));
+
+            var length = vertical ? shape.MeasuredHeight : shape.MeasuredWidth;
+            var step   = Math.Min(18, length * 0.7 / (ends.Count - 1));
+            var first  = -step * (ends.Count - 1) / 2;
+
+            for (int i = 0; i < ends.Count; i++)
+            {
+                var offset = first + i * step;
+                if (vertical) ends[i].Y = ends[i].BaseY + offset;
+                else          ends[i].X = ends[i].BaseX + offset;
+            }
+        }
+
+        /// <summary>The point <paramref name="distance"/> out from the shape on the end's side.</summary>
+        private static void Outwards(EdgeEnd end, double distance, out double x, out double y)
+        {
+            x = end.X;
+            y = end.Y;
+
+            switch (end.Side)
+            {
+                case SIDE_RIGHT:  x += distance; break;
+                case SIDE_LEFT:   x -= distance; break;
+                case SIDE_BOTTOM: y += distance; break;
+                default:          y -= distance; break;
+            }
+        }
+
+        private static void DrawEdge(CanvasRenderingContext2D ctx, Edge edge, DiagramPalette p, double z, double vx0, double vy0, double vx1, double vy1, bool highlighted)
+        {
+            var arrowLength = Math.Max(7, 4 / z);
+            var endArrow    = edge.Arrow != DiagramArrow.None;
+            var startArrow  = edge.Arrow == DiagramArrow.Both;
+
+            // A line leaves from the centre of a port's dot (drawn over it), or from a little off the box. An arrowhead is
+            // never under a dot: its tip stops at the dot's rim.
+            var startGap = startArrow ? (edge.Start.OnPort ? PORT_RADIUS + 1 : 4) + arrowLength : edge.Start.OnPort ? 0 : 4;
+            var endGap   = endArrow   ? (edge.End.OnPort   ? PORT_RADIUS + 1 : 4) + arrowLength : edge.End.OnPort   ? 0 : 4;
+
+            Outwards(edge.Start, startGap, out var sx, out var sy);
+            Outwards(edge.End, endGap, out var ex, out var ey);
+
+            double c1x, c1y, c2x, c2y;
+
+            if (edge.Start.Side == SIDE_RIGHT && edge.End.Side == SIDE_RIGHT)
+            {
+                // The bracket of two boxes one above the other.
+                var reach = Math.Max(sx, ex) + 40 + Math.Abs(ey - sy) * 0.15;
+                c1x = reach;
+                c1y = sy;
+                c2x = reach;
+                c2y = ey;
+            }
+            else
+            {
+                var span = edge.Start.Side == SIDE_LEFT || edge.Start.Side == SIDE_RIGHT ? Math.Abs(ex - sx) : Math.Abs(ey - sy);
+                var bend = Math.Min(80, Math.Max(24, span / 2));
+                Outwards(edge.Start, startGap + bend, out c1x, out c1y);
+                Outwards(edge.End, endGap + bend, out c2x, out c2y);
             }
 
             // Culled when the curve's control box misses the view.
@@ -1081,8 +1213,9 @@ namespace Tesserae
             ctx.stroke();
             ctx.setLineDash(new double[0]);
 
-            if (endArrow) DrawArrowhead(ctx, ex, ey, Math.Atan2(ey - c2y, ex - c2x), arrowLength);
-            if (startArrow) DrawArrowhead(ctx, sx, sy, Math.Atan2(sy - c1y, sx - c1x), arrowLength);
+            // The head points along the side's normal, so it meets the box square whatever the curve did on the way.
+            if (endArrow) DrawArrowhead(ctx, ex, ey, InwardAngle(edge.End.Side), arrowLength);
+            if (startArrow) DrawArrowhead(ctx, sx, sy, InwardAngle(edge.Start.Side), arrowLength);
 
             if (!string.IsNullOrEmpty(edge.Label) && z * 11 >= 6)
             {
@@ -1101,6 +1234,18 @@ namespace Tesserae
                 ctx.textAlign    = "center";
                 ctx.textBaseline = "middle";
                 ctx.fillText(edge.Label, mx, my + 0.5);
+            }
+        }
+
+        /// <summary>The direction pointing into a shape through <paramref name="side"/>.</summary>
+        private static double InwardAngle(int side)
+        {
+            switch (side)
+            {
+                case SIDE_RIGHT:  return Math.PI;
+                case SIDE_LEFT:   return 0;
+                case SIDE_BOTTOM: return -Math.PI / 2;
+                default:          return Math.PI / 2;
             }
         }
 

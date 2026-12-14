@@ -21,6 +21,8 @@ namespace Tesserae
             internal const double HEADER_HEIGHT      = 40;
             internal const double HEADER_WITH_SUB    = 52;
             internal const double ROWS_PADDING       = 6;
+            internal const double CARD_BORDER        = 1;  // .tss-diagram-card's border
+            internal const double ROWS_RULE          = 1;  // .tss-diagram-card-rows' border-top
             internal const double DEFAULT_WIDTH      = 240;
             internal const int    DEFAULT_MAX_ROWS   = 14;
 
@@ -34,8 +36,13 @@ namespace Tesserae
             private          DiagramCardKind _kind;
             private          double      _width   = DEFAULT_WIDTH;
             private          int         _maxRows = DEFAULT_MAX_ROWS;
-            private readonly HashSet<int> _connectedIn  = new HashSet<int>();
-            private readonly HashSet<int> _connectedOut = new HashSet<int>();
+            // The rows with an edge on their left or right dot, as the last routing pass attached them; the next pass collects into the second pair.
+            private readonly HashSet<int>  _portsLeft      = new HashSet<int>();
+            private readonly HashSet<int>  _portsRight     = new HashSet<int>();
+            private readonly HashSet<int>  _nextPortsLeft  = new HashSet<int>();
+            private readonly HashSet<int>  _nextPortsRight = new HashSet<int>();
+            private          HTMLElement[] _leftDots       = new HTMLElement[0];
+            private          HTMLElement[] _rightDots      = new HTMLElement[0];
 
             /// <summary>One row of a card.</summary>
             public sealed class Row
@@ -221,7 +228,7 @@ namespace Tesserae
             {
                 var lines = ShownRows + (HasMoreRow ? 1 : 0);
                 MeasuredWidth  = _width;
-                MeasuredHeight = HeaderHeight + (lines > 0 ? lines * ROW_HEIGHT + ROWS_PADDING * 2 : 0);
+                MeasuredHeight = CARD_BORDER * 2 + HeaderHeight + (lines > 0 ? ROWS_RULE + lines * ROW_HEIGHT + ROWS_PADDING * 2 : 0);
                 HasSize        = true;
             }
 
@@ -235,15 +242,50 @@ namespace Tesserae
 
                 // A port behind the "+N more" row ends at that row.
                 var line = port < ShownRows ? port : ShownRows;
-                y = Y + HeaderHeight + ROWS_PADDING + line * ROW_HEIGHT + ROW_HEIGHT / 2;
+                y = Y + CARD_BORDER + HeaderHeight + ROWS_RULE + ROWS_PADDING + line * ROW_HEIGHT + ROW_HEIGHT / 2;
                 return true;
             }
 
-            internal void MarkPortConnected(int port, bool outgoing)
+            // A port's dot hangs off its row, which sits inside the card's border.
+            internal override double PortInset => CARD_BORDER;
+
+            internal override void BeginPorts()
             {
-                if (port < 0) return;
-                var changed = outgoing ? _connectedOut.Add(port) : _connectedIn.Add(port);
-                if (changed && _element is object) Build();
+                _nextPortsLeft.Clear();
+                _nextPortsRight.Clear();
+            }
+
+            internal override void UsePort(int port, bool right)
+            {
+                // A port behind the "+N more" row is drawn on that row.
+                var line = port < ShownRows ? port : ShownRows;
+                if (right) _nextPortsRight.Add(line);
+                else       _nextPortsLeft.Add(line);
+            }
+
+            /// <summary>Lights the dots the edges are attached to now; only the dots that changed are touched.</summary>
+            internal override void EndPorts()
+            {
+                Sync(_portsLeft,  _nextPortsLeft,  _leftDots);
+                Sync(_portsRight, _nextPortsRight, _rightDots);
+            }
+
+            private static void Sync(HashSet<int> current, HashSet<int> next, HTMLElement[] dots)
+            {
+                if (current.SetEquals(next)) return;
+
+                foreach (var i in current)
+                {
+                    if (!next.Contains(i) && i < dots.Length) dots[i].classList.remove("tss-diagram-port-connected");
+                }
+
+                foreach (var i in next)
+                {
+                    if (!current.Contains(i) && i < dots.Length) dots[i].classList.add("tss-diagram-port-connected");
+                }
+
+                current.Clear();
+                foreach (var i in next) current.Add(i);
             }
 
             internal override void OnChildChanged() => Changed(false);
@@ -317,21 +359,30 @@ namespace Tesserae
 
                 if (_rows.Count > 0)
                 {
-                    var rows = Div(Att("tss-diagram-card-rows"));
+                    var rows  = Div(Att("tss-diagram-card-rows"));
+                    var lines = ShownRows + (HasMoreRow ? 1 : 0);
+                    _leftDots  = new HTMLElement[lines];
+                    _rightDots = new HTMLElement[lines];
 
                     for (int i = 0; i < ShownRows; i++)
                     {
                         var r   = _rows[i];
                         var row = Div(Att("tss-diagram-card-row"));
-                        row.appendChild(Span(Att("tss-diagram-port tss-diagram-port-in" + (_connectedIn.Contains(i) ? " tss-diagram-port-connected" : ""))));
+                        row.appendChild(_leftDots[i] = Dot(_portsLeft.Contains(i), right: false));
                         if (!string.IsNullOrEmpty(r.Marker)) row.appendChild(Span(Att("tss-diagram-card-marker", text: r.Marker)));
                         row.appendChild(Span(Att("tss-diagram-card-text", text: r.Text, title: r.Text)));
                         if (!string.IsNullOrEmpty(r.Detail)) row.appendChild(Span(Att("tss-diagram-card-detail", text: r.Detail, title: r.Detail)));
-                        row.appendChild(Span(Att("tss-diagram-port tss-diagram-port-out" + (_connectedOut.Contains(i) ? " tss-diagram-port-connected" : ""))));
+                        row.appendChild(_rightDots[i] = Dot(_portsRight.Contains(i), right: true));
                         rows.appendChild(row);
                     }
 
-                    if (HasMoreRow) rows.appendChild(Div(Att("tss-diagram-card-row tss-diagram-card-more", text: $"+{_rows.Count - _maxRows} more")));
+                    if (HasMoreRow)
+                    {
+                        var more = Div(Att("tss-diagram-card-row tss-diagram-card-more", text: $"+{_rows.Count - _maxRows} more"));
+                        more.appendChild(_leftDots[ShownRows] = Dot(_portsLeft.Contains(ShownRows), right: false));
+                        more.appendChild(_rightDots[ShownRows] = Dot(_portsRight.Contains(ShownRows), right: true));
+                        rows.appendChild(more);
+                    }
 
                     el.appendChild(rows);
                 }
@@ -347,12 +398,15 @@ namespace Tesserae
                 _element = el;
             }
 
+            private static HTMLElement Dot(bool connected, bool right)
+                => Span(Att("tss-diagram-port " + (right ? "tss-diagram-port-right" : "tss-diagram-port-left") + (connected ? " tss-diagram-port-connected" : "")));
+
             internal override void DrawOnCanvas(CanvasRenderingContext2D ctx, DiagramPalette p, double zoom)
             {
                 var accent = CanvasAccent(p);
                 var w = MeasuredWidth;
                 var h = MeasuredHeight;
-                var hh = HeaderHeight;
+                var hh = CARD_BORDER + HeaderHeight;
 
                 RoundRect(ctx, X, Y, w, h, 8);
                 ctx.fillStyle = p.Background;
@@ -389,7 +443,7 @@ namespace Tesserae
 
                     for (int i = 0; i < lines; i++)
                     {
-                        var ry = Y + hh + ROWS_PADDING + i * ROW_HEIGHT + ROW_HEIGHT / 2;
+                        var ry = Y + hh + ROWS_RULE + ROWS_PADDING + i * ROW_HEIGHT + ROW_HEIGHT / 2;
                         ctx.fillText(Fit(ctx, _rows[i].Text, w - 28), X + 14, ry);
                     }
                 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using static Transpose.Core.dom;
 
@@ -101,6 +102,21 @@ namespace Tesserae
             internal abstract void DrawOnCanvas(CanvasRenderingContext2D ctx, DiagramPalette palette, double zoom);
 
             /// <summary>The vertical centre of a row port, in diagram coordinates; false when the shape has no such port.</summary>
+            /// <summary>How far inside the shape's left and right edges the centres of its port dots are.</summary>
+            internal virtual double PortInset => 0;
+
+            /// <summary>The routing pass is about to say which ports its edges use.</summary>
+            internal virtual void BeginPorts() { }
+
+            /// <summary>An edge is attached to <paramref name="port"/>, on the right side of the shape or on its left.</summary>
+            internal virtual void UsePort(int port, bool right) { }
+
+            /// <summary>The routing pass has attached every edge.</summary>
+            internal virtual void EndPorts() { }
+
+            /// <summary>The edge ends attached to each side of the shape in the current routing pass, by side; reused from pass to pass.</summary>
+            internal readonly List<EdgeEnd>[] Sides = new List<EdgeEnd>[4];
+
             internal virtual bool TryGetPortY(int port, out double y)
             {
                 y = 0;
