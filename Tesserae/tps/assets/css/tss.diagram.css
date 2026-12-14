@@ -2,7 +2,7 @@
 
 .tss-diagram {
     --tss-diagram-dot-color: var(--tss-default-border-color);
-    --tss-diagram-line-color: var(--tss-default-border-color);
+    --tss-diagram-line-color: color-mix(in srgb, var(--tss-default-foreground-color) 40%, transparent);
     position: relative;
     overflow: hidden;
     width: 100%;
@@ -133,4 +133,329 @@
     color: var(--tss-warning-foreground-color);
     background-color: var(--tss-warning-background-color);
     border-color: var(--tss-warning-border-color);
+}
+
+/* Shapes: what every node and card shares. */
+.tss-diagram-shape {
+    position: absolute;
+    box-sizing: border-box;
+}
+
+.tss-diagram-measure {
+    position: absolute;
+    left: -100000px;
+    top: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.tss-diagram.tss-diagram-over-opens {
+    cursor: zoom-in;
+}
+
+/* Cards: a header over rows. The sizes here are the ones Diagram.Card computes its box from: keep them in step. */
+.tss-diagram-card {
+    --tss-diagram-accent: var(--tss-secondary-text-color);
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+    border: 1px solid var(--tss-default-border-color);
+    border-radius: 8px;
+    background: var(--tss-default-background-color);
+    color: var(--tss-default-foreground-color);
+    box-shadow: var(--tss-shadow-sm);
+    cursor: grab;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: box-shadow 0.15s ease-in-out;
+}
+
+    .tss-diagram-card:hover {
+        box-shadow: var(--tss-shadow-hover);
+    }
+
+    .tss-diagram-card.tss-diagram-node-dragging {
+        cursor: grabbing;
+        box-shadow: var(--tss-shadow-hover);
+        z-index: 1;
+    }
+
+    .tss-diagram-card.tss-diagram-shape-opens {
+        cursor: zoom-in;
+    }
+
+.tss-diagram-card-application { --tss-diagram-accent: var(--tss-primary-background-color); }
+.tss-diagram-card-service,
+.tss-diagram-card-component  { --tss-diagram-accent: var(--tss-primary-background-color); }
+.tss-diagram-card-database,
+.tss-diagram-card-table      { --tss-diagram-accent: var(--tss-success-background-color); }
+.tss-diagram-card-external,
+.tss-diagram-card-actor      { --tss-diagram-accent: var(--tss-warning-background-color); }
+.tss-diagram-card-queue      { --tss-diagram-accent: var(--tss-danger-background-color); }
+
+.tss-diagram-card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    min-height: 40px;
+    padding: 0 10px 0 12px;
+    border-radius: 7px 7px 0 0;
+    box-shadow: inset 4px 0 0 var(--tss-diagram-accent);
+    background: color-mix(in srgb, var(--tss-diagram-accent) 12%, transparent);
+    box-sizing: border-box;
+}
+
+.tss-diagram-card:has(.tss-diagram-card-subtitle) .tss-diagram-card-header {
+    min-height: 52px;
+}
+
+.tss-diagram-card-icon {
+    flex: none;
+    color: var(--tss-diagram-accent);
+    font-size: 16px;
+}
+
+.tss-diagram-card-titles {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+}
+
+.tss-diagram-card-title {
+    font-weight: 600;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tss-diagram-card-subtitle {
+    font-size: 11px;
+    color: var(--tss-secondary-text-color);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+}
+
+.tss-diagram-card-badge {
+    flex: none;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--tss-secondary-background-color);
+    color: var(--tss-secondary-text-color);
+}
+
+.tss-diagram-card-opens {
+    flex: none;
+    font-size: 12px;
+    color: var(--tss-secondary-text-color);
+}
+
+.tss-diagram-card-rows {
+    padding: 6px 0;
+    border-top: 1px solid var(--tss-default-border-color);
+}
+
+.tss-diagram-card-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 12px;
+    box-sizing: border-box;
+    font-size: 12px;
+}
+
+.tss-diagram-card-marker {
+    flex: none;
+    min-width: 16px;
+    font-family: var(--tss-monospace-font-family, monospace);
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--tss-diagram-accent);
+}
+
+.tss-diagram-card-text {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tss-diagram-card-detail {
+    flex: none;
+    max-width: 45%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: var(--tss-monospace-font-family, monospace);
+    font-size: 11px;
+    color: var(--tss-secondary-text-color);
+}
+
+.tss-diagram-card-more {
+    color: var(--tss-secondary-text-color);
+    font-style: italic;
+}
+
+/* Ports sit on the card's edge at each row; a connected one is filled. */
+.tss-diagram-port {
+    position: absolute;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    margin-top: -4px;
+    border-radius: 50%;
+    border: 1px solid var(--tss-default-border-color);
+    background: var(--tss-default-background-color);
+    box-sizing: border-box;
+    opacity: 0;
+    transition: opacity 0.15s ease-in-out;
+}
+
+.tss-diagram-port-in  { left: -4px; }
+.tss-diagram-port-out { right: -4px; }
+
+.tss-diagram-card:hover .tss-diagram-port,
+.tss-diagram-port-connected {
+    opacity: 1;
+}
+
+.tss-diagram-port-connected {
+    border-color: var(--tss-diagram-accent);
+    background: var(--tss-diagram-accent);
+}
+
+/* The box a shape grows into when it opens its child diagram. */
+.tss-diagram-zoombox {
+    --tss-diagram-accent: var(--tss-primary-background-color);
+    position: absolute;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    overflow: hidden;
+    border: 1px solid var(--tss-diagram-accent);
+    border-radius: 10px;
+    background: var(--tss-default-background-color);
+    box-shadow: var(--tss-shadow-hover);
+    cursor: default;
+}
+
+.tss-diagram-zoombox-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    height: 40px;
+    padding: 0 8px;
+    box-shadow: inset 4px 0 0 var(--tss-diagram-accent);
+    background: color-mix(in srgb, var(--tss-diagram-accent) 12%, transparent);
+    border-bottom: 1px solid var(--tss-default-border-color);
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.tss-diagram-zoombox-back,
+.tss-diagram-zoombox-crumb {
+    border: 0;
+    background: transparent;
+    color: var(--tss-default-foreground-color);
+    font: inherit;
+    cursor: pointer;
+    border-radius: var(--tss-border-radius-sm);
+}
+
+.tss-diagram-zoombox-back {
+    width: 32px;
+    height: 32px;
+    flex: none;
+}
+
+.tss-diagram-zoombox-crumb {
+    padding: 4px 6px;
+    color: var(--tss-secondary-text-color);
+}
+
+    .tss-diagram-zoombox-back:hover,
+    .tss-diagram-zoombox-crumb:hover {
+        background: var(--tss-default-background-hover-color);
+        color: var(--tss-default-foreground-color);
+    }
+
+.tss-diagram-zoombox-crumbs {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.tss-diagram-zoombox-sep {
+    color: var(--tss-secondary-text-color);
+}
+
+.tss-diagram-zoombox-current {
+    font-weight: 600;
+    padding: 4px 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tss-diagram-zoombox-body {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+}
+
+.tss-diagram-zoombox-closing .tss-diagram-zoombox-body {
+    opacity: 0;
+    transition: opacity 0.12s ease-out;
+}
+
+.tss-diagram-zoombox-loading {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+}
+
+    .tss-diagram-zoombox-loading > .tss-spinner {
+        width: 28px;
+        height: 28px;
+    }
+
+.tss-diagram-zoombox-error {
+    padding: 16px;
+    color: var(--tss-danger-background-color);
+}
+
+.tss-diagram.tss-diagram-nested {
+    border: 0;
+    border-radius: 0;
+    min-height: 0;
+}
+
+.tss-diagram-controls {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    z-index: 1;
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--tss-default-border-color);
+    border-radius: var(--tss-border-radius-md);
+    background: var(--tss-default-background-color);
+    box-shadow: var(--tss-shadow-sm);
 }

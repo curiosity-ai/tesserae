@@ -1617,7 +1617,7 @@ namespace Tesserae
         public static NodeView NodeView(Action<NodeView.IViewSettings> settings = null)                            => new NodeView(settings);
 
         /// <summary>
-        /// Creates a <see cref="Tesserae.Diagram"/> component (a flow-chart surface with draggable nodes and auto-computed arrows).
+        /// Creates a <see cref="Tesserae.Diagram"/> component (a zoomable diagram surface of nodes and cards, with automatic layout, arrows and nested child diagrams).
         /// </summary>
         public static Diagram Diagram() => new Diagram();
 
@@ -1625,6 +1625,11 @@ namespace Tesserae
         /// Creates a <see cref="Tesserae.Diagram.Node"/> component to be added to a <see cref="Tesserae.Diagram"/>.
         /// </summary>
         public static Diagram.Node DiagramNode(string text = "") => new Diagram.Node(text);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.Diagram.Card"/>: a box with a header and rows, each row with ports edges can attach to.
+        /// </summary>
+        public static Diagram.Card DiagramCard(string title, DiagramCardKind kind = DiagramCardKind.Default) => new Diagram.Card(title, kind);
         /// <summary>
         /// Creates a <see cref="Tesserae.Dropdown"/> component.
         /// </summary>
