@@ -776,6 +776,9 @@ and the page reads `window.__tssReactiveStats.snapshot()`. Off, it costs one boo
 - **A new observable type, or a new component that rebuilds content on a change, counts itself**: keep a
   `ReactiveStats.Source`, call `ReactiveStats.Write` where it is written to and `Notified` / `Replaced` where it
   acts. Each object literal field of a snapshot is set explicitly, since a missing one adds up to `NaN`.
+- `Tesserae.Bench/playwright/reactive-stats.js` runs it over the bench app (or any Tesserae app) and prints the
+  busiest places with the application line that created them. Use it before and after a change to when
+  subscribers are told.
 - `Tesserae.Bench/playwright/reactive-stats-test.js` is the regression test for the counters: fixed steps in
   `Tesserae.Bench/src/Reactive/`, compared by count. A new counter gets a file of steps there and a file of checks
   in `playwright/reactive-stats-tests/`.
