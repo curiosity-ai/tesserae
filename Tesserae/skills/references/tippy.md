@@ -21,6 +21,9 @@ Set `interactive: true` (component overload only) to let users select/click insi
 `.RemoveTooltip()` takes one away again.
 
 `Tippy.ShowFor(IComponent component, IComponent tooltipContent, out Action hide, …)` — show a tooltip programmatically; `hide` is an out-action to dismiss it.
+It returns `false` and shows nothing when the host is not in the page or is hidden (`display: none` on it or an
+ancestor, such as a closed dock pane); `onHiddenCallback` has then already run. A shown popover closes, and runs
+`onHiddenCallback`, when its host is removed or hidden.
 
 ## Example
 

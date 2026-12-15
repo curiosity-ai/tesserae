@@ -206,7 +206,7 @@ namespace Tesserae
 
             Func<bool> shouldHide = () => _onBeforeHide?.Invoke() ?? true;
 
-            Tippy.ShowFor(
+            var shown = Tippy.ShowFor(
                 anchor,
                 _renderedContent,
                 out var hide,
@@ -228,6 +228,9 @@ namespace Tesserae
                 // Widen the interactive grace area so brief excursions into the gap between the anchor
                 // and the popover do not register as a click-outside.
                 interactiveBorder: 24);
+
+            // An anchor with no box shows nothing, and onHiddenInternal has already run.
+            if (!shown) return this;
 
             _hideAction = hide;
 
