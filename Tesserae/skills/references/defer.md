@@ -36,6 +36,11 @@ content is put back on the new one, so a list that reloads stays where the user 
 message was shown in between. An element is found again by its place in the content and its tag; content that
 changed shape gets no position.
 
+A refresh is complete when its content is in and every `Defer` inside that content has its first result. Until
+then the new content is shorter than it will be, so the Defer holds what it had: a scrolled element keeps the height
+its position needs, and a Defer inside a scrolled page keeps its own height. Nothing moves while the inner parts
+load. This works for any `Defer` nested in the content, with nothing to declare.
+
 Call `.ResetStateOnRefresh()` when the new content is a different thing and should start at the top:
 
 ```csharp

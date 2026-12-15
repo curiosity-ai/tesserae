@@ -477,8 +477,17 @@ before the first replacement of a refresh (the loading message or the result) an
   mismatch restores nothing rather than something on the wrong element.
 - **The restore waits for the content's own mount callbacks.** `ScrollY()` makes its element scrollable from
   `DomObserver.WhenMounted`, which fires in an animation frame; a position set before that does not hold.
-  `RestoreOnceMounted` registers on the new element *before* it is added, so it runs after the content's callbacks in
-  that same frame, ahead of the paint.
+  `DeferedComponent` registers `Settle` on the new element *before* it is added, so it runs after the content's
+  callbacks in that same frame, ahead of the paint.
+- **A refresh is complete when the Defers inside its content have their first result.** Until then the content is
+  shorter than it will be and a kept position would be cut short. Each Defer's container carries a property
+  (`__tssDefer`) and a Defer joins the nearest enclosing one when it is mounted (`JoinEnclosingDefer`), so this needs
+  nothing from a consumer's component. While it waits, the enclosing Defer holds heights: its own (`min-height`,
+  only when something around it is scrolled) and each restored scroller's, with a hidden spacer at the scroller's
+  end that a `ResizeObserver` sizes again on every change of size (`KeptScroll.HoldHeight`). Not padding: padding
+  taller than the scroller grows the scroller. A scroller the user moves is left alone. A Defer that never
+  finishes is let go after five seconds (`SettleLimitInMs`), as a safety, not as the mechanism.
+- None of this runs for a refresh that kept nothing and that no enclosing Defer waits for: no extra mount callback.
 - **`.ResetStateOnRefresh()` is an extension method, not a member of `IDefer`**, because applications implement
   `IDefer` themselves.
 - `Tesserae.Bench/playwright/defer-state.js` is the test, over the Defer sample. State added here later (focus, text

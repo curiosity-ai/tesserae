@@ -100,6 +100,22 @@ namespace Tesserae.Tests.Samples
                     Enumerable.Range(1, 40).Select(i => (IComponent)TextBlock($"Run {r}, row {i}")).ToArray());
             });
 
+            //Most rows come from a Defer inside the content, which loads after the content is in.
+            Func<IDefer> nested = () => Defer(run, async r =>
+            {
+                await Task.Delay(wait);
+
+                return (IComponent)VStack().WS().H(140).ScrollY().Children(
+                    TextBlock($"Run {r}, row 1"),
+                    Defer(async () =>
+                    {
+                        await Task.Delay(400);
+
+                        return (IComponent)VStack().Children(
+                            Enumerable.Range(2, 39).Select(i => (IComponent)TextBlock($"Run {r}, row {i}")).ToArray());
+                    }));
+            });
+
             return VStack().WS().Children(
                 HStack().Children(
                     Button("Refresh").Id("tss-defer-sample-refresh-fast").OnClick(() => { wait = 50; run.Value++; }),
@@ -108,6 +124,9 @@ namespace Tesserae.Tests.Samples
                     VStack().W(10).Grow().Children(
                         Label("Default"),
                         list().Id("tss-defer-sample-kept")),
+                    VStack().W(10).Grow().Children(
+                        Label("With a Defer inside"),
+                        nested().Id("tss-defer-sample-nested")),
                     VStack().W(10).Grow().Children(
                         Label(".ResetStateOnRefresh()"),
                         list().ResetStateOnRefresh().Id("tss-defer-sample-reset"))));

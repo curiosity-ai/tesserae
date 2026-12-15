@@ -28,8 +28,18 @@ namespace Tesserae
         //What the content on screen had scrolled to, kept from the moment it is taken away until the content that
         //replaces it is in: straight away, or after the loading message has been shown in between.
         private KeptScroll _keptScroll;
+        private double     _keptHeight;
         private bool       _showsContent;
         private bool       _resetStateOnRefresh;
+
+        //A refresh is complete when its content is in and every Defer inside that content has its first result.
+        //Until then the content is shorter than it will be, so what was kept is held in place: see Settle.
+        private Settling                  _collecting, _holding;
+        private TaskCompletionSource<bool> _settled;
+
+        //A Defer inside content that never finishes must not hold the page for ever.
+        private const int    SettleLimitInMs = 5000;
+        private const string DeferMarker     = "__tssDefer";
 
 
         private int id = 0;
@@ -45,6 +55,9 @@ namespace Tesserae
             _waitForComponentToBeMountedBeforeFullyInitiatingRender = true; // 2020-07-02 DWR: This has only just become configurable and the default value matches the previous behaviour - wait for DomObserver.WhenMounted in Render() before calling TriggerRefresh()
             _renderHasBeenCalled                                    = false;
             Container                                               = DIV(loadMessage.Render());
+
+            //A property, not an attribute: it is how a Defer inside this one's content finds it, see JoinEnclosingDefer.
+            Container[DeferMarker] = this;
 
             _debouncer = new DebouncerWithMaxDelay(() => TriggerRefresh());
 
@@ -137,14 +150,22 @@ namespace Tesserae
                     // Wait until we know that the container has been mounted before starting to load the content and render fully - this is the ideal case because we know for sure that we're rendering directly into the DOM and that any height-based calculations,
                     // for example, will give accurate results. However, if we're rendering a lot of items then DomObserver.WhenMounted gets expensive because every time that the DOM has a new item added, the DomObserver has to check whether it affects the mounted
                     // state of any of the elements registered with it (which requires a lot of DOM-walking).
-                    DomObserver.WhenMounted(Container, Refresh);
+                    DomObserver.WhenMounted(Container, () =>
+                    {
+                        JoinEnclosingDefer();
+                        Refresh();
+                    });
                 }
                 else
                 {
                     // This approach should only be used if it is expected that the element is going to be mounted immediately (to continue the example above, this may be important for things like height calculations - you want the element to be mounterd so that
                     // you get accurate results for things like that). It's technically less "safe" than using DomObserver.WhenMounted but it's also a lot cheaper if many items are being rendered. This is not the default behaviour, it has to be opted into via a
                     // call to the DoNotWaitForComponentMountingBeforeRendering method.
-                    setTimeout(_ => Refresh(), 1);
+                    setTimeout(_ =>
+                    {
+                        JoinEnclosingDefer();
+                        Refresh();
+                    }, 1);
                 }
                 _renderHasBeenCalled = true;
             }
@@ -175,6 +196,7 @@ namespace Tesserae
                     if (currentID == id)
                     {
                         KeepScroll();
+                        Release();
 
                         ClearChildren(Container);
                         Container.appendChild(_loadMessage.Render());
@@ -196,6 +218,9 @@ namespace Tesserae
                         }
 
                         KeepScroll();
+                        Release();
+
+                        _collecting = null;
 
                         ClearChildren(Container);
 
@@ -217,7 +242,17 @@ namespace Tesserae
                             {
                                 var content = r.Result.Render();
 
-                                if (_keptScroll != null) _keptScroll.RestoreOnceMounted(Container, content);
+                                //Only when something was kept or an enclosing Defer waits: otherwise a refresh
+                                //costs what it always did.
+                                if (_keptScroll != null || _keptHeight > 0 || _settled != null)
+                                {
+                                    var settling = new Settling { Scroll = _keptScroll, Height = _keptHeight };
+
+                                    //Registered before the content is added, so it runs after the mount callbacks
+                                    //the content registered while it was built, those of its own Defers included.
+                                    _collecting = settling;
+                                    DomObserver.WhenMounted(content, () => Settle(settling));
+                                }
 
                                 Container.appendChild(content);
                             }
@@ -225,7 +260,10 @@ namespace Tesserae
 
                         //Kept for content only: an error block has nothing in common with what was there.
                         _keptScroll   = null;
+                        _keptHeight   = 0;
                         _showsContent = succeeded;
+
+                        if (_collecting == null) CompleteSettled();
 
                         if (_refreshCompleted is object)
                         {
@@ -246,7 +284,110 @@ namespace Tesserae
             if (_resetStateOnRefresh || !_showsContent) return;
 
             _keptScroll   = KeptScroll.Capture(Container);
+            _keptHeight   = IsInScrolledArea() ? Container.offsetHeight : 0;
             _showsContent = false;
+        }
+
+        //Whether something around this Defer is scrolled, so that content shorter than before would move the page.
+        private bool IsInScrolledArea()
+        {
+            for (var element = Container.parentElement; element != null; element = element.parentElement)
+            {
+                if (element.scrollTop > 0) return true;
+            }
+
+            return document.scrollingElement != null && document.scrollingElement.scrollTop > 0;
+        }
+
+        //Runs once the new content is mounted: puts back what was kept and, while Defers inside the content are
+        //still loading, holds the heights the content had, so nothing moves until they are in.
+        private void Settle(Settling settling)
+        {
+            if (_collecting != settling) return;
+
+            _collecting = null;
+
+            if (settling.Scroll != null) settling.Scroll.Restore(Container);
+
+            if (settling.Inner.Count == 0)
+            {
+                CompleteSettled();
+                return;
+            }
+
+            if (settling.Height > 0)
+            {
+                settling.MinHeight        = Container.style.minHeight;
+                Container.style.minHeight = settling.Height + "px";
+            }
+
+            if (settling.Scroll != null) settling.Scroll.HoldHeight();
+
+            _holding = settling;
+
+            WaitForInnerDefersAsync(settling).FireAndForget();
+        }
+
+        private async Task WaitForInnerDefersAsync(Settling settling)
+        {
+            await Task.WhenAny(Task.WhenAll(settling.Inner), Task.Delay(SettleLimitInMs));
+
+            //A newer refresh has already released it.
+            if (_holding != settling) return;
+
+            Release();
+            CompleteSettled();
+        }
+
+        private void Release()
+        {
+            var holding = _holding;
+
+            if (holding == null) return;
+
+            _holding = null;
+
+            if (holding.Height > 0) Container.style.minHeight = holding.MinHeight;
+            if (holding.Scroll != null) holding.Scroll.ReleaseHeight();
+        }
+
+        //Called once this Defer is mounted, before its first load starts. When it sits inside the content of a
+        //Defer that is refreshing, that Defer waits for this one's first result before it calls its refresh complete.
+        private void JoinEnclosingDefer()
+        {
+            for (var element = Container.parentElement; element != null; element = element.parentElement)
+            {
+                if (!element.HasOwnProperty(DeferMarker)) continue;
+
+                var enclosing = element[DeferMarker].As<DeferedComponent>();
+
+                if (enclosing._collecting == null) return;
+
+                if (_settled == null) _settled = new TaskCompletionSource<bool>();
+
+                enclosing._collecting.Inner.Add(_settled.Task);
+
+                return;
+            }
+        }
+
+        private void CompleteSettled()
+        {
+            if (_settled == null) return;
+
+            var settled = _settled;
+
+            _settled = null;
+
+            settled.SetResult(true);
+        }
+
+        private sealed class Settling
+        {
+            public KeptScroll  Scroll;
+            public double      Height;
+            public string      MinHeight;
+            public List<Task>  Inner = new List<Task>();
         }
 
         /// <summary>
