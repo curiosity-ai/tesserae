@@ -29,9 +29,7 @@ Read / subscribe / set:
 
 - `.Value` — get (and, for `SettableObservable`, set) the current value.
 - `.Observe(callback)` — subscribe; called immediately with the current value, then on each change.
-- `.ObserveFutureChanges(callback)` — subscribe to changes only (no immediate call). For
-  `SettableObservable`, a change made before the call is not reported, even though its
-  debounced notification goes out a tick later.
+- `.ObserveFutureChanges(callback)` — subscribe to changes only (no immediate call).
 - `.StopObserving(callback)` — unsubscribe.
 - `SettableObservable.Update(Action<T>)` — mutate a reference value in place and force a notification.
 - `ObservableList`: `.Add`, `.AddRange`, `.Insert`, `.Remove`, `.RemoveAt`, `.RemoveAll`, `.ReplaceAll`, `.Clear`; `.Delay` debounces notifications.
