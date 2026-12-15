@@ -319,6 +319,15 @@
 }
 .tss-plan-substep + .tss-plan-substep { border-top: 1px solid color-mix(in srgb, var(--tss-default-foreground-color) 8%, transparent); }
 
+/* OnSubstepClick: a substep opens something. */
+.tss-plan-clickable-substeps .tss-plan-substep {
+    cursor: pointer;
+    border-radius: var(--tss-border-radius-small, 4px);
+    padding-left: 4px;
+    padding-right: 4px;
+}
+.tss-plan-clickable-substeps .tss-plan-substep:hover { background: color-mix(in srgb, var(--tss-default-foreground-color) 5%, transparent); }
+
 .tss-plan-substep-icon {
     display: flex;
     align-items: center;
