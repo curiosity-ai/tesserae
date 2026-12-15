@@ -27,7 +27,7 @@ namespace Tesserae
             }
             set
             {
-                _debouncer = new DebouncerWithMaxDelay(() => ValueChanged?.Invoke(_value), delayInMs: value);
+                _debouncer = new DebouncerWithMaxDelay(Notify, delayInMs: value);
             }
         }
 
@@ -36,10 +36,17 @@ namespace Tesserae
             _value    = value;
             _comparer = comparer ?? EqualityComparer<T>.Default;
 
-            _debouncer = new DebouncerWithMaxDelay(() => ValueChanged?.Invoke(_value));
+            _debouncer = new DebouncerWithMaxDelay(Notify);
         }
 
         private event ObservableEvent.ValueChanged<T> ValueChanged;
+
+        // Notifications are debounced, so a change made before a callback is registered can still be
+        // waiting to go out. A callback registered while one waits is parked here and joins ValueChanged
+        // after that notification, or at the next change, whichever comes first. Without this, code that
+        // sets a value and then calls ObserveFutureChanges is told about its own setup a tick later.
+        private ObservableEvent.ValueChanged<T> _lateObservers;
+        private bool                            _notificationPending;
 
         /// <summary>
         /// Configures the component to observe.
@@ -47,11 +54,12 @@ namespace Tesserae
         public void Observe(ObservableEvent.ValueChanged<T>              valueGetter) => Observe(valueGetter, callbackImmediately: true);
         /// <summary>
         /// Subscribes the given callback so it fires on every future change to the observed value.
+        /// A change made before the call is not reported, even when its debounced notification has not gone out yet.
         /// </summary>
         public void ObserveFutureChanges(ObservableEvent.ValueChanged<T> valueGetter) => Observe(valueGetter, callbackImmediately: false);
         private void Observe(ObservableEvent.ValueChanged<T> valueGetter, bool callbackImmediately)
         {
-            ValueChanged += valueGetter;
+            AddObserver(valueGetter);
 
             if (callbackImmediately)
             {
@@ -62,7 +70,11 @@ namespace Tesserae
         /// <summary>
         /// Stops a previously-registered callback from receiving further change notifications.
         /// </summary>
-        public void StopObserving(ObservableEvent.ValueChanged<T> valueGetter) => ValueChanged -= valueGetter;
+        public void StopObserving(ObservableEvent.ValueChanged<T> valueGetter)
+        {
+            ValueChanged   -= valueGetter;
+            _lateObservers -= valueGetter;
+        }
 
         /// <summary>
         /// Registers the callback for value changes and returns an IDisposable that, when disposed, unregisters
@@ -71,9 +83,9 @@ namespace Tesserae
         public IDisposable Subscribe(Action<T> callback, bool fireImmediately = true)
         {
             ObservableEvent.ValueChanged<T> handler = v => callback(v);
-            ValueChanged += handler;
+            AddObserver(handler);
             if (fireImmediately) callback(Value);
-            return new Subscription(() => ValueChanged -= handler);
+            return new Subscription(() => StopObserving(handler));
         }
 
         /// <summary>
@@ -94,7 +106,40 @@ namespace Tesserae
 
         protected void RaiseOnValueChanged()
         {
+            // A callback parked for an earlier notification was registered before this change, so it gets this one.
+            JoinLateObservers();
+            _notificationPending = true;
             _debouncer.RaiseOnValueChanged();
+        }
+
+        private void AddObserver(ObservableEvent.ValueChanged<T> valueGetter)
+        {
+            if (_notificationPending)
+            {
+                _lateObservers += valueGetter;
+            }
+            else
+            {
+                ValueChanged += valueGetter;
+            }
+        }
+
+        private void JoinLateObservers()
+        {
+            if (_lateObservers is null) return;
+
+            ValueChanged   += _lateObservers;
+            _lateObservers =  null;
+        }
+
+        private void Notify()
+        {
+            _notificationPending = false;
+
+            // Take the callbacks before the parked ones join, so they skip the change they were registered after.
+            var handlers = ValueChanged;
+            JoinLateObservers();
+            handlers?.Invoke(_value);
         }
     }
 }

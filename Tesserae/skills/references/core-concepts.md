@@ -47,7 +47,7 @@ when an observable changes.
 
 - `SettableObservable<T>` — read/write `.Value`; `.Update(...)` mutates in place.
   `.Subscribe(...)` fires immediately; `.ObserveFutureChanges(...)` skips the
-  first call.
+  first call and any change made before it.
 - `ObservableList<T>` / `ObservableDictionary<,>` / `ObservableHashSet<T>` —
   observable collections.
 - Text that follows an observable: `TextBlock(obs, v => $"…{v}")` (or
