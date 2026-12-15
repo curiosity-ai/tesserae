@@ -64,7 +64,7 @@ Card:
 - `.AddRow(text, detail = null, marker = null, key = null)` - a row: its text, the detail at the right edge (a type), a
   short marker before it (`PK`, `FK`, `+`, `-`, `#`) and the key its port is found by.
 - `.Port(keyOrText)` / `.Port(index)` - a row's port, for `Connect`.
-- `.CardWidth(double)` (240), `.MaxRows(int)` (14; the rest is "+N more", and their ports end there).
+- `.CardWidth(double)` fixes the width; by default a card is as wide as its header and rows need (measured in the theme's fonts, without building it), 160 to 440. Text cut short past that shows whole in a tooltip on hover. `.MaxRows(int)` (14; the rest is "+N more", and their ports end there).
 - `.At(x, y)`, `.Opens(title, Diagram)` / `.Opens(title, Func<Task<Diagram>>)` (built the first time it opens),
   `.OnClick(...)`, `.OnContextMenu(...)`.
 

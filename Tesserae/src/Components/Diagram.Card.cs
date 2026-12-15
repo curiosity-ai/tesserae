@@ -23,7 +23,11 @@ namespace Tesserae
             internal const double ROWS_PADDING       = 6;
             internal const double CARD_BORDER        = 1;  // .tss-diagram-card's border
             internal const double ROWS_RULE          = 1;  // .tss-diagram-card-rows' border-top
-            internal const double DEFAULT_WIDTH      = 240;
+            internal const double MIN_WIDTH          = 160;
+            internal const double MAX_WIDTH          = 440;
+            internal const double CARD_ICON          = 16; // .tss-diagram-card-icon
+            internal const double OPENS_ICON         = 12; // .tss-diagram-card-opens
+            internal const double SLACK              = 4;  // a web font that arrives after the measurement draws a little wider
             internal const int    DEFAULT_MAX_ROWS   = 14;
 
             private readonly List<Row> _rows = new List<Row>();
@@ -34,7 +38,7 @@ namespace Tesserae
             private          UIcons?     _icon;
             private          string      _accent;
             private          DiagramCardKind _kind;
-            private          double      _width   = DEFAULT_WIDTH;
+            private          double?     _fixedWidth;
             private          int         _maxRows = DEFAULT_MAX_ROWS;
             // The rows with an edge on their left or right dot, as the last routing pass attached them; the next pass collects into the second pair.
             private readonly HashSet<int>  _portsLeft      = new HashSet<int>();
@@ -72,6 +76,7 @@ namespace Tesserae
             {
                 _title = title ?? "";
                 _kind  = kind;
+                OverflowTooltip.EnsureListening();
                 MoveTo(0, 0);
                 ComputeSize();
             }
@@ -93,7 +98,7 @@ namespace Tesserae
             public Card SetTitle(string title)
             {
                 _title = title ?? "";
-                return Changed(false);
+                return Changed(true);
             }
 
             /// <summary>A second line under the title (a technology, a path, a stereotype).</summary>
@@ -107,7 +112,7 @@ namespace Tesserae
             public Card Badge(string badge)
             {
                 _badge = badge;
-                return Changed(false);
+                return Changed(true);
             }
 
             /// <summary>What the card stands for: sets the default icon and accent.</summary>
@@ -131,10 +136,13 @@ namespace Tesserae
                 return Changed(false);
             }
 
-            /// <summary>The card's width in diagram pixels (240 by default).</summary>
+            /// <summary>
+            /// Fixes the card's width in diagram pixels. By default it is as wide as its header and rows need, between 160 and
+            /// 440; text past that is cut short with an ellipsis and shown whole in a tooltip.
+            /// </summary>
             public Card CardWidth(double width)
             {
-                _width = Math.Max(80, width);
+                _fixedWidth = Math.Max(80, width);
                 return Changed(true);
             }
 
@@ -191,7 +199,7 @@ namespace Tesserae
             public Card Opens(string title, Func<Task<Diagram>> child)
             {
                 SetChild(title, child);
-                return this;
+                return Changed(true);
             }
 
             /// <summary>Registers a callback invoked when the card is clicked (not fired after dragging).</summary>
@@ -227,9 +235,37 @@ namespace Tesserae
             internal override void ComputeSize()
             {
                 var lines = ShownRows + (HasMoreRow ? 1 : 0);
-                MeasuredWidth  = _width;
+                MeasuredWidth  = _fixedWidth ?? AutoWidth();
                 MeasuredHeight = CARD_BORDER * 2 + HeaderHeight + (lines > 0 ? ROWS_RULE + lines * ROW_HEIGHT + ROWS_PADDING * 2 : 0);
                 HasSize        = true;
+            }
+
+            /// <summary>The width the header and the shown rows need, from their texts in the theme's fonts, clamped to MIN_WIDTH..MAX_WIDTH.</summary>
+            private double AutoWidth()
+            {
+                // .tss-diagram-card-header: 12px left and 10px right padding, 8px gaps, the icon, the titles, the badge (6px padding a side), the opens icon
+                var titles = Math.Max(CardMetrics.Width(CardMetrics.Part.Title, _title), CardMetrics.Width(CardMetrics.Part.Subtitle, _subtitle));
+                var header = 12 + CARD_ICON + 8 + titles + 10;
+
+                if (!string.IsNullOrEmpty(_badge)) header += 8 + CardMetrics.Width(CardMetrics.Part.Badge, _badge) + 12;
+                if (ChildLoader is object)         header += 8 + OPENS_ICON;
+
+                var width = header;
+
+                for (int i = 0; i < ShownRows; i++)
+                {
+                    // .tss-diagram-card-row: 12px padding a side, 6px gaps, a marker at least 16px wide, the detail at most 45% of the row
+                    var r      = _rows[i];
+                    var detail = CardMetrics.Width(CardMetrics.Part.Detail, r.Detail);
+                    var row    = 24 + CardMetrics.Width(CardMetrics.Part.Text, r.Text);
+
+                    if (!string.IsNullOrEmpty(r.Marker)) row += Math.Max(16, CardMetrics.Width(CardMetrics.Part.Marker, r.Marker)) + 6;
+                    if (detail > 0)                      row  = Math.Max(row + 6 + detail, 24 + detail / 0.45);
+
+                    width = Math.Max(width, row);
+                }
+
+                return Math.Ceiling(Math.Min(MAX_WIDTH, Math.Max(MIN_WIDTH, width + CARD_BORDER * 2 + SLACK)));
             }
 
             internal override bool TryGetPortY(int port, out double y)
@@ -328,6 +364,9 @@ namespace Tesserae
                 }
             }
 
+            /// <summary>Sizes the card again from its texts, after the fonts they are measured in changed.</summary>
+            internal void Remeasure() => Changed(true);
+
             private Card Changed(bool resized)
             {
                 if (resized)
@@ -347,8 +386,8 @@ namespace Tesserae
                 header.appendChild(I(Att($"tss-diagram-card-icon {Tesserae.Icon.Transform(_icon ?? IconOf(_kind), UIconsWeight.Regular)}")));
 
                 var titles = Div(Att("tss-diagram-card-titles"));
-                titles.appendChild(Div(Att("tss-diagram-card-title", text: _title, title: _title)));
-                if (!string.IsNullOrEmpty(_subtitle)) titles.appendChild(Div(Att("tss-diagram-card-subtitle", text: _subtitle, title: _subtitle)));
+                titles.appendChild(Div(Att("tss-diagram-card-title " + OverflowTooltip.OptInClass, text: _title)));
+                if (!string.IsNullOrEmpty(_subtitle)) titles.appendChild(Div(Att("tss-diagram-card-subtitle " + OverflowTooltip.OptInClass, text: _subtitle)));
                 header.appendChild(titles);
 
                 if (!string.IsNullOrEmpty(_badge)) header.appendChild(Span(Att("tss-diagram-card-badge", text: _badge)));
@@ -370,8 +409,8 @@ namespace Tesserae
                         var row = Div(Att("tss-diagram-card-row"));
                         row.appendChild(_leftDots[i] = Dot(_portsLeft.Contains(i), right: false));
                         if (!string.IsNullOrEmpty(r.Marker)) row.appendChild(Span(Att("tss-diagram-card-marker", text: r.Marker)));
-                        row.appendChild(Span(Att("tss-diagram-card-text", text: r.Text, title: r.Text)));
-                        if (!string.IsNullOrEmpty(r.Detail)) row.appendChild(Span(Att("tss-diagram-card-detail", text: r.Detail, title: r.Detail)));
+                        row.appendChild(Span(Att("tss-diagram-card-text " + OverflowTooltip.OptInClass, text: r.Text)));
+                        if (!string.IsNullOrEmpty(r.Detail)) row.appendChild(Span(Att("tss-diagram-card-detail " + OverflowTooltip.OptInClass, text: r.Detail)));
                         row.appendChild(_rightDots[i] = Dot(_portsRight.Contains(i), right: true));
                         rows.appendChild(row);
                     }
