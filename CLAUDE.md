@@ -780,7 +780,8 @@ and the page reads `window.__tssReactiveStats.snapshot()`. Off, it costs one boo
   busiest places with the application line that created them. Use it before and after a change to when
   subscribers are told.
 - `Tesserae.Bench/playwright/reactive-stats-test.js` is the regression test for the counters: fixed steps in
-  `Tesserae.Bench/src/ReactiveScenarios.cs`, compared by count. A new counter gets a step and a check there.
+  `Tesserae.Bench/src/Reactive/`, compared by count. A new counter gets a file of steps there and a file of checks
+  in `playwright/reactive-stats-tests/`.
 
 ### Test and screenshot in every theme
 
