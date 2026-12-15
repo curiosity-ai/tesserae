@@ -364,6 +364,9 @@ namespace Tesserae
                 }
             }
 
+            /// <summary>Sizes the card again from its texts, after the fonts they are measured in changed.</summary>
+            internal void Remeasure() => Changed(true);
+
             private Card Changed(bool resized)
             {
                 if (resized)

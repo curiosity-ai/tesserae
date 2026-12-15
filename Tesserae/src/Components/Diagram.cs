@@ -90,8 +90,11 @@ namespace Tesserae
                 ResizeCanvas();
                 RequestAutoArrange();
 
+                CardMetrics.Changed += RemeasureCards;
+
                 DomObserver.WhenRemoved(_container, () =>
                 {
+                    CardMetrics.Changed -= RemeasureCards;
                     _resizeObserver?.unobserve(_container);
                     _resizeObserver = null;
                     RemoveEscapeHandler();
@@ -332,6 +335,14 @@ namespace Tesserae
         {
             ChildClosed += onClosed;
             return this;
+        }
+
+        private void RemeasureCards()
+        {
+            foreach (var shape in _shapes)
+            {
+                if (shape is Card card) card.Remeasure();
+            }
         }
 
         /// <summary>
