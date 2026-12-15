@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Tesserae;
 using static Transpose.Core.dom;
@@ -436,193 +437,330 @@ namespace Tesserae
         /// </summary>
         public static BackgroundArea BackgroundArea(IComponent content) => new BackgroundArea(content);
 
+        /// <summary>
+        /// A boundary around content that has to be loaded: shows a fallback until the first content is ready, and on
+        /// every later load keeps the content on screen until the new content, with every Suspense or Defer inside it,
+        /// is ready. <paramref name="load"/> gets a token that is cancelled when a newer load starts.
+        /// </summary>
+        public static Suspense Suspense(Func<CancellationToken, Task<IComponent>> load) => new Suspense(load);
+
+        /// <summary>
+        /// A <see cref="Tesserae.Suspense"/> that loads again whenever one of the sources changes, with their current values.
+        /// </summary>
+        public static Suspense Suspense<T1>(IObservable<T1> source1, Func<T1, CancellationToken, Task<IComponent>> load)
+        {
+            var suspense = new Suspense(ct => load(source1.Value, ct));
+            suspense.Source(source1);
+            return suspense;
+        }
+
+        /// <summary>
+        /// A <see cref="Tesserae.Suspense"/> that renders again whenever one of the sources changes. The content is shown once
+        /// every Suspense or Defer inside it has its first result.
+        /// </summary>
+        public static Suspense Suspense<T1>(IObservable<T1> source1, Func<T1, IComponent> render)
+        {
+            var suspense = new Suspense(ct => Task.FromResult(render(source1.Value)));
+            suspense.Source(source1);
+            return suspense;
+        }
+
+        /// <summary>
+        /// A <see cref="Tesserae.Suspense"/> that loads again whenever one of the sources changes, with their current values.
+        /// </summary>
+        public static Suspense Suspense<T1, T2>(IObservable<T1> source1, IObservable<T2> source2, Func<T1, T2, CancellationToken, Task<IComponent>> load)
+        {
+            var suspense = new Suspense(ct => load(source1.Value, source2.Value, ct));
+            suspense.Source(source1); suspense.Source(source2);
+            return suspense;
+        }
+
+        /// <summary>
+        /// A <see cref="Tesserae.Suspense"/> that renders again whenever one of the sources changes. The content is shown once
+        /// every Suspense or Defer inside it has its first result.
+        /// </summary>
+        public static Suspense Suspense<T1, T2>(IObservable<T1> source1, IObservable<T2> source2, Func<T1, T2, IComponent> render)
+        {
+            var suspense = new Suspense(ct => Task.FromResult(render(source1.Value, source2.Value)));
+            suspense.Source(source1); suspense.Source(source2);
+            return suspense;
+        }
+
+        /// <summary>
+        /// A <see cref="Tesserae.Suspense"/> that loads again whenever one of the sources changes, with their current values.
+        /// </summary>
+        public static Suspense Suspense<T1, T2, T3>(IObservable<T1> source1, IObservable<T2> source2, IObservable<T3> source3, Func<T1, T2, T3, CancellationToken, Task<IComponent>> load)
+        {
+            var suspense = new Suspense(ct => load(source1.Value, source2.Value, source3.Value, ct));
+            suspense.Source(source1); suspense.Source(source2); suspense.Source(source3);
+            return suspense;
+        }
+
+        /// <summary>
+        /// A <see cref="Tesserae.Suspense"/> that renders again whenever one of the sources changes. The content is shown once
+        /// every Suspense or Defer inside it has its first result.
+        /// </summary>
+        public static Suspense Suspense<T1, T2, T3>(IObservable<T1> source1, IObservable<T2> source2, IObservable<T3> source3, Func<T1, T2, T3, IComponent> render)
+        {
+            var suspense = new Suspense(ct => Task.FromResult(render(source1.Value, source2.Value, source3.Value)));
+            suspense.Source(source1); suspense.Source(source2); suspense.Source(source3);
+            return suspense;
+        }
+
+        /// <summary>
+        /// A <see cref="Tesserae.Suspense"/> that loads again whenever one of the sources changes, with their current values.
+        /// </summary>
+        public static Suspense Suspense<T1, T2, T3, T4>(IObservable<T1> source1, IObservable<T2> source2, IObservable<T3> source3, IObservable<T4> source4, Func<T1, T2, T3, T4, CancellationToken, Task<IComponent>> load)
+        {
+            var suspense = new Suspense(ct => load(source1.Value, source2.Value, source3.Value, source4.Value, ct));
+            suspense.Source(source1); suspense.Source(source2); suspense.Source(source3); suspense.Source(source4);
+            return suspense;
+        }
+
+        /// <summary>
+        /// A <see cref="Tesserae.Suspense"/> that renders again whenever one of the sources changes. The content is shown once
+        /// every Suspense or Defer inside it has its first result.
+        /// </summary>
+        public static Suspense Suspense<T1, T2, T3, T4>(IObservable<T1> source1, IObservable<T2> source2, IObservable<T3> source3, IObservable<T4> source4, Func<T1, T2, T3, T4, IComponent> render)
+        {
+            var suspense = new Suspense(ct => Task.FromResult(render(source1.Value, source2.Value, source3.Value, source4.Value)));
+            suspense.Source(source1); suspense.Source(source2); suspense.Source(source3); suspense.Source(source4);
+            return suspense;
+        }
+
         //Note: the Defer method with optional loadMessage caused a bridge compiler issue when resolving the method, so we provide here both with and without the loadMessage method
 
 
         /// <summary>
         /// Creates a deferred component that asynchronously renders its content, optionally re-rendering whenever the supplied observables emit new values.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer Defer(Func<Task<IComponent>>                                   asyncGenerator)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         => DeferedComponent.Create(asyncGenerator);
         /// <summary>
         /// Creates a deferred component that asynchronously renders its content, optionally re-rendering whenever the supplied observables emit new values.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer Defer<TComponent>(IObservable<TComponent>                      observableComponent) where TComponent : IComponent                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      => DeferedComponent.Observe(observableComponent, c => c.AsTask());
         /// <summary>
         /// Creates a deferred component that asynchronously renders its content, optionally re-rendering whenever the supplied observables emit new values.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer Defer<T1>(IObservable<T1>                                      o1,             Func<T1, Task<IComponent>> asyncGenerator)                                                                                                                                                                                                                                                                                                                                                                                                                                                                              => DeferedComponent.Observe(o1,                  asyncGenerator);
         /// <summary>
         /// Creates a deferred component that asynchronously renders its content, optionally re-rendering whenever the supplied observables emit new values.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer Defer<T1, T2>(IObservable<T1>                                  o1,             IObservable<T2>            o2, Func<T1, T2, Task<IComponent>> asyncGenerator)                                                                                                                                                                                                                                                                                                                                                                                                                                           => DeferedComponent.Observe(o1,                  o2, asyncGenerator);
         /// <summary>
         /// Creates a deferred component that asynchronously renders its content, optionally re-rendering whenever the supplied observables emit new values.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer Defer<T1, T2, T3>(IObservable<T1>                              o1,             IObservable<T2>            o2, IObservable<T3>                o3, Func<T1, T2, T3, Task<IComponent>> asyncGenerator)                                                                                                                                                                                                                                                                                                                                                                                                    => DeferedComponent.Observe(o1,                  o2, o3, asyncGenerator);
         /// <summary>
         /// Creates a deferred component that asynchronously renders its content, optionally re-rendering whenever the supplied observables emit new values.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer Defer<T1, T2, T3, T4>(IObservable<T1>                          o1,             IObservable<T2>            o2, IObservable<T3>                o3, IObservable<T4>                    o4, Func<T1, T2, T3, T4, Task<IComponent>> asyncGenerator)                                                                                                                                                                                                                                                                                                                                                         => DeferedComponent.Observe(o1,                  o2, o3, o4, asyncGenerator);
         /// <summary>
         /// Creates a deferred component that asynchronously renders its content, optionally re-rendering whenever the supplied observables emit new values.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer Defer<T1, T2, T3, T4, T5>(IObservable<T1>                      o1,             IObservable<T2>            o2, IObservable<T3>                o3, IObservable<T4>                    o4, IObservable<T5>                        o5, Func<T1, T2, T3, T4, T5, Task<IComponent>> asyncGenerator)                                                                                                                                                                                                                                                                                                          => DeferedComponent.Observe(o1,                  o2, o3, o4, o5, asyncGenerator);
         /// <summary>
         /// Creates a deferred component that asynchronously renders its content, optionally re-rendering whenever the supplied observables emit new values.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer Defer<T1, T2, T3, T4, T5, T6>(IObservable<T1>                  o1,             IObservable<T2>            o2, IObservable<T3>                o3, IObservable<T4>                    o4, IObservable<T5>                        o5, IObservable<T6>                            o6, Func<T1, T2, T3, T4, T5, T6, Task<IComponent>> asyncGenerator)                                                                                                                                                                                                                                                       => DeferedComponent.Observe(o1,                  o2, o3, o4, o5, o6, asyncGenerator);
         /// <summary>
         /// Creates a deferred component that asynchronously renders its content, optionally re-rendering whenever the supplied observables emit new values.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer Defer<T1, T2, T3, T4, T5, T6, T7>(IObservable<T1>              o1,             IObservable<T2>            o2, IObservable<T3>                o3, IObservable<T4>                    o4, IObservable<T5>                        o5, IObservable<T6>                            o6, IObservable<T7>                                o7, Func<T1, T2, T3, T4, T5, T6, T7, Task<IComponent>> asyncGenerator)                                                                                                                                                                                                => DeferedComponent.Observe(o1,                  o2, o3, o4, o5, o6, o7, asyncGenerator);
         /// <summary>
         /// Creates a deferred component that asynchronously renders its content, optionally re-rendering whenever the supplied observables emit new values.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer Defer<T1, T2, T3, T4, T5, T6, T7, T8>(IObservable<T1>          o1,             IObservable<T2>            o2, IObservable<T3>                o3, IObservable<T4>                    o4, IObservable<T5>                        o5, IObservable<T6>                            o6, IObservable<T7>                                o7, IObservable<T8>                                    o8, Func<T1, T2, T3, T4, T5, T6, T7, T8, Task<IComponent>> asyncGenerator)                                                                                                                                     => DeferedComponent.Observe(o1,                  o2, o3, o4, o5, o6, o7, o8, asyncGenerator);
         /// <summary>
         /// Creates a deferred component that asynchronously renders its content, optionally re-rendering whenever the supplied observables emit new values.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer Defer<T1, T2, T3, T4, T5, T6, T7, T8, T9>(IObservable<T1>      o1,             IObservable<T2>            o2, IObservable<T3>                o3, IObservable<T4>                    o4, IObservable<T5>                        o5, IObservable<T6>                            o6, IObservable<T7>                                o7, IObservable<T8>                                    o8, IObservable<T9>                                        o9, Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, Task<IComponent>> asyncGenerator)                                                                      => DeferedComponent.Observe(o1,                  o2, o3, o4, o5, o6, o7, o8, o9, asyncGenerator);
         /// <summary>
         /// Creates a deferred component that asynchronously renders its content, optionally re-rendering whenever the supplied observables emit new values.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer Defer<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10>(IObservable<T1> o1,             IObservable<T2>            o2, IObservable<T3>                o3, IObservable<T4>                    o4, IObservable<T5>                        o5, IObservable<T6>                            o6, IObservable<T7>                                o7, IObservable<T8>                                    o8, IObservable<T9>                                        o9, IObservable<T10>                                           o10, Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, Task<IComponent>> asyncGenerator) => DeferedComponent.Observe(o1,                  o2, o3, o4, o5, o6, o7, o8, o9, o10, asyncGenerator);
         /// <summary>
         /// Creates a deferred component that asynchronously renders its content, optionally re-rendering whenever the supplied observables emit new values.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer Defer(Func<Task<IComponent>>                                   asyncGenerator, IComponent                 loadMessage)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    => DeferedComponent.Create(asyncGenerator, loadMessage);
         /// <summary>
         /// Creates a deferred component that asynchronously renders its content, optionally re-rendering whenever the supplied observables emit new values.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer Defer<T1>(IObservable<T1>                                      o1,             Func<T1, Task<IComponent>> asyncGenerator, IComponent                     loadMessage)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     => DeferedComponent.Observe(o1, asyncGenerator, loadMessage);
         /// <summary>
         /// Creates a deferred component that asynchronously renders its content, optionally re-rendering whenever the supplied observables emit new values.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer Defer<T1, T2>(IObservable<T1>                                  o1,             IObservable<T2>            o2,             Func<T1, T2, Task<IComponent>> asyncGenerator, IComponent                         loadMessage)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  => DeferedComponent.Observe(o1, o2,             asyncGenerator, loadMessage);
         /// <summary>
         /// Creates a deferred component that asynchronously renders its content, optionally re-rendering whenever the supplied observables emit new values.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer Defer<T1, T2, T3>(IObservable<T1>                              o1,             IObservable<T2>            o2,             IObservable<T3>                o3,             Func<T1, T2, T3, Task<IComponent>> asyncGenerator, IComponent                             loadMessage)                                                                                                                                                                                                                                                                                                                                                                                                                                                           => DeferedComponent.Observe(o1, o2,             o3,             asyncGenerator, loadMessage);
         /// <summary>
         /// Creates a deferred component that asynchronously renders its content, optionally re-rendering whenever the supplied observables emit new values.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer Defer<T1, T2, T3, T4>(IObservable<T1>                          o1,             IObservable<T2>            o2,             IObservable<T3>                o3,             IObservable<T4>                    o4,             Func<T1, T2, T3, T4, Task<IComponent>> asyncGenerator, IComponent                                 loadMessage)                                                                                                                                                                                                                                                                                                                                                                                                => DeferedComponent.Observe(o1, o2,             o3,             o4,             asyncGenerator, loadMessage);
         /// <summary>
         /// Creates a deferred component that asynchronously renders its content, optionally re-rendering whenever the supplied observables emit new values.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer Defer<T1, T2, T3, T4, T5>(IObservable<T1>                      o1,             IObservable<T2>            o2,             IObservable<T3>                o3,             IObservable<T4>                    o4,             IObservable<T5>                        o5,             Func<T1, T2, T3, T4, T5, Task<IComponent>> asyncGenerator, IComponent                                     loadMessage)                                                                                                                                                                                                                                                                                                                                 => DeferedComponent.Observe(o1, o2,             o3,             o4,             o5,             asyncGenerator, loadMessage);
         /// <summary>
         /// Creates a deferred component that asynchronously renders its content, optionally re-rendering whenever the supplied observables emit new values.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer Defer<T1, T2, T3, T4, T5, T6>(IObservable<T1>                  o1,             IObservable<T2>            o2,             IObservable<T3>                o3,             IObservable<T4>                    o4,             IObservable<T5>                        o5,             IObservable<T6>                            o6,             Func<T1, T2, T3, T4, T5, T6, Task<IComponent>> asyncGenerator, IComponent                                         loadMessage)                                                                                                                                                                                                                                                              => DeferedComponent.Observe(o1, o2,             o3,             o4,             o5,             o6,             asyncGenerator, loadMessage);
         /// <summary>
         /// Creates a deferred component that asynchronously renders its content, optionally re-rendering whenever the supplied observables emit new values.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer Defer<T1, T2, T3, T4, T5, T6, T7>(IObservable<T1>              o1,             IObservable<T2>            o2,             IObservable<T3>                o3,             IObservable<T4>                    o4,             IObservable<T5>                        o5,             IObservable<T6>                            o6,             IObservable<T7>                                o7,             Func<T1, T2, T3, T4, T5, T6, T7, Task<IComponent>> asyncGenerator, IComponent                                             loadMessage)                                                                                                                                                                                       => DeferedComponent.Observe(o1, o2,             o3,             o4,             o5,             o6,             o7,             asyncGenerator, loadMessage);
         /// <summary>
         /// Creates a deferred component that asynchronously renders its content, optionally re-rendering whenever the supplied observables emit new values.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer Defer<T1, T2, T3, T4, T5, T6, T7, T8>(IObservable<T1>          o1,             IObservable<T2>            o2,             IObservable<T3>                o3,             IObservable<T4>                    o4,             IObservable<T5>                        o5,             IObservable<T6>                            o6,             IObservable<T7>                                o7,             IObservable<T8>                                    o8,             Func<T1, T2, T3, T4, T5, T6, T7, T8, Task<IComponent>> asyncGenerator, IComponent                                                 loadMessage)                                                                                                            => DeferedComponent.Observe(o1, o2,             o3,             o4,             o5,             o6,             o7,             o8,             asyncGenerator, loadMessage);
         /// <summary>
         /// Creates a deferred component that asynchronously renders its content, optionally re-rendering whenever the supplied observables emit new values.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer Defer<T1, T2, T3, T4, T5, T6, T7, T8, T9>(IObservable<T1>      o1,             IObservable<T2>            o2,             IObservable<T3>                o3,             IObservable<T4>                    o4,             IObservable<T5>                        o5,             IObservable<T6>                            o6,             IObservable<T7>                                o7,             IObservable<T8>                                    o8,             IObservable<T9>                                        o9,             Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, Task<IComponent>> asyncGenerator, IComponent                                                      loadMessage)                            => DeferedComponent.Observe(o1, o2,             o3,             o4,             o5,             o6,             o7,             o8,             o9,             asyncGenerator, loadMessage);
         /// <summary>
         /// Creates a deferred component that asynchronously renders its content, optionally re-rendering whenever the supplied observables emit new values.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer Defer<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10>(IObservable<T1> o1,             IObservable<T2>            o2,             IObservable<T3>                o3,             IObservable<T4>                    o4,             IObservable<T5>                        o5,             IObservable<T6>                            o6,             IObservable<T7>                                o7,             IObservable<T8>                                    o8,             IObservable<T9>                                        o9,             IObservable<T10>                                           o10,            Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, Task<IComponent>> asyncGenerator, IComponent loadMessage) => DeferedComponent.Observe(o1, o2,             o3,             o4,             o5,             o6,             o7,             o8,             o9,             o10,            asyncGenerator, loadMessage);
 
         /// <summary>
         /// Creates a new <see cref="IDefer"/>.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer DeferSync(Func<IComponent>                                         syncGenerator)                                                                                                                                                                                                                                                                                                                                                                                                                                                            => DeferedComponent.Create(() => syncGenerator().AsTask());
         /// <summary>
         /// Creates a new <see cref="IDefer"/>.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer DeferSync<TComponent>(IObservable<TComponent>                      observableComponent) where TComponent : IComponent                                                                                                                                                                                                                                                                                                                                                                                                                        => DeferedComponent.Observe(observableComponent, c => c.AsTask());
         /// <summary>
         /// Creates a new <see cref="IDefer"/>.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer DeferSync<T1>(IObservable<T1>                                      o1,            Func<T1, IComponent> syncGenerator)                                                                                                                                                                                                                                                                                                                                                                                                                        => DeferedComponent.Observe(o1,                  (oc1) => syncGenerator(oc1).AsTask());
         /// <summary>
         /// Creates a new <see cref="IDefer"/>.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer DeferSync<T1, T2>(IObservable<T1>                                  o1,            IObservable<T2>      o2, Func<T1, T2, IComponent> syncGenerator)                                                                                                                                                                                                                                                                                                                                                                                           => DeferedComponent.Observe(o1,                  o2, (oc1,                                  oc2) => syncGenerator(oc1,                                          oc2).AsTask());
         /// <summary>
         /// Creates a new <see cref="IDefer"/>.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer DeferSync<T1, T2, T3>(IObservable<T1>                              o1,            IObservable<T2>      o2, IObservable<T3>          o3, Func<T1, T2, T3, IComponent> syncGenerator)                                                                                                                                                                                                                                                                                                                                                          => DeferedComponent.Observe(o1,                  o2, o3, (oc1,                              oc2, oc3) => syncGenerator(oc1,                                     oc2, oc3).AsTask());
         /// <summary>
         /// Creates a new <see cref="IDefer"/>.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer DeferSync<T1, T2, T3, T4>(IObservable<T1>                          o1,            IObservable<T2>      o2, IObservable<T3>          o3, IObservable<T4>              o4, Func<T1, T2, T3, T4, IComponent> syncGenerator)                                                                                                                                                                                                                                                                                                                     => DeferedComponent.Observe(o1,                  o2, o3, o4, (oc1,                          oc2, oc3, oc4) => syncGenerator(oc1,                                oc2, oc3, oc4).AsTask());
         /// <summary>
         /// Creates a new <see cref="IDefer"/>.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer DeferSync<T1, T2, T3, T4, T5>(IObservable<T1>                      o1,            IObservable<T2>      o2, IObservable<T3>          o3, IObservable<T4>              o4, IObservable<T5>                  o5, Func<T1, T2, T3, T4, T5, IComponent> syncGenerator)                                                                                                                                                                                                                                                                            => DeferedComponent.Observe(o1,                  o2, o3, o4, o5, (oc1,                      oc2, oc3, oc4, oc5) => syncGenerator(oc1,                           oc2, oc3, oc4, oc5).AsTask());
         /// <summary>
         /// Creates a new <see cref="IDefer"/>.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer DeferSync<T1, T2, T3, T4, T5, T6>(IObservable<T1>                  o1,            IObservable<T2>      o2, IObservable<T3>          o3, IObservable<T4>              o4, IObservable<T5>                  o5, IObservable<T6>                      o6, Func<T1, T2, T3, T4, T5, T6, IComponent> syncGenerator)                                                                                                                                                                                                                               => DeferedComponent.Observe(o1,                  o2, o3, o4, o5, o6, (oc1,                  oc2, oc3, oc4, oc5, oc6) => syncGenerator(oc1,                      oc2, oc3, oc4, oc5, oc6).AsTask());
         /// <summary>
         /// Creates a new <see cref="IDefer"/>.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer DeferSync<T1, T2, T3, T4, T5, T6, T7>(IObservable<T1>              o1,            IObservable<T2>      o2, IObservable<T3>          o3, IObservable<T4>              o4, IObservable<T5>                  o5, IObservable<T6>                      o6, IObservable<T7>                          o7, Func<T1, T2, T3, T4, T5, T6, T7, IComponent> syncGenerator)                                                                                                                                                                              => DeferedComponent.Observe(o1,                  o2, o3, o4, o5, o6, o7, (oc1,              oc2, oc3, oc4, oc5, oc6, oc7) => syncGenerator(oc1,                 oc2, oc3, oc4, oc5, oc6, oc7).AsTask());
         /// <summary>
         /// Creates a new <see cref="IDefer"/>.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer DeferSync<T1, T2, T3, T4, T5, T6, T7, T8>(IObservable<T1>          o1,            IObservable<T2>      o2, IObservable<T3>          o3, IObservable<T4>              o4, IObservable<T5>                  o5, IObservable<T6>                      o6, IObservable<T7>                          o7, IObservable<T8>                              o8, Func<T1, T2, T3, T4, T5, T6, T7, T8, IComponent> syncGenerator)                                                                                                                         => DeferedComponent.Observe(o1,                  o2, o3, o4, o5, o6, o7, o8, (oc1,          oc2, oc3, oc4, oc5, oc6, oc7, oc8) => syncGenerator(oc1,            oc2, oc3, oc4, oc5, oc6, oc7, oc8).AsTask());
         /// <summary>
         /// Creates a new <see cref="IDefer"/>.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer DeferSync<T1, T2, T3, T4, T5, T6, T7, T8, T9>(IObservable<T1>      o1,            IObservable<T2>      o2, IObservable<T3>          o3, IObservable<T4>              o4, IObservable<T5>                  o5, IObservable<T6>                      o6, IObservable<T7>                          o7, IObservable<T8>                              o8, IObservable<T9>                                  o9, Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, IComponent> syncGenerator)                                                                => DeferedComponent.Observe(o1,                  o2, o3, o4, o5, o6, o7, o8, o9, (oc1,      oc2, oc3, oc4, oc5, oc6, oc7, oc8, oc9) => syncGenerator(oc1,       oc2, oc3, oc4, oc5, oc6, oc7, oc8, oc9).AsTask());
         /// <summary>
         /// Creates a new <see cref="IDefer"/>.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer DeferSync<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10>(IObservable<T1> o1,            IObservable<T2>      o2, IObservable<T3>          o3, IObservable<T4>              o4, IObservable<T5>                  o5, IObservable<T6>                      o6, IObservable<T7>                          o7, IObservable<T8>                              o8, IObservable<T9>                                  o9, IObservable<T10>                                     o10, Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, IComponent> syncGenerator) => DeferedComponent.Observe(o1,                  o2, o3, o4, o5, o6, o7, o8, o9, o10, (oc1, oc2, oc3, oc4, oc5, oc6, oc7, oc8, oc9, oc10) => syncGenerator(oc1, oc2, oc3, oc4, oc5, oc6, oc7, oc8, oc9, oc10).AsTask());
         /// <summary>
         /// Creates a new <see cref="IDefer"/>.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer DeferSync(Func<IComponent>                                         syncGenerator, IComponent           loadMessage)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    => DeferedComponent.Create(() => syncGenerator().AsTask(), loadMessage);
         /// <summary>
         /// Creates a new <see cref="IDefer"/>.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer DeferSync<T1>(IObservable<T1>                                      o1,            Func<T1, IComponent> syncGenerator, IComponent               loadMessage)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            => DeferedComponent.Observe(o1, (oc1) => syncGenerator(oc1).AsTask(), loadMessage);
         /// <summary>
         /// Creates a new <see cref="IDefer"/>.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer DeferSync<T1, T2>(IObservable<T1>                                  o1,            IObservable<T2>      o2,            Func<T1, T2, IComponent> syncGenerator, IComponent                   loadMessage)                                                                                                                                                                                                                                                                                                                                                                                                                                                                => DeferedComponent.Observe(o1, o2,                                   (oc1,                                  oc2) => syncGenerator(oc1,                                          oc2).AsTask(),                                          loadMessage);
         /// <summary>
         /// Creates a new <see cref="IDefer"/>.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer DeferSync<T1, T2, T3>(IObservable<T1>                              o1,            IObservable<T2>      o2,            IObservable<T3>          o3,            Func<T1, T2, T3, IComponent> syncGenerator, IComponent                       loadMessage)                                                                                                                                                                                                                                                                                                                                                                                                                => DeferedComponent.Observe(o1, o2,                                   o3, (oc1,                              oc2, oc3) => syncGenerator(oc1,                                     oc2, oc3).AsTask(),                                     loadMessage);
         /// <summary>
         /// Creates a new <see cref="IDefer"/>.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer DeferSync<T1, T2, T3, T4>(IObservable<T1>                          o1,            IObservable<T2>      o2,            IObservable<T3>          o3,            IObservable<T4>              o4,            Func<T1, T2, T3, T4, IComponent> syncGenerator, IComponent                           loadMessage)                                                                                                                                                                                                                                                                                                                                                            => DeferedComponent.Observe(o1, o2,                                   o3, o4, (oc1,                          oc2, oc3, oc4) => syncGenerator(oc1,                                oc2, oc3, oc4).AsTask(),                                loadMessage);
         /// <summary>
         /// Creates a new <see cref="IDefer"/>.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer DeferSync<T1, T2, T3, T4, T5>(IObservable<T1>                      o1,            IObservable<T2>      o2,            IObservable<T3>          o3,            IObservable<T4>              o4,            IObservable<T5>                  o5,            Func<T1, T2, T3, T4, T5, IComponent> syncGenerator, IComponent                               loadMessage)                                                                                                                                                                                                                                                                                                    => DeferedComponent.Observe(o1, o2,                                   o3, o4, o5, (oc1,                      oc2, oc3, oc4, oc5) => syncGenerator(oc1,                           oc2, oc3, oc4, oc5).AsTask(),                           loadMessage);
         /// <summary>
         /// Creates a new <see cref="IDefer"/>.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer DeferSync<T1, T2, T3, T4, T5, T6>(IObservable<T1>                  o1,            IObservable<T2>      o2,            IObservable<T3>          o3,            IObservable<T4>              o4,            IObservable<T5>                  o5,            IObservable<T6>                      o6,            Func<T1, T2, T3, T4, T5, T6, IComponent> syncGenerator, IComponent                                   loadMessage)                                                                                                                                                                                                                                        => DeferedComponent.Observe(o1, o2,                                   o3, o4, o5, o6, (oc1,                  oc2, oc3, oc4, oc5, oc6) => syncGenerator(oc1,                      oc2, oc3, oc4, oc5, oc6).AsTask(),                      loadMessage);
         /// <summary>
         /// Creates a new <see cref="IDefer"/>.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer DeferSync<T1, T2, T3, T4, T5, T6, T7>(IObservable<T1>              o1,            IObservable<T2>      o2,            IObservable<T3>          o3,            IObservable<T4>              o4,            IObservable<T5>                  o5,            IObservable<T6>                      o6,            IObservable<T7>                          o7,            Func<T1, T2, T3, T4, T5, T6, T7, IComponent> syncGenerator, IComponent                                       loadMessage)                                                                                                                                                                        => DeferedComponent.Observe(o1, o2,                                   o3, o4, o5, o6, o7, (oc1,              oc2, oc3, oc4, oc5, oc6, oc7) => syncGenerator(oc1,                 oc2, oc3, oc4, oc5, oc6, oc7).AsTask(),                 loadMessage);
         /// <summary>
         /// Creates a new <see cref="IDefer"/>.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer DeferSync<T1, T2, T3, T4, T5, T6, T7, T8>(IObservable<T1>          o1,            IObservable<T2>      o2,            IObservable<T3>          o3,            IObservable<T4>              o4,            IObservable<T5>                  o5,            IObservable<T6>                      o6,            IObservable<T7>                          o7,            IObservable<T8>                              o8,            Func<T1, T2, T3, T4, T5, T6, T7, T8, IComponent> syncGenerator, IComponent                                           loadMessage)                                                                                                    => DeferedComponent.Observe(o1, o2,                                   o3, o4, o5, o6, o7, o8, (oc1,          oc2, oc3, oc4, oc5, oc6, oc7, oc8) => syncGenerator(oc1,            oc2, oc3, oc4, oc5, oc6, oc7, oc8).AsTask(),            loadMessage);
         /// <summary>
         /// Creates a new <see cref="IDefer"/>.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer DeferSync<T1, T2, T3, T4, T5, T6, T7, T8, T9>(IObservable<T1>      o1,            IObservable<T2>      o2,            IObservable<T3>          o3,            IObservable<T4>              o4,            IObservable<T5>                  o5,            IObservable<T6>                      o6,            IObservable<T7>                          o7,            IObservable<T8>                              o8,            IObservable<T9>                                  o9,            Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, IComponent> syncGenerator, IComponent                                                loadMessage)                           => DeferedComponent.Observe(o1, o2,                                   o3, o4, o5, o6, o7, o8, o9, (oc1,      oc2, oc3, oc4, oc5, oc6, oc7, oc8, oc9) => syncGenerator(oc1,       oc2, oc3, oc4, oc5, oc6, oc7, oc8, oc9).AsTask(),       loadMessage);
         /// <summary>
         /// Creates a new <see cref="IDefer"/>.
         /// </summary>
+        [Obsolete("Use UI.Suspense: it keeps the content on screen until the new content is ready, and carries scroll and focus over.")]
         public static IDefer DeferSync<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10>(IObservable<T1> o1,            IObservable<T2>      o2,            IObservable<T3>          o3,            IObservable<T4>              o4,            IObservable<T5>                  o5,            IObservable<T6>                      o6,            IObservable<T7>                          o7,            IObservable<T8>                              o8,            IObservable<T9>                                  o9,            IObservable<T10>                                     o10,           Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, IComponent> syncGenerator, IComponent loadMessage) => DeferedComponent.Observe(o1, o2,                                   o3, o4, o5, o6, o7, o8, o9, o10, (oc1, oc2, oc3, oc4, oc5, oc6, oc7, oc8, oc9, oc10) => syncGenerator(oc1, oc2, oc3, oc4, oc5, oc6, oc7, oc8, oc9, oc10).AsTask(), loadMessage);
 
         /// <summary>

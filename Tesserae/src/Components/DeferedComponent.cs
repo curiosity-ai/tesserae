@@ -24,6 +24,9 @@ namespace Tesserae
         private          int _loadingMessageDelay = 1000;
         private          TaskCompletionSource<bool> _refreshCompleted;
 
+        //Completed by the first result: what a Suspense building content around this Defer waits for.
+        private          TaskCompletionSource<bool> _firstShown;
+
 
         private int id = 0;
         private DeferedComponent(Func<Task<IComponent>> asyncGenerator, IComponent loadMessage, Spinner defaultLoadingMessageIfAny)
@@ -130,14 +133,22 @@ namespace Tesserae
                     // Wait until we know that the container has been mounted before starting to load the content and render fully - this is the ideal case because we know for sure that we're rendering directly into the DOM and that any height-based calculations,
                     // for example, will give accurate results. However, if we're rendering a lot of items then DomObserver.WhenMounted gets expensive because every time that the DOM has a new item added, the DomObserver has to check whether it affects the mounted
                     // state of any of the elements registered with it (which requires a lot of DOM-walking).
-                    DomObserver.WhenMounted(Container, Refresh);
+                    DomObserver.WhenMounted(Container, () =>
+                    {
+                        Suspense.JoinEnclosingBoundary(Container, FirstShown);
+                        Refresh();
+                    });
                 }
                 else
                 {
                     // This approach should only be used if it is expected that the element is going to be mounted immediately (to continue the example above, this may be important for things like height calculations - you want the element to be mounterd so that
                     // you get accurate results for things like that). It's technically less "safe" than using DomObserver.WhenMounted but it's also a lot cheaper if many items are being rendered. This is not the default behaviour, it has to be opted into via a
                     // call to the DoNotWaitForComponentMountingBeforeRendering method.
-                    setTimeout(_ => Refresh(), 1);
+                    setTimeout(_ =>
+                    {
+                        Suspense.JoinEnclosingBoundary(Container, FirstShown);
+                        Refresh();
+                    }, 1);
                 }
                 _renderHasBeenCalled = true;
             }
@@ -145,6 +156,12 @@ namespace Tesserae
         }
 
         internal HTMLElement Container { get; }
+
+        private Task<bool> FirstShown()
+        {
+            if (_firstShown is null) _firstShown = new TaskCompletionSource<bool>();
+            return _firstShown.Task;
+        }
 
         private void TriggerRefresh()
         {
@@ -187,6 +204,9 @@ namespace Tesserae
                         }
 
                         ClearChildren(Container);
+
+                        //Before the result is read: reading the result of a failed load throws.
+                        if (_firstShown is object && !_firstShown.Task.IsCompleted) _firstShown.SetResult(true);
 
                         if (r.IsCompleted)
                         {

@@ -5,6 +5,10 @@ description: A placeholder that asynchronously loads its real content from a Tas
 
 # Defer
 
+> **Obsolete.** Use `Suspense` (`suspense.md`) in new code. Defer still works as before, but a refresh
+> shows the loading message between two versions of the content and loses scroll and focus. Suspense keeps
+> the content on screen until the new content is ready and carries scroll and focus over.
+
 Renders a loading placeholder, then swaps in content produced by an async function. The task runs on first render (when the container mounts). Overloads can observe one or more `IObservable<T>` values and re-run the generator when they change.
 
 ## Create

@@ -489,6 +489,30 @@ next page, and `Nav.LinksAsync`'s loading row. Nothing else in
 the toolkit spins; a theme that wants its own shape (Rechenwerk's eight blocks, Weniger's knob) draws it on
 the same `.tss-spinner` element.
 
+### Loading content: `Suspense`, not `Defer`
+
+Content that comes from a Task goes in `UI.Suspense` ([Suspense.cs](Tesserae/src/Components/Suspense.cs)).
+The `Defer` / `DeferSync` factories are `[Obsolete]` and keep working as they did. Why a new component
+and not a change to Defer: a Defer refresh replaces the content with the loading message and then with
+new elements, so scroll and focus are lost and the page jumps, and consumers implement `IDefer`, so its
+interface cannot grow. What Suspense does instead:
+
+- **The old content stays on screen until the new content is ready.** The new content is built in a
+  hidden slot inside the boundary (`.tss-suspense-staging`, absolutely positioned, `inert`), so it lays
+  out at the boundary's width and its own mount callbacks run. The swap moves that element into place;
+  it is never appended twice.
+- **Scroll and focus are carried over at the swap** (`ElementState`): each scrolled element is matched by
+  its path of child indices and tag, the focused element the same way, with its caret.
+- **Nested boundaries are found through the DOM, not declared.** A `Suspense` or `Defer` that mounts
+  inside the staging slot calls `Suspense.JoinEnclosingBoundary`, which walks up to the slot marker
+  (`__tssSuspenseSlot`) and adds its first-content task; the outer boundary waits for all of them (at
+  most `SettleLimitInMs`). The walk stops at a boundary that is already on screen, so a refresh of a
+  nested boundary never holds its parent.
+- **Sources are explicit** (`Suspense(source1, …, async (v1, …, ct) => …)`): nothing is tracked.
+
+`[Obsolete]` on `Defer` shows in the IDE only. `tps` drops every Roslyn warning (it keeps errors only), so
+CS0618 never appears in a `dotnet build`.
+
 ### One skeleton
 
 A component that holds a place for content still loading draws the toolkit's placeholder: a
@@ -872,3 +896,7 @@ That is the "Fit height to content (host-side, no scripts)" demo, which sets
 script in the frame. The browser blocks `Sandbox`'s injected bootstrap script and says
 so; the frame still resizes because the host measures it through `AllowSameOrigin`.
 Don't "fix" it, and don't let a test fail the run on it.
+
+The **Suspense** sample logs `Suspense: the load failed. System.InvalidOperationException: The first
+attempt fails` on load. That is its "Errors and retry" demo, whose first load throws on purpose to show
+the error fallback. Suspense writes every failed load to the console.

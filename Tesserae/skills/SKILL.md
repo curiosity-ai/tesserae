@@ -183,8 +183,9 @@ references. Open the reference for whatever you are working with. The full set:
   packages via `ICustomTheme`, e.g. Tesserae.Themes.Curiosity), `references/iconography.md`,
   `references/accessibility.md`, `references/project-setup.md`,
   `references/routing.md`.
-- `references/observables.md` — the reactive state containers `Defer` and the
-  collection components read from.
+- `references/observables.md` — the reactive state containers `Suspense` and the
+  collection components read from. Content loaded from a Task goes in `Suspense`
+  (`references/suspense.md`); `Defer` is obsolete.
   Text that changes is bound, not deferred: `TextBlock(obs, v => $"…{v}")` updates
   the one element in place; `DeferSync(obs, v => TextBlock(...))` rebuilds it and
   flickers (`references/text-block.md`).
@@ -269,7 +270,7 @@ audio-player · avatar · carousel · image · pages-stack · pixel-avatar · sa
 color-palette · custom-themes · emoji · gradients · icon · theme-builder · uicons
 
 **Utilities & Behaviors** — helpers that render little or nothing on their own
-defer · defer-with-progress · delta-component · gestures · visibility-sensor · yjs
+defer · defer-with-progress · delta-component · gestures · suspense · visibility-sensor · yjs
 
 To find the reference for a component, lowercase-kebab its name and open
 `references/<that>.md` (e.g. `DetailsList` → `references/details-list.md`). If you

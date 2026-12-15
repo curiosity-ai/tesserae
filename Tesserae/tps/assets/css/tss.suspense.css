@@ -1,0 +1,38 @@
+/* Suspense: a boundary around loaded content. */
+
+/* A slot holds one version of the content. It draws no box of its own, so the content is laid out as if it
+   were the boundary's own child: a .S() inside fills the boundary. */
+.tss-suspense-slot {
+    display: contents;
+}
+
+/* While new content is built out of sight, the boundary is its containing block. */
+.tss-suspense.tss-suspense-staging-active {
+    position: relative;
+}
+
+/* The new content, built at the boundary's size, hidden and out of reach until it is shown. */
+.tss-suspense-slot.tss-suspense-staging {
+    display: block;
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+/* While a load runs the content stays usable and fades a little once the load is not quick. */
+.tss-suspense.tss-suspense-pending {
+    opacity: var(--tss-suspense-pending-opacity, 0.6);
+    transition: opacity 0.2s ease var(--tss-suspense-pending-delay, 0.5s);
+}
+
+/* The default fallback: the toolkit's spinner, shown only once a short delay has passed. */
+.tss-suspense-fallback-delayed {
+    animation: tss-suspense-reveal 0s linear 1s both;
+}
+
+@keyframes tss-suspense-reveal {
+    from { visibility: hidden; }
+    to   { visibility: visible; }
+}
