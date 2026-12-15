@@ -45,6 +45,25 @@ namespace Tesserae
         private double         _shiftTimeout;
         private Action<bool>   _onShiftChanged;
 
+        // What the last render drew, so a change to the items alone is applied to the sections in place: the rows that
+        // stay keep their elements - and with them a group's expanded state, scroll, focus and whatever a row's own
+        // components hold - instead of every row being rendered again into new sections (and a shifted child sidebar
+        // being detached and re-attached, which reset its scroll). A change of layout (open/closed, navbar, sortable,
+        // shifting) still draws everything again.
+        private          string             _renderedLayout;
+        private          Stack              _headerSection;
+        private          Stack              _middleSection;
+        private          Stack              _footerSection;
+        private readonly List<RenderedItem> _renderedHeader = new List<RenderedItem>();
+        private readonly List<RenderedItem> _renderedMiddle = new List<RenderedItem>();
+        private readonly List<RenderedItem> _renderedFooter = new List<RenderedItem>();
+
+        private sealed class RenderedItem
+        {
+            public ISidebarItem Item;
+            public IComponent   Component;
+        }
+
         /// <summary>
         /// The transition time for sidebar animations in milliseconds.
         /// </summary>
@@ -525,9 +544,19 @@ namespace Tesserae
             return header is null || header.classList.contains("tss-sidebar-nav-header-empty");
         }
 
-        private void RenderSidebar(IReadOnlyList<ISidebarItem> header, IReadOnlyList<ISidebarItem> middle, IReadOnlyList<ISidebarItem> footer, bool closed)
+        private void RenderSidebar(IReadOnlyList<ISidebarItem> header, IReadOnlyList<ISidebarItem> middle, IReadOnlyList<ISidebarItem> footer, bool closed, bool force = false)
         {
             closed = closed && !IsPage;
+
+            var layout = (closed ? "closed" : "open") + (_isSortable ? "|sortable" : "") + (_shiftChild is object ? "|shift" : "");
+
+            if (!force && !_isNavbar && layout == _renderedLayout)
+            {
+                UpdateSectionsInPlace(header, middle, footer, closed);
+                return;
+            }
+
+            _renderedLayout = _isNavbar ? null : layout;
 
             CloseNavOverlays();
 
@@ -556,22 +585,7 @@ namespace Tesserae
 
                 foreach (var middleItem in middle)
                 {
-                    if (middleItem is SidebarNav middleNavItem)
-                    {
-                        middleNavItem.Sortable();
-
-                        middleNavItem.OnSortingChanged(newItemOrder =>
-                        {
-                            var itemOrder = GetCurrentSorting();
-
-                            foreach (var newItem in newItemOrder)
-                            {
-                                itemOrder[newItem.Key] = newItem.Value;
-                            }
-
-                            _onSortingChanged?.Invoke(itemOrder);
-                        });
-                    }
+                    MakeSortable(middleItem);
                 }
             }
 
@@ -615,23 +629,125 @@ namespace Tesserae
             }
             else
             {
-                var sections = new IComponent[]
-                {
-                    VStack().Class("tss-sidebar-header").WS().NoShrink().Children(header.Select(si => closed ? si.RenderClosed() : si.RenderOpen())),
-                    stackMiddle.Class("tss-sidebar-middle").WS().H(10).Grow().ScrollY().Children(middle.Select(si => closed ? si.RenderClosed() : si.RenderOpen())),
-                    VStack().Class("tss-sidebar-footer").WS().NoShrink().Children(footer.Select(si => closed ? si.RenderClosed() : si.RenderOpen()))
-                };
+                _headerSection = VStack().Class("tss-sidebar-header").WS().NoShrink().Children(RenderItems(header, closed, _renderedHeader));
+                _middleSection = stackMiddle.Class("tss-sidebar-middle").WS().H(10).Grow().ScrollY().Children(RenderItems(middle, closed, _renderedMiddle));
+                _footerSection = VStack().Class("tss-sidebar-footer").WS().NoShrink().Children(RenderItems(footer, closed, _renderedFooter));
+
+                var sections = new IComponent[] { _headerSection, _middleSection, _footerSection };
 
                 if (_shiftChild is object)
                 {
-                    // The sections live in the main panel of the sliding track instead of directly in the sidebar
+                    // The sections live in the main panel of the sliding track instead of directly in the sidebar. The track
+                    // stays where it is when it is already there: detaching it would reset the child sidebar's scroll.
                     _shiftMainPanel.Children(sections);
-                    _sidebar.Children(_shiftHost);
+                    UpdateChildrenInPlace(_sidebar.Render(), new[] { _shiftHost });
                 }
                 else
                 {
                     _sidebar.Children(sections);
                 }
+            }
+
+            if (_isNavbar)
+            {
+                _headerSection = _middleSection = _footerSection = null;
+                _renderedHeader.Clear();
+                _renderedMiddle.Clear();
+                _renderedFooter.Clear();
+            }
+        }
+
+        private void MakeSortable(ISidebarItem middleItem)
+        {
+            if (middleItem is SidebarNav middleNavItem)
+            {
+                middleNavItem.Sortable();
+
+                middleNavItem.OnSortingChanged(newItemOrder =>
+                {
+                    var itemOrder = GetCurrentSorting();
+
+                    foreach (var newItem in newItemOrder)
+                    {
+                        itemOrder[newItem.Key] = newItem.Value;
+                    }
+
+                    _onSortingChanged?.Invoke(itemOrder);
+                });
+            }
+        }
+
+        private static IComponent[] RenderItems(IReadOnlyList<ISidebarItem> items, bool closed, List<RenderedItem> rendered)
+        {
+            rendered.Clear();
+
+            foreach (var item in items)
+            {
+                rendered.Add(new RenderedItem { Item = item, Component = closed ? item.RenderClosed() : item.RenderOpen() });
+            }
+
+            return rendered.Select(r => r.Component).ToArray();
+        }
+
+        // The items changed and nothing else did: a row that stays keeps the component it was drawn as and its element
+        // is not moved, a new row is rendered and inserted where it belongs, and a row that went is removed.
+        private void UpdateSectionsInPlace(IReadOnlyList<ISidebarItem> header, IReadOnlyList<ISidebarItem> middle, IReadOnlyList<ISidebarItem> footer, bool closed)
+        {
+            UpdateSectionInPlace(_headerSection, header, closed, _renderedHeader, isMiddle: false);
+            UpdateSectionInPlace(_middleSection, middle, closed, _renderedMiddle, isMiddle: true);
+            UpdateSectionInPlace(_footerSection, footer, closed, _renderedFooter, isMiddle: false);
+
+            // A group lifted into an overlay that is no longer in the sidebar has nothing to go back to
+            if (_navOverlays.Any(o => !_sidebar.Render().contains(o.Nav))) CloseNavOverlays();
+        }
+
+        private void UpdateSectionInPlace(Stack section, IReadOnlyList<ISidebarItem> items, bool closed, List<RenderedItem> rendered, bool isMiddle)
+        {
+            var next = new List<RenderedItem>();
+
+            foreach (var item in items)
+            {
+                var existing = rendered.FirstOrDefault(r => ReferenceEquals(r.Item, item));
+
+                if (existing is null)
+                {
+                    if (isMiddle && _isSortable) MakeSortable(item);
+
+                    existing = new RenderedItem { Item = item, Component = closed ? item.RenderClosed() : item.RenderOpen() };
+                }
+
+                next.Add(existing);
+            }
+
+            rendered.Clear();
+            rendered.AddRange(next);
+
+            UpdateChildrenInPlace(section.Render(), next.Select(r => r.Component).ToArray());
+        }
+
+        // Makes the container's children the given components, in order, touching only what differs: an element that is
+        // already in the right place is never detached (which is what loses its scroll position and focus).
+        private static void UpdateChildrenInPlace(HTMLElement container, IComponent[] components)
+        {
+            var elements = components.Select(c => Stack.GetItem(c, true)).ToArray();
+
+            var current = new List<Element>();
+
+            foreach (var child in container.children) current.Add(child);
+
+            foreach (var child in current)
+            {
+                if (!elements.Any(e => e == child)) container.removeChild(child);
+            }
+
+            for (var i = 0; i < elements.Length; i++)
+            {
+                var at = i < container.childElementCount ? container.children[(uint)i] : null;
+
+                if (at == elements[i]) continue;
+
+                if (at is null) container.appendChild(elements[i]);
+                else container.insertBefore(elements[i], at);
             }
         }
 
@@ -708,7 +824,8 @@ namespace Tesserae
                 ClearChildren(_shiftChildPanel);
                 _shiftChildPanel.appendChild(child.Render());
 
-                Refresh(); //moves the sections into the main panel of the track
+                //Moves the sections into the main panel of the track the first time; a later child only replaces the one in its panel
+                RenderSidebar(_header.Value, _middleContent.Value, _footer.Value, _closed.Value);
             }
 
             SetShifted(true);
@@ -1031,7 +1148,7 @@ namespace Tesserae
         /// </summary>
         public void Refresh()
         {
-            RenderSidebar(_header.Value, _middleContent.Value, _footer.Value, _closed.Value);
+            RenderSidebar(_header.Value, _middleContent.Value, _footer.Value, _closed.Value, force: true);
         }
 
         /// <summary>

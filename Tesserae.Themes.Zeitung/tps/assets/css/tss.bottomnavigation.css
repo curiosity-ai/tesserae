@@ -1,0 +1,67 @@
+/* ==========================================================================
+   Zeitung theme - BottomNavigation
+   --------------------------------------------------------------------------
+   The tab bar is the foot of the page: newsprint ruled off by a double
+   ink rule, square slugs, and the current one reversed out of ink. A badge
+   is a small square of spot red; a dot is a square of ink.
+   ========================================================================== */
+
+body.tss-theme-zeitung .tss-bottomnav {
+    gap: 0;
+    border-top: 3px double var(--tss-zt-ink);
+}
+
+body.tss-theme-zeitung .tss-bottomnav-item {
+    border-radius: 0;
+    color: var(--tss-zt-ink);
+}
+
+body.tss-theme-zeitung .tss-bottomnav-label {
+    font-variant-caps: normal;
+    letter-spacing: normal;
+}
+
+body.tss-theme-zeitung .tss-bottomnav-glyph {
+    border-radius: 0;
+}
+
+body.tss-theme-zeitung .tss-bottomnav-item.tss-bottomnav-selected,
+body.tss-theme-zeitung .tss-bottomnav-item.tss-bottomnav-selected:hover {
+    background: var(--tss-zt-ink);
+    color: var(--tss-zt-paper);
+}
+
+body.tss-theme-zeitung .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-glyph {
+    background-color: transparent;
+}
+
+body.tss-theme-zeitung .tss-bottomnav-item:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--tss-zt-red);
+}
+
+body.tss-theme-zeitung .tss-bottomnav-badge,
+body.tss-theme-zeitung .tss-bottomnav-badge.tss-bottomnav-badge-primary {
+    border-radius: 0;
+    background: var(--tss-zt-red);
+    color: var(--tss-zt-paper);
+    box-shadow: 0 0 0 2px var(--tss-zt-paper);
+}
+
+body.tss-theme-zeitung .tss-bottomnav-badge.tss-bottomnav-badge-warning {
+    background: var(--tss-zt-ink);
+    color: var(--tss-zt-paper);
+}
+
+body.tss-theme-zeitung .tss-bottomnav-badge.tss-bottomnav-badge-dot {
+    background: var(--tss-zt-ink);
+}
+
+body.tss-theme-zeitung .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-badge {
+    box-shadow: 0 0 0 2px var(--tss-zt-ink);
+}
+
+body.tss-theme-zeitung .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-badge.tss-bottomnav-badge-warning,
+body.tss-theme-zeitung .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-badge.tss-bottomnav-badge-dot {
+    background: var(--tss-zt-paper);
+    color: var(--tss-zt-ink);
+}

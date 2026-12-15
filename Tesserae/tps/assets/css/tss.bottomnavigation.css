@@ -1,0 +1,183 @@
+/* BottomNavigation - a phone app's bottom tab bar */
+
+.tss-bottomnav {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 2px;
+    box-sizing: border-box;
+    width: 100%;
+    flex-shrink: 0;
+    padding: 6px calc(6px + env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) calc(6px + env(safe-area-inset-left, 0px));
+    background: var(--tss-default-background-color);
+    border-top: 1px solid var(--tss-default-border-color);
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.tss-bottomnav.tss-bottomnav-fixed {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 900;
+}
+
+.tss-bottomnav.tss-bottomnav-docked {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+}
+
+.tss-bottomnav.tss-bottomnav-mobile-only {
+    display: none;
+}
+
+body.tss-mobile .tss-bottomnav.tss-bottomnav-mobile-only {
+    display: flex;
+}
+
+/* An item is a link or a button; both are reset to the same tile. 48px is the smallest comfortable tap target. */
+.tss-bottomnav-item {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 52px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    margin: 0;
+    padding: 4px 2px;
+    border: none;
+    border-radius: var(--tss-border-radius-md);
+    background: transparent;
+    color: var(--tss-secondary-foreground-color);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    outline: none;
+    position: relative;
+    transition: background-color .15s, color .15s;
+}
+
+    .tss-bottomnav-item:hover {
+        color: var(--tss-default-foreground-color);
+        text-decoration: none;
+    }
+
+    .tss-bottomnav-item:active {
+        background-color: var(--tss-default-background-hover-color);
+    }
+
+    .tss-bottomnav-item:focus-visible {
+        box-shadow: inset 0 0 0 2px var(--tss-default-foreground-color);
+    }
+
+/* The icon and its badge share a box, so the badge sits on the icon's corner whatever the label's width. */
+.tss-bottomnav-glyph {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 28px;
+    border-radius: 14px;
+    transition: background-color .15s;
+}
+
+.tss-bottomnav-icon {
+    font-size: 20px;
+    line-height: 20px;
+    width: 20px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tss-bottomnav-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--tss-font-size-xsmall);
+    line-height: 14px;
+    font-weight: 500;
+}
+
+.tss-bottomnav.tss-bottomnav-no-labels .tss-bottomnav-label {
+    display: none;
+}
+
+.tss-bottomnav.tss-bottomnav-no-labels .tss-bottomnav-item {
+    min-height: 48px;
+}
+
+/* Selected: ink on a pill tinted with the primary colour, legible on a light and a dark surface alike */
+.tss-bottomnav-item.tss-bottomnav-selected {
+    color: var(--tss-default-foreground-color);
+}
+
+    .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-glyph {
+        background-color: rgba(var(--tss-primary-background-color-root), 0.22);
+    }
+
+    .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-label {
+        font-weight: 600;
+    }
+
+/* Badge: a count on the icon's top-right corner, or a dot */
+.tss-bottomnav-badge {
+    position: absolute;
+    top: -4px;
+    left: calc(50% + 4px);
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border-radius: 9px;
+    background: var(--tss-danger-background-color);
+    color: var(--tss-danger-foreground-color);
+    box-shadow: 0 0 0 2px var(--tss-default-background-color);
+    font-size: 11px;
+    line-height: 18px;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.tss-bottomnav-badge.tss-bottomnav-badge-warning {
+    background: var(--tss-warning-background-color);
+    color: var(--tss-warning-foreground-color);
+}
+
+.tss-bottomnav-badge.tss-bottomnav-badge-primary {
+    background: var(--tss-primary-background-color);
+    color: var(--tss-primary-foreground-color);
+}
+
+.tss-bottomnav-badge.tss-bottomnav-badge-dot {
+    top: 0;
+    left: calc(50% + 6px);
+    min-width: 8px;
+    width: 8px;
+    height: 8px;
+    padding: 0;
+}
+
+.tss-bottomnav-badge.tss-bottomnav-badge-hidden {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tss-bottomnav-item,
+    .tss-bottomnav-glyph {
+        transition: none;
+    }
+}

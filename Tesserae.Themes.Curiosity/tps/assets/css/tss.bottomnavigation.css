@@ -1,0 +1,80 @@
+/* ==========================================================================
+   Curiosity theme - BottomNavigation
+   --------------------------------------------------------------------------
+   The phone tab bar is marked like the Sidebar and the Sidenav: paper ruled
+   off by a hairline, square cells that press to stone. The current
+   destination is filled ink with paper glyph and label (paper on ink in dark
+   mode), the ink a selected Pivot tab is marked with. Labels are Geist Mono.
+   A badge is a square, the brand's data mark: Signal for a count, ink for a
+   dot.
+   ========================================================================== */
+
+body.tss-theme-curiosity .tss-bottomnav {
+    gap: 0;
+    padding-top: 0;
+    border-top: 1px solid var(--tss-default-foreground-color);
+}
+
+body.tss-theme-curiosity .tss-bottomnav-item {
+    border-radius: 0;
+    color: var(--tss-secondary-foreground-color);
+    transition: background-color .15s linear, color .15s linear;
+}
+
+body.tss-theme-curiosity .tss-bottomnav-item:active {
+    background-color: var(--tss-default-background-active-color);
+}
+
+body.tss-theme-curiosity .tss-bottomnav-label {
+    font-family: var(--tss-monospace-font-family);
+    font-size: 11px;
+    letter-spacing: 0.02em;
+}
+
+body.tss-theme-curiosity .tss-bottomnav-glyph {
+    border-radius: 0;
+}
+
+body.tss-theme-curiosity .tss-bottomnav-item.tss-bottomnav-selected,
+body.tss-theme-curiosity .tss-bottomnav-item.tss-bottomnav-selected:hover {
+    background-color: var(--tss-default-foreground-color);
+    color: var(--tss-default-background-color);
+}
+
+body.tss-theme-curiosity .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-glyph {
+    background-color: transparent;
+}
+
+body.tss-theme-curiosity .tss-bottomnav-item:focus-visible {
+    box-shadow: none;
+    outline: 2px solid var(--tss-default-foreground-color);
+    outline-offset: -4px;
+}
+
+body.tss-theme-curiosity .tss-bottomnav-item.tss-bottomnav-selected:focus-visible {
+    outline-color: var(--tss-default-background-color);
+}
+
+body.tss-theme-curiosity .tss-bottomnav-badge {
+    border-radius: 0;
+    background: var(--tss-cur-signal);
+    color: #fff;
+    font-family: var(--tss-monospace-font-family);
+}
+
+body.tss-theme-curiosity .tss-bottomnav-badge.tss-bottomnav-badge-warning {
+    background: var(--tss-warning-background-color);
+    color: var(--tss-default-foreground-color);
+}
+
+body.tss-theme-curiosity .tss-bottomnav-badge.tss-bottomnav-badge-dot {
+    background: var(--tss-default-foreground-color);
+}
+
+body.tss-theme-curiosity .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-badge {
+    box-shadow: 0 0 0 2px var(--tss-default-foreground-color);
+}
+
+body.tss-theme-curiosity .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-badge.tss-bottomnav-badge-dot {
+    background: var(--tss-default-background-color);
+}

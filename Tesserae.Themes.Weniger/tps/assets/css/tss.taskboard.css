@@ -88,3 +88,14 @@ body.tss-theme-weniger .tss-taskboard-card-footer {
         transform: none !important;
     }
 }
+
+/* Compact layout tabs: a row of keys printed with the column names, the column on screen the one held
+   down. */
+body.tss-theme-weniger .tss-taskboard-tab {
+    border-radius: var(--tss-wg-radius-key);
+}
+
+body.tss-theme-weniger .tss-taskboard-tab.tss-taskboard-tab-active {
+    background: var(--tss-wg-well-fill);
+    box-shadow: var(--tss-wg-pressed);
+}

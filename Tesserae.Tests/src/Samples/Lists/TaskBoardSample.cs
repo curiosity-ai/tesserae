@@ -12,11 +12,14 @@ namespace Tesserae.Tests.Samples
 
         public TaskBoardSample()
         {
+            var todo       = TaskBoardColumn("To Do");
+            var inProgress = TaskBoardColumn("In Progress");
+
             var board = TaskBoard()
                 .OnColumnDrop(e => console.log($"Column dropped: oldIndex={e.oldIndex}, newIndex={e.newIndex}"))
                 .OnColumnUpdate(e => console.log($"Column updated: oldIndex={e.oldIndex}, newIndex={e.newIndex}"))
                 .Columns(
-                    TaskBoardColumn("To Do")
+                    todo
                         .OnCardAdd(e => console.log("Card added to To Do"))
                         .OnCardRemove(e => console.log("Card removed from To Do"))
                         .OnCardDrop(e => console.log("Card dropped in To Do"))
@@ -37,7 +40,7 @@ namespace Tesserae.Tests.Samples
                                     Avatar(initials: "KL").Size(AvatarSize.XSmall)
                                 ))
                         ),
-                    TaskBoardColumn("In Progress")
+                    inProgress
                         .OnCardAdd(e => console.log("Card added to In Progress"))
                         .OnCardRemove(e => console.log("Card removed from In Progress"))
                         .OnCardDrop(e => console.log("Card dropped in In Progress"))
@@ -84,14 +87,63 @@ namespace Tesserae.Tests.Samples
             var readOnlyToggle = Toggle("Read Only").OnChange((s, e) => board.ReadOnly(s.IsChecked));
             var stretchToggle  = Toggle("Stretch Columns").OnChange((s, e) => board.StretchColumns(s.IsChecked));
 
+            // One card at a time, in place: the other cards keep their elements.
+            var added   = 0;
+            var addCard = Button("Add card").SetIcon(UIcons.Plus).Id("taskboard-add-card").OnClick(() =>
+            {
+                added++;
+                todo.InsertCard(0, TaskBoardCard(TextBlock($"New task {added}")));
+            });
+
+            var startCard = Button("Start first card").SetIcon(UIcons.ArrowRight).Id("taskboard-move-card").OnClick(() =>
+            {
+                var cards = todo.GetCards();
+
+                if (cards.Count > 0) inProgress.InsertCard(0, cards[0]);
+            });
+
+            var sinkCard = Button("Move first to bottom").SetIcon(UIcons.ArrowDown).Id("taskboard-sink-card").OnClick(() =>
+            {
+                var cards = inProgress.GetCards();
+
+                if (cards.Count > 1) inProgress.MoveCard(cards[0], cards.Count - 1);
+            });
+
+            var removeCard = Button("Remove last card").SetIcon(UIcons.Trash).Id("taskboard-remove-card").OnClick(() =>
+            {
+                var cards = todo.GetCards();
+
+                if (cards.Count > 0) todo.RemoveCard(cards[cards.Count - 1]);
+            });
+
+            var narrow = TaskBoard()
+               .ReorderColumns(false)
+               .Columns(
+                    TaskBoardColumn("Backlog").Cards(
+                        TaskBoardCard(TextBlock("Write the release notes")),
+                        TaskBoardCard(TextBlock("Triage the crash reports")).Header(Badge("Bug").Danger()),
+                        TaskBoardCard(TextBlock("Plan the next sprint"))),
+                    TaskBoardColumn("Doing").Cards(
+                        TaskBoardCard(TextBlock("Review the board layout")).Header(Badge("Design").Primary())),
+                    TaskBoardColumn("Done").Cards(
+                        TaskBoardCard(TextBlock("Ship 1.2")),
+                        TaskBoardCard(TextBlock("Fix the login redirect"))))
+               .Id("taskboard-narrow")
+               .Height(460.px());
+
             _content = SectionStack().Secondary()
                .SampleTitle(typeof(TaskBoardSample), UIcons.ClipboardList, "A board for managing tasks")
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
                     TextBlock("TaskBoard provides a Trello-like interface with draggable columns and cards. Use it for Kanban boards and task management."),
                     HStack().Children(toggle, readOnlyToggle, stretchToggle),
-                    board.Height(600.px())
-               )).SetTitle("Overview")))
+                    HStack().Wrap().Gap(8.px()).Children(addCard, startCard, sinkCard, removeCard),
+                    board.Id("taskboard-main").Height(600.px())
+               )).SetTitle("Overview"),
+                    Card(VStack().WS().Children(
+                    TextBlock("A board narrower than 640px shows one column at a time: swipe between them, or tap a tab. On a touch screen, hold a card to pick it up.").Secondary(),
+                    Stack().MaxWidth(380.px()).WS().Children(narrow)
+               )).SetTitle("Narrow")))
                .SeeAlso(typeof(CardSample), typeof(PlanSample), typeof(DetailsListSample), typeof(GesturesSample), typeof(StackSample));
         }
 

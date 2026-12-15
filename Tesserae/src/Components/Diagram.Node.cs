@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 
@@ -12,29 +13,14 @@ namespace Tesserae
         /// foreground/background colors, dragging, and click / context-menu events. Icon-only nodes render as circles.
         /// </summary>
         [Transpose.Name("tss.DiagramNode")]
-        public class Node : IComponent, IHasBackgroundColor, IHasForegroundColor
+        public class Node : Shape, IHasBackgroundColor, IHasForegroundColor
         {
-            private static readonly string[] _styleClasses = new[] { "tss-diagram-node-default", "tss-diagram-node-primary", "tss-diagram-node-secondary", "tss-diagram-node-success", "tss-diagram-node-danger" };
+            private static readonly string[] _styleClasses = new[] { "tss-diagram-node-default", "tss-diagram-node-primary", "tss-diagram-node-secondary", "tss-diagram-node-success", "tss-diagram-node-danger", "tss-diagram-node-warning" };
 
             private readonly HTMLElement     _element;
             private readonly HTMLSpanElement _textSpan;
             private          HTMLElement     _iconElement;
-            private          Diagram         _owner;
-            private          bool            _suppressClick;
-
-            private event ComponentEventHandler<Node, MouseEvent> Clicked;
-            private event ComponentEventHandler<Node, MouseEvent> ContextMenu;
-
-            internal double X;
-            internal double Y;
-            internal double MeasuredWidth;
-            internal double MeasuredHeight;
-
-            /// <summary>
-            /// True after the node is positioned explicitly (via <see cref="At"/>) or dragged by the user - pinned
-            /// nodes keep their position when the automatic layout runs.
-            /// </summary>
-            internal bool IsPinned;
+            private          string          _tone = "default";
 
             /// <summary>
             /// Initializes a new instance of this class.
@@ -42,22 +28,9 @@ namespace Tesserae
             public Node(string text = "")
             {
                 _textSpan = Span(Att("tss-diagram-node-text", text: text));
-                _element  = Div(Att("tss-diagram-node tss-diagram-node-default"), _textSpan);
+                _element  = Div(Att("tss-diagram-shape tss-diagram-node tss-diagram-node-default"), _textSpan);
 
                 MoveTo(0, 0);
-                HookDragEvents();
-
-                _element.addEventListener("click", e =>
-                {
-                    if (_suppressClick)
-                    {
-                        _suppressClick = false;
-                        return;
-                    }
-                    Clicked?.Invoke(this, e.As<MouseEvent>());
-                });
-
-                _element.addEventListener("contextmenu", e => ContextMenu?.Invoke(this, e.As<MouseEvent>()));
             }
 
             /// <summary>
@@ -88,14 +61,28 @@ namespace Tesserae
                 {
                     _textSpan.innerText = value;
                     UpdateIconOnlyState();
-                    _owner?.RequestAutoArrange();
+                    Resized();
                 }
             }
+
+            /// <inheritdoc />
+            public override string Title => _textSpan.innerText;
 
             /// <summary>
             /// Renders the component's root HTML element.
             /// </summary>
-            public HTMLElement Render() => _element;
+            public override HTMLElement Render() => _element;
+
+            internal override bool IsBuilt => true;
+
+            internal override bool NeedsMeasuring => !HasSize;
+
+            internal override void ComputeSize()
+            {
+                MeasuredWidth  = _element.offsetWidth;
+                MeasuredHeight = _element.offsetHeight;
+                HasSize        = MeasuredWidth > 0;
+            }
 
             /// <summary>
             /// Sets the text of the node.
@@ -150,6 +137,7 @@ namespace Tesserae
                     _iconElement.remove();
                     _iconElement = null;
                     UpdateIconOnlyState();
+                    Resized();
                 }
                 return this;
             }
@@ -157,32 +145,32 @@ namespace Tesserae
             /// <summary>
             /// Styles the node using the default tone.
             /// </summary>
-            public Node Default() => SetStyle("tss-diagram-node-default");
+            public Node Default() => SetStyle("default");
 
             /// <summary>
             /// Styles the node using the primary tone.
             /// </summary>
-            public Node Primary() => SetStyle("tss-diagram-node-primary");
+            public Node Primary() => SetStyle("primary");
 
             /// <summary>
             /// Styles the node using the secondary tone.
             /// </summary>
-            public Node Secondary() => SetStyle("tss-diagram-node-secondary");
+            public Node Secondary() => SetStyle("secondary");
 
             /// <summary>
             /// Styles the node using the success tone.
             /// </summary>
-            public Node Success() => SetStyle("tss-diagram-node-success");
+            public Node Success() => SetStyle("success");
 
             /// <summary>
             /// Styles the node using the danger tone.
             /// </summary>
-            public Node Danger() => SetStyle("tss-diagram-node-danger");
+            public Node Danger() => SetStyle("danger");
 
             /// <summary>
             /// Styles the node using the warning tone.
             /// </summary>
-            public Node Warning() => SetStyle("tss-diagram-node-warning");
+            public Node Warning() => SetStyle("warning");
 
             /// <summary>
             /// Configures the node with arbitrary background, foreground and border colors.
@@ -208,9 +196,22 @@ namespace Tesserae
             /// </summary>
             public Node At(double x, double y)
             {
-                MoveTo(x, y);
-                IsPinned = true;
-                _owner?.RequestAutoArrange();
+                SetPinned(x, y);
+                return this;
+            }
+
+            /// <summary>
+            /// Makes a click on the node open <paramref name="child"/> inside it: the node grows into a box that fills the view,
+            /// and the child diagram is drawn in it. Escape or the box's back button returns.
+            /// </summary>
+            public Node Opens(string title, Diagram child) => Opens(title, () => Task.FromResult(child));
+
+            /// <summary>
+            /// Makes a click on the node open a child diagram, built (or fetched) the first time it is opened.
+            /// </summary>
+            public Node Opens(string title, Func<Task<Diagram>> child)
+            {
+                SetChild(title, child);
                 return this;
             }
 
@@ -219,7 +220,7 @@ namespace Tesserae
             /// </summary>
             public Node OnClick(ComponentEventHandler<Node, MouseEvent> onClick)
             {
-                Clicked += onClick;
+                AddClick(onClick);
                 return this;
             }
 
@@ -237,7 +238,7 @@ namespace Tesserae
             /// </summary>
             public Node OnContextMenu(ComponentEventHandler<Node, MouseEvent> onContextMenu)
             {
-                ContextMenu += onContextMenu;
+                AddContextMenu(onContextMenu);
                 return this;
             }
 
@@ -250,33 +251,42 @@ namespace Tesserae
                 action.Invoke();
             });
 
-            internal void AttachTo(Diagram owner)
+            internal override void OnChildChanged()
             {
-                _owner = owner;
+                _element.UpdateClassIf(ChildLoader is object, "tss-diagram-shape-opens");
             }
 
-            internal void MoveTo(double x, double y)
+            internal override void DrawOnCanvas(CanvasRenderingContext2D ctx, DiagramPalette p, double zoom)
             {
-                X = x;
-                Y = y;
-                _element.style.left = $"{x}px";
-                _element.style.top  = $"{y}px";
+                var fill = _tone == "primary" ? p.Primary : _tone == "success" ? p.Success : _tone == "danger" ? p.Danger : _tone == "warning" ? p.Warning : _tone == "secondary" ? p.Secondary : p.Background;
+                var text = _tone == "default" || _tone == "secondary" ? p.Foreground : p.PrimaryForeground;
+
+                RoundRect(ctx, X, Y, MeasuredWidth, MeasuredHeight, MeasuredHeight / 2);
+                ctx.fillStyle = fill;
+                ctx.fill();
+                ctx.strokeStyle = p.Border;
+                ctx.lineWidth   = 1 / zoom;
+                ctx.stroke();
+
+                if (zoom * 13 >= 6 && !string.IsNullOrEmpty(Title))
+                {
+                    ctx.fillStyle    = text;
+                    ctx.font         = "500 13px " + p.Font;
+                    ctx.textAlign    = "center";
+                    ctx.textBaseline = "middle";
+                    ctx.fillText(Title, X + MeasuredWidth / 2, Y + MeasuredHeight / 2);
+                }
             }
 
-            internal void Measure()
-            {
-                MeasuredWidth  = _element.offsetWidth;
-                MeasuredHeight = _element.offsetHeight;
-            }
-
-            private Node SetStyle(string styleClass)
+            private Node SetStyle(string tone)
             {
                 foreach (var cls in _styleClasses)
                 {
                     _element.classList.remove(cls);
                 }
 
-                _element.classList.add(styleClass);
+                _tone = tone;
+                _element.classList.add("tss-diagram-node-" + tone);
                 return this;
             }
 
@@ -290,68 +300,18 @@ namespace Tesserae
                 _iconElement = newIcon;
                 _element.insertBefore(_iconElement, _textSpan);
                 UpdateIconOnlyState();
-                _owner?.RequestAutoArrange();
+                Resized();
+            }
+
+            private void Resized()
+            {
+                HasSize = false;
+                Owner?.RequestAutoArrange();
             }
 
             private void UpdateIconOnlyState()
             {
                 _element.UpdateClassIf(string.IsNullOrEmpty(_textSpan.innerText) && _iconElement is object, "tss-diagram-node-icon-only");
-            }
-
-            private void HookDragEvents()
-            {
-                double startX = 0, startY = 0, origX = 0, origY = 0;
-                bool   moved  = false;
-
-                _element.onmousedown += (me) =>
-                {
-                    if (me.button != 0) return;
-
-                    startX = me.clientX;
-                    startY = me.clientY;
-                    origX  = X;
-                    origY  = Y;
-                    moved  = false;
-
-                    window.onmousemove += Drag;
-                    window.onmouseup   += StopDrag;
-                    StopEvent(me);
-                };
-
-                void Drag(MouseEvent me)
-                {
-                    var dx = me.clientX - startX;
-                    var dy = me.clientY - startY;
-
-                    if (!moved && (Math.Abs(dx) + Math.Abs(dy)) > 3)
-                    {
-                        moved    = true;
-                        IsPinned = true;
-                        _element.classList.add("tss-diagram-node-dragging");
-                    }
-
-                    if (moved)
-                    {
-                        MoveTo(origX + dx, origY + dy);
-                        _owner?.OnNodeDragged();
-                    }
-                    StopEvent(me);
-                }
-
-                void StopDrag(MouseEvent me)
-                {
-                    window.onmousemove -= Drag;
-                    window.onmouseup   -= StopDrag;
-                    _element.classList.remove("tss-diagram-node-dragging");
-
-                    if (moved)
-                    {
-                        //The click event fires right after mouseup - swallow it so dragging doesn't trigger OnClick
-                        _suppressClick = true;
-                        window.setTimeout((_) => _suppressClick = false, 100);
-                    }
-                    StopEvent(me);
-                }
             }
         }
     }

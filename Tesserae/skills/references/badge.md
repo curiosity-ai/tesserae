@@ -34,6 +34,7 @@ Removable (Chip etc.):
 
 - `.Removable(bool = true)` — show a remove button.
 - `.OnRemove(Action<T>)` — handle removal (also enables the button).
+- `.OnClick((t, e) => …)` — make the whole token clickable (pointer cursor); a click on its remove button raises only `OnRemove`.
 
 ## Example
 

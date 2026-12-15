@@ -56,6 +56,7 @@ namespace Tesserae.Tests.Samples
             // same instance, demonstrating in-place DOM reconciliation.
             var streamedPlan = Plan("Deep research: SCIM provisioning")
                 .HideStartStopButton()
+                .OnSubstepClick((step, substep) => Toast().Information($"Open {substep} of {step}"))
                 .MaxWidth(800.px());
             streamedPlan.Render().style.maxWidth = "800px";
 
