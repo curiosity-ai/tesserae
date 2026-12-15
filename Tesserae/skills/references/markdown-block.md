@@ -177,6 +177,7 @@ md.Text = "Updated **content**.";
 
 ## Related
 
+- AnnotatedMarkdown — a model's Markdown with the claims a judge found in it, with sources and verdicts — `annotated-markdown.md`
 - CodeDiff — a unified diff rather than prose — `code-diff.md`
 - Mermaid — the same diagram renderer as a standalone component — `mermaid.md`
 - Flint charts — `flint` fences, `IFlintTheme` and `FlintThemes` — `flint-charts.md`

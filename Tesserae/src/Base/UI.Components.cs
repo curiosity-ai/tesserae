@@ -909,6 +909,15 @@ namespace Tesserae
         public static MarkdownBlock MarkdownBlock(string text = "", MarkdownSanitization sanitization = MarkdownSanitization.Default, MarkdownContentSources sources = null) => new MarkdownBlock(text, sanitization, sources);
 
         /// <summary>
+        /// Creates a <see cref="Tesserae.AnnotatedMarkdown"/> component: Markdown a model generates, streamed in, with the
+        /// claims a judge found in it shown on it (see <see cref="Tesserae.AnnotationJudge"/>).
+        /// </summary>
+        /// <param name="markdown">The text so far.</param>
+        /// <param name="sanitization">How strictly to sanitize the rendered HTML.</param>
+        /// <param name="sources">Where the Markdown may load content from; source links are shown only for URLs it allows. <c>null</c> is <see cref="MarkdownContentSources.Any"/>.</param>
+        public static AnnotatedMarkdown AnnotatedMarkdown(string markdown = "", MarkdownSanitization sanitization = MarkdownSanitization.Default, MarkdownContentSources sources = null) => new AnnotatedMarkdown(markdown, sanitization, sources);
+
+        /// <summary>
         /// Creates a <see cref="Tesserae.Mermaid"/> component that draws Mermaid diagram source as themed SVG, with Pele.
         /// </summary>
         /// <param name="source">The Mermaid source.</param>
