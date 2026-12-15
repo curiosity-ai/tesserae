@@ -76,7 +76,7 @@ namespace Tesserae.Tests.Samples
                         DrivingContentExample(),
 
                         SampleSubTitle("Event handling"),
-                        TextBlock("OnChange fires on every change but not for the initial selection.").Secondary(),
+                        TextBlock("OnChange fires on every change but not for the initial selection, here the Select made before it.").Secondary(),
                         EventExample(),
 
                         SampleSubTitle("Two-way binding"),
@@ -240,6 +240,7 @@ namespace Tesserae.Tests.Samples
             return IconToggle(
                     IconToggleItem(UIcons.Sun,  "Light appearance", "light"),
                     IconToggleItem(UIcons.Moon, "Dark appearance",  "dark"))
+               .Select("dark")
                .OnChange((sender, value) => Toast().Information($"Appearance is now {value}"));
         }
 

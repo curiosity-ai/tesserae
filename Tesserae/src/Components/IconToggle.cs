@@ -100,7 +100,8 @@ namespace Tesserae
         public void SetBoundValue(T value) => Select(value);
 
         /// <summary>
-        /// Calls the handler whenever the selection changes, but not for the initial selection.
+        /// Calls the handler whenever the selection changes, but not for the initial selection,
+        /// nor for a <see cref="Select"/> or binding made before this call.
         /// </summary>
         public IconToggle<T> OnChange(Action<IconToggle<T>, T> onChange)
         {
