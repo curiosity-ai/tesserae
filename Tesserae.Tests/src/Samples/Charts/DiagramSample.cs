@@ -72,7 +72,7 @@ namespace Tesserae.Tests.Samples
                         TextBlock("Click the left node, or right-click it for the context menu event. The right node was pinned with At(x, y). Clicks are not raised after dragging a node."),
                         eventsDiagram,
                         SampleSubTitle("Cards, ports, groups and nested diagrams"),
-                        TextBlock("Cards have a header and rows; an edge can start or end at a row's port. Groups frame what belongs together. Click Billing to open the diagram inside it, and Invoice inside that. Escape or the breadcrumb goes back. Ctrl+wheel or the corner buttons zoom."),
+                        TextBlock("Cards have a header and rows; an edge can start or end at a row's port. A card is as wide as its text, up to a limit; hover cut-short text to read it whole. Groups frame what belongs together. Click Billing to open the diagram inside it, and Invoice inside that. Escape or the breadcrumb goes back. Ctrl+wheel or the corner buttons zoom."),
                         architecture,
                         SampleSubTitle("Thousands of cards"),
                         TextBlock("2,000 cards in 40 groups of services. Only the cards in view are in the page; zoomed out, or with more than 400 in view, they are drawn on the canvas. The wheel zooms here."),
@@ -92,7 +92,7 @@ namespace Tesserae.Tests.Samples
             var payments = DiagramCard("Payments gateway", DiagramCardKind.Service).Subtitle("Python").AddRow("SEPA", key: "sepa").AddRow("Cards", key: "cards");
             var events   = DiagramCard("invoice-events", DiagramCardKind.Queue).Subtitle("Kafka topic");
             var db2      = DiagramCard("DB2 BILLDB", DiagramCardKind.Database).AddRow("INVOICE").AddRow("CUSTOMER").AddRow("TAX_RATE");
-            var bank     = DiagramCard("Bank", DiagramCardKind.External).Subtitle("EBICS");
+            var bank     = DiagramCard("Bank", DiagramCardKind.External).Subtitle("EBICS · SEPA credit transfers, direct debits, returns and the nightly settlement files for every region");
             var clerk    = DiagramCard("Billing clerk", DiagramCardKind.Actor);
 
             billing.Opens("Billing", () => System.Threading.Tasks.Task.FromResult(BuildBillingInside()));

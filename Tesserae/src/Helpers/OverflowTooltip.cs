@@ -4,8 +4,9 @@ using static Transpose.Core.dom;
 namespace Tesserae
 {
     /// <summary>
-    /// Gives a <see cref="TextBlock"/>, a <see cref="Label"/>'s caption or an <see cref="InlineLabel"/> whose text is cut
-    /// short - an ellipsis, a line clamp - a tooltip with the whole text, built the first time the pointer rests on it.
+    /// Gives a <see cref="TextBlock"/>, a <see cref="Label"/>'s caption, an <see cref="InlineLabel"/> or any element carrying
+    /// <see cref="OptInClass"/> whose text is cut short - an ellipsis, a line clamp - a tooltip with the whole text, built the
+    /// first time the pointer rests on it.
     /// Text that fits gets nothing, and so does an element that already has a tooltip (or sits inside one that does).
     /// </summary>
     /// <remarks>
@@ -24,6 +25,9 @@ namespace Tesserae
         /// an <see cref="InlineLabel"/> path draws its separator as a glyph, so its text content reads "BoxFiles".
         /// </summary>
         internal const string TextProperty = "_tssOverflowText";
+
+        /// <summary>The class a component puts on an element of its own (a diagram card's title, a row) to be treated the same way.</summary>
+        internal const string OptInClass = "tss-overflow-tooltip";
 
         /// <summary>The element property the tippy built here is kept under, so it can be told apart from a real tooltip.</summary>
         private const string InstanceProperty = "_tssOverflowTippy";
@@ -55,7 +59,7 @@ namespace Tesserae
 
             if (element is null || element.classList is null) return;
 
-            if (!element.classList.contains("tss-textblock") && !element.classList.contains("tss-inlinelabel") && !IsLabelCaption(element)) return;
+            if (!element.classList.contains("tss-textblock") && !element.classList.contains("tss-inlinelabel") && !element.classList.contains(OptInClass) && !IsLabelCaption(element)) return;
 
             //Built already: its own hover handlers take it from here
             if (IsOurs(element)) return;
