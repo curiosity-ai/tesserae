@@ -23,10 +23,24 @@ one element in place (see `text-block.md`). Use `Defer` when the structure chang
 - `.Refresh()` / `.RefreshAsync()` — re-run the generator.
 - `.Debounce(delayInMs, millisecondsForLoadingMessage = 1000)` and `.Debounce(delayInMs, maxDelayInMs, …)` — coalesce rapid refreshes.
 - `.DoNotWaitForComponentMountingBeforeRendering()` — skip the mount wait (cheaper when many items render and immediate mounting is known).
+- `.ResetStateOnRefresh()` — the content of each refresh starts at the top (see "What a refresh keeps").
 
 The `loadMessage` is any `IComponent` (ideally a `Skeleton()` shaped like the result, or a `Spinner(...)`); shown after a short delay. Without one, Defer shows the toolkit's spinner labelled "Loading..." once the delay has passed (see `spinner.md`).
 
 If the generator fails, the Defer shows "Error rendering async element" with the exception the generator threw, writes it to the console, and a pending `RefreshAsync()` completes. The next successful run replaces the error.
+
+## What a refresh keeps
+
+A refresh replaces the content with new elements. The scroll position of every scrolled element inside the old
+content is put back on the new one, so a list that reloads stays where the user was, also when the loading
+message was shown in between. An element is found again by its place in the content and its tag; content that
+changed shape gets no position.
+
+Call `.ResetStateOnRefresh()` when the new content is a different thing and should start at the top:
+
+```csharp
+Defer(step, async s => await LoadStep(s)).ResetStateOnRefresh()
+```
 
 ## Example
 

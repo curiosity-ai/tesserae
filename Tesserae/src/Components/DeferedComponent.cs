@@ -25,6 +25,12 @@ namespace Tesserae
         private          int _loadingMessageDelay = 1000;
         private          TaskCompletionSource<bool> _refreshCompleted;
 
+        //What the content on screen had scrolled to, kept from the moment it is taken away until the content that
+        //replaces it is in: straight away, or after the loading message has been shown in between.
+        private KeptScroll _keptScroll;
+        private bool       _showsContent;
+        private bool       _resetStateOnRefresh;
+
 
         private int id = 0;
         private DeferedComponent(Func<Task<IComponent>> asyncGenerator, IComponent loadMessage, Spinner defaultLoadingMessageIfAny)
@@ -168,6 +174,8 @@ namespace Tesserae
 
                     if (currentID == id)
                     {
+                        KeepScroll();
+
                         ClearChildren(Container);
                         Container.appendChild(_loadMessage.Render());
                     }
@@ -187,6 +195,8 @@ namespace Tesserae
                             Container.classList.remove("tss-defer-with-loading-msg");
                         }
 
+                        KeepScroll();
+
                         ClearChildren(Container);
 
                         //IsFaulted is asked first: a faulted task is also completed, and reading the Result of
@@ -205,9 +215,17 @@ namespace Tesserae
 
                             if (r.Result is object)
                             {
-                                Container.appendChild(r.Result.Render());
+                                var content = r.Result.Render();
+
+                                if (_keptScroll != null) _keptScroll.RestoreOnceMounted(Container, content);
+
+                                Container.appendChild(content);
                             }
                         }
+
+                        //Kept for content only: an error block has nothing in common with what was there.
+                        _keptScroll   = null;
+                        _showsContent = succeeded;
 
                         if (_refreshCompleted is object)
                         {
@@ -220,6 +238,21 @@ namespace Tesserae
                 })
                .FireAndForget();
         }
+
+        //Called before anything replaces what the container holds. Only content has a position worth keeping (not the
+        //loading message, not an error), and only the first replacement of a refresh sees that content.
+        private void KeepScroll()
+        {
+            if (_resetStateOnRefresh || !_showsContent) return;
+
+            _keptScroll   = KeptScroll.Capture(Container);
+            _showsContent = false;
+        }
+
+        /// <summary>
+        /// The content of each refresh starts at the top, as if it were shown for the first time.
+        /// </summary>
+        internal void ResetStateOnRefresh() => _resetStateOnRefresh = true;
 
         /// <summary>
         /// Puts the error of a failed generator in <paramref name="container"/> and on the console.

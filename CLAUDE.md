@@ -466,6 +466,24 @@ Two things that has to get right, and both were bugs before it existed:
   `Layers.CurrentZIndex` reads z-indices, so there is no counter to get out of step: an element
   removed without releasing simply stops being found.
 
+### A Defer keeps the state of the content it replaces
+
+A `Defer` refresh **replaces** its content with new elements. It never patches the old ones: an element that stayed
+would keep its old event handlers, and a click would run old code. What the old elements held is carried over to
+the new ones instead, starting with scroll positions ([KeptScroll.cs](Tesserae/src/Helpers/HTML/KeptScroll.cs)): taken
+before the first replacement of a refresh (the loading message or the result) and put back on the result.
+
+- **An element is found again by its child-index path from the container and its tag.** That is a guess, so a
+  mismatch restores nothing rather than something on the wrong element.
+- **The restore waits for the content's own mount callbacks.** `ScrollY()` makes its element scrollable from
+  `DomObserver.WhenMounted`, which fires in an animation frame; a position set before that does not hold.
+  `RestoreOnceMounted` registers on the new element *before* it is added, so it runs after the content's callbacks in
+  that same frame, ahead of the paint.
+- **`.ResetStateOnRefresh()` is an extension method, not a member of `IDefer`**, because applications implement
+  `IDefer` themselves.
+- `Tesserae.Bench/playwright/defer-state.js` is the test, over the Defer sample. State added here later (focus, text
+  selection) gets its checks there.
+
 ### One spinner
 
 A component that shows it is waiting draws the toolkit's spinner: `UI.Spinner()` where it wants the

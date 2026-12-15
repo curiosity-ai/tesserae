@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Threading.Tasks;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
@@ -43,6 +44,8 @@ namespace Tesserae.Tests.Samples
                         }).H(48).WS()
                     )).SetTitle("Default loading message")))
                .FlatSection(Stack().Children(
+                    Card(KeepsItsPlace()).SetTitle("A refresh keeps the scroll position")))
+               .FlatSection(Stack().Children(
                     Card(FailingDefer()).SetTitle("When loading fails")))
                .SeeAlso(typeof(DeferWithProgressSample), typeof(BindingSample), typeof(SkeletonSample), typeof(SpinnerSample));
             SetChildren(stack, 5);
@@ -81,6 +84,33 @@ namespace Tesserae.Tests.Samples
                         )).Skeleton()
                     )));
             }
+        }
+
+        // Two lists on one source. Each refresh builds new rows; the first list stays where it was scrolled to.
+        private static IComponent KeepsItsPlace()
+        {
+            var run  = new SettableObservable<int>(1);
+            var wait = 50;
+
+            Func<IDefer> list = () => Defer(run, async r =>
+            {
+                await Task.Delay(wait);
+
+                return (IComponent)VStack().WS().H(140).ScrollY().Children(
+                    Enumerable.Range(1, 40).Select(i => (IComponent)TextBlock($"Run {r}, row {i}")).ToArray());
+            });
+
+            return VStack().WS().Children(
+                HStack().Children(
+                    Button("Refresh").Id("tss-defer-sample-refresh-fast").OnClick(() => { wait = 50; run.Value++; }),
+                    Button("Refresh slowly").Id("tss-defer-sample-refresh-slow").Tooltip("Long enough for the loading message to show").OnClick(() => { wait = 1500; run.Value++; })),
+                HStack().WS().Children(
+                    VStack().W(10).Grow().Children(
+                        Label("Default"),
+                        list().Id("tss-defer-sample-kept")),
+                    VStack().W(10).Grow().Children(
+                        Label(".ResetStateOnRefresh()"),
+                        list().ResetStateOnRefresh().Id("tss-defer-sample-reset"))));
         }
 
         // The generator fails on demand, so the page loads clean and the failure is one click away.
