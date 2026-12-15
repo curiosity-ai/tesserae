@@ -194,8 +194,7 @@ namespace Tesserae
 
                         if (r.IsFaulted)
                         {
-                            Container.appendChild(TextBlock("Error rendering async element").Danger());
-                            Container.appendChild(TextBlock(r.Exception.ToString()).XSmall());
+                            DeferedComponent.ShowFailure(Container, r.Exception);
                             _refreshCompleted?.SetResult(false);
                         }
                         else if (r.IsCanceled)
