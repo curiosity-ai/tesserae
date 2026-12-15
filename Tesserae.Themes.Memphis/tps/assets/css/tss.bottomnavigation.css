@@ -1,0 +1,43 @@
+/* ==========================================================================
+   Memphis theme - BottomNavigation
+   --------------------------------------------------------------------------
+   The tab bar is the sidebar's laminate with its thick black edge along
+   the top. Items are rounded tiles; the current one is bubblegum with a
+   black line and a small hard shadow. A badge is a tomato disc with a line.
+   ========================================================================== */
+
+body.tss-theme-memphis .tss-bottomnav {
+    border-top: var(--tss-mp-bw) solid var(--tss-mp-line);
+    padding-top: 8px;
+}
+
+body.tss-theme-memphis .tss-bottomnav-item {
+    border: var(--tss-mp-bw) solid transparent;
+    border-radius: 12px;
+}
+
+body.tss-theme-memphis .tss-bottomnav-label {
+    font-weight: 700;
+}
+
+body.tss-theme-memphis .tss-bottomnav-item.tss-bottomnav-selected,
+body.tss-theme-memphis .tss-bottomnav-item.tss-bottomnav-selected:hover {
+    background: rgb(var(--tss-mp-pink-root));
+    border-color: var(--tss-mp-line);
+    color: var(--tss-mp-on-accent);
+    box-shadow: 2px 2px 0 0 var(--tss-mp-line);
+}
+
+body.tss-theme-memphis .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-glyph {
+    background-color: transparent;
+}
+
+body.tss-theme-memphis .tss-bottomnav-badge {
+    box-shadow: none;
+    border: 2px solid var(--tss-mp-line);
+    line-height: 14px;
+}
+
+body.tss-theme-memphis .tss-bottomnav-badge.tss-bottomnav-badge-warning {
+    color: var(--tss-mp-on-accent);
+}

@@ -1,0 +1,73 @@
+/* ==========================================================================
+   RetroOS theme - BottomNavigation
+   --------------------------------------------------------------------------
+   The tab bar is the bottom edge of a window: a 1px black line above a
+   strip of icons with Chicago captions. Pointing at a cell does nothing,
+   like a desktop icon; pressing it and being the current one invert it
+   (the Finder's selected icon: black box, white caption). A badge is a
+   square pixel block ringed in paper; on the inverted cell it turns paper.
+   ========================================================================== */
+
+body.tss-theme-retroos .tss-bottomnav {
+    gap: 0;
+    background: rgb(var(--tss-default-background-color-root));
+    border-top: 1px solid rgb(var(--tss-default-foreground-color-root));
+}
+
+body.tss-theme-retroos .tss-bottomnav-item {
+    border-radius: 0;
+    color: rgb(var(--tss-default-foreground-color-root));
+    transition: none;
+}
+
+body.tss-theme-retroos .tss-bottomnav-item:hover {
+    color: rgb(var(--tss-default-foreground-color-root));
+}
+
+body.tss-theme-retroos .tss-bottomnav-label {
+    font-family: var(--tss-retro-chicago);
+    font-size: 13px;
+    line-height: 14px;
+    font-weight: var(--tss-font-weight-regular);
+}
+
+body.tss-theme-retroos .tss-bottomnav-glyph {
+    border-radius: 0;
+    transition: none;
+}
+
+body.tss-theme-retroos .tss-bottomnav-item:active,
+body.tss-theme-retroos .tss-bottomnav-item.tss-bottomnav-selected,
+body.tss-theme-retroos .tss-bottomnav-item.tss-bottomnav-selected:hover {
+    background: rgb(var(--tss-default-foreground-color-root));
+    color: rgb(var(--tss-default-background-color-root));
+}
+
+body.tss-theme-retroos .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-glyph {
+    background-color: transparent;
+}
+
+body.tss-theme-retroos .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-label {
+    font-weight: var(--tss-font-weight-regular);
+}
+
+body.tss-theme-retroos .tss-bottomnav-item:focus-visible {
+    box-shadow: inset 0 0 0 2px rgb(var(--tss-default-foreground-color-root)), inset 0 0 0 3px rgb(var(--tss-default-background-color-root));
+}
+
+body.tss-theme-retroos .tss-bottomnav-badge,
+body.tss-theme-retroos .tss-bottomnav-badge.tss-bottomnav-badge-warning,
+body.tss-theme-retroos .tss-bottomnav-badge.tss-bottomnav-badge-primary {
+    border-radius: 0;
+    background: rgb(var(--tss-default-foreground-color-root));
+    color: rgb(var(--tss-default-background-color-root));
+    box-shadow: 0 0 0 2px rgb(var(--tss-default-background-color-root));
+    font-family: var(--tss-retro-chicago);
+    font-weight: var(--tss-font-weight-regular);
+}
+
+body.tss-theme-retroos .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-badge {
+    background: rgb(var(--tss-default-background-color-root));
+    color: rgb(var(--tss-default-foreground-color-root));
+    box-shadow: 0 0 0 1px rgb(var(--tss-default-foreground-color-root));
+}

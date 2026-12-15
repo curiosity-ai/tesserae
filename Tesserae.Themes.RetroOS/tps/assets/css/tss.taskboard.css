@@ -66,3 +66,30 @@ body.tss-theme-retroos .tss-taskboard-column.tss-taskboard-column-ghost {
 body.tss-theme-retroos .tss-taskboard-card.tss-taskboard-card-ghost > * {
     visibility: hidden;
 }
+
+/* The compact layout's tabs are menu titles: Chicago, the column on screen highlighted by inverting
+   it, the way a menu title shows it is open. The theme's hover is an inversion too, so the count keeps
+   no chip of its own to vanish into it. */
+body.tss-theme-retroos .tss-taskboard-tab {
+    border-radius: 0;
+    font-family: var(--tss-retro-chicago);
+    color: rgb(var(--tss-default-foreground-color-root));
+}
+
+body.tss-theme-retroos .tss-taskboard-tab:hover {
+    background: transparent;
+}
+
+body.tss-theme-retroos .tss-taskboard-tab.tss-taskboard-tab-active {
+    background: rgb(var(--tss-default-foreground-color-root));
+    color: rgb(var(--tss-default-background-color-root));
+    font-weight: var(--tss-font-weight-regular);
+}
+
+body.tss-theme-retroos .tss-taskboard-tab-count,
+body.tss-theme-retroos .tss-taskboard-tab-active .tss-taskboard-tab-count {
+    min-width: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+}

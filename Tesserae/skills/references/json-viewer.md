@@ -63,3 +63,4 @@ var preview = JsonViewer(json).MaxChildren(50).ShowMore(false);
 - Tree — a general hierarchical list of your own items — `tree.md`
 - PropertyGrid — editing an object's properties — `property-grid.md`
 - DetailsGrid — a handful of label/value rows — `details-grid.md`
+- LogViewer — lines of output rather than a document — `log-viewer.md`

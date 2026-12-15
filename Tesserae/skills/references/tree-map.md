@@ -92,4 +92,5 @@ var find = SearchBox("Find").SearchAsYouType().OnSearch((_, q) =>
 
 - Charts (bar, line, pie, heat map) — `charts.md`
 - Tree — the same hierarchy as an expandable list — `tree.md`
+- Box map — the same hierarchy as boxes with dependency arrows — `box-map.md`
 - Full docs & API: `/tesserae/charts/tree-map`

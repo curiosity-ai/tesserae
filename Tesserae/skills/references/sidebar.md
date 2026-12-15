@@ -56,6 +56,11 @@ changed:
   one takes over its row — keeping its position and its place in the order —
   rather than being dropped as a duplicate. Handing back the *same* item is still
   nothing to do, so a rebuild that changed nothing costs no re-render.
+- **Adding or removing an item touches only that row.** The rows that stay keep
+  their elements, so a group's expanded state, the scroll position, the focus and
+  the state of a row's own components survive it, and so does a shifted child
+  sidebar's scroll. Only a change of layout (opening or closing the sidebar,
+  `.AsNavbar`, `.Sortable`, `.Refresh()`) draws every row again.
 - **Removing matches on the id, not on the object.** `.RemoveContent(item)` /
   `SidebarNav.Remove(item)` take a freshly built item carrying the right id; you
   do not need a reference to the one that is actually up there.

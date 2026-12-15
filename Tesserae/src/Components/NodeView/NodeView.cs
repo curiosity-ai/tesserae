@@ -12,7 +12,7 @@ namespace Tesserae
     /// A NodeView component that provides a visual node-based editor (based on BaklavaJS).
     /// </summary>
     [Name("tss.NodeView")]
-    public class NodeView : IComponent
+    public partial class NodeView : IComponent
     {
         private HTMLDivElement _owner;
         private Raw _parent;
@@ -36,14 +36,18 @@ namespace Tesserae
             {
                 _viewModel = Script.Write<ViewModel>("BaklavaJS.createBaklava({0})", _owner);
 
+                InitializeSettings(settings);
+
+                HookNodeRendering();
+
                 foreach (var v in _whenMounted)
                 {
                     v();
                 }
 
-                HookChangeMonitoring();
+                _whenMounted.Clear();
 
-                InitializeSettings(settings);
+                HookChangeMonitoring();
 
                 window.setTimeout((_) => ReplaceToolbarIcons(), 15); //On a timer to ensure the entire UI is built and rendered
             });
@@ -113,15 +117,19 @@ namespace Tesserae
         {
             Action action = () =>
             {
-                var ib = InterfaceBuilder.New(nodeTypeName);
+                var ib         = InterfaceBuilder.New(nodeTypeName);
                 buildNode(ib);
+                var definition = ib.Build();
+                var ctor       = DefineNode(definition);
+                _nodeConstructors[nodeTypeName] = ctor;
+                _nodeDefinitions[nodeTypeName]  = definition;
                 if(!string.IsNullOrEmpty(ib._category))
                 {
-                    _viewModel.editor.registerNodeType(DefineNode(ib.Build()), new IRegisterNodeTypeOptions() { category = ib._category});
+                    _viewModel.editor.registerNodeType(ctor, new IRegisterNodeTypeOptions() { category = ib._category});
                 }
                 else
                 {
-                    _viewModel.editor.registerNodeType(DefineNode(ib.Build()));
+                    _viewModel.editor.registerNodeType(ctor);
                 }
             };
 
@@ -148,15 +156,19 @@ namespace Tesserae
         {
             Action action = () =>
             {
-                var ib = InterfaceBuilder.New(nodeTypeName).OnUpdate(onUpdate);
+                var ib         = InterfaceBuilder.New(nodeTypeName).OnUpdate(onUpdate);
                 buildBaseNode(ib);
+                var definition = ib.Build();
+                var ctor       = DefineDynamicNode(definition);
+                _nodeConstructors[nodeTypeName] = ctor;
+                _nodeDefinitions[nodeTypeName]  = definition;
                 if (!string.IsNullOrEmpty(ib._category))
                 {
-                    _viewModel.editor.registerNodeType(DefineDynamicNode(ib.Build()), new IRegisterNodeTypeOptions() { category = ib._category });
+                    _viewModel.editor.registerNodeType(ctor, new IRegisterNodeTypeOptions() { category = ib._category });
                 }
                 else
                 {
-                    _viewModel.editor.registerNodeType(DefineDynamicNode(ib.Build()));
+                    _viewModel.editor.registerNodeType(ctor);
                 }
             };
 
@@ -306,6 +318,12 @@ namespace Tesserae
             };
 
             configure?.Invoke(_viewModel.settings);
+
+            _editableToolbar     = _viewModel.settings.toolbar;
+            _editableContextMenu = _viewModel.settings.contextMenu;
+            _editableZoomToFit   = _viewModel.settings.zoomToFit;
+
+            if (_readOnly) ApplyReadOnlySettings();
         }
 
         private void HookChangeMonitoring()
@@ -606,6 +624,18 @@ namespace Tesserae
                 ni.setPort(setPort);
                 return ni;
             }
+            /// <summary>
+            /// Creates an interface that is only a port: it shows its name and carries no control. The usual
+            /// input and output of a node that is drawn for its connections rather than edited.
+            /// </summary>
+            public static NodeInterface PortInterface(string name, bool allowMultipleConnections = false)
+            {
+                var ni = Script.Write<NodeInterface>("new BaklavaJS.Core.NodeInterface({0}, null)", name);
+                ni["allowMultipleConnections"] = allowMultipleConnections;
+                ni.setPort(true);
+                return ni;
+            }
+
             /// <summary>
             /// Creates a static text interface.
             /// </summary>

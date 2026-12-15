@@ -149,6 +149,22 @@ and raw `new UnitSize("calc(100% - 32px)")` for anything else.
 - Modal / popover that must escape clipping → `Layer` (usually via `Dialog`,
   `Modal`, `ContextMenu`).
 
+## Before you build a screen or a component
+
+Read `references/no-slop-ui.md` first. The short version:
+
+- **Don't reinvent the wheel.** Search `references/` by what the thing *does*
+  (`grep -ril 'empty' references/`), then `references/icomponent.md`, then the app's
+  own shared components and the components of the other packages it imports (other
+  Tesserae packages, a product SDK, the app's own libraries). A spinner, a placeholder, an empty state, a table, a tree,
+  a toast, a confirm dialog, a status pill all exist already, themed and accessible;
+  a hand-rolled copy is wrong in every theme it was not written for.
+- **Let the theme own the look**: colour and text tokens, fluent helpers, no hex,
+  no pixel font sizes, no `Render().style`.
+- **Draw every state**: loading, empty, error, disabled - not only the happy path.
+- **No AI slop**: no gradients, glass, hero banners, metric-card walls, fake charts
+  or hover transforms.
+
 ## Reference library — `references/`
 
 Detailed, per-topic docs live in `references/`, one file per component or topic,
@@ -174,6 +190,8 @@ references. Open the reference for whatever you are working with. The full set:
   flickers (`references/text-block.md`).
 - `references/reactive-stats.md` — `ReactiveStats`: count writes, notifications, subscriber runs and
   `Defer` rebuilds in a running app, and find the line that causes them.
+- `references/no-slop-ui.md` — design and review rules: reuse the component that
+  exists, let the theme own the look, draw every state, avoid the generic AI look.
 - `references/creating-a-component.md` — build your own `IComponent`.
 - `references/markdown-block.md` ("Content sources") — `MarkdownContentSources`: which
   hosts rendered Markdown may load images, diagram pictures and chart data from
@@ -195,7 +213,7 @@ horizontal-split-view · hub · masonry · section-stack · split-view · stack 
 
 **Text & Content** — text, labels and rich content blocks
 badge · code-diff · icon-tile · inline-label · keyboard-shortcut · label ·
-list-item-text · markdown-block · section-title · text-block
+list-item-text · log-viewer · markdown-block · section-title · text-block
 
 **Buttons & Commands** — things the user clicks to do something
 action-button · button · command-bar · command-palette · context-menu ·
@@ -216,14 +234,14 @@ property-grid · questionnaire · save-button · saving-toast ·
 unsaved-changes-guard · validator
 
 **Navigation** — moving between pages, sections and tabs
-breadcrumb · card-pivot · inline-pagination · navbar · pagination · pivot ·
+bottom-navigation · breadcrumb · card-pivot · inline-pagination · navbar · pagination · pivot ·
 pivot-selector · segmented-pivot · sidebar · sidebar-brand · sidebar-divider ·
 sidebar-page-bar · sidebar-profile · sidebar-section-header · sidebar-separator ·
 sidebar-status-card · sidenav · stepper · text-breadcrumbs
 
 **Lists & Data** — rendering a collection of items
-conversation · details-grid · details-list · infinite-scrolling-list · items-list ·
-json-viewer · keyed-observable-stack · metadata-panel · observable-stack · sortable-stack ·
+commit-list · conversation · details-grid · details-list · file-explorer-list ·
+infinite-scrolling-list · items-list · json-viewer · keyed-observable-stack · metadata-panel · observable-stack · sortable-stack ·
 stateful-item-row · task-board · timeline · tree · virtualized-list
 
 **Search** — search inputs and their result surfaces
@@ -231,7 +249,7 @@ mark-highlighter · omni-box · omni-result · search-ask-box · search-box ·
 searchable-grouped-list · searchable-list
 
 **Charts & Visualization** — numbers and relationships, drawn
-activity-calendar · bar-list · charts · contribution-bar · data-table · diagram · flint-chart · gantt-chart · mermaid · metric ·
+activity-calendar · bar-list · box-map · charts · contribution-bar · data-table · diagram · flint-chart · gantt-chart · mermaid · metric ·
 node-view · sparkline · target-bar · tree-map · trend-badge · uptime
 
 **Feedback & Status** — progress, notifications and empty states

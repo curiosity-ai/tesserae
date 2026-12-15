@@ -92,9 +92,13 @@ namespace Tesserae.Tests.Samples
         private IComponent Shapes()
         {
             return FeatureCard("Shapes", UIcons.Resize, "Compact and flat",
-                "Compact() tightens the strip and shrinks the tile, for a banner inside something small. Flat() drops the rounding and the side rules, for one pinned edge to edge across a page — which is what a Toast in banner mode uses.",
+                "Compact() tightens the strip and shrinks the tile, for a banner inside something small. In a narrow column the action wraps under the message rather than squeezing it. Flat() drops the rounding and the side rules, for one pinned edge to edge across a page — which is what a Toast in banner mode uses.",
                 Banner("Draft saved", "Every change since 14:02 is in this draft.").Success().Compact(),
                 Banner("Offline", "Changes are kept locally and sent when the connection comes back.").Warning().Compact().Action("Retry", () => Toast().Information("Retrying")),
+                VStack().W(320.px()).Id("banner-narrow").Children(
+                    Banner("Network request", "The agent wants registry.npmjs.org to install a dependency. This tier does not allow it.")
+                       .Warning().SetBadge("Needs you")
+                       .Action(HStack().Gap(8.px()).AlignItemsCenter().Children(Button("Allow").Primary(), Button("Deny")))),
                 VStack().WS().Children(
                     Banner("Scheduled maintenance tonight, 23:00 – 01:00 UTC", "Search stays available; indexing is paused for the window.")
                        .Primary().Flat().OnDismiss(() => Toast().Information("Maintenance banner dismissed"))));
