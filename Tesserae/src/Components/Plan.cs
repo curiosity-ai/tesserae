@@ -286,6 +286,8 @@ namespace Tesserae
         // Model
         private PlanModel _model;
 
+        private Action<string, string> _onSubstepClick;
+
         /// <summary>
         /// Gets the last <see cref="PlanModel"/> passed to <see cref="SetModel"/>,
         /// or <c>null</c> if the component has only been driven by the fluent API.
@@ -504,6 +506,18 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Calls <paramref name="onClick"/> with the step's key and the substep's key (their <c>Id</c>s) when a substep is
+        /// clicked, and shows substeps as clickable. A substep is often a piece of work with more to see - a sub-agent's run, a
+        /// search's results - and this is how a page opens it.
+        /// </summary>
+        public Plan OnSubstepClick(Action<string, string> onClick)
+        {
+            _onSubstepClick = onClick;
+            _innerElement.UpdateClassIf(onClick is object, "tss-plan-clickable-substeps");
+            return this;
+        }
+
+        /// <summary>
         /// Applies the supplied <see cref="PlanModel"/> to the component, updating
         /// the DOM in place. Steps and substeps are matched by their <c>Id</c>
         /// (or a derived positional key when no id is provided) so existing DOM
@@ -653,6 +667,7 @@ namespace Tesserae
                 else
                 {
                     task = new Task(key, stepModel.Title ?? string.Empty, stepModel.Status);
+                    task.SubstepClicked = substep => _onSubstepClick?.Invoke(key, substep);
                     task.UpdateFromModel(stepModel);
                     _tasksByKey[key] = task;
                 }
@@ -704,8 +719,13 @@ namespace Tesserae
             private readonly List<string> _substepOrder = new List<string>();
             private PlanStatus _status;
             private bool _expanded;
+            private PlanStatus? _expandedFor;
+            private bool? _expandedAsked;
 
             internal string Key { get; private set; }
+
+            /// <summary>Raised with a substep's key when it is clicked; set by the owning <see cref="Plan"/>.</summary>
+            internal Action<string> SubstepClicked { get; set; }
 
             /// <summary>
             /// Gets or sets the title of the component.
@@ -824,10 +844,21 @@ namespace Tesserae
                 // Substeps reconcile by key
                 ReconcileSubsteps(model.Substeps ?? new List<PlanSubstepModel>());
 
-                // Expansion (auto unless overridden)
+                // Expansion (auto unless overridden). Applied when the step's status or the model's wish changes, not on every
+                // update: a live plan is updated many times a second, and a step the reader opened must stay open.
                 var hasSubsteps = model.Substeps != null && model.Substeps.Count > 0;
                 _toggleEl.style.display = hasSubsteps ? "" : "none";
-                SetExpanded(hasSubsteps && PlanVisuals.DefaultExpanded(model));
+
+                if (!hasSubsteps)
+                {
+                    SetExpanded(false);
+                }
+                else if (_expandedFor != model.Status || _expandedAsked != model.IsExpanded)
+                {
+                    _expandedFor   = model.Status;
+                    _expandedAsked = model.IsExpanded;
+                    SetExpanded(PlanVisuals.DefaultExpanded(model));
+                }
             }
 
             private void ApplyStatus(PlanStatus status)
@@ -876,6 +907,8 @@ namespace Tesserae
                     else
                     {
                         el = BuildSubstepEl(sub);
+                        var clicked = key;
+                        el.onclick = _ => SubstepClicked?.Invoke(clicked);
                         _substepsByKey[key] = el;
                     }
                 }
