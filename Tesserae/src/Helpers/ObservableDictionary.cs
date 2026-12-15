@@ -17,6 +17,7 @@ namespace Tesserae
         private readonly bool                     _shouldHookNestedObservables;
 
         private DebouncerWithMaxDelay _debouncer;
+        private ReactiveStats.Source _stats;
 
         /// <summary>
         /// Initializes a new instance of this class.
@@ -48,7 +49,9 @@ namespace Tesserae
                 foreach (var kv in _dictionary) HookValue(kv.Value);
             }
 
-            _debouncer = new DebouncerWithMaxDelay(() => ValueChanged?.Invoke(_dictionary), delayInMs: 1);
+            _debouncer = new DebouncerWithMaxDelay(Notify, delayInMs: 1);
+
+            if (ReactiveStats.On) _stats = ReactiveStats.NewSource(ReactiveStats.KindDictionary);
         }
 
         /// <summary>
@@ -233,8 +236,19 @@ namespace Tesserae
             if (_shouldHookNestedObservables) PossibleObservableHelpers.StopObservingIfObservable(v, RaiseOnValueChanged);
         }
 
+        private void Notify()
+        {
+            var handlers = ValueChanged;
+
+            if (ReactiveStats.On && _stats != null) _stats.Notified(handlers);
+
+            handlers?.Invoke(_dictionary);
+        }
+
         private void RaiseOnValueChanged()
         {
+            if (ReactiveStats.On) _stats = ReactiveStats.Write(_stats, ReactiveStats.KindDictionary);
+
             _debouncer.RaiseOnValueChanged();
         }
 
