@@ -165,3 +165,74 @@
     right: 4px !important;
     top: calc(var(--tss-font-size-small) / 2) !important;
 }
+/* --------------------------------------------------------------------------
+   Read-only view (NodeView.ReadOnly): a viewer, not an editor. No node menus,
+   and the ports draw their connections but start none.
+   -------------------------------------------------------------------------- */
+
+.tss-nodeview.tss-nodeview-readonly .baklava-node > .__title > .__menu {
+    display: none !important;
+}
+
+.tss-nodeview.tss-nodeview-readonly .baklava-node-interface .__port {
+    pointer-events: none !important;
+    cursor: default !important;
+}
+
+/* --------------------------------------------------------------------------
+   What a program puts in a node (NodeView.SetNodeContent / SetNodeHeader).
+   The content spans both columns of a two-column node, under its ports.
+   -------------------------------------------------------------------------- */
+
+.tss-nodeview .baklava-node > .__content > .tss-nodeview-node-content {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
+
+    .tss-nodeview .baklava-node > .__content > .tss-nodeview-node-content > div {
+        margin: 0;
+    }
+
+.tss-nodeview .baklava-node > .__title > .tss-nodeview-node-header {
+    flex-grow: 0;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 8px;
+}
+
+.tss-nodeview .baklava-node > .__title > .__title-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* --------------------------------------------------------------------------
+   Accents (NodeView.SetNodeAccent): a bar down the node's left edge.
+   -------------------------------------------------------------------------- */
+
+.tss-nodeview .baklava-node.tss-nodeview-accent-primary { --tss-nodeview-accent: var(--tss-primary-background-color); }
+.tss-nodeview .baklava-node.tss-nodeview-accent-success { --tss-nodeview-accent: var(--tss-success-background-color); }
+.tss-nodeview .baklava-node.tss-nodeview-accent-danger  { --tss-nodeview-accent: var(--tss-danger-background-color); }
+.tss-nodeview .baklava-node.tss-nodeview-accent-warning { --tss-nodeview-accent: var(--tss-warning-background-color); }
+.tss-nodeview .baklava-node.tss-nodeview-accent-neutral { --tss-nodeview-accent: var(--tss-secondary-foreground-color); }
+
+.tss-nodeview .baklava-node[class*="tss-nodeview-accent-"]::before {
+    content: "";
+    position: absolute;
+    left: -1px;
+    top: -1px;
+    bottom: -1px;
+    width: 3px;
+    background: var(--tss-nodeview-accent);
+    border-radius: var(--baklava-node-border-radius) 0 0 var(--baklava-node-border-radius);
+    pointer-events: none;
+    z-index: 1;
+}
+
+/* A port with no control (NodeView.Interfaces.PortInterface) shows only its name; in a viewer that name is a
+   quiet label beside the wire, not a field. */
+.tss-nodeview.tss-nodeview-readonly .baklava-node-interface > .align-middle {
+    font-size: var(--tss-font-size-tiny);
+    color: var(--tss-secondary-foreground-color);
+}
