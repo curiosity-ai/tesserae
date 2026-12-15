@@ -70,6 +70,22 @@ To attribute time inside the toolkit, walk the profile's call tree up from a hot
 the first `tss.js` frame — that names the component or helper responsible. `analyze.js` gives the
 totals; the tree is what tells you whose fault it is.
 
+## Counting reactive work
+
+`reactive-stats-test.js` is the regression test for the counters themselves. It runs the fixed steps of
+`Tesserae.Bench/src/Reactive/` (`window.__benchReactive`) and compares the snapshot with what each step is
+written to do. It asserts counts only, never a timing. Run it after a change to `ReactiveStats` or to
+anything it counts.
+
+```bash
+node reactive-stats-test.js --url http://127.0.0.1:5099/index.html     # exits 1 on a failure
+node reactive-stats-test.js --only value,switch                        # some areas only
+```
+
+One area is two files and no edit to a shared one: its steps in `src/Reactive/Reactive<Area>Scenarios.cs`,
+registered from a `[Ready]` method with `ReactiveScenarios.Register`, and its checks in
+`playwright/reactive-stats-tests/<area>.js`, which the runner finds by itself.
+
 ## Verifying rendering
 
 ```bash

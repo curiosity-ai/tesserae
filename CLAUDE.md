@@ -765,6 +765,21 @@ whether it still renders the same. See
 `tesserae-benchmarking` skill. One-off probe scripts go in
 `Tesserae.Bench/playwright/_*.js`, which is gitignored.
 
+### Counting what the reactive layer does (`ReactiveStats`)
+
+`ReactiveStats` ([ReactiveStats.cs](Tesserae/src/Helpers/ReactiveStats.cs)) counts writes to observables,
+notifications, subscriber runs, the wait between a write and its notification, and the elements a `Defer` or a
+`DeltaComponent` replaces. It is a run-time switch, not a Debug-only build, because the package a consumer
+references is compiled once: `ReactiveStats.Enable()`, or `localStorage["tss-reactive-stats"] = "1"` and a reload,
+and the page reads `window.__tssReactiveStats.snapshot()`. Off, it costs one boolean test per counted point.
+
+- **A new observable type, or a new component that rebuilds content on a change, counts itself**: keep a
+  `ReactiveStats.Source`, call `ReactiveStats.Write` where it is written to and `Notified` / `Replaced` where it
+  acts. Each object literal field of a snapshot is set explicitly, since a missing one adds up to `NaN`.
+- `Tesserae.Bench/playwright/reactive-stats-test.js` is the regression test for the counters: fixed steps in
+  `Tesserae.Bench/src/Reactive/`, compared by count. A new counter gets a file of steps there and a file of checks
+  in `playwright/reactive-stats-tests/`.
+
 ### Test and screenshot in every theme
 
 When you verify a component in the browser or take screenshots of it, cover **every theme**,
