@@ -19,6 +19,7 @@ namespace Tesserae
         private          IComponent _currentLoadMessage;
         private          bool                   _needsRefresh, _waitForComponentToBeMountedBeforeFullyInitiatingRender, _renderHasBeenCalled;
         private          DebouncerWithMaxDelay  _debouncer;
+        private          ReactiveStats.Source   _stats;
         private          int _loadingMessageDelay = 1000;
         private          TaskCompletionSource<bool> _refreshCompleted;
 
@@ -38,6 +39,8 @@ namespace Tesserae
             Container           = DIV(_currentLoadMessage.Render());
 
             _debouncer = new DebouncerWithMaxDelay(() => TriggerRefresh());
+
+            if (ReactiveStats.On) _stats = ReactiveStats.NewSource(ReactiveStats.KindDefer);
         }
 
         internal static DeferedComponentWithProgress Create(Func<Action<float, string>, Task<IComponent>> asyncGenerator, Func<float, string, IComponent> loadMessageGenerator)
@@ -63,6 +66,9 @@ namespace Tesserae
         public void Refresh()
         {
             _needsRefresh = true;
+
+            if (ReactiveStats.On) _stats = ReactiveStats.Write(_stats, ReactiveStats.KindDefer);
+
             _debouncer.RaiseOnValueChanged();
         }
 
@@ -74,6 +80,9 @@ namespace Tesserae
             if (_refreshCompleted is null) _refreshCompleted = new TaskCompletionSource<bool>();
 
             _needsRefresh = true;
+
+            if (ReactiveStats.On) _stats = ReactiveStats.Write(_stats, ReactiveStats.KindDefer);
+
             _debouncer.RaiseOnValueChanged();
             return _refreshCompleted.Task;
         }
@@ -156,6 +165,8 @@ namespace Tesserae
                         // Only replace if content is different (avoid flickering if already showing loading message)
                         if (Container.firstElementChild != renderedMessage)
                         {
+                            if (ReactiveStats.On) ReactiveStats.DeferLoaderShown();
+
                             ClearChildren(Container);
                             Container.appendChild(renderedMessage);
                             Container.classList.add("tss-defer-with-loading-msg");
@@ -190,10 +201,14 @@ namespace Tesserae
 
                         Container.classList.remove("tss-defer-with-loading-msg");
 
+                        if (ReactiveStats.On && _stats != null) _stats.Replaced(Container);
+
                         ClearChildren(Container);
 
                         if (r.IsFaulted)
                         {
+                            if (ReactiveStats.On) ReactiveStats.DeferError();
+
                             Container.appendChild(TextBlock("Error rendering async element").Danger());
                             Container.appendChild(TextBlock(r.Exception.ToString()).XSmall());
                             _refreshCompleted?.SetResult(false);
@@ -214,6 +229,10 @@ namespace Tesserae
                         _refreshCompleted = null;
 
                         Tippy.CheckRepositionNeeded(Container);
+                    }
+                    else if (ReactiveStats.On)
+                    {
+                        ReactiveStats.DeferStaleResult();
                     }
                 })
                .FireAndForget();
