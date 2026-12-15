@@ -16,6 +16,7 @@ namespace Tesserae
         private readonly IObservable<T5> _fifth;
 
         private DebouncerWithMaxDelay _debouncer;
+        private ReactiveStats.Source _stats;
 
 
         /// <summary>
@@ -41,7 +42,9 @@ namespace Tesserae
             _forth  = o4;
             _fifth  = o5;
 
-            _debouncer = new DebouncerWithMaxDelay(() => ValueChanged?.Invoke(Value));
+            _debouncer = new DebouncerWithMaxDelay(Notify);
+
+            if (ReactiveStats.On) _stats = ReactiveStats.NewSource(ReactiveStats.KindCombined);
         }
 
         /// <summary>
@@ -77,8 +80,19 @@ namespace Tesserae
             return new Subscription(() => ValueChanged -= handler);
         }
 
+        private void Notify()
+        {
+            var handlers = ValueChanged;
+
+            if (ReactiveStats.On && _stats != null) _stats.Notified(handlers);
+
+            handlers?.Invoke(Value);
+        }
+
         private void RaiseOnValueChanged()
         {
+            if (ReactiveStats.On) _stats = ReactiveStats.Write(_stats, ReactiveStats.KindCombined);
+
             _debouncer.RaiseOnValueChanged();
         }
     }
