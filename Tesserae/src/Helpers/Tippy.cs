@@ -117,14 +117,23 @@ namespace Tesserae
         /// <summary>
         /// Shows a Tippy popover anchored to the given host element/component with the supplied content and configuration. Returns a delegate that can be invoked to hide the popover programmatically.
         /// </summary>
-        public static void ShowFor(IComponent hostComponent, IComponent tooltip, out Action hide, TooltipAnimation animation = TooltipAnimation.None, TooltipPlacement placement = TooltipPlacement.Top, int delayShow = 0, int delayHide = 0, int maxWidth = 350, bool arrow = false, string theme = null, bool hideOnClick = true, Action onHiddenCallback = null, Func<bool> onHide = null, Action<TippyInstance, MouseEvent> onClickOutside = null, bool manualTrigger = false, int interactiveBorder = 8)
+        /// <returns>
+        /// <c>false</c> when the host has nothing to anchor to (it is not in the document, or it or an ancestor is
+        /// <c>display: none</c>): nothing is shown, <paramref name="hide"/> does nothing and
+        /// <paramref name="onHiddenCallback"/> has already run. A popover that is showing closes the same way when its
+        /// host is removed or hidden.
+        /// </returns>
+        public static bool ShowFor(IComponent hostComponent, IComponent tooltip, out Action hide, TooltipAnimation animation = TooltipAnimation.None, TooltipPlacement placement = TooltipPlacement.Top, int delayShow = 0, int delayHide = 0, int maxWidth = 350, bool arrow = false, string theme = null, bool hideOnClick = true, Action onHiddenCallback = null, Func<bool> onHide = null, Action<TippyInstance, MouseEvent> onClickOutside = null, bool manualTrigger = false, int interactiveBorder = 8)
         {
             var rendered = hostComponent.Render();
 
-            if (!rendered.IsMounted())
+            var (element, _) = Stack.GetCorrectItemToApplyStyle(hostComponent);
+
+            if (!CanAnchor(rendered) || !CanAnchor(element))
             {
                 hide = () => { };
-                return; //Only show tooltips for mounted objects
+                onHiddenCallback?.Invoke();
+                return false;
             }
 
             var appendTo = GetAppendToTarget(rendered);
@@ -135,10 +144,13 @@ namespace Tesserae
             renderedTooltip.style.textOverflow = "ellipsis";
             document.body.appendChild(renderedTooltip);
 
-            var (element, _) = Stack.GetCorrectItemToApplyStyle(hostComponent);
+            ResizeObserver anchorWatch = null;
 
             Action onHiddenInternal = () =>
             {
+                anchorWatch?.disconnect();
+                anchorWatch = null;
+
                 if (element.HasOwnProperty("_tippy"))
                 {
                     Transpose.Script.Write("{0}._tippy.destroy();", element);
@@ -183,6 +195,33 @@ namespace Tesserae
             {
                 onHiddenInternal();
             });
+
+            anchorWatch = CloseWhenHidden(element, onHiddenInternal);
+
+            return true;
+        }
+
+        // A connected element can still have no box: display:none on it or on an ancestor (a parked DockPanel
+        // pane, a collapsed section). Its rect is then 0,0,0,0, and Popper places the popover in the page's
+        // top-left corner, over whatever is drawn there.
+        private static bool CanAnchor(HTMLElement element)
+        {
+            return element.isConnected && element.getClientRects().As<DOMRectList>().length > 0;
+        }
+
+        // The host losing its box while the popover shows is the same as the host being removed: close it.
+        // A ResizeObserver fires when an element goes to display:none, wherever it is scrolled to; an
+        // IntersectionObserver does not when the host was already out of view.
+        private static ResizeObserver CloseWhenHidden(HTMLElement anchor, Action close)
+        {
+            var watch = new ResizeObserver((entries, obs) =>
+            {
+                if (!CanAnchor(anchor)) close();
+            });
+
+            watch.observe(anchor);
+
+            return watch;
         }
 
         private static TooltipPlacement CheckDeadZone(TooltipPlacement placement, HTMLElement appendTo)
@@ -217,20 +256,32 @@ namespace Tesserae
         /// imperatively-shown popovers (menus, comboboxes, etc.) where the user needs to be able to traverse the gap
         /// between the anchor and the popover surface without it closing under them.
         /// </param>
-        public static void ShowFor(HTMLElement hostElement, HTMLElement tooltip, out Action hide, TooltipAnimation animation = TooltipAnimation.None, TooltipPlacement placement = TooltipPlacement.Top, int delayShow = 0, int delayHide = 0, int maxWidth = 350, bool arrow = false, string theme = null, bool hideOnClick = true, Action onHiddenCallback = null, Func<bool> onHide = null, Action<TippyInstance, MouseEvent> onClickOutside = null, bool manualTrigger = false, int interactiveBorder = 8)
+        /// <returns>
+        /// <c>false</c> when <paramref name="hostElement"/> has nothing to anchor to (it is not in the document, or it
+        /// or an ancestor is <c>display: none</c>): nothing is shown, <paramref name="hide"/> does nothing and
+        /// <paramref name="onHiddenCallback"/> has already run. A popover that is showing closes the same way when its
+        /// host is removed or hidden.
+        /// </returns>
+        public static bool ShowFor(HTMLElement hostElement, HTMLElement tooltip, out Action hide, TooltipAnimation animation = TooltipAnimation.None, TooltipPlacement placement = TooltipPlacement.Top, int delayShow = 0, int delayHide = 0, int maxWidth = 350, bool arrow = false, string theme = null, bool hideOnClick = true, Action onHiddenCallback = null, Func<bool> onHide = null, Action<TippyInstance, MouseEvent> onClickOutside = null, bool manualTrigger = false, int interactiveBorder = 8)
         {
-            if (!hostElement.IsMounted())
+            if (!CanAnchor(hostElement))
             {
                 hide = () => { };
-                return; //Only show tooltips for mounted objects
+                onHiddenCallback?.Invoke();
+                return false;
             }
 
             var appendTo = GetAppendToTarget(hostElement);
 
             document.body.appendChild(tooltip);
 
+            ResizeObserver anchorWatch = null;
+
             Action onHiddenInternal = () =>
             {
+                anchorWatch?.disconnect();
+                anchorWatch = null;
+
                 if (hostElement.HasOwnProperty("_tippy"))
                 {
                     Transpose.Script.Write("{0}._tippy.destroy();", hostElement);
@@ -275,6 +326,10 @@ namespace Tesserae
             {
                 onHiddenInternal();
             });
+
+            anchorWatch = CloseWhenHidden(hostElement, onHiddenInternal);
+
+            return true;
         }
 
         /// <summary>
