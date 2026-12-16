@@ -16,6 +16,11 @@ namespace Tesserae
         private readonly Dictionary<Item, Button> _items;
         private readonly SettableObservable<T>    _itemsObservable;
 
+        // Counts the selection changes made through Select. The observable notifies on a later tick, so a
+        // Select (or binding) made just before OnChange would otherwise reach the new handler as a change.
+        // OnChange compares against this count to skip a notification that was already pending.
+        private int _changeCount;
+
         /// <summary>
         /// Initializes a new instance of this class.
         /// </summary>
@@ -78,7 +83,12 @@ namespace Tesserae
             }
 
             MarkSelected(item);
-            _itemsObservable.Value = item;
+
+            if (!EqualityComparer<T>.Default.Equals(_itemsObservable.Value, item))
+            {
+                _changeCount++;
+                _itemsObservable.Value = item;
+            }
 
             return this;
         }
@@ -100,11 +110,22 @@ namespace Tesserae
         public void SetBoundValue(T value) => Select(value);
 
         /// <summary>
-        /// Calls the handler whenever the selection changes, but not for the initial selection.
+        /// Calls the handler whenever the selection changes, but not for the initial selection,
+        /// nor for a <see cref="Select"/> or binding made before this call.
         /// </summary>
         public IconToggle<T> OnChange(Action<IconToggle<T>, T> onChange)
         {
-            _itemsObservable.ObserveFutureChanges(value => onChange(this, value));
+            var reportedChanges = _changeCount;
+
+            _itemsObservable.ObserveFutureChanges(value =>
+            {
+                // No Select since the last call: this is the notification of a change made before
+                // OnChange was registered (the initial selection), so it is not a change for this handler.
+                if (_changeCount == reportedChanges) return;
+
+                reportedChanges = _changeCount;
+                onChange(this, value);
+            });
 
             return this;
         }
