@@ -244,6 +244,7 @@ namespace Tesserae
                 if (currentElement.hasAttribute(KeyAttribute)) return current;
 
                 SyncAttributes(currentElement, nextElement);
+                UI.CarryElementData(currentElement, nextElement);
 
                 //A text area's children are its default value, not content to stream into: the span
                 //DiffChildren inserts for text that does not extend what is there is ignored by the text
