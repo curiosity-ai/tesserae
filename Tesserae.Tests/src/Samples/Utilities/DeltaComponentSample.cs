@@ -216,6 +216,26 @@ namespace Tesserae.Tests.Samples
                 consumerDelta.ReplaceContent(BuildConsumer(consumerState));
             });
 
+            //A kept element answers to the handler of the instance that drew it first, so what a click acts
+            //on has to come from the element. Both chips are redrawn with the newer status on every press;
+            //the first reads the status it was built with, the second reads the element's data.
+            var statuses        = new[] { "Queued", "Picking", "Shipped", "Delivered" };
+            var statusIndex     = 0;
+            var fieldPicked     = TextBlock("Field chip: not clicked").Class("tss-delta-field-picked");
+            var dataPicked      = TextBlock("Element data chip: not clicked").Class("tss-delta-data-picked");
+
+            IComponent BuildStatusChips(string status) => HStack().Children(
+                new StatusChip(status, readsElementData: false, picked => fieldPicked.Text = "Field chip acted on: " + picked),
+                new StatusChip(status, readsElementData: true,  picked => dataPicked.Text  = "Element data chip acted on: " + picked));
+
+            var statusDelta = DeltaComponent(BuildStatusChips(statuses[0])).WS();
+
+            var statusBtn = Button("Next status").OnClick(() =>
+            {
+                statusIndex = (statusIndex + 1) % statuses.Length;
+                statusDelta.ReplaceContent(BuildStatusChips(statuses[statusIndex]));
+            });
+
             _content = SectionStack().Secondary()
                 .SampleTitle(typeof(DeltaComponent), UIcons.Refresh, "A component that animates changes")
                 .FlatSection(Stack().Children(
@@ -244,7 +264,14 @@ namespace Tesserae.Tests.Samples
                     HStack().Children(consumerBtn),
                     consumerDelta,
                     pickedLabel
-                )).SetTitle("A component from outside the toolkit")))
+                )).SetTitle("A component from outside the toolkit"),
+                    Card(VStack().WS().Children(
+                    TextBlock("A kept element keeps the click handler of the instance that drew it first. Press Next status, then click both chips."),
+                    HStack().Children(statusBtn),
+                    statusDelta,
+                    fieldPicked,
+                    dataPicked
+                )).SetTitle("Clicks after a redraw")))
                 .SeeAlso(typeof(MetricSample), typeof(SparklineSample), typeof(ChartsSample), typeof(ContributionBarSample), typeof(BadgeSample));
         }
 
@@ -270,6 +297,39 @@ namespace Tesserae.Tests.Samples
             {
                 _stack = VStack().WS().Class("tss-delta-consumer-chip").Children(TextBlock("Chip - click me"));
                 _stack.Render().addEventListener("click", _ => onPicked("ConsumerChip"));
+            }
+
+            public HTMLElement Render() => _stack.Render();
+        }
+
+        //Remembers the status it was drawn with either in the handler's closure, as a field would, or as
+        //the element's data, which a DeltaComponent replaces with the newer render's.
+        private sealed class StatusChip : IComponent
+        {
+            private readonly Stack _stack;
+
+            public StatusChip(string status, bool readsElementData, Action<string> onPicked)
+            {
+                _stack = HStack().MR(8).PL(10).PR(10).PT(4).PB(4).Rounded()
+                   .Class(readsElementData ? "tss-delta-status-data" : "tss-delta-status-field")
+                   .Style(css =>
+                    {
+                        css.border = "1px solid " + Theme.Default.Border;
+                        css.cursor = "pointer";
+                    })
+                   .Children(TextBlock((readsElementData ? "Reads element data: " : "Reads a field: ") + status));
+
+                var element = _stack.Render();
+
+                if (readsElementData)
+                {
+                    UI.SetElementData(element, status);
+                    element.addEventListener("click", _ => onPicked((string)UI.GetElementData(element)));
+                }
+                else
+                {
+                    element.addEventListener("click", _ => onPicked(status));
+                }
             }
 
             public HTMLElement Render() => _stack.Render();
