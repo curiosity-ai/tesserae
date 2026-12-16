@@ -213,20 +213,10 @@ namespace Tesserae
                 foreach (var v in raw)
                 {
                     if (string.IsNullOrEmpty(v)) continue;
-                    if (ContainsWhitespace(v)) continue;
                     if (_values != null && !string.IsNullOrEmpty(input) && v.IndexOf(input, StringComparison.OrdinalIgnoreCase) < 0) continue;
                     filtered.Add(v);
                 }
                 return filtered.ToArray();
-            }
-
-            private static bool ContainsWhitespace(string s)
-            {
-                for (int i = 0; i < s.Length; i++)
-                {
-                    if (char.IsWhiteSpace(s[i])) return true;
-                }
-                return false;
             }
         }
 

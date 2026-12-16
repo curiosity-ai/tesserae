@@ -48,7 +48,7 @@ OmniBox:
   takes the toggle out of the footer for a host that puts a mode control somewhere of its own (a page
   header) — the box still switches through `.ActiveMode`.
 - `.SetChatHeader(IComponent)` — replace (or clear, with `null`) whatever sits above the chat input.
-- `.RegisterSnap(SnapHandler)` / `.RegisterFilterSnap(FilterSnapHandler)` — turn recognized input into inline filter chips (search modes only).
+- `.RegisterSnap(SnapHandler)` / `.RegisterFilterSnap(FilterSnapHandler)` — turn recognized input into inline filter chips (search modes only). A filter's values may contain spaces: type a word of one (`status:pending`) and pick it from the list.
 - `.AddSnap(SnapHandler)` / `.AddFilterSnap(FilterSnapHandler, value, trigger = null)` / `.ClearSnaps()` — add or drop active snap and filter chips in code, to open the box already filtered (`AddSnap` skips a snap that is already active).
 - `.WithHistory(Func<Task<SearchQuery[]>>)` — enable the history button, listing what the fetcher returns
 - `.WithHistory(Func<Task<SearchQuery[]>>, Func<SearchQuery, Task> removeFromHistory)` — the same, with a remove button on every entry; the callback forgets the entry where the history is kept, and the entry leaves the list once it completes

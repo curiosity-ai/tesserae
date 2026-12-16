@@ -265,7 +265,7 @@ namespace Tesserae.Tests.Samples
         {
             var box = Track(OmniBox(new OmniBox.Config(OmniBox.Mode.Search)
             {
-                PlaceholderSearch = "Type 'ext:', 'lang:' or 'modified:' to autocomplete a filter value"
+                PlaceholderSearch = "Type 'ext:', 'lang:', 'status:' or 'modified:' to autocomplete a filter value"
             })
             .WS()
             .RegisterFilterSnaps(
@@ -292,6 +292,14 @@ namespace Tesserae.Tests.Samples
                     icon: Icon(UIcons.Globe),
                     description: "Filter results by language (async values)",
                     exampleValue: "csharp, typescript…"),
+                new OmniBox.FilterSnapHandler(
+                    "status",
+                    "Status",
+                    new[] { "status" },
+                    new[] { "Open", "In progress", "Pending customer", "Closed" },
+                    icon: Icon(UIcons.Filter),
+                    description: "Filter results by status (values with spaces)",
+                    exampleValue: "Open, In progress…"),
                 OmniBox.FilterSnapHandler.TimeRange(
                     "modified",
                     "Modified date",
