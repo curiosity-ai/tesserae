@@ -21,12 +21,14 @@ Bring factories into scope with `using static Tesserae.UI;`.
 
 - `DetailsListColumn(title, width, isRowHeader:, enableColumnSorting:, sortingKey:)` — text column.
 - `IconColumn(Icon, width:, enableColumnSorting:, sortingKey:)` — single-icon column.
-- `.WithListItems(params T[])` — set rows (call again to refresh).
+- `.WithListItems(params T[])` — replace the rows (call again to refresh; an empty array clears the list). The column sort the list shows is kept.
 - `.SortedBy(string sortingKey)` — initial sort (before headers exist).
 - `.WithPaginatedItems(Func<Task<T[]>>)` — append more rows when scrolled to the bottom.
 - `.WithEmptyMessage(Func<IComponent>)` — placeholder shown when there are no rows.
 - `.Compact()` — denser row height.
-- `.Height(unitSize)` — needed for scrolling/virtualisation.
+- `.Height(unitSize)` — fixed height; the rows scroll inside it.
+- `.MaxHeight(unitSize)` — as tall as its rows, up to the cap, then the rows scroll. Use it when the
+  row count varies: a fixed `Height` either leaves blank space or hides rows.
 
 ## Keyboard
 

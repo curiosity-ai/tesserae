@@ -1,0 +1,358 @@
+/* CommitList - a repository's history, commits grouped by the day they were made */
+
+.tss-commitlist {
+    container-type: inline-size;
+    container-name: tss-commitlist;
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    color: var(--tss-default-foreground-color);
+    font-size: var(--tss-font-size-small);
+}
+
+.tss-commitlist-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+/* A day: a line down the left joins the day titles, as on a code host's history page */
+.tss-commitlist-day {
+    position: relative;
+    padding: 0 0 16px 28px;
+}
+
+.tss-commitlist-day::before {
+    content: "";
+    position: absolute;
+    left: 7px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--tss-default-border-color);
+}
+
+.tss-commitlist-groups > .tss-commitlist-day:first-child::before {
+    top: 12px;
+}
+
+.tss-commitlist-groups > .tss-commitlist-day:last-child::before {
+    bottom: 16px;
+}
+
+.tss-commitlist-day-head {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 24px;
+    margin-bottom: 8px;
+}
+
+.tss-commitlist-day-icon {
+    position: absolute;
+    left: -28px;
+    width: 16px;
+    height: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    line-height: 1;
+    color: var(--tss-secondary-foreground-color);
+    background: var(--tss-default-background-color);
+}
+
+.tss-commitlist-day-title {
+    margin: 0;
+    font-size: var(--tss-font-size-small);
+    font-weight: 500;
+    color: var(--tss-secondary-foreground-color);
+}
+
+.tss-commitlist-rows {
+    display: block;
+    border: 1px solid var(--tss-default-border-color);
+    border-radius: var(--tss-border-radius-md);
+    background: var(--tss-default-background-color);
+    overflow: hidden;
+}
+
+.tss-commitlist-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--tss-default-border-color);
+}
+
+.tss-commitlist-row:first-child {
+    border-top: none;
+}
+
+.tss-commitlist-row:hover {
+    background: var(--tss-default-background-hover-color);
+}
+
+.tss-commitlist-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.tss-commitlist-title-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.tss-commitlist .tss-commitlist-title {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-weight: 600;
+    color: var(--tss-default-foreground-color);
+    text-decoration: none;
+    cursor: pointer;
+    border-radius: var(--tss-border-radius-sm);
+}
+
+.tss-commitlist .tss-commitlist-title:hover {
+    color: var(--tss-link-color);
+    text-decoration: underline;
+}
+
+.tss-commitlist-title:focus-visible {
+    outline: 2px solid var(--tss-primary-border-color);
+    outline-offset: 2px;
+}
+
+.tss-commitlist-toggle {
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0 6px;
+    height: 16px;
+    line-height: 12px;
+    border: 1px solid var(--tss-default-border-color);
+    border-radius: var(--tss-border-radius-sm);
+    background: transparent;
+    color: var(--tss-secondary-foreground-color);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.tss-commitlist-toggle:hover,
+.tss-commitlist-toggle[aria-expanded="true"] {
+    color: var(--tss-default-foreground-color);
+    border-color: var(--tss-default-foreground-color);
+}
+
+.tss-commitlist-ref {
+    flex-shrink: 0;
+    padding: 0 6px;
+    border-radius: var(--tss-border-radius-full);
+    border: 1px solid var(--tss-default-border-color);
+    font-family: var(--tss-monospace-font-family);
+    font-size: var(--tss-font-size-xsmall);
+    line-height: 18px;
+    color: var(--tss-link-color);
+    white-space: nowrap;
+}
+
+.tss-commitlist-body {
+    margin: 4px 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: var(--tss-monospace-font-family);
+    font-size: var(--tss-font-size-xsmall);
+    color: var(--tss-secondary-foreground-color);
+}
+
+.tss-commitlist-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    color: var(--tss-secondary-foreground-color);
+    font-size: var(--tss-font-size-xsmall);
+}
+
+.tss-commitlist-avatar {
+    flex-shrink: 0;
+}
+
+.tss-commitlist .tss-commitlist-author {
+    font-weight: 600;
+    color: var(--tss-default-foreground-color);
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+.tss-commitlist a.tss-commitlist-author:hover {
+    color: var(--tss-link-color);
+    text-decoration: underline;
+}
+
+.tss-commitlist-time {
+    white-space: nowrap;
+}
+
+.tss-commitlist-side {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.tss-commitlist-checks {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    font-size: 13px;
+    line-height: 1;
+}
+
+.tss-commitlist-checks-success {
+    color: var(--tss-success-background-color);
+}
+
+.tss-commitlist-checks-failure {
+    color: var(--tss-danger-background-color);
+}
+
+.tss-commitlist-checks-pending {
+    color: var(--tss-warning-background-color);
+}
+
+/* The short id and its copy button are one segmented control */
+.tss-commitlist-shagroup {
+    display: inline-flex;
+    align-items: stretch;
+    height: 28px;
+    border: 1px solid var(--tss-default-border-color);
+    border-radius: var(--tss-border-radius-md);
+    overflow: hidden;
+}
+
+.tss-commitlist .tss-commitlist-sha {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 8px;
+    font-family: var(--tss-monospace-font-family);
+    font-size: var(--tss-font-size-xsmall);
+    color: var(--tss-default-foreground-color);
+    text-decoration: none;
+    border-right: 1px solid var(--tss-default-border-color);
+}
+
+.tss-commitlist a.tss-commitlist-sha:hover {
+    color: var(--tss-link-color);
+    background: var(--tss-default-background-hover-color);
+}
+
+.tss-commitlist .tss-commitlist-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    border: none;
+    background: transparent;
+    color: var(--tss-secondary-foreground-color);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.tss-commitlist-shagroup > .tss-commitlist-action {
+    height: auto;
+}
+
+.tss-commitlist .tss-commitlist-browse {
+    border: 1px solid var(--tss-default-border-color);
+    border-radius: var(--tss-border-radius-md);
+}
+
+.tss-commitlist .tss-commitlist-action:hover {
+    color: var(--tss-default-foreground-color);
+    background: var(--tss-default-background-hover-color);
+}
+
+.tss-commitlist-action:focus-visible,
+.tss-commitlist-sha:focus-visible {
+    outline: 2px solid var(--tss-primary-border-color);
+    outline-offset: -2px;
+}
+
+.tss-commitlist .tss-commitlist-copied,
+.tss-commitlist .tss-commitlist-copied:hover {
+    color: var(--tss-success-background-color);
+}
+
+.tss-commitlist-empty {
+    padding: 24px 16px;
+    text-align: center;
+    color: var(--tss-secondary-foreground-color);
+    border: 1px dashed var(--tss-default-border-color);
+    border-radius: var(--tss-border-radius-md);
+}
+
+.tss-commitlist-footer {
+    display: flex;
+    justify-content: center;
+    padding: 8px 0 0 28px;
+}
+
+/* Narrow: the id and the actions go under the title, and the day line comes in closer */
+@container tss-commitlist (max-width: 600px) {
+    .tss-commitlist-day {
+        padding-left: 20px;
+    }
+
+    .tss-commitlist-day::before {
+        left: 5px;
+    }
+
+    .tss-commitlist-day-icon {
+        left: -20px;
+        width: 12px;
+        font-size: 11px;
+    }
+
+    .tss-commitlist-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding: 10px 12px;
+    }
+
+    .tss-commitlist .tss-commitlist-title {
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+
+    .tss-commitlist-side {
+        justify-content: flex-start;
+    }
+
+    .tss-commitlist-footer {
+        padding-left: 20px;
+    }
+}

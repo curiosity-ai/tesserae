@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Transpose;
@@ -461,7 +461,21 @@ namespace Tesserae
         protected Element El(string name) => document.createElementNS(SvgNs, name);
 
         /// <summary>Sets an attribute on an SVG element (double values are invariant-formatted).</summary>
-        protected static void Attr(Element el, string name, double value) => el.setAttribute(name, value.ToString("0.###"));
+        protected static void Attr(Element el, string name, double value) => el.setAttribute(name, Coordinate(value));
+
+        /// <summary>
+        /// A pixel coordinate as SVG reads it: rounded to three decimals, invariant, never in exponent notation.
+        /// The precision <c>ToString("0.###")</c> gives, without its custom-format parser, which a path of a few
+        /// thousand points runs twice per point on every frame of a pan.
+        /// </summary>
+        protected static string Coordinate(double value)
+        {
+            var rounded = Math.Round(value * 1000) / 1000;
+
+            if (double.IsNaN(rounded) || double.IsInfinity(rounded) || Math.Abs(rounded) >= 1e21) return value.ToString("0.###");
+
+            return Script.Write<string>("String({0} === 0 ? 0 : {0})", rounded);
+        }
 
         /// <summary>Sets an attribute on an SVG element.</summary>
         protected static void Attr(Element el, string name, string value) => el.setAttribute(name, value);
@@ -634,13 +648,29 @@ namespace Tesserae
 
             if (_series.Count == 0) return kind + " with no data";
 
-            var parts = _series.Select(s =>
+            //Plain loops: this runs on every render, and a monitoring series holds tens of thousands of samples
+            var parts = new List<string>();
+
+            foreach (var s in _series)
             {
-                var name   = string.IsNullOrEmpty(s.Name) ? "series" : s.Name;
-                var actual = s.Values.Where(v => !double.IsNaN(v)).ToArray();
-                if (actual.Length == 0) return name + " (empty)";
-                return $"{name}: {actual.Length} points, from {_valueFormatter(actual.Min())} to {_valueFormatter(actual.Max())}";
-            });
+                var name  = string.IsNullOrEmpty(s.Name) ? "series" : s.Name;
+                var count = 0;
+                var min   = double.MaxValue;
+                var max   = double.MinValue;
+
+                for (int i = 0; i < s.Values.Length; i++)
+                {
+                    var v = s.Values[i];
+
+                    if (double.IsNaN(v)) continue;
+
+                    count++;
+                    if (v < min) min = v;
+                    if (v > max) max = v;
+                }
+
+                parts.Add(count == 0 ? name + " (empty)" : $"{name}: {count} points, from {_valueFormatter(min)} to {_valueFormatter(max)}");
+            }
 
             return $"{kind}. " + string.Join("; ", parts);
         }
@@ -1044,9 +1074,175 @@ namespace Tesserae
             return runs;
         }
 
+        /// <summary>
+        /// The runs of a series as they are drawn. On a continuous X scale whose X values never decrease, only the
+        /// points inside the visible window are kept, plus the plotted neighbour across each edge so the line still
+        /// enters and leaves the plot, and a pixel column holding more than one point keeps only its first, lowest,
+        /// highest and last (M4). The stroke covers the same pixels either way, so the picture does not change; what
+        /// changes is that a series of a hundred thousand samples is drawn with a few points per pixel of width.
+        /// Anything else (a category axis, unordered X values) gets <see cref="SeriesRuns"/> unchanged.
+        /// </summary>
+        protected List<List<int>> DrawnSeriesRuns(ChartSeries series)
+        {
+            if (!TryGetVisibleSlice(series, out var start, out var end)) return SeriesRuns(series);
+
+            var runs    = new List<List<int>>();
+            var current = new List<int>();
+
+            for (int i = start; i <= end; i++)
+            {
+                if (double.IsNaN(series.Values[i]))
+                {
+                    if (!_connectGaps && current.Count > 0)
+                    {
+                        runs.Add(Decimate(series, current));
+                        current = new List<int>();
+                    }
+                    continue;
+                }
+
+                current.Add(i);
+            }
+
+            if (current.Count > 0) runs.Add(Decimate(series, current));
+            return runs;
+        }
+
+        // Below two points per pixel column there is nothing to merge, and the run is drawn as it is.
+        private List<int> Decimate(ChartSeries series, List<int> run)
+        {
+            if (run.Count <= _plotWidth * 2) return run;
+
+            var kept = new List<int>();
+
+            var column = 0;
+            var first  = -1;
+            var last   = -1;
+            var lowest = -1;
+            var top    = -1;
+
+            for (int p = 0; p < run.Count; p++)
+            {
+                var i = run[p];
+                var c = (int)Math.Floor(SeriesPointX(series, i));
+
+                if (first >= 0 && c != column)
+                {
+                    KeepColumn(kept, first, lowest, top, last);
+                    first = -1;
+                }
+
+                if (first < 0)
+                {
+                    column = c;
+                    first  = i;
+                    lowest = i;
+                    top    = i;
+                }
+
+                var value = series.Values[i];
+
+                if (value < series.Values[lowest]) lowest = i;
+                if (value > series.Values[top])    top    = i;
+
+                last = i;
+            }
+
+            if (first >= 0) KeepColumn(kept, first, lowest, top, last);
+
+            return kept;
+        }
+
+        // The four in the order they were sampled, each once: they are indices into the run, which is ascending.
+        private static void KeepColumn(List<int> kept, int first, int lowest, int top, int last)
+        {
+            var a = Math.Min(lowest, top);
+            var b = Math.Max(lowest, top);
+
+            kept.Add(first);
+            if (a != first) kept.Add(a);
+            if (b != a && b != first) kept.Add(b);
+            if (last != b && last != first) kept.Add(last);
+        }
+
+        // Answered once per series per render: every reader of the cache runs within one render or the pointer
+        // events after it, and a new render starts from an empty cache in case the series' arrays changed.
+        private readonly Dictionary<ChartSeries, bool> _sortedByX = new Dictionary<ChartSeries, bool>();
+
+        /// <summary>
+        /// True when the X values of a series never decrease, which is what lets the chart find the visible part
+        /// of it by bisection instead of a scan. A time series always qualifies.
+        /// </summary>
+        protected bool IsSortedByX(ChartSeries series)
+        {
+            if (_sortedByX.TryGetValue(series, out var sorted)) return sorted;
+
+            sorted = true;
+
+            var previous = double.MinValue;
+
+            for (int i = 0; i < series.Values.Length; i++)
+            {
+                var x = XOf(series, i);
+
+                if (double.IsNaN(x) || x < previous)
+                {
+                    sorted = false;
+                    break;
+                }
+
+                previous = x;
+            }
+
+            _sortedByX[series] = sorted;
+            return sorted;
+        }
+
+        // The first index whose X is at or past the value, or the length when none is.
+        private int LowerBoundX(ChartSeries series, double x)
+        {
+            var lo = 0;
+            var hi = series.Values.Length;
+
+            while (lo < hi)
+            {
+                var mid = (lo + hi) / 2;
+
+                if (XOf(series, mid) < x) lo = mid + 1;
+                else hi = mid;
+            }
+
+            return lo;
+        }
+
+        // The indices from the last plotted point before the window to the first plotted point after it. Across a
+        // gap that is not connected the neighbour is the gap itself, which ends the line at the edge as it should.
+        private bool TryGetVisibleSlice(ChartSeries series, out int start, out int end)
+        {
+            start = 0;
+            end   = series.Values.Length - 1;
+
+            if (!_continuousX || end < 0 || !IsSortedByX(series)) return false;
+
+            start = LowerBoundX(series, _viewXMin) - 1;
+            end   = LowerBoundX(series, _viewXMax);
+
+            if (end < series.Values.Length && XOf(series, end) == _viewXMax) end++;
+
+            while (start > 0 && _connectGaps && double.IsNaN(series.Values[start])) start--;
+            while (end < series.Values.Length - 1 && _connectGaps && double.IsNaN(series.Values[end])) end++;
+
+            start = Math.Max(0, start);
+            end   = Math.Min(series.Values.Length - 1, end);
+
+            return true;
+        }
+
         /// <inheritdoc />
         protected override void RenderChart(double width, double height)
         {
+            _sortedByX.Clear();
+
             _pointCount  = _series.Count == 0 ? 0 : _series.Max(s => s.Values.Length);
             //A pinned range is a continuous X scale in its own right. A chart whose data came back empty for the
             //range it was given still has to draw that range's axis, and above all has to go on answering the
@@ -1149,6 +1345,23 @@ namespace Tesserae
             for (int s = 0; s < _series.Count; s++)
             {
                 var series = _series[s];
+
+                //Ordered by X, the extent is the first and the last plotted point
+                if (IsSortedByX(series))
+                {
+                    var first = 0;
+                    var last  = series.Values.Length - 1;
+
+                    while (first <= last && double.IsNaN(series.Values[first])) first++;
+                    while (last >= first && double.IsNaN(series.Values[last])) last--;
+
+                    if (first > last) continue;
+
+                    min = Math.Min(min, XOf(series, first));
+                    max = Math.Max(max, XOf(series, last));
+                    continue;
+                }
+
                 for (int i = 0; i < series.Values.Length; i++)
                 {
                     if (double.IsNaN(series.Values[i])) continue;
@@ -1211,7 +1424,21 @@ namespace Tesserae
         {
             var previous = -1;
 
-            for (int i = 0; i < series.Values.Length; i++)
+            //Ordered by X, nothing outside the slice can reach the window: the neighbours across the edges are in it
+            if (!TryGetVisibleSlice(series, out var start, out var end))
+            {
+                start = 0;
+                end   = series.Values.Length - 1;
+            }
+
+            //The axis is fitted to the lowest and the highest value and labelled in whole steps when every value is
+            //whole, so those three are all a point inside the window has to contribute: a pan of a series with tens
+            //of thousands of visible samples would otherwise copy all of them into the list on every frame.
+            var lowest     = double.NaN;
+            var highest    = double.NaN;
+            var fractional = double.NaN;
+
+            for (int i = start; i <= end; i++)
             {
                 var value = series.Values[i];
 
@@ -1223,12 +1450,21 @@ namespace Tesserae
 
                 var x = XOf(series, i);
 
-                if (x >= _viewXMin && x <= _viewXMax) into.Add(value);
+                if (x >= _viewXMin && x <= _viewXMax)
+                {
+                    if (double.IsNaN(lowest) || value < lowest) lowest = value;
+                    if (double.IsNaN(highest) || value > highest) highest = value;
+                    if (double.IsNaN(fractional) && value != Math.Floor(value)) fractional = value;
+                }
 
                 if (previous >= 0 && ConnectsPointsAcrossX) AddSegmentInsideWindow(XOf(series, previous), series.Values[previous], x, value, into);
 
                 previous = i;
             }
+
+            if (!double.IsNaN(lowest)) into.Add(lowest);
+            if (!double.IsNaN(highest)) into.Add(highest);
+            if (!double.IsNaN(fractional)) into.Add(fractional);
         }
 
         private void AddSegmentInsideWindow(double x0, double v0, double x1, double v1, List<double> into)
@@ -1237,6 +1473,9 @@ namespace Tesserae
             var hi = Math.Max(x0, x1);
 
             if (hi <= lo || hi < _viewXMin || lo > _viewXMax) return;
+
+            //A segment inside the window adds nothing its two points did not already add
+            if (lo >= _viewXMin && hi <= _viewXMax) return;
 
             into.Add(ValueAt(x0, v0, x1, v1, Math.Max(lo, _viewXMin)));
             into.Add(ValueAt(x0, v0, x1, v1, Math.Min(hi, _viewXMax)));
@@ -1260,8 +1499,19 @@ namespace Tesserae
                 return;
             }
 
-            var dataMin = all.Min();
-            var dataMax = all.Max();
+            //One pass, not three: on a dense series this list holds every visible sample, on every frame of a pan
+            var dataMin       = double.MaxValue;
+            var dataMax       = double.MinValue;
+            var wholeNumbers  = true;
+
+            for (int i = 0; i < all.Count; i++)
+            {
+                var v = all[i];
+
+                if (v < dataMin) dataMin = v;
+                if (v > dataMax) dataMax = v;
+                if (wholeNumbers && v != Math.Floor(v)) wholeNumbers = false;
+            }
 
             if (IncludeZeroBaseline)
             {
@@ -1285,7 +1535,7 @@ namespace Tesserae
             var step = NiceStep((dataMax - dataMin) / ValueTicks);
 
             // A series of whole numbers should not be labelled in halves and quarters.
-            if (step > 0 && step < 1 && all.All(v => v == Math.Floor(v))) step = 1;
+            if (step > 0 && step < 1 && wholeNumbers) step = 1;
 
             if (step <= 0)
             {
@@ -1958,6 +2208,27 @@ namespace Tesserae
         {
             var best         = -1;
             var bestDistance = double.MaxValue;
+
+            //Ordered by X, the nearest plotted point is the first one on either side of the pointer
+            if (_continuousX && IsSortedByX(series) && series.Values.Length > 0)
+            {
+                var at    = LowerBoundX(series, _viewXMin + (pixel - _plotLeft) / Math.Max(1, _plotWidth) * (_viewXMax - _viewXMin));
+                var left  = at - 1;
+                var right = at;
+
+                while (left >= 0 && double.IsNaN(series.Values[left])) left--;
+                while (right < series.Values.Length && double.IsNaN(series.Values[right])) right++;
+
+                if (left >= 0)
+                {
+                    best         = left;
+                    bestDistance = Math.Abs(SeriesPointX(series, left) - pixel);
+                }
+
+                if (right < series.Values.Length && Math.Abs(SeriesPointX(series, right) - pixel) < bestDistance) best = right;
+
+                return best;
+            }
 
             for (int i = 0; i < series.Values.Length; i++)
             {

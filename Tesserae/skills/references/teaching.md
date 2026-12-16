@@ -38,8 +38,8 @@ var btn3 = Button("Feature C");
 
 Button("Start Walkthrough").SetIcon(UIcons.Play).OnClick(() =>
     Teaching()
-        .AddStep(btn1, TextBlock("Step 1: click Next."), stepType: Teaching.StepType.NextButton)
-        .AddStep(btn2, TextBlock("Step 2: auto-advances in 5s."), stepType: Teaching.StepType.After5seconds)
+        .AddStep(btn1, TextBlock("Step 1: click Next."), stepType: Tesserae.Teaching.StepType.NextButton)
+        .AddStep(btn2, TextBlock("Step 2: auto-advances in 5s."), stepType: Tesserae.Teaching.StepType.After5seconds)
         .AddStep(btn3, TextBlock("Step 3: you're done!"))
         .OnComplete(() => Toast().Success("Walkthrough complete!"))
         .RunNow());

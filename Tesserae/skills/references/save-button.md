@@ -34,11 +34,11 @@ saveButton = SaveButton()
     .Configure(saved: "All changes saved!")
     .OnClick(async () =>
     {
-        saveButton.SetState(SaveButton.State.Verifying);
+        saveButton.SetState(Tesserae.SaveButton.State.Verifying);
         await Task.Delay(500);
-        saveButton.SetState(SaveButton.State.Saving);
+        saveButton.SetState(Tesserae.SaveButton.State.Saving);
         await Task.Delay(1000);
-        saveButton.SetState(SaveButton.State.Saved);
+        saveButton.SetState(Tesserae.SaveButton.State.Saved);
     });
 ```
 

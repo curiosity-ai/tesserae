@@ -1,0 +1,50 @@
+/* ==========================================================================
+   Blaupause theme - BottomNavigation
+   --------------------------------------------------------------------------
+   The tab bar is the title strip at the foot of the sheet, ruled off by a
+   technical line; nothing casts a shadow. Entries are square cells, the
+   current one boxed in line with the highlighter stripe along its top edge.
+   A badge is a square redline mark; a dot a square of ink.
+   ========================================================================== */
+
+body.tss-theme-blaupause .tss-bottomnav {
+    gap: 0;
+    border-top: 1px solid var(--tss-bp-line-strong);
+}
+
+body.tss-theme-blaupause .tss-bottomnav-item {
+    border-radius: 0;
+    border: 1px solid transparent;
+    color: var(--tss-bp-text);
+}
+
+body.tss-theme-blaupause .tss-bottomnav-label {
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+body.tss-theme-blaupause .tss-bottomnav-glyph {
+    border-radius: 0;
+}
+
+body.tss-theme-blaupause .tss-bottomnav-item.tss-bottomnav-selected,
+body.tss-theme-blaupause .tss-bottomnav-item.tss-bottomnav-selected:hover {
+    background: linear-gradient(180deg, var(--tss-bp-yellow) 0 3px, transparent 3px), var(--tss-bp-wash);
+    border-color: var(--tss-bp-line-strong);
+    color: var(--tss-bp-text);
+}
+
+body.tss-theme-blaupause .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-glyph {
+    background-color: transparent;
+}
+
+body.tss-theme-blaupause .tss-bottomnav-badge,
+body.tss-theme-blaupause .tss-bottomnav-badge.tss-bottomnav-badge-warning,
+body.tss-theme-blaupause .tss-bottomnav-badge.tss-bottomnav-badge-primary {
+    border-radius: 0;
+    box-shadow: none;
+}
+
+body.tss-theme-blaupause .tss-bottomnav-badge.tss-bottomnav-badge-dot {
+    background: var(--tss-bp-ink);
+}

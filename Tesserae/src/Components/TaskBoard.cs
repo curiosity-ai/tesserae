@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using Transpose;
 using Transpose.Core;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
@@ -7,12 +9,26 @@ using static Tesserae.UI;
 namespace Tesserae
 {
     /// <summary>
-    /// A kanban-style board with named columns and draggable cards.
+    /// A kanban-style board with named columns and draggable cards. Where the board is narrow (a phone, a side panel) it
+    /// switches to a compact layout on its own: one column per screen, snapping as the board is swiped, under a strip of
+    /// tabs naming each column with its count.
     /// </summary>
     [Transpose.Name("tss.TaskBoard")]
     public class TaskBoard : IComponent, IHasMarginPadding
     {
+        /// <summary>
+        /// The width below which a board shows one column at a time, unless <see cref="CompactBelow"/> says otherwise.
+        /// </summary>
+        public const int DEFAULT_COMPACT_WIDTH = 640;
+
+        // How long a finger has to rest on a card (or a column) before it is picked up. Shorter and a swipe that starts
+        // slowly becomes a drag; a finger that moves further than the threshold first is scrolling instead.
+        internal const int TOUCH_DRAG_DELAY     = 350;
+        internal const int TOUCH_DRAG_THRESHOLD = 6;
+
         private readonly HTMLElement _container;
+        private readonly HTMLElement _tabs;
+        private readonly HTMLElement _scroller;
         private readonly Stack _stack;
         private readonly List<TaskBoardColumn> _columns = new List<TaskBoardColumn>();
         private bool _isRowMode = false;
@@ -20,8 +36,13 @@ namespace Tesserae
         private bool _isReadOnly = false;
         private bool _reorderColumns = true;
         private bool _stretchColumns = false;
+        private int _compactBelow = DEFAULT_COMPACT_WIDTH;
+        private bool _isCompact;
+        private int _activeColumn;
+        private bool _scrollQueued;
         private Action<SortableEvent> _onColumnDrop;
         private Action<SortableEvent> _onColumnUpdate;
+        private Action<bool> _onCompactChanged;
 
         /// <summary>
         /// Initializes a new instance of this class.
@@ -31,29 +52,73 @@ namespace Tesserae
             _stack = Stack().Horizontal().Width(100.percent()).Height(100.percent());
             _stack.Class("tss-taskboard");
 
-            _container = Div(Att("tss-taskboard-container", styles: s =>
+            _tabs = Div(Att("tss-taskboard-tabs", role: "tablist"));
+
+            _scroller = Div(Att("tss-taskboard-scroller", styles: s =>
             {
-                s.width = "100%";
-                s.height = "100%";
-                s.display = "flex";
+                s.position  = "relative";
+                s.width     = "100%";
+                s.flex      = "1 1 auto";
+                s.minHeight = "0";
+                s.display   = "flex";
                 s.overflowX = "auto";
                 s.overflowY = "hidden";
             }), _stack.Render());
 
+            _container = Div(Att("tss-taskboard-container", styles: s =>
+            {
+                s.width         = "100%";
+                s.height        = "100%";
+                s.display       = "flex";
+                s.flexDirection = "column";
+                s.overflow      = "hidden";
+            }), _tabs, _scroller);
+
             _sortable = new Sortable(_stack.Render(), new SortableOptions()
             {
-                animation = 150,
-                ghostClass = "tss-taskboard-column-ghost",
-                filter = ".tss-sortable-disable",
-                direction = "horizontal",
+                animation           = 150,
+                ghostClass          = "tss-taskboard-column-ghost",
+                filter              = ".tss-sortable-disable",
+                direction           = "horizontal",
+                delay               = TOUCH_DRAG_DELAY,
+                delayOnTouchOnly    = true,
+                touchStartThreshold = TOUCH_DRAG_THRESHOLD,
                 onEnd = (e) =>
                 {
                     _onColumnDrop?.Invoke(e);
                 },
                 onUpdate = (e) =>
                 {
+                    SyncColumnsWithElements();
                     _onColumnUpdate?.Invoke(e);
                 }
+            });
+
+            _scroller.addEventListener("scroll", _ => QueueActiveColumnUpdate());
+
+            // A tab list is one stop in the tab order; the arrows move between its tabs
+            _tabs.addEventListener("keydown", e =>
+            {
+                var key  = ((KeyboardEvent)e).key;
+                var step = key == "ArrowRight" ? 1 : key == "ArrowLeft" ? -1 : 0;
+
+                if (step == 0 || _columns.Count == 0) return;
+
+                e.preventDefault();
+
+                var next = Math.Max(0, Math.Min(_columns.Count - 1, _activeColumn + step));
+                ShowColumn(_columns[next]);
+                ((HTMLElement)_tabs.children[(uint)next]).focus();
+            });
+
+            // The board decides its layout from its own width, not the window's: a board in a side panel on a desktop is
+            // as narrow as one on a phone, and needs no setting to be told so.
+            var resizeObserver = new ResizeObserver((entries, obs) => UpdateCompact());
+            DomObserver.WhenMounted(_container, () =>
+            {
+                resizeObserver.observe(_container);
+                UpdateCompact();
+                DomObserver.WhenRemoved(_container, () => resizeObserver.unobserve(_container));
             });
         }
 
@@ -67,14 +132,26 @@ namespace Tesserae
         public string Padding { get => _stack.Padding; set => _stack.Padding = value; }
 
         /// <summary>
+        /// Whether the board is showing one column at a time (see <see cref="CompactBelow"/>).
+        /// </summary>
+        public bool IsCompact => _isCompact;
+
+        /// <summary>
+        /// The columns, in the order they are shown.
+        /// </summary>
+        public IReadOnlyList<TaskBoardColumn> GetColumns() => _columns.ToArray();
+
+        /// <summary>
         /// Adds the given column to the component.
         /// </summary>
         public TaskBoard AddColumn(TaskBoardColumn column)
         {
             _columns.Add(column);
             _stack.Add(column);
+            column.Board = this;
             column.IsReadOnly = _isReadOnly;
-            column.Layout(_isRowMode, _stretchColumns);
+            column.Layout(_isRowMode, _stretchColumns, _isCompact);
+            RenderTabs();
             return this;
         }
 
@@ -89,6 +166,7 @@ namespace Tesserae
             {
                 AddColumn(col);
             }
+            RenderTabs();
             return this;
         }
 
@@ -98,7 +176,7 @@ namespace Tesserae
         public TaskBoard ReadOnly(bool isReadOnly = true)
         {
             _isReadOnly = isReadOnly;
-            _sortable.Disabled = isReadOnly || !_reorderColumns;
+            UpdateColumnSortable();
             foreach (var col in _columns)
             {
                 col.IsReadOnly = isReadOnly;
@@ -113,7 +191,7 @@ namespace Tesserae
         public TaskBoard ReorderColumns(bool reorderColumns = true)
         {
             _reorderColumns = reorderColumns;
-            _sortable.Disabled = _isReadOnly || !reorderColumns;
+            UpdateColumnSortable();
             return this;
         }
 
@@ -124,12 +202,50 @@ namespace Tesserae
         public TaskBoard StretchColumns(bool stretchColumns = true)
         {
             _stretchColumns = stretchColumns;
+            LayoutColumns();
+            return this;
+        }
 
-            foreach (var col in _columns)
-            {
-                col.Layout(_isRowMode, stretchColumns);
-            }
+        /// <summary>
+        /// The board's width, in pixels, below which it shows one column at a time: each column as wide as the board,
+        /// snapping into place as the board is swiped, with a strip of tabs above naming the columns and their counts
+        /// (tapping one goes to it). <see cref="DEFAULT_COMPACT_WIDTH"/> unless set; 0 never switches. Columns cannot be
+        /// reordered while compact. Has no effect in <see cref="RowMode"/>.
+        /// </summary>
+        public TaskBoard CompactBelow(int widthInPixels)
+        {
+            _compactBelow = widthInPixels;
+            UpdateCompact();
+            return this;
+        }
 
+        /// <summary>
+        /// Registers a callback invoked when the board switches into the compact layout (true) or out of it (false).
+        /// </summary>
+        public TaskBoard OnCompactChanged(Action<bool> onCompactChanged)
+        {
+            _onCompactChanged = onCompactChanged;
+            return this;
+        }
+
+        /// <summary>
+        /// Brings the given column into view: scrolls to it, and in the compact layout makes it the column on screen.
+        /// </summary>
+        public TaskBoard ShowColumn(TaskBoardColumn column, bool smooth = true)
+        {
+            var index = _columns.IndexOf(column);
+
+            if (index < 0) return this;
+
+            var element = column.Render();
+
+            // The scroller is the columns' offset parent (position: relative), so offsetLeft is in its scroll coordinates
+            var left = _isRowMode ? 0 : element.offsetLeft - ColumnMargin(element);
+            var top  = _isRowMode ? element.offsetTop : 0;
+
+            Script.Write("{0}.scrollTo({ left: {1}, top: {2}, behavior: {3} })", _scroller, left, top, smooth ? "smooth" : "auto");
+
+            SetActiveColumn(index);
             return this;
         }
 
@@ -162,18 +278,20 @@ namespace Tesserae
                 _stack.Vertical();
                 _stack.NoWrap();
                 _stack.Class("tss-taskboard-row-mode");
+                _scroller.style.overflowX = "hidden";
+                _scroller.style.overflowY = "auto";
             }
             else
             {
                 _stack.Horizontal();
                 _stack.NoWrap();
                 _stack.RemoveClass("tss-taskboard-row-mode");
+                _scroller.style.overflowX = "auto";
+                _scroller.style.overflowY = "hidden";
             }
 
-            foreach (var col in _columns)
-            {
-                col.Layout(isRowMode, _stretchColumns);
-            }
+            UpdateCompact();
+            LayoutColumns();
             return this;
         }
 
@@ -181,8 +299,168 @@ namespace Tesserae
         /// Renders the component's root HTML element.
         /// </summary>
         public HTMLElement Render() => _container;
+
+        internal void ColumnCardsChanged(TaskBoardColumn column)
+        {
+            var index = _columns.IndexOf(column);
+
+            if (index < 0 || index >= _tabs.childElementCount) return;
+
+            var tab = (HTMLElement)_tabs.children[(uint)index];
+            UpdateTab(tab, column);
+        }
+
+        // A card being carried to another column: the snapping would drag the board back to the column it came from
+        // while Sortable scrolls it towards the edge the card is held against.
+        internal void CardDragStateChanged(bool isDragging) => _container.UpdateClassIf(isDragging, "tss-taskboard-dragging");
+
+        private void LayoutColumns()
+        {
+            foreach (var col in _columns)
+            {
+                col.Layout(_isRowMode, _stretchColumns, _isCompact);
+            }
+        }
+
+        private void UpdateColumnSortable()
+        {
+            _sortable.Disabled = _isReadOnly || !_reorderColumns || _isCompact;
+        }
+
+        private void UpdateCompact()
+        {
+            var width   = _container.getBoundingClientRect().As<DOMRect>().width;
+            var compact = !_isRowMode && _compactBelow > 0 && width > 0 && width < _compactBelow;
+
+            if (compact == _isCompact) return;
+
+            var showing = _activeColumn >= 0 && _activeColumn < _columns.Count ? _columns[_activeColumn] : null;
+
+            _isCompact = compact;
+            _container.UpdateClassIf(compact, "tss-taskboard-compact");
+            _tabs.setAttribute("aria-hidden", compact ? "false" : "true");
+
+            UpdateColumnSortable();
+            LayoutColumns();
+
+            if (compact && showing is object) ShowColumn(showing, smooth: false);
+
+            _onCompactChanged?.Invoke(compact);
+        }
+
+        private void RenderTabs()
+        {
+            ClearChildren(_tabs);
+
+            foreach (var column in _columns)
+            {
+                var col   = column;
+                var title = Span(Att("tss-taskboard-tab-title", text: col.Title));
+                var count = Span(Att("tss-taskboard-tab-count"));
+                var tab   = Button(Att("tss-taskboard-tab", role: "tab"), title, count);
+
+                tab.addEventListener("click", _ => ShowColumn(col));
+
+                UpdateTab(tab, col);
+                _tabs.appendChild(tab);
+            }
+
+            if (_activeColumn >= _columns.Count) _activeColumn = Math.Max(0, _columns.Count - 1);
+
+            SetActiveColumn(_activeColumn, force: true);
+        }
+
+        private static void UpdateTab(HTMLElement tab, TaskBoardColumn column)
+        {
+            var count = column.CardCount;
+            var badge = (HTMLElement)tab.querySelector(".tss-taskboard-tab-count");
+
+            badge.textContent = count.ToString();
+            tab.setAttribute("aria-label", column.Title + ", " + count);
+        }
+
+        private void QueueActiveColumnUpdate()
+        {
+            if (_scrollQueued || !_isCompact) return;
+
+            _scrollQueued = true;
+
+            window.requestAnimationFrame(_ =>
+            {
+                _scrollQueued = false;
+                UpdateActiveColumnFromScroll();
+            });
+        }
+
+        // The column on screen is the one whose left edge is nearest the scroll position: the board snaps, so once a
+        // swipe settles that is the column filling it, and during one it is the column most of the screen shows.
+        private void UpdateActiveColumnFromScroll()
+        {
+            var scrollLeft = _scroller.scrollLeft;
+            var best       = -1;
+            var bestDelta  = double.MaxValue;
+
+            for (var i = 0; i < _columns.Count; i++)
+            {
+                var element = _columns[i].Render();
+                var delta   = Math.Abs(element.offsetLeft - ColumnMargin(element) - scrollLeft);
+
+                if (delta < bestDelta)
+                {
+                    bestDelta = delta;
+                    best      = i;
+                }
+            }
+
+            if (best >= 0) SetActiveColumn(best);
+        }
+
+        private void SetActiveColumn(int index, bool force = false)
+        {
+            if (index == _activeColumn && !force) return;
+
+            _activeColumn = index;
+
+            for (var i = 0; i < _tabs.childElementCount; i++)
+            {
+                var tab    = (HTMLElement)_tabs.children[(uint)i];
+                var active = i == index;
+
+                tab.UpdateClassIf(active, "tss-taskboard-tab-active");
+                tab.setAttribute("aria-selected", active ? "true" : "false");
+                tab.tabIndex = active ? 0 : -1;
+
+                if (active && _isCompact) Script.Write("{0}.scrollIntoView({ block: 'nearest', inline: 'nearest' })", tab);
+            }
+        }
+
+        private static double ColumnMargin(HTMLElement element)
+        {
+            var margin = Script.Write<double>("parseFloat(getComputedStyle({0}).marginLeft) || 0", element);
+            return margin;
+        }
+
+        // A column dragged into another place moved its element; the list follows the page.
+        private void SyncColumnsWithElements()
+        {
+            var ordered = new List<TaskBoardColumn>();
+
+            foreach (var child in _stack.Render().children)
+            {
+                var column = _columns.FirstOrDefault(c => c.Render() == child);
+
+                if (column is object) ordered.Add(column);
+            }
+
+            _columns.Clear();
+            _columns.AddRange(ordered);
+            RenderTabs();
+        }
     }
 
+    /// <summary>
+    /// A column of a <see cref="TaskBoard"/>: a titled list of <see cref="TaskBoardCard"/>s.
+    /// </summary>
     [Transpose.Name("tss.TaskBoardColumn")]
     public class TaskBoardColumn : IComponent
     {
@@ -192,6 +470,7 @@ namespace Tesserae
         private readonly List<TaskBoardCard> _cards = new List<TaskBoardCard>();
         private readonly TextBlock _titleText;
         private readonly Stack _headerCommands;
+        private readonly string _title;
         private string _groupName;
         private readonly Sortable _sortable;
         private bool _isReadOnly = false;
@@ -205,6 +484,7 @@ namespace Tesserae
         /// </summary>
         public TaskBoardColumn(string title, string sortableGroup = "taskboard")
         {
+            _title     = title;
             _groupName = sortableGroup;
             _titleText = TextBlock(title).SemiBold().Class("tss-taskboard-column-title");
 
@@ -242,24 +522,53 @@ namespace Tesserae
                 //A locked card stays where it is; preventOnFilter is off so a click on it still reaches its own handlers.
                 filter = "." + TaskBoardCard.LockedClass,
                 preventOnFilter = false,
+                //On a touch screen a card is picked up by resting a finger on it, so a swipe across the cards scrolls
+                delay = TaskBoard.TOUCH_DRAG_DELAY,
+                delayOnTouchOnly = true,
+                touchStartThreshold = TaskBoard.TOUCH_DRAG_THRESHOLD,
+                onStart = (e) =>
+                {
+                    Board?.CardDragStateChanged(true);
+                },
                 onEnd = (e) =>
                 {
+                    Board?.CardDragStateChanged(false);
                     _onCardDrop?.Invoke(e);
                 },
                 onAdd = (e) =>
                 {
+                    SyncCardsWithElements();
                     _onCardAdd?.Invoke(e);
                 },
                 onRemove = (e) =>
                 {
+                    SyncCardsWithElements();
                     _onCardRemove?.Invoke(e);
                 },
                 onUpdate = (e) =>
                 {
+                    SyncCardsWithElements();
                     _onCardUpdate?.Invoke(e);
                 }
             });
         }
+
+        internal TaskBoard Board { get; set; }
+
+        /// <summary>
+        /// The column's title.
+        /// </summary>
+        public string Title => _title;
+
+        /// <summary>
+        /// How many cards the column holds.
+        /// </summary>
+        public int CardCount => _cards.Count;
+
+        /// <summary>
+        /// The column's cards, in the order they are shown - including where a drag left them.
+        /// </summary>
+        public IReadOnlyList<TaskBoardCard> GetCards() => _cards.ToArray();
 
         /// <summary>
         /// Returns a value indicating whether the component is read only.
@@ -342,31 +651,126 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to cards.
+        /// Replaces the column's cards. A card that stays keeps its element where it can; to add, remove or move a single
+        /// card use <see cref="AddCard"/>, <see cref="InsertCard"/>, <see cref="RemoveCard"/> or <see cref="MoveCard"/>.
         /// </summary>
         public TaskBoardColumn Cards(params TaskBoardCard[] cards)
         {
-            _cardsContainer.Clear();
-            _cards.Clear();
-            foreach (var card in cards)
+            foreach (var card in _cards.ToArray())
             {
-                AddCard(card);
+                if (Array.IndexOf(cards, card) < 0) Detach(card);
             }
+
+            for (var i = 0; i < cards.Length; i++)
+            {
+                Place(cards[i], i, notify: false);
+            }
+
+            Board?.ColumnCardsChanged(this);
             return this;
         }
 
         /// <summary>
-        /// Adds the given card to the component.
+        /// Adds the given card at the end of the column. A card that is in another column is moved out of it.
         /// </summary>
         public TaskBoardColumn AddCard(TaskBoardCard card)
         {
-            _cards.Add(card);
-            _cardsContainer.Add(card);
+            return InsertCard(ReferenceEquals(card.Column, this) ? _cards.Count - 1 : _cards.Count, card);
+        }
+
+        /// <summary>
+        /// Inserts the given card at <paramref name="index"/> (clamped to the column), without touching the other cards'
+        /// elements. A card that is in another column is moved out of it; one already in this column is moved.
+        /// </summary>
+        public TaskBoardColumn InsertCard(int index, TaskBoardCard card)
+        {
+            Place(card, index, notify: true);
             return this;
         }
 
-        internal void Layout(bool isRowMode, bool stretch)
+        /// <summary>
+        /// Moves a card of this column to <paramref name="newIndex"/> - its index once moved, clamped to the column. Only
+        /// the card's own element moves. A card from another column is taken out of it, as <see cref="InsertCard"/> does.
+        /// </summary>
+        public TaskBoardColumn MoveCard(TaskBoardCard card, int newIndex)
         {
+            Place(card, newIndex, notify: true);
+            return this;
+        }
+
+        /// <summary>
+        /// Removes the given card from the column, leaving the other cards as they are. Does nothing for a card that is
+        /// not in it.
+        /// </summary>
+        public TaskBoardColumn RemoveCard(TaskBoardCard card)
+        {
+            if (!_cards.Contains(card)) return this;
+
+            Detach(card);
+            Board?.ColumnCardsChanged(this);
+            return this;
+        }
+
+        private void Place(TaskBoardCard card, int index, bool notify)
+        {
+            var from = card.Column;
+
+            if (from is object && !ReferenceEquals(from, this)) from.RemoveCard(card);
+
+            _cards.Remove(card);
+
+            index = Math.Max(0, Math.Min(index, _cards.Count));
+            _cards.Insert(index, card);
+            card.Column = this;
+
+            var element   = Stack.GetItem(card, true);
+            var container = _cardsContainer.Render();
+            var next      = index + 1 < _cards.Count ? _cards[index + 1].Render() : null;
+
+            //insertBefore moves an element that is already in the container, so only this card's element is touched
+            if (element.parentElement != container || element.nextElementSibling != next)
+            {
+                if (next is object) container.insertBefore(element, next);
+                else container.appendChild(element);
+            }
+
+            if (notify) Board?.ColumnCardsChanged(this);
+        }
+
+        private void Detach(TaskBoardCard card)
+        {
+            _cards.Remove(card);
+
+            if (ReferenceEquals(card.Column, this)) card.Column = null;
+
+            var element = card.Render();
+
+            if (element.parentElement == _cardsContainer.Render()) _cardsContainer.Render().removeChild(element);
+        }
+
+        // A drag moved card elements between and within columns; the lists follow the page.
+        private void SyncCardsWithElements()
+        {
+            _cards.Clear();
+
+            foreach (var child in _cardsContainer.Render().children)
+            {
+                var card = TaskBoardCard.Of(child);
+
+                if (card is object)
+                {
+                    _cards.Add(card);
+                    card.Column = this;
+                }
+            }
+
+            Board?.ColumnCardsChanged(this);
+        }
+
+        internal void Layout(bool isRowMode, bool stretch, bool compact)
+        {
+            _container.UpdateClassIf(compact && !isRowMode, "tss-taskboard-column-compact");
+
             if (isRowMode)
             {
                 _container.style.width = "100%";
@@ -382,9 +786,10 @@ namespace Tesserae
             }
             else
             {
-                _container.style.width = stretch ? "auto" : "300px";
-                _container.style.minWidth = stretch ? "220px" : "";
-                _container.style.flex = stretch ? "1 1 0" : "";
+                //Compact: the column is the board's width (its margins aside), and the board snaps from one to the next
+                _container.style.width = compact ? "calc(100% - 16px)" : stretch ? "auto" : "300px";
+                _container.style.minWidth = compact ? "calc(100% - 16px)" : stretch ? "220px" : "";
+                _container.style.flex = compact ? "0 0 auto" : stretch ? "1 1 0" : "";
                 _container.style.height = "calc(100% - 16px)";
                 _container.style.maxHeight = "100%";
                 _container.style.flexShrink = "0";
@@ -405,6 +810,8 @@ namespace Tesserae
     public class TaskBoardCard : IComponent
     {
         internal const string LockedClass = "tss-taskboard-card-locked";
+
+        private const string CARD_PROPERTY = "tssTaskBoardCard";
 
         private readonly HTMLElement _container;
         private readonly Stack _layout;
@@ -429,6 +836,16 @@ namespace Tesserae
                 s.display = "flex";
                 s.flexDirection = "column";
             }), _layout.Render());
+
+            //A drag moves elements, not cards: this is how a column finds the card an element it was handed belongs to
+            _container[CARD_PROPERTY] = this;
+        }
+
+        internal TaskBoardColumn Column { get; set; }
+
+        internal static TaskBoardCard Of(Element element)
+        {
+            return element.HasOwnProperty(CARD_PROPERTY) ? element[CARD_PROPERTY].As<TaskBoardCard>() : null;
         }
 
         /// <summary>

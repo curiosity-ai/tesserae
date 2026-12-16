@@ -167,7 +167,7 @@ namespace Tesserae.Tests
 
             var contentArea = Defer(currentPage, async page => page is null
                 ? (IComponent)VStack().S().ScrollY().Children(new LandingPage(samples.Values.Where(s => s.Group != SampleGroup.Curiosity)).WS())
-                : VStack().S().ScrollY().Children((await page.ContentGenerator()).WS().MinHeight(100.percent())));
+                : VStack().S().ScrollY().Children((await page.ContentGenerator()).WS().MinHeight(100.percent()).NoShrink()));
 
             // On a phone the sidebar is a page (Sidebar.AsPage): it and the content take turns filling the
             // screen, and this bar is how the content gets back to it. It collapses itself on a desktop.

@@ -1355,6 +1355,62 @@ namespace Tesserae
         public static Sidenav Sidenav() => new Sidenav();
 
         /// <summary>
+        /// Creates a <see cref="Tesserae.BottomNavigation"/>: a phone app's bottom tab bar, holding the given items.
+        /// </summary>
+        public static BottomNavigation BottomNavigation(params BottomNavigationItem[] items) => new BottomNavigation().Add(items);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.BottomNavigationItem"/>: a link to <paramref name="href"/>, or a button when it is null.
+        /// </summary>
+        public static BottomNavigationItem BottomNavigationItem(string id, UIcons icon, string text, string href = null) => new BottomNavigationItem(id, icon, text, href);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.FileExplorerList"/>: one folder of a repository, a row per folder and file with the
+        /// last commit that changed it, folders first.
+        /// </summary>
+        public static FileExplorerList FileExplorerList(params FileExplorerEntry[] entries) => new FileExplorerList().Entries(entries);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.FileExplorerEntry"/>: a folder when <paramref name="isFolder"/> is true, a file otherwise.
+        /// </summary>
+        public static FileExplorerEntry FileExplorerEntry(string name, bool isFolder = false) => new FileExplorerEntry(name, isFolder);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.CommitList"/>: a repository's history, commits grouped by day, newest first.
+        /// </summary>
+        public static CommitList CommitList(params CommitListEntry[] entries) => new CommitList().Add(entries);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.CommitListEntry"/> for commit <paramref name="sha"/>.
+        /// </summary>
+        public static CommitListEntry CommitListEntry(string sha, string message, string author, DateTime time) => new CommitListEntry(sha, message, author, time);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.LogViewer"/>: a console that output lines are appended to, with ANSI colours, find,
+        /// follow-the-tail and only the visible lines in the page.
+        /// </summary>
+        public static LogViewer LogViewer(params string[] lines) => new LogViewer().Append(lines);
+      
+        /// Creates a <see cref="Tesserae.BoxMap"/>: an architecture map of boxes that open in place, with the links between them.
+        /// </summary>
+        public static BoxMap BoxMap(BoxMapNode root = null, IEnumerable<BoxMapLink> links = null)
+        {
+            var map = new BoxMap();
+            if (root is object) map.Data(root, links);
+            return map;
+        }
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.BoxMapNode"/>: one box of a <see cref="Tesserae.BoxMap"/>.
+        /// </summary>
+        public static BoxMapNode BoxMapNode(string id, string name, string summary = null, BoxMapKind kind = BoxMapKind.Group) => new BoxMapNode(id, name, summary, kind);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.BoxMapLink"/> from box <paramref name="from"/> to box <paramref name="to"/>.
+        /// </summary>
+        public static BoxMapLink BoxMapLink(string from, string to, double weight = 1, string label = null) => new BoxMapLink(from, to, weight, label);
+
+        /// <summary>
         /// Creates a <see cref="Tesserae.TaskBoard"/> component.
         /// </summary>
         public static TaskBoard TaskBoard() => new TaskBoard();
@@ -1561,7 +1617,7 @@ namespace Tesserae
         public static NodeView NodeView(Action<NodeView.IViewSettings> settings = null)                            => new NodeView(settings);
 
         /// <summary>
-        /// Creates a <see cref="Tesserae.Diagram"/> component (a flow-chart surface with draggable nodes and auto-computed arrows).
+        /// Creates a <see cref="Tesserae.Diagram"/> component (a zoomable diagram surface of nodes and cards, with automatic layout, arrows and nested child diagrams).
         /// </summary>
         public static Diagram Diagram() => new Diagram();
 
@@ -1569,6 +1625,11 @@ namespace Tesserae
         /// Creates a <see cref="Tesserae.Diagram.Node"/> component to be added to a <see cref="Tesserae.Diagram"/>.
         /// </summary>
         public static Diagram.Node DiagramNode(string text = "") => new Diagram.Node(text);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.Diagram.Card"/>: a box with a header and rows, each row with ports edges can attach to.
+        /// </summary>
+        public static Diagram.Card DiagramCard(string title, DiagramCardKind kind = DiagramCardKind.Default) => new Diagram.Card(title, kind);
         /// <summary>
         /// Creates a <see cref="Tesserae.Dropdown"/> component.
         /// </summary>

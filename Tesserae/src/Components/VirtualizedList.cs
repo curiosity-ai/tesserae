@@ -26,8 +26,9 @@ namespace Tesserae
         private readonly HTMLDivElement            _topSpacingDiv;
         private readonly HTMLDivElement            _bottomSpacingDiv;
 
-        private bool             _initialPagesCreated;
+        private bool             _scrollEventAttached;
         private Func<IComponent> _emptyListMessageGenerator;
+        private HTMLElement      _emptyListMessage;
         private int              _currentPage;
         private UnitSize         _componentHeight;
         private UnitSize         _pageHeight;
@@ -79,9 +80,10 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Adds items to the virtualized list.
+        /// Replaces the list's items with the given ones and scrolls back to the top. An empty sequence
+        /// clears the list and shows the empty message, when one is configured.
         /// </summary>
-        /// <param name="listItems">The items to add.</param>
+        /// <param name="listItems">The whole dataset; only the visible pages are rendered.</param>
         /// <returns>The current instance of the type.</returns>
         public VirtualizedList WithListItems(IEnumerable<IComponent> listItems)
         {
@@ -90,20 +92,44 @@ namespace Tesserae
                 throw new ArgumentNullException(nameof(listItems));
             }
 
+            _listPageCache.Clear();
             _listPageCache.AddComponents(listItems);
 
-            if (_listPageCache.HasComponents && !_initialPagesCreated)
+            RemoveRenderedPages();
+            _emptyListMessage?.remove();
+            _emptyListMessage             = null;
+            _basicListContainer.scrollTop = 0;
+            _currentPage                  = 0;
+
+            if (!_listPageCache.HasComponents)
+            {
+                SetTopSpacingDivHeight(0.px());
+                SetBottomSpacingDivHeight(0.px());
+
+                if (_emptyListMessageGenerator != null)
+                {
+                    _emptyListMessage = _emptyListMessageGenerator().Render();
+                    _basicListContainer.appendChild(_emptyListMessage);
+                }
+
+                return this;
+            }
+
+            //The page height is measured from the first rendered item; until then the spacers cannot be sized.
+            if (_pageHeight is object)
+            {
+                RebuildRenderedPages(0);
+            }
+            else
             {
                 CreatePagesDownwards(GetInitialPages());
-
                 AttachOnLastComponentMountedEvent();
-                AttachBasicListContainerOnScrollEvent();
-
-                _initialPagesCreated = true;
             }
-            else if (_emptyListMessageGenerator != null)
+
+            if (!_scrollEventAttached)
             {
-                _basicListContainer.appendChild(_emptyListMessageGenerator().Render());
+                AttachBasicListContainerOnScrollEvent();
+                _scrollEventAttached = true;
             }
 
             return this;
@@ -265,13 +291,18 @@ namespace Tesserae
             }
         }
 
-        private void RebuildRenderedPages(int centerPage)
+        private void RemoveRenderedPages()
         {
             var rendered = GetRenderedPages();
             for (var i = (int)rendered.length - 1; i >= 0; i--)
             {
                 _basicListContainer.removeChild(rendered[i]);
             }
+        }
+
+        private void RebuildRenderedPages(int centerPage)
+        {
+            RemoveRenderedPages();
 
             var firstPage = Max(1, centerPage - _pagesToVirtualizeLowerBoundary + 1);
             var lastPage  = Min(_listPageCache.PagesCount, centerPage + _pagesToVirtualizeUpperBoundary);

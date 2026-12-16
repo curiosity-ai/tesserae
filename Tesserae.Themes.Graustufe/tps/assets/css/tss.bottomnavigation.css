@@ -1,0 +1,53 @@
+/* ==========================================================================
+   Graustufe theme - BottomNavigation
+   --------------------------------------------------------------------------
+   The tab bar: the sidebar's plate under its 1px ink rule. The current
+   destination is inverted (solid ink, paper glyph and label), the panel's
+   only way to say "selected". A badge is ink on paper with a paper ring, and
+   inverts with its cell. Dark mode needs no rules: the ramp itself is turned
+   over. Nothing moves.
+   ========================================================================== */
+
+body.tss-theme-graustufe .tss-bottomnav {
+    gap: 0;
+    border-top: 1px solid var(--tss-gs-0);
+}
+
+body.tss-theme-graustufe .tss-bottomnav-item {
+    border-radius: 0;
+    transition: none;
+}
+
+body.tss-theme-graustufe .tss-bottomnav-glyph {
+    border-radius: 0;
+    transition: none;
+}
+
+body.tss-theme-graustufe .tss-bottomnav-item.tss-bottomnav-selected,
+body.tss-theme-graustufe .tss-bottomnav-item.tss-bottomnav-selected:hover {
+    background: var(--tss-gs-0);
+    color: var(--tss-gs-15);
+}
+
+body.tss-theme-graustufe .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-glyph {
+    background-color: transparent;
+}
+
+body.tss-theme-graustufe .tss-bottomnav-item:focus-visible {
+    box-shadow: inset 0 0 0 3px currentColor;
+}
+
+body.tss-theme-graustufe .tss-bottomnav-badge,
+body.tss-theme-graustufe .tss-bottomnav-badge.tss-bottomnav-badge-warning,
+body.tss-theme-graustufe .tss-bottomnav-badge.tss-bottomnav-badge-primary {
+    border-radius: 0;
+    background: var(--tss-gs-0);
+    color: var(--tss-gs-15);
+    box-shadow: 0 0 0 2px var(--tss-gs-15);
+}
+
+body.tss-theme-graustufe .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-badge {
+    background: var(--tss-gs-15);
+    color: var(--tss-gs-0);
+    box-shadow: 0 0 0 1px var(--tss-gs-15);
+}

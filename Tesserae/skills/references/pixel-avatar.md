@@ -59,8 +59,9 @@ subtree costs nothing.
 (Sudo's tones reversed, pale grey and paper with the same ear tips; the user-facing assistant's cat - the
 two are a pair and one is never used for the other), `Cobalt` (royal blue under a
 navy head, with a sky-blue chest and silver paws), `Ember` (coral red with amber ears and tail)
-and `Bubblegum` (hot pink with a peach chest and a mint sock), which are authored against the
-same palette indices. `PixelAvatarPalettes.All` enumerates them and
+`Bubblegum` (hot pink with a peach chest and a mint sock), and three more coats made for Stage's
+agents: `Scout` (Lynx warmed to gold, with dark ear tufts), `Schema` (Cobalt with pale ear tips) and
+`Sage` (coral with amber ears, tail and chest), which are authored against the same palette indices. `PixelAvatarPalettes.All` enumerates them and
 `PixelAvatarPalettes.Get(design)` returns the palette.
 
 `PixelAvatarAnimation`: `Move`, `Idle`, `Interact`, `JumpUp`, `JumpDown`, `Startle`,

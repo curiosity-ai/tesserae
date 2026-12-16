@@ -145,7 +145,7 @@ left out. The parser and composer are public, `OmniBox.ParseChatParts(text)` / `
 `OmniBox.FenceFor(code)`, for a host that wants the same split.
 
 ```csharp
-OmniBox(new OmniBox.Config(OmniBox.Mode.Chat))
+OmniBox(new OmniBox.Config(Tesserae.OmniBox.Mode.Chat))
     .SetChatText("Why does this fail?\n```csharp\nvar x = 42;\n```")   // opens with one box
     .OnChat((s, m) => conversation.Add(MarkdownBlock(m.Text)));          // m.Text keeps the fences
 ```
@@ -195,7 +195,7 @@ presses them. Nothing to configure; the sheet closes itself when the mode change
 ```csharp
 using static Tesserae.UI;
 
-var config = new OmniBox.Config(OmniBox.Mode.SearchAndChat)
+var config = new OmniBox.Config(Tesserae.OmniBox.Mode.SearchAndChat)
 {
     PlaceholderSearch = "Search…",
     PlaceholderChat   = "Ask anything…",
@@ -214,7 +214,7 @@ var omni = new OmniBox(config)
 A pill-shaped search box with a result count and an "Ask AI" action:
 
 ```csharp
-var omni = new OmniBox(new OmniBox.Config(OmniBox.Mode.Search) { PlaceholderSearch = "Search…" })
+var omni = new OmniBox(new OmniBox.Config(Tesserae.OmniBox.Mode.Search) { PlaceholderSearch = "Search…" })
     .Rounded()                                   // BorderRadius.Full — a pill
     .SetSearchRightText("18 results · 0.21s")
     .WithAskAI("Ask AI", UIcons.Beacon, box => AskAI(box.SearchText))
@@ -224,7 +224,7 @@ var omni = new OmniBox(new OmniBox.Config(OmniBox.Mode.Search) { PlaceholderSear
 A composer that takes a pasted screenshot and stages it as a card:
 
 ```csharp
-var omni = new OmniBox(new OmniBox.Config(OmniBox.Mode.Chat))
+var omni = new OmniBox(new OmniBox.Config(Tesserae.OmniBox.Mode.Chat))
     .OnChatPaste((s, paste) =>
     {
         // Text wins when the clipboard has any: the user meant to paste the text.
@@ -243,7 +243,7 @@ var omni = new OmniBox(new OmniBox.Config(OmniBox.Mode.Chat))
 Context attached to the next message, shown inside the box below the input:
 
 ```csharp
-var omni = new OmniBox(new OmniBox.Config(OmniBox.Mode.Chat))
+var omni = new OmniBox(new OmniBox.Config(Tesserae.OmniBox.Mode.Chat))
     .WithContextToAdd(
         ContextCard("Kindersonnenschutzmittel-NEU.pdf", UIcons.FilePdf).SetSubLabel("PDF").IconBackground("#ef4444"))
     .OnChat((s, m) =>

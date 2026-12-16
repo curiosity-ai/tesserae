@@ -25,9 +25,9 @@ factories into scope with `using static Tesserae.UI;`.
 using static Tesserae.UI;
 
 var area = Stack().Relative().WidthStretch().Height(400.px()).Children(
-    Float(Button("Top-left"),     Float.Position.TopLeft),
-    Float(Button("Centered"),     Float.Position.Center),
-    Float(Button("Bottom-right"), Float.Position.BottomRight)
+    Float(Button("Top-left"),     Tesserae.Float.Position.TopLeft),
+    Float(Button("Centered"),     Tesserae.Float.Position.Center),
+    Float(Button("Bottom-right"), Tesserae.Float.Position.BottomRight)
 );
 ```
 

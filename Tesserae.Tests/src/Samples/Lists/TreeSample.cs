@@ -92,6 +92,9 @@ namespace Tesserae.Tests.Samples
                     SampleSubTitle("Filtering"),
                     TextBlock("Type to keep only the matching rows and the folders leading to them. Folders the filter opens close again when it is cleared, back to how they were left.").Small().Secondary(),
                     FilteredTree(),
+                    SampleSubTitle("Large Folder"),
+                    TextBlock("Ten thousand files in one folder. A folder's rows are drawn when it is first opened, and a long folder draws more as it is scrolled.").Small().Secondary(),
+                    LargeFolderTree(),
                     SampleSubTitle("Tree with Commands and Context Menu"),
                     new Tree().Items(
                         new Tree.Item("src", UIcons.Folder,
@@ -200,6 +203,30 @@ namespace Tesserae.Tests.Samples
             var search = SearchBox("Filter the tree...").SearchAsYouType().OnSearch((s, term) => tree.Filter(term));
 
             return VStack().WS().Children(search.WS(), tree);
+        }
+
+        private static IComponent LargeFolderTree()
+        {
+            const int FILE_COUNT = 10_000;
+
+            var files = new Tree.Item[FILE_COUNT];
+
+            for (var i = 0; i < FILE_COUNT; i++)
+            {
+                files[i] = new Tree.Item("generated-" + (i + 1).ToString("D5") + ".cs", UIcons.FileCode);
+            }
+
+            var tree = new Tree().Compact().Items(
+                new Tree.Item("src", UIcons.Folder).Items(
+                    new Tree.Item("generated", UIcons.Folder).Items(files),
+                    new Tree.Item("Program.cs", UIcons.FileCode)
+                ),
+                new Tree.Item("README.md", UIcons.File)
+            );
+
+            var search = SearchBox("Filter the tree...").SearchAsYouType().OnSearch((s, term) => tree.Filter(term));
+
+            return VStack().WS().Children(search.WS(), VStack().WS().H(320).Style(s => s.overflow = "auto").Children(tree.WS())).Id("tree-large-folder");
         }
 
         private static IComponent MultipleSelectionTree(out TextBlock selectionLabel)

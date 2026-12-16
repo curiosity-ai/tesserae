@@ -51,6 +51,49 @@ namespace Tesserae.Tests.Samples
 
         private static readonly string[] Environments = { "prod", "staging", "dev" };
 
+        // A roadmap's spend by quarter: each project runs in the quarters its mask names (bit 0 is Q1), so moving to
+        // the next quarter keeps some projects at a new size, starts some and ends others.
+        private static readonly (string Area, string Project, string Kind, int Quarters)[] Projects =
+        {
+            ("Platform", "Billing rewrite",     "Build",    0b0011),
+            ("Platform", "Data residency",      "Build",    0b0111),
+            ("Platform", "Search v2",           "Research", 0b0110),
+            ("Platform", "Cost dashboards",     "Run",      0b1111),
+            ("Product",  "Onboarding flow",     "Build",    0b0001),
+            ("Product",  "Mobile app",          "Build",    0b1110),
+            ("Product",  "Pricing experiments", "Research", 0b0011),
+            ("Product",  "Accessibility audit", "Run",      0b0100),
+            ("Product",  "Offline mode",        "Research", 0b1100),
+            ("Security", "SSO for partners",    "Build",    0b0111),
+            ("Security", "Pen test fixes",      "Run",      0b1111),
+            ("Security", "Key rotation",        "Run",      0b0010),
+            ("Growth",   "Referral program",    "Build",    0b1100),
+            ("Growth",   "Partner marketplace", "Build",    0b1000),
+        };
+
+        private static readonly string[] Quarters = { "Q1", "Q2", "Q3", "Q4" };
+
+        private static TreeMapNode BuildQuarter(int quarter)
+        {
+            var rnd  = new SampleRandom(300 + quarter);
+            var root = new TreeMapNode("roadmap");
+
+            foreach (var area in Projects.Select(p => p.Area).Distinct())
+            {
+                var group = new TreeMapNode(area);
+
+                foreach (var project in Projects.Where(p => p.Area == area))
+                {
+                    var cost = Math.Round(rnd.NextDouble(20, 140));
+                    if ((project.Quarters & (1 << quarter)) != 0) group.Add(new TreeMapNode(project.Project, cost, project.Kind));
+                }
+
+                if (group.Children.Count > 0) root.Add(group);
+            }
+
+            return root;
+        }
+
         public TreeMapSample()
         {
             var bill = BuildBill(new SampleRandom(4711));
@@ -139,6 +182,23 @@ namespace Tesserae.Tests.Samples
                .Zoomable(false)
                .H(320.px());
 
+            // Replacing the data animates: projects in both quarters move and resize, new ones grow in, ended ones shrink out.
+            var quarter    = 0;
+            var quarterMap = TreeMap(BuildQuarter(0))
+               .Category("Build", null)
+               .Category("Run", null)
+               .Category("Research", null)
+               .FormatValues(v => "$" + v.ToString("N0") + "k")
+               .H(360.px());
+            var quarterName = TextBlock(Quarters[0]).SemiBold().PL(12);
+
+            var nextQuarter = Button("Next quarter").SetIcon(UIcons.AngleRight).Primary().OnClick(() =>
+            {
+                quarter = (quarter + 1) % Quarters.Length;
+                quarterMap.Data(BuildQuarter(quarter));
+                quarterName.Text = Quarters[quarter];
+            });
+
             _content = SectionStack().Secondary()
                .SampleTitle(typeof(TreeMapSample), UIcons.ChartTreeMap, "Nested rectangles sized by value, zoomable")
                .FlatSection(Stack().Children(
@@ -159,6 +219,12 @@ namespace Tesserae.Tests.Samples
                         SampleSubTitle("Highlight resources flagged by the cost review"),
                         chipRow
                     )).SetTitle("Usage")))
+               .FlatSection(Stack().Children(
+                    Card(VStack().WS().Children(
+                        SampleSubTitle("A roadmap's spend by quarter: replacing the data moves what stays, grows in what starts and shrinks out what ended"),
+                        HStack().AlignItemsCenter().PB(12).Children(nextQuarter, quarterName),
+                        quarterMap
+                    )).SetTitle("Changing data")))
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
                         SampleSubTitle("Disk usage, with chosen colours and zoom turned off"),

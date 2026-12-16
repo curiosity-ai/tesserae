@@ -1,0 +1,78 @@
+/* ==========================================================================
+   Rechenwerk theme - BottomNavigation
+   --------------------------------------------------------------------------
+   The tab bar is a strip of the Computerwelt terminal in both modes, like
+   the sidebar and the icon rail: black, parted from the page by a 2px rule
+   in the terminal's dim grey, its keys square, labels in tracked capitals
+   under the glyph. The current destination is the terminal's cursor, a
+   solid yellow tile with black glyph and label. A badge is a square lamp:
+   the mode's red signal, yellow for a warning.
+   ========================================================================== */
+
+body.tss-theme-rechenwerk .tss-bottomnav {
+    gap: 0;
+    background: rgb(0, 0, 0);
+    color: rgb(240, 234, 218);
+    border-top: 2px solid rgb(56, 54, 49);
+}
+
+body.tss-theme-rechenwerk .tss-bottomnav-item {
+    border-radius: 0;
+    color: rgb(240, 234, 218);
+}
+
+body.tss-theme-rechenwerk .tss-bottomnav-item:hover {
+    color: rgb(240, 234, 218);
+}
+
+body.tss-theme-rechenwerk .tss-bottomnav-item:active {
+    background: rgb(38, 37, 34);
+}
+
+body.tss-theme-rechenwerk .tss-bottomnav-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+body.tss-theme-rechenwerk .tss-bottomnav-glyph {
+    border-radius: 0;
+}
+
+body.tss-theme-rechenwerk .tss-bottomnav-item.tss-bottomnav-selected,
+body.tss-theme-rechenwerk .tss-bottomnav-item.tss-bottomnav-selected:hover {
+    background: rgb(244, 194, 13);
+    color: rgb(10, 10, 10);
+}
+
+body.tss-theme-rechenwerk .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-glyph {
+    background-color: transparent;
+}
+
+body.tss-theme-rechenwerk .tss-bottomnav-item:focus-visible {
+    box-shadow: inset 0 0 0 2px rgb(244, 194, 13);
+}
+
+body.tss-theme-rechenwerk .tss-bottomnav-item.tss-bottomnav-selected:focus-visible {
+    box-shadow: inset 0 0 0 2px rgb(10, 10, 10);
+}
+
+body.tss-theme-rechenwerk .tss-bottomnav-badge,
+body.tss-theme-rechenwerk .tss-bottomnav-badge.tss-bottomnav-badge-primary {
+    border-radius: 0;
+    background: rgb(214, 40, 30);
+    color: rgb(240, 234, 218);
+    box-shadow: 0 0 0 2px rgb(0, 0, 0);
+}
+
+body.tss-theme-rechenwerk .tss-bottomnav-badge.tss-bottomnav-badge-warning {
+    background: rgb(244, 194, 13);
+    color: rgb(10, 10, 10);
+}
+
+body.tss-theme-rechenwerk .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-badge {
+    background: rgb(10, 10, 10);
+    color: rgb(244, 194, 13);
+    box-shadow: 0 0 0 2px rgb(244, 194, 13);
+}

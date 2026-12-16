@@ -1,0 +1,60 @@
+/* ==========================================================================
+   Kontrast theme - BottomNavigation
+   --------------------------------------------------------------------------
+   The tab bar of the wayfinding board: a 3px ink rule above it, labels at
+   12px (not 11). The current destination is the solid block with the bar
+   along its bottom edge, as in the sidebar and the icon rail, so it is not
+   told by colour alone. A badge has a paper ring and an ink ring, so it
+   reads on any tile.
+   ========================================================================== */
+
+body.tss-theme-kontrast .tss-bottomnav {
+    border-top: 3px solid var(--tss-kt-ink);
+}
+
+body.tss-theme-kontrast .tss-bottomnav-item {
+    border-radius: 0;
+    color: var(--tss-kt-ink);
+}
+
+body.tss-theme-kontrast .tss-bottomnav-label {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+body.tss-theme-kontrast .tss-bottomnav-glyph {
+    border-radius: 0;
+}
+
+body.tss-theme-kontrast .tss-bottomnav-item.tss-bottomnav-selected,
+body.tss-theme-kontrast .tss-bottomnav-item.tss-bottomnav-selected:hover {
+    background: var(--tss-kt-accent);
+    color: var(--tss-kt-on-accent);
+    box-shadow: inset 0 calc(-1 * var(--tss-kt-bar)) 0 0 var(--tss-kt-signal);
+}
+
+body.tss-theme-kontrast.tss-dark-mode .tss-bottomnav-item.tss-bottomnav-selected {
+    box-shadow: inset 0 calc(-1 * var(--tss-kt-bar)) 0 0 var(--tss-kt-ink);
+}
+
+body.tss-theme-kontrast .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-glyph {
+    background-color: transparent;
+}
+
+body.tss-theme-kontrast .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-label {
+    font-weight: 800;
+}
+
+body.tss-theme-kontrast .tss-bottomnav-item:focus-visible {
+    box-shadow: inset 0 0 0 3px var(--tss-kt-ink), inset 0 0 0 6px var(--tss-kt-paper);
+}
+
+body.tss-theme-kontrast .tss-bottomnav-badge,
+body.tss-theme-kontrast .tss-bottomnav-badge.tss-bottomnav-badge-warning,
+body.tss-theme-kontrast .tss-bottomnav-badge.tss-bottomnav-badge-primary,
+body.tss-theme-kontrast .tss-bottomnav-badge.tss-bottomnav-badge-dot {
+    background: var(--tss-kt-ink);
+    color: var(--tss-kt-paper);
+    box-shadow: 0 0 0 2px var(--tss-kt-paper), 0 0 0 3px var(--tss-kt-ink);
+    font-weight: 800;
+}

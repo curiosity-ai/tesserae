@@ -1,0 +1,59 @@
+/* ==========================================================================
+   Stratus theme - BottomNavigation
+   --------------------------------------------------------------------------
+   The tab bar is a flat surface under a 1px rule, the aircraft panel's
+   status strip. Items are flat tiles; the selected one carries the soft
+   blue wash behind its glyph with a 3px navy bar along its top edge, and its
+   label in bold navy. Badges are the system's status colours.
+   ========================================================================== */
+
+body.tss-theme-stratus .tss-bottomnav {
+    border-top: 1px solid var(--tss-default-border-color);
+}
+
+body.tss-theme-stratus .tss-bottomnav-item {
+    border-radius: var(--tss-border-radius-sm);
+    color: var(--tss-default-foreground-color);
+}
+
+body.tss-theme-stratus .tss-bottomnav-label {
+    font-size: var(--tss-font-size-tiny);
+    font-weight: var(--tss-font-weight-semibold);
+}
+
+body.tss-theme-stratus .tss-bottomnav-glyph {
+    border-radius: var(--tss-border-radius-sm);
+}
+
+body.tss-theme-stratus .tss-bottomnav-item.tss-bottomnav-selected {
+    color: var(--tss-str-navy);
+    box-shadow: inset 0 3px 0 0 var(--tss-str-navy);
+    border-radius: 0;
+}
+
+body.tss-theme-stratus .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-glyph {
+    background-color: var(--tss-default-background-active-color);
+}
+
+body.tss-theme-stratus .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-label {
+    font-weight: var(--tss-font-weight-bold);
+}
+
+body.tss-theme-stratus .tss-bottomnav-item:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--tss-str-navy);
+}
+
+body.tss-theme-stratus .tss-bottomnav-badge {
+    background: var(--tss-str-error);
+}
+
+body.tss-theme-stratus .tss-bottomnav-badge.tss-bottomnav-badge-warning {
+    background: var(--tss-str-warning);
+    color: rgb(var(--tss-default-foreground-color-root));
+    box-shadow: 0 0 0 1px var(--tss-str-warning-edge), 0 0 0 3px var(--tss-default-background-color);
+}
+
+body.tss-theme-stratus .tss-bottomnav-badge.tss-bottomnav-badge-primary,
+body.tss-theme-stratus .tss-bottomnav-badge.tss-bottomnav-badge-dot {
+    background: var(--tss-str-navy);
+}

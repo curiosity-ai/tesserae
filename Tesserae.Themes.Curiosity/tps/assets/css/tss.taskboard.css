@@ -57,3 +57,26 @@ body.tss-theme-curiosity .tss-taskboard-column.tss-taskboard-column-ghost {
     outline: 1px dashed var(--tss-dark-border-color);
     outline-offset: -1px;
 }
+
+/* The compact layout's tabs speak in the column titles' voice: mono capitals, square, the column on
+   screen underlined in ink rather than filled. */
+body.tss-theme-curiosity .tss-taskboard-tab {
+    border-radius: 0;
+    font-family: var(--tss-monospace-font-family);
+    font-size: var(--tss-font-size-xsmall);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+body.tss-theme-curiosity .tss-taskboard-tab.tss-taskboard-tab-active {
+    background: transparent;
+    font-weight: var(--tss-font-weight-regular);
+    box-shadow: inset 0 -2px 0 var(--tss-default-foreground-color);
+}
+
+body.tss-theme-curiosity .tss-taskboard-tab-count,
+body.tss-theme-curiosity .tss-taskboard-tab-active .tss-taskboard-tab-count {
+    min-width: 0;
+    padding: 0;
+    background: transparent;
+}

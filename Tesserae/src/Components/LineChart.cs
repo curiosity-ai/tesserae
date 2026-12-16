@@ -35,7 +35,7 @@ namespace Tesserae
 
                 if (series.Values.Length == 0) continue;
 
-                foreach (var run in SeriesRuns(series))
+                foreach (var run in DrawnSeriesRuns(series))
                 {
                     if (run.Count == 0) continue;
 
@@ -74,8 +74,8 @@ namespace Tesserae
             for (int p = 0; p < run.Count; p++)
             {
                 var i = run[p];
-                var x = SeriesPointX(series, i).ToString("0.###");
-                var y = PixelY(series.Values[i]).ToString("0.###");
+                var x = Coordinate(SeriesPointX(series, i));
+                var y = Coordinate(PixelY(series.Values[i]));
                 d += (p == 0 ? "M " : " L ") + x + " " + y;
             }
 

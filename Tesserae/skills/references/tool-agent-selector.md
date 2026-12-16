@@ -65,7 +65,7 @@ var toolAgentSelector = ToolAgentSelector()
         ToolAgentSelectorItem("linear", "Linear", "Issues, projects and cycles").SetIcon(Image("./assets/img/linear.svg").W(16).H(16)))
     .OnChange(s => Toast().Information($"{s.SelectedCount} tool(s)/agent(s) enabled"));
 
-var chatSample = OmniBox(new OmniBox.Config(OmniBox.Mode.Chat)
+var chatSample = OmniBox(new OmniBox.Config(Tesserae.OmniBox.Mode.Chat)
 {
     PlaceholderChat = "Ask me anything — type @ to mention a tool or agent",
     ChatFooter = new OmniBox.FooterItems { LeftSide = new IComponent[] { toolAgentSelector } }

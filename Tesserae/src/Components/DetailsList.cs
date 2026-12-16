@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using static Tesserae.UI;
+using static TNT.T;
 using static Transpose.Core.dom;
 using static Transpose.Core.dom.Node;
 
@@ -142,13 +143,17 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Returns the component configured with the given list items.
+        /// Replaces the list's rows with the given items, keeping the column sort the list currently shows.
+        /// An empty (or null) array clears the list.
         /// </summary>
         public DetailsList<TDetailsListItem> WithListItems(params TDetailsListItem[] listItems)
         {
+            _componentCache.Clear();
+
             if (listItems is object && listItems.Any())
             {
                 _componentCache.AddComponents(listItems);
+                ReapplyCurrentSort();
             }
 
             if (_listAlreadyCreated)
@@ -263,7 +268,7 @@ namespace Tesserae
                             // if there are no new items, don't add the visibility sensor again, to not trigger repeated updates
 
                         }).FireAndForget();
-                    }, message: TextBlock("Loading..."));
+                    }, message: Spinner("Loading...".t()));
 
                     _listItemsContainer.RemoveChildElements();
                     _listItemsContainer.AppendChildren(_componentCache.GetAllRenderedComponentsFromCache().ToArray());
@@ -277,9 +282,12 @@ namespace Tesserae
 
                 UpdateRowTabStop();
             }
-            else if (_emptyListMessageGenerator is object)
+            else
             {
                 _tabStopRow = null;
+                _listItemsContainer.RemoveChildElements();
+
+                if (_emptyListMessageGenerator is null) return;
 
                 //We render the message so that it fits the whole area from the _listItemsContainer, if it has a pre-defined height, otherwise, we set a min height of 64 px
                 var emptyMessage = _emptyListMessageGenerator().Render();
@@ -526,6 +534,20 @@ namespace Tesserae
         }
 
         private void SortListItems(string columnSortingKey) => _componentCache.SortComponents((detailsListItem, detailsListItemOther) => detailsListItem.CompareTo(detailsListItemOther, columnSortingKey));
+
+        private void ReapplyCurrentSort()
+        {
+            if (!string.IsNullOrWhiteSpace(_previousColumnSortingKey))
+            {
+                SortListItems(_previousColumnSortingKey);
+
+                if (_currentSortingIcon == UIcons.ArrowDown) _componentCache.ReverseComponentOrder();
+            }
+            else if (!string.IsNullOrWhiteSpace(_sortedByKey))
+            {
+                SortListItems(_sortedByKey);
+            }
+        }
 
         private void InvertSortingIcon()
         {

@@ -28,7 +28,8 @@ isn't disabled is selected on render.
 - `.AsObservable()` — `IObservable<T>` of the selected payload; observe it (or hand it to
   `DeferSync`) to drive content from the selection.
 - `.OnChange((sender, value) => ...)` — fires on every change, but not for the initial
-  selection.
+  selection. A `.Select(...)` or `.Bind(...)` made before `.OnChange` counts as the initial
+  selection, so `IconToggle(items).Select(saved).OnChange(Save)` does not call `Save`.
 - `.Bind(SettableObservable<T>)` — two-way binding: the control follows the observable and
   writes back to it.
 - `.Compact()` / `.Large()` — a denser control for toolbars, or a roomier one for a

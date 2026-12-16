@@ -36,7 +36,8 @@ namespace Tesserae.Bench
                 NavButton("tooltips",  "Tooltips",  UIcons.Comment),
                 NavButton("defer",     "Defer",     UIcons.Refresh),
                 NavButton("chat",      "Chat",      UIcons.Comments),
-                NavButton("admin",     "Admin",     UIcons.Settings));
+                NavButton("admin",     "Admin",     UIcons.Settings),
+                NavButton("metrics",   "Metrics",   UIcons.ChartLineUp));
 
             MountToBody(HStack().S().Children(nav, content.HS().W(1).Grow()));
 
@@ -61,6 +62,7 @@ namespace Tesserae.Bench
                 case "defer":    return DeferPage();
                 case "chat":     return ChatPage();
                 case "admin":    return AdminPage();
+                case "metrics":  return MetricsPage();
                 default:         return DashboardPage();
             }
         }
@@ -377,6 +379,52 @@ namespace Tesserae.Bench
             return VStack().S().ScrollY().PL(16).PR(16).PT(16).Children(
                 TextBlock("Admin").XLarge().Bold().PB(8),
                 Card(rows).WS());
+        }
+
+        // Shaped like the Mosaik monitoring view: eight hours of one-second samples per chart, a rolling average on
+        // top, a pinned time window that zooms and pans, spikelines. Samples are deterministic so two builds draw
+        // the same lines.
+        private const int METRICS_SECONDS = 8 * 3600;
+        private const double METRICS_END  = 1767225600; // 2026-01-01T00:00:00Z
+
+        private static IComponent MetricsPage()
+        {
+            var stack = VStack().S().ScrollY().PL(16).PR(16).PT(16).Children(TextBlock("Metrics").XLarge().Bold().PB(8));
+
+            for (int c = 0; c < 6; c++)
+            {
+                var times   = new double[METRICS_SECONDS];
+                var values  = new double[METRICS_SECONDS];
+                var average = new double[METRICS_SECONDS];
+                var sum     = 0d;
+
+                for (int i = 0; i < METRICS_SECONDS; i++)
+                {
+                    times[i]  = METRICS_END - METRICS_SECONDS + i;
+                    values[i] = 40 + 25 * Math.Sin(i / (600.0 + c * 90)) + ((i * 7919 + c * 104729) % 97) / 6.0 + (i % (1800 + c * 300) == 0 ? 30 : 0);
+                    sum      += values[i];
+
+                    if (i >= 300) sum -= values[i - 300];
+
+                    average[i] = sum / Math.Min(i + 1, 300);
+                }
+
+                stack.Add(TextBlock($"metric.{c}").Secondary().Tiny().PB(4));
+                stack.Add(AreaChart()
+                   .Series(new ChartSeries("Run", times, values), new ChartSeries("Average", times, average, "#ff7f00") { FillOpacity = 0, LineWidth = 2 })
+                   .XAxisTime()
+                   .ZeroBaseline(false)
+                   .MaxXTicks(10)
+                   .Points(false)
+                   .Zoomable()
+                   .ZoomLimits(15, METRICS_SECONDS)
+                   .Spikelines()
+                   .XRange(METRICS_END - METRICS_SECONDS, METRICS_END)
+                   .Class("bench-metric-chart")
+                   .WS().H(150).PB(16));
+            }
+
+            return stack;
         }
 
         private static readonly SettableObservable<int> _deferTick = new SettableObservable<int>(0);

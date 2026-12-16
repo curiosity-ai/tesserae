@@ -61,16 +61,16 @@ namespace Tesserae
                 defs.appendChild(linearGradient);
                 _plotSurface.appendChild(defs);
 
-                foreach (var run in SeriesRuns(series))
+                foreach (var run in DrawnSeriesRuns(series))
                 {
                     if (run.Count == 0) continue;
 
                     var segments = BuildSegments(series, run);
                     var linePath = "M " + segments;
 
-                    var firstX = SeriesPointX(series, run[0]).ToString("0.###");
-                    var lastX  = SeriesPointX(series, run[run.Count - 1]).ToString("0.###");
-                    var baseY  = baselineY.ToString("0.###");
+                    var firstX = Coordinate(SeriesPointX(series, run[0]));
+                    var lastX  = Coordinate(SeriesPointX(series, run[run.Count - 1]));
+                    var baseY  = Coordinate(baselineY);
 
                     var polygon = El("path");
                     Attr(polygon, "fill", "url(#" + gradientId + ")");
@@ -114,7 +114,7 @@ namespace Tesserae
             for (int p = 0; p < run.Count; p++)
             {
                 var i = run[p];
-                parts.Add(SeriesPointX(series, i).ToString("0.###") + " " + PixelY(series.Values[i]).ToString("0.###"));
+                parts.Add(Coordinate(SeriesPointX(series, i)) + " " + Coordinate(PixelY(series.Values[i])));
             }
 
             return string.Join(" L ", parts);
