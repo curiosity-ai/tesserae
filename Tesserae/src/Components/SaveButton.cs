@@ -7,8 +7,8 @@ using System.Threading.Tasks;
 namespace Tesserae
 {
     /// <summary>
-    /// A button variant that shows a "saving…" spinner and a confirmation tick while an async save operation is in
-    /// progress.
+    /// A button variant that shows a "saving…" spinner while an async save operation is in progress, closing into a
+    /// check when it is saved or an x on error.
     /// </summary>
     [Name("tss.SaveButton")]
     public class SaveButton : IComponent
@@ -73,6 +73,14 @@ namespace Tesserae
                     SetState(_state);
                 }
             });
+
+            // The outcome's last stroke is drawn: stop the ring (tss.button.css), or its orbit would turn unseen for as
+            // long as the outcome shows, and the outcome would draw again whenever the button is hidden and shown.
+            _spinnerBox.addEventListener("animationend", (e) =>
+            {
+                var mark = e.target.As<HTMLElement>().classList;
+                if (mark.contains("tss-btn-spin-check") || mark.contains("tss-btn-spin-x2")) _spinnerBox.classList.add("tss-btn-spin-ring-done");
+            });
             SetState(State.NothingToSave);
         }
 
@@ -104,6 +112,7 @@ namespace Tesserae
         /// </summary>
         public SaveButton SetState(State state, string message = null)
         {
+            if (_state != state) _spinnerBox.classList.remove("tss-btn-spin-ring-done");
             _state = state;
             _stateVersion++;
             _sizerLabel.innerText = _textVerifying ?? "";
@@ -138,12 +147,10 @@ namespace Tesserae
                     break;
                 case State.Saved:
                     _button.IsSuccess = true;
-                    icon = UIcons.Check;
                     text = _textSaved;
                     break;
                 default:
                     _button.IsDanger = true;
-                    icon = UIcons.OctagonXmark;
                     text = _textError;
                     if (!string.IsNullOrEmpty(message))
                     {
@@ -159,7 +166,11 @@ namespace Tesserae
 
             _icon.style.display       = icon.HasValue ? "" : "none";
             _spinnerBox.style.display = icon.HasValue ? "none" : "";
+            // Saved and Error keep the ring: it closes into a full circle around a check or an x, as Button's outcome does.
             _spinnerBox.UpdateClassIf(state == State.Saving, "tss-btn-spin-ring-success");
+            _spinnerBox.UpdateClassIf(state == State.Saved || state == State.Error, "tss-btn-spin-ring-resolved");
+            _spinnerBox.UpdateClassIf(state == State.Saved, "tss-btn-spin-ring-check");
+            _spinnerBox.UpdateClassIf(state == State.Error, "tss-btn-spin-ring-x");
             _label.innerText          = text ?? "";
 
             return this;
