@@ -97,6 +97,7 @@ namespace Tesserae.Tests.Samples
                     HStack().Gap(8.px()).MB(8).Children(
                         ButtonAndIcon("Standard Action", (m, i, ev) => Toast().Information("Clicked action icon!"), mainIcon: UIcons.Play).OnClick((b, _) => Toast().Information("Clicked display!")),
                         ButtonAndIcon("Primary with Calendar Icon", (m, i, ev) => Toast().Success("Calendar icon clicked"), mainIcon: UIcons.Clock, secondaryIcon: UIcons.Calendar).Primary().OnClick((b, _) => Toast().Success("Main area clicked")),
+                        ButtonAndIcon("Warning Action", (m, i, ev) => Toast().Warning("Warning icon clicked"), mainIcon: UIcons.TriangleWarning).Warning().OnClick((b, _) => Toast().Warning("Warning area clicked")),
                         ButtonAndIcon("Danger Action", (m, i, ev) => Toast().Error("Warning icon clicked"), mainIcon: UIcons.TriangleWarning).Danger().OnClick((b, _) => Toast().Error("Danger area clicked")),
                         ButtonAndIcon("Disabled", (m, i, ev) => Toast().Error("Should not fire"), mainIcon: UIcons.Lock).Disabled()
                     ),

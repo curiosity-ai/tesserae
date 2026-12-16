@@ -94,7 +94,7 @@ Spinner control: `.ToSpinner(text)` / `.UndoSpinner()` / `.UndoSpinner(ButtonSpi
 `UI.ButtonAndIcon(string text, ButtonAndIcon.IconClickHandler onIconClick, UIcons mainIcon = UIcons.Circle, UIcons secondaryIcon = UIcons.AngleDown)`
 is a `Button` with a second click target on its right: the main half runs the common action
 (`.OnClick(...)`), the arrow half calls `onIconClick(mainButton, iconButton, mouseEvent)`, often to
-open a menu anchored on `iconButton`. The tone (`.Primary()` / `.Success()` / `.Danger()`) and
+open a menu anchored on `iconButton`. The tone (`.Primary()` / `.Success()` / `.Warning()` / `.Danger()`) and
 `.Disabled()` apply to both halves. `.SetSecondaryIcon(...)` swaps the arrow glyph, `.IconButton`
 exposes the arrow half, and `.ReplaceContent(IComponent)` puts rich content in the main half.
 

@@ -269,7 +269,7 @@ namespace Tesserae
         /// <summary>
         /// Gets or set whenever button is warning
         /// </summary>
-        public bool IsWarning
+        public virtual bool IsWarning
         {
             get => InnerElement.classList.contains("tss-btn-warning");
             set

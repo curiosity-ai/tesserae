@@ -75,6 +75,19 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Gets or sets whether both halves use the warning tone
+        /// </summary>
+        public override bool IsWarning
+        {
+            get => base.IsWarning;
+            set
+            {
+                base.IsWarning = value;
+                _arrowButton.IsWarning = value;
+            }
+        }
+
+        /// <summary>
         /// Gets or sets whether both halves are enabled
         /// </summary>
         public override bool IsEnabled
