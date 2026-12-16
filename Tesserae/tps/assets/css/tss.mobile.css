@@ -274,12 +274,13 @@ body.tss-mobile ::-webkit-scrollbar-thumb {
 
 /* ─── Tree — rows are list rows ──────────────────────────────────────────── */
 /* 44px whatever the density: Compact matches a code editor's file explorer, which is a pointer's
-   density. The vertical padding is trimmed to 2px so a row showing its commands (a 40px button each)
-   is the same 44px as one that is not, and selecting a row never moves the rows below it. */
-body.tss-mobile .tss-tree-item-content {
+   density. There is no vertical padding, so a row showing its commands (a 40px button each) is the same
+   44px as one that is not, even in a theme that draws a 2px border on the row, and selecting a row never
+   moves the rows below it. The class is doubled to win over a theme's own row padding. */
+body.tss-mobile .tss-tree-item-content.tss-tree-item-content {
     min-height: 44px;
-    padding-top: 2px;
-    padding-bottom: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
     box-sizing: border-box;
 }
 
