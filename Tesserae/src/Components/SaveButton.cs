@@ -73,6 +73,14 @@ namespace Tesserae
                     SetState(_state);
                 }
             });
+
+            // The outcome's last stroke is drawn: stop the ring (tss.button.css), or its orbit would turn unseen for as
+            // long as the outcome shows, and the outcome would draw again whenever the button is hidden and shown.
+            _spinnerBox.addEventListener("animationend", (e) =>
+            {
+                var mark = e.target.As<HTMLElement>().classList;
+                if (mark.contains("tss-btn-spin-check") || mark.contains("tss-btn-spin-x2")) _spinnerBox.classList.add("tss-btn-spin-ring-done");
+            });
             SetState(State.NothingToSave);
         }
 
@@ -104,6 +112,7 @@ namespace Tesserae
         /// </summary>
         public SaveButton SetState(State state, string message = null)
         {
+            if (_state != state) _spinnerBox.classList.remove("tss-btn-spin-ring-done");
             _state = state;
             _stateVersion++;
             _sizerLabel.innerText = _textVerifying ?? "";

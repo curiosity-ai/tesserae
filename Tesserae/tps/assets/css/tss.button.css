@@ -424,6 +424,11 @@ a {
         animation: tss-btn-spin-draw .21s cubic-bezier(.22, 1, .36, 1) .39s both;
     }
 
+    /* Drawn (SaveButton sets this): nothing is left to animate, the rules above already are the finished state. */
+    .tss-btn .tss-btn-spin-ring.tss-btn-spin-ring-done * {
+        animation: none !important;
+    }
+
 @keyframes tss-btn-spin-close {
     from {
         stroke-dasharray: var(--tss-spinner-arc);
@@ -463,6 +468,7 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .tss-btn .tss-btn-spin-ring.tss-btn-spin-ring-live.tss-btn-spin-ring-resolved .tss-spinner-orbit,
     .tss-btn .tss-btn-spin-ring.tss-btn-spin-ring-live.tss-btn-spin-ring-resolved .tss-spinner-arc,
     .tss-btn .tss-btn-spin-ring.tss-btn-spin-ring-live.tss-btn-spin-ring-resolved .tss-spinner-track {
         animation: none;
