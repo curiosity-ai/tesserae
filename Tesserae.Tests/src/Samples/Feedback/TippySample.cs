@@ -44,14 +44,13 @@ namespace Tesserae.Tests.Samples
                     ))).SetTitle("Usage")))
                .SeeAlso(typeof(PopoverSample), typeof(TeachingSample), typeof(ContextMenuSample), typeof(ToastSample));
 
-            content.WhenMounted(() =>
+            // The interval belongs to the page's scope: it stops when the page leaves and starts again when it
+            // comes back, with nothing to clear by hand.
+            content.RestartOnMount().Scoped(_ =>
             {
-                var rng = new SampleRandom(8_808);
-                var repeat = window.setInterval(_ =>
-                {
-                    size.Value = rng.Next(0, 10) * 50 + 50;
-                }, 1000);
-                content.WhenRemoved(() => window.clearInterval(repeat));
+                var rng    = new SampleRandom(8_808);
+                var repeat = window.setInterval(__ => size.Value = rng.Next(0, 10) * 50 + 50, 1000);
+                Transpose.Signals.Signals.OnCleanup(() => window.clearInterval(repeat));
             });
         }
 
