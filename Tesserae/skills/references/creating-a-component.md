@@ -96,6 +96,26 @@ own clicks (a raw `element.onclick`) should make the same check first with
 `UI.IsModifiedLinkClick(element, mouseEvent)`, and return without calling
 `StopEvent` when it is true — the open is the anchor's own default action.
 
+### Event order: component handlers are delegated
+
+`OnClick`, `OnInput`, `OnChange`, `OnKeyDown`/`OnKeyUp`/`OnKeyPress`, `OnContextMenu`,
+`OnMouseOver`/`OnMouseOut` and `OnPaste` do not add a listener to the element. Like SolidJS,
+Tesserae adds one listener per event type to the document and keeps the handlers on the
+elements. When the event reaches the document, the handlers run from the target up, child
+first, so `stopPropagation()` in a child still stops its parents' delegated handlers.
+`OnFocus`/`OnBlur` stay direct listeners (those events do not bubble).
+
+What this changes for your code:
+
+- **A direct `addEventListener` (or `onclick`) on a parent runs before the component handlers
+  inside it.** If the parent holds components and calls `StopEvent`/`stopPropagation`, their
+  handlers never run. Put the parent's handler on a component instead (`.OnClick(...)` on the
+  container), so it runs in bubble order after its children.
+- **An event you dispatch yourself must bubble and the element must be on the page**:
+  `el.dispatchEvent(new Event("input", new EventInit { bubbles = true }))`. A non-bubbling event,
+  or one on a detached element, runs no component handler. `element.click()` bubbles.
+- `event.currentTarget` is the element whose handler runs, as with a direct listener.
+
 ## Wiring it up
 
 In your own app a component is just a class — `new MyBadge("…")` is enough. If you want it

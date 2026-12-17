@@ -364,7 +364,7 @@ namespace Tesserae
             if (_hasClickListener || !_wantsClick || _clicked is null) return;
             _hasClickListener = true;
 
-            InnerElement.addEventListener("click", e =>
+            DelegatedEvents.On(InnerElement, "click", e =>
             {
                 var mouseEvent = e.As<MouseEvent>();
 
@@ -383,35 +383,35 @@ namespace Tesserae
         {
             if (_hasMouseOverListener || !_wantsClick || _mouseOver is null) return;
             _hasMouseOverListener = true;
-            InnerElement.addEventListener("mouseover", e => RaiseOnMouseOver(e.As<MouseEvent>()));
+            DelegatedEvents.On(InnerElement, "mouseover", e => RaiseOnMouseOver(e.As<MouseEvent>()));
         }
 
         private void EnsureMouseOutListener()
         {
             if (_hasMouseOutListener || !_wantsClick || _mouseOut is null) return;
             _hasMouseOutListener = true;
-            InnerElement.addEventListener("mouseout", e => RaiseOnMouseOut(e.As<MouseEvent>()));
+            DelegatedEvents.On(InnerElement, "mouseout", e => RaiseOnMouseOut(e.As<MouseEvent>()));
         }
 
         private void EnsureContextMenuListener()
         {
             if (_hasContextMenuListener || !_wantsContextMenu || _contextMenu is null) return;
             _hasContextMenuListener = true;
-            InnerElement.addEventListener("contextmenu", e => RaiseOnContextMenu(e.As<MouseEvent>()));
+            DelegatedEvents.On(InnerElement, "contextmenu", e => RaiseOnContextMenu(e.As<MouseEvent>()));
         }
 
         private void EnsureChangeListener()
         {
             if (_hasChangeListener || !_wantsChange || _changed is null) return;
             _hasChangeListener = true;
-            InnerElement.addEventListener("change", s => RaiseOnChange(s));
+            DelegatedEvents.On(InnerElement, "change", s => RaiseOnChange(s));
         }
 
         private void EnsureInputListener()
         {
             if (_hasInputListener || !_wantsInput || _inputUpdated is null) return;
             _hasInputListener = true;
-            InnerElement.addEventListener("input", ev => RaiseOnInput(ev));
+            DelegatedEvents.On(InnerElement, "input", ev => RaiseOnInput(ev));
         }
 
         private void EnsureFocusListener()
@@ -432,28 +432,28 @@ namespace Tesserae
         {
             if (_hasKeyDownListener || !_wantsKeys || _keyDown is null) return;
             _hasKeyDownListener = true;
-            InnerElement.addEventListener("keydown", ev => RaiseOnKeyDown(ev.As<KeyboardEvent>()));
+            DelegatedEvents.On(InnerElement, "keydown", ev => RaiseOnKeyDown(ev.As<KeyboardEvent>()));
         }
 
         private void EnsureKeyUpListener()
         {
             if (_hasKeyUpListener || !_wantsKeys || _keyUp is null) return;
             _hasKeyUpListener = true;
-            InnerElement.addEventListener("keyup", ev => RaiseOnKeyUp(ev.As<KeyboardEvent>()));
+            DelegatedEvents.On(InnerElement, "keyup", ev => RaiseOnKeyUp(ev.As<KeyboardEvent>()));
         }
 
         private void EnsureKeyPressListener()
         {
             if (_hasKeyPressListener || !_wantsKeys || _keyPress is null) return;
             _hasKeyPressListener = true;
-            InnerElement.addEventListener("keypress", ev => RaiseOnKeyPress(ev.As<KeyboardEvent>()));
+            DelegatedEvents.On(InnerElement, "keypress", ev => RaiseOnKeyPress(ev.As<KeyboardEvent>()));
         }
 
         private void EnsurePasteListener()
         {
             if (_hasPasteListener || !_wantsKeys || _pasted is null) return;
             _hasPasteListener = true;
-            InnerElement.addEventListener("paste", ev => RaiseOnPaste(ev.As<ClipboardEvent>()));
+            DelegatedEvents.On(InnerElement, "paste", ev => RaiseOnPaste(ev.As<ClipboardEvent>()));
         }
 
         /// <summary>

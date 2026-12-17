@@ -164,7 +164,8 @@ namespace Tesserae
                 _headerContainer.setAttribute("role",     "button");
                 _headerContainer.setAttribute("tabindex", "0");
 
-                _headerContainer.addEventListener("click", e =>
+                // Delegated like the commands inside the header, so a command that stops its click is not a header click.
+                DelegatedEvents.On(_headerContainer, "click", e =>
                 {
                     var ev = e.As<MouseEvent>();
                     StopEvent(ev); // a header click is not a card click

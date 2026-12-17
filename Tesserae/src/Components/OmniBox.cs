@@ -1308,7 +1308,8 @@ namespace Tesserae
 
             DictationTargets.Register(_container, this);
 
-            _container.addEventListener("click", (e) =>
+            // Delegated like the buttons inside the box, so a button that stops its click keeps its focus.
+            DelegatedEvents.On(_container, "click", e =>
             {
                 //A chat textarea (the input, a code box, the text after one) focuses itself, and must keep its focus
                 var target = e.target.As<HTMLElement>();
