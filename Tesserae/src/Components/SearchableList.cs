@@ -75,7 +75,8 @@ namespace Tesserae
             // its inputs changes: the query, the page, the virtual item height, or the items.
             var body = Div(Att(), _list.S().Render());
             _body = Raw(body).WS().Grow();
-            _body.RestartOnMount().Bind(() => { var _ = (_query.Value, _page.Value, _virtualHeight.Value, Items.ToArray()); return 0; }, (_, __) => Filter(columns));
+            // Items.ToArray() is a new array on every run, so any change of the list filters again.
+            _body.RestartOnMount().Bind(() => (_query.Value, _page.Value, _virtualHeight.Value, Items.ToArray()), (_, __) => Filter(columns));
 
 
             _searchBox.OnSearch((_, __) => _query.Value = _searchBox.Text ?? "");

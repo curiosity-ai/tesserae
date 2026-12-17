@@ -44,7 +44,14 @@ Button("Add").OnClick(() => count.Value++)
 
 // Any component, any property: only the first lambda is tracked.
 Badge().Bind(() => count.Value, (b, n) => b.SetText(n.ToString()))
+
+// apply runs only when the result changes: here once at 0 -> 1, not on each later increment.
+panel.Bind(() => count.Value > 0, (p, any) => { if (any) p.Show(); else p.Collapse(); })
 ```
+
+`Bind` compares each result with the last one (`EqualityComparer<T>.Default`, or the comparer
+you pass as the third argument) and skips `apply` when they are equal. To run `apply` on every
+change of several inputs, return them all: `() => (query.Value, page.Value)`.
 
 Two-way, for every input that implements `IBindableComponent<T>` (`TextBox`, `TextArea`,
 `Toggle`, `CheckBox`, `Slider`, `NumberPicker`, `Rating`, the date pickers, ...):
