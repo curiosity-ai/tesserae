@@ -22,6 +22,7 @@ namespace Tesserae
         private readonly Stack                    _stack;
         private readonly SearchBox                _searchBox;
         private readonly ItemsList                _list;
+        private readonly Dictionary<string, IComponent> _headers = new Dictionary<string, IComponent>();
         private readonly State<IComparer<string>> _groupComparer = new State<IComparer<string>>(StringComparer.OrdinalIgnoreCase);
         private          Pagination               _pagination;
         private          string                   _lastSearchTerm = "";
@@ -319,11 +320,13 @@ namespace Tesserae
                 {
                     foreach (var groupedItems in items.GroupBy(item => item.Group).OrderBy(g => g.Key, _groupComparer.Peek()))
                     {
-                        var header = new GroupedItemsHeader(groupedItems.Key, _groupedItemHeaderGenerator);
-
-                        if (isGrid)
+                        // One header per group, kept across filter runs: the list is keyed by element, so a new
+                        // header would be a new row on every key press.
+                        if (!_headers.TryGetValue(groupedItems.Key ?? "", out var header))
                         {
-                            header.GridColumn(1, -1);
+                            header = new GroupedItemsHeader(groupedItems.Key, _groupedItemHeaderGenerator);
+                            if (isGrid) header.GridColumn(1, -1);
+                            _headers[groupedItems.Key ?? ""] = header;
                         }
 
                         observableList.Add(header);

@@ -123,6 +123,8 @@ Show(() => user.Value != null, () => Profile(user), () => Button("Sign in"))
 - `Show(when, content, fallback)` is a `Switch` over a `bool`. With no fallback it shows nothing
   while the condition is false.
 - A value read inside `build` does not build it again. Bind that value inside the content.
+- A switch that leaves the page and comes back as the same object (a dropdown item drawn in the
+  list and in the closed box) builds its content again on the next mount.
 - To start over on purpose (a Reload button), make the round a key:
   `Switch(() => round.Value, _ => Content())` and `round.Value++`.
 - A text, a colour or a count is a `Bind` or `TextBlock(() => ...)`, not a `Switch`: a rebuild loses

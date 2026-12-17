@@ -12,7 +12,8 @@ namespace Tesserae.Signals
     /// and <see cref="UI.Show(Func{bool}, Func{IComponent}, Func{IComponent})"/>: content chosen by a key. Only the
     /// key is tracked. The content is built without tracking, so a value read while building it never builds it
     /// again; it is built again only when the key changes. Each build is owned by the switch, so the previous
-    /// content's bindings stop when it is replaced.
+    /// content's bindings stop when it is replaced. When the switch leaves the page its content's bindings stop,
+    /// and when it is mounted again it builds the content again.
     /// </summary>
     [Transpose.Name("tss.SigSwitch")]
     public sealed class Switch<TKey> : ComponentBase<Switch<TKey>, HTMLElement>
@@ -24,6 +25,10 @@ namespace Tesserae.Signals
             if (key is null)   throw new ArgumentNullException(nameof(key));
             if (build is null) throw new ArgumentNullException(nameof(build));
             InnerElement = Div(Att("tss-switch"));
+            // A switch can leave the page and come back as the same object (a dropdown draws an item's content
+            // in the list and again in the closed box). Its content's bindings stop when it leaves, so on the
+            // next mount it reads the key again and builds the content again.
+            this.RestartOnMount();
             this.Scoped(_ =>
             {
                 // The computed holds the key and notifies only when it changes by the comparer.

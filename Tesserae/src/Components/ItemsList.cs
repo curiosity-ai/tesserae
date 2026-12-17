@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
@@ -60,29 +61,33 @@ namespace Tesserae
 
             _container = Div(Att("tss-itemslist"), _grid is object ? _grid.Render() : _stack.Render());
 
-            this.RestartOnMount().Bind(() => (Items.ToArray(), _emptyListMessageGenerator.Value), (_, v) => Show(v.Item1, v.Item2));
+            // Keyed by each item's rendered element: an item that stays in the list keeps its element, which is moved
+            // at most, never rebuilt. Only items that join or leave the list touch the DOM.
+            var target = _grid is object ? _grid.Render() : _stack.InnerElement;
+            this.RestartOnMount();
+            KeyedList.Mount(this, target, Rows, element => element, AsItem, "ItemsList");
         }
 
-        private void Show(IComponent[] items, Func<IComponent> emptyMessage)
+        private HTMLElement _emptyElement;
+
+        private IReadOnlyList<HTMLElement> Rows()
         {
-            if (items.Length == 0)
-            {
-                if (emptyMessage is object)
-                {
-                    if (_grid is object) _grid.Children(emptyMessage().GridColumnStretch());
-                    else _stack.Children(emptyMessage().WS().HeightStretch());
-                }
-                else
-                {
-                    if (_grid is object) _grid.Clear();
-                    else _stack.Clear();
-                }
-            }
-            else
-            {
-                if (_grid is object) _grid.Children(items);
-                else _stack.Children(items.Select(i => i.Width(_maxStackItemSize)).ToArray());
-            }
+            var items = Items.ToArray();
+            if (items.Length > 0) return items.Select(i => i.Render()).ToArray();
+
+            var emptyMessage = _emptyListMessageGenerator.Value;
+            if (emptyMessage is null) return new HTMLElement[0];
+
+            var message = emptyMessage();
+            _emptyElement = (_grid is object ? message.GridColumnStretch() : message.WS().HeightStretch()).Render();
+            return new[] { _emptyElement };
+        }
+
+        private HTMLElement AsItem(HTMLElement element)
+        {
+            if (_grid is object) return Grid.GetItem(Raw(element), forceAdd: true);
+            if (element == _emptyElement) return Stack.GetItem(Raw(element), forceAdd: true);
+            return Stack.GetItem(Raw(element).Width(_maxStackItemSize), forceAdd: true);
         }
 
         /// <summary>

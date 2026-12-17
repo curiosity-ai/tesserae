@@ -100,26 +100,26 @@ namespace Tesserae
                 {
                     if (_virtualizedItemHeight is object)
                     {
-                        var lazy = new LazyVirtualItem(i.Render().RemoveClass("tss-searchable-list-no-match"), _virtualizedItemHeight);
+                        var lazy = new LazyVirtualItem(i.Render().MarkNoMatch(false), _virtualizedItemHeight);
                         _virtualItems.Add(lazy);
                         includeItems.Add(lazy);
                     }
                     else
                     {
-                        includeItems.Add(i.Render().RemoveClass("tss-searchable-list-no-match"));
+                        includeItems.Add(i.Render().MarkNoMatch(false));
                     }
                 }
                 else if (ShowNotMatchingItems)
                 {
                     if (_virtualizedItemHeight is object)
                     {
-                        var lazy = new LazyVirtualItem(i.Render().Class("tss-searchable-list-no-match"), _virtualizedItemHeight);
+                        var lazy = new LazyVirtualItem(i.Render().MarkNoMatch(true), _virtualizedItemHeight);
                         _virtualItems.Add(lazy);
                         excludeItems.Add(lazy);
                     }
                     else
                     {
-                        excludeItems.Add(i.Render().Class("tss-searchable-list-no-match"));
+                        excludeItems.Add(i.Render().MarkNoMatch(true));
                     }
                 }
             }
@@ -137,7 +137,7 @@ namespace Tesserae
                     {
                         foreach(var bi in t.Result)
                         {
-                            includeItemsBackground.Add(bi.Render().RemoveClass("tss-searchable-list-no-match"));
+                            includeItemsBackground.Add(bi.Render().MarkNoMatch(false));
                         }
 
                         var filteredItemsWithBackground = includeItems.Concat(includeItemsBackground)
@@ -419,5 +419,24 @@ namespace Tesserae
     {
         bool       IsMatch(string searchTerm);
         IComponent Render();
+    }
+}
+namespace Tesserae
+{
+    internal static class SearchableListMarks
+    {
+        /// <summary>Sets or clears the no-match class only when it changes: classList writes the attribute even
+        /// when nothing changes, which a list re-filtered on every key press would do to every row.</summary>
+        internal static IComponent MarkNoMatch(this IComponent component, bool noMatch)
+        {
+            const string cls = "tss-searchable-list-no-match";
+            var element = component.Render();
+            if (element.classList.contains(cls) != noMatch)
+            {
+                if (noMatch) element.classList.add(cls);
+                else element.classList.remove(cls);
+            }
+            return component;
+        }
     }
 }

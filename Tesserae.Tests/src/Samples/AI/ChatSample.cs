@@ -100,9 +100,9 @@ namespace Tesserae.Tests.Samples
                 var toolsPill = ToolsUsed(
                     ToolCall(UIcons.Terminal, "Bash ls -la && git status", () => TextBlock("On branch main\nnothing to commit").BreakSpaces()),
                     ToolCall(UIcons.Eye,      "Read /home/user/project/README.md", () => TextBlock("# Project\n\nA sample app.").BreakSpaces()),
-                    ToolCall(UIcons.Search,   "Grep \"TODO\" src/", () => TextBlock("src/App.tsx:14: // TODO: add routing").BreakSpaces()))
-                   .Bind(() => reply.Value.Length > 0, (p, any) => { if (any) p.Show(); else p.Collapse(); });
-                var msgComponent = ChatMessage(VStack().WS().Children(toolsPill, TextBlock(() => reply.Value)), Avatar(null, "AI"), copyButton).Animated().MaxWidth();
+                    ToolCall(UIcons.Search,   "Grep \"TODO\" src/", () => TextBlock("src/App.tsx:14: // TODO: add routing").BreakSpaces()));
+                // The pill appears with the first token. Show rebuilds only when the condition changes.
+                var msgComponent = ChatMessage(VStack().WS().Children(Show(() => reply.Value.Length > 0, () => toolsPill), TextBlock(() => reply.Value)), Avatar(null, "AI"), copyButton).Animated().MaxWidth();
                 chatArea.Add(msgComponent);
                 chatArea.Busy(true);
 
