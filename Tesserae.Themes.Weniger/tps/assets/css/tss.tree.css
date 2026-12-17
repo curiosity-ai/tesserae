@@ -110,6 +110,12 @@ body.tss-theme-weniger .tss-tree-children {
     border-left-color: var(--tss-wg-groove);
 }
 
+/* On a phone a row is 44px: a 40px command, the row's own 1px border twice, and 2px left for the wall
+   under a coloured key. The usual 4px wall would make the row grow when its commands show. */
+body.tss-theme-weniger.tss-mobile .tss-tree-commands .tss-btn.tss-tree-command:not(.tss-disabled):not(.tss-btn-nobg):not(.tss-btn-link) {
+    --tss-wg-slab-wall: 2px;
+}
+
 /* The commands menu: floating plastic, a key under the pointer. */
 body.tss-theme-weniger .tippy-box[data-theme~='tss-tree-tippy'] {
     border-radius: var(--tss-wg-radius-key);
