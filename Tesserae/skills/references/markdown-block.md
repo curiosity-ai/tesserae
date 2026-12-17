@@ -157,6 +157,31 @@ MarkdownBlock(@"```flint
 ```").Flint();
 ````
 
+## A fence that does not draw
+
+A `mermaid` or `flint` fence that cannot be drawn stays its code block.
+`.OnFenceFailed(Action<MarkdownFenceFailure>)` says so, once per fence and render, and
+is also fired straight away for the fences of the current render that already failed
+(failures arrive late: the libraries load on demand and a chart draws once mounted).
+A `MarkdownFenceFailure` carries:
+
+- `Kind` — `MarkdownFenceKind.Mermaid` or `MarkdownFenceKind.Flint`.
+- `Source` — the fence body as written; `Error` — the parse error or Flint's reason.
+- `Element` — the element standing in for the fence (the `pre` of a diagram, the
+  `div.tss-flint` of a chart); put a status line after it.
+- `RedrawAsync(string source)` — draws a corrected source in its place; answers `null`
+  when it drew, otherwise the reason, and the code block stays as it was.
+
+A fence still being streamed fails too, so act only once the Markdown is final.
+
+```csharp
+var md = MarkdownBlock(reply).Flint().OnFenceFailed(async failure =>
+{
+    var corrected = await FixAsync(failure.Source, failure.Error); // your own repair
+    if (await failure.RedrawAsync(corrected) is null) SaveCorrection(failure.Source, corrected);
+});
+```
+
 ## Example
 
 ```csharp

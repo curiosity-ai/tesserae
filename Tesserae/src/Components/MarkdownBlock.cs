@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text;
 using Transpose;
 using static Transpose.Core.dom;
@@ -21,6 +22,10 @@ namespace Tesserae
         private MarkdownContentSources _sources;
         private bool                   _tableCopyButtons = true;
         private MarkdownChartOptions   _charts;
+
+        private          Action<MarkdownFenceFailure> _onFenceFailed;
+        private readonly List<MarkdownFenceFailure>   _fenceFailures = new List<MarkdownFenceFailure>();
+        private          int                          _renderGeneration;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="MarkdownBlock"/> class.
@@ -54,10 +59,12 @@ namespace Tesserae
                 DestroyTableActionTooltips();
                 MarkdownDiagrams.Dispose(InnerElement);
                 MarkdownCharts.Dispose(InnerElement);
+                _fenceFailures.Clear();
+                var onFenceFailed = FenceFailedHandlerFor(++_renderGeneration);
                 InnerElement.innerHTML = Tesserae.Markdown.ConvertMarkdownSanitized(_text, _sources, _sanitization);
                 if (_tableCopyButtons) AddTableCopyButtons(InnerElement);
-                MarkdownDiagrams.Render(InnerElement, _sanitization, _sources);
-                MarkdownCharts.Render(InnerElement, _sanitization, _sources, _charts);
+                MarkdownDiagrams.Render(InnerElement, _sanitization, _sources, onFenceFailed);
+                MarkdownCharts.Render(InnerElement, _sanitization, _sources, _charts, onFenceFailed);
                 _onAfterRender?.Invoke(InnerElement);
             }
         }
@@ -162,6 +169,39 @@ namespace Tesserae
             callback?.Invoke(InnerElement);
             return this;
         }
+
+        /// <summary>
+        /// Registers a callback told about every <c>```mermaid</c> or <c>```flint</c> fence that could not be drawn and
+        /// is shown as its code block instead: its source, the reason, and a way to draw a corrected source in its
+        /// place (<see cref="MarkdownFenceFailure.RedrawAsync"/>).
+        ///
+        /// A failure can be reported while the block is being rendered or later (the libraries load on demand, and a
+        /// chart is drawn once it is on the page), so the callback is also fired straight away for the fences of the
+        /// current render that have already failed. A failure of a render that <see cref="Text"/> has since replaced is
+        /// never reported. Re-registering replaces any previously-attached callback.
+        /// </summary>
+        /// <remarks>
+        /// A fence still being streamed fails as well, being incomplete; act on a failure only once the Markdown is final.
+        /// </remarks>
+        public MarkdownBlock OnFenceFailed(Action<MarkdownFenceFailure> callback)
+        {
+            _onFenceFailed = callback;
+
+            if (callback is object)
+            {
+                foreach (var failure in _fenceFailures.ToArray()) callback(failure);
+            }
+
+            return this;
+        }
+
+        private Action<MarkdownFenceFailure> FenceFailedHandlerFor(int generation) => failure =>
+        {
+            if (generation != _renderGeneration) return;
+
+            _fenceFailures.Add(failure);
+            _onFenceFailed?.Invoke(failure);
+        };
 
         //The buttons are added after DOMPurify has run, so the sanitization profile - which forbids buttons
         //under NoLinksOrEmbeddedContent - only ever sees the Markdown's own HTML, never these.

@@ -103,10 +103,15 @@ namespace Tesserae
 
         public bool IsDestroyed => _destroyed;
 
+        /// <summary>Whether the last draw failed because Flint itself could not be loaded, rather than because of the spec.</summary>
+        public bool FailedToLoad { get; private set; }
+
         /// <summary>Draws the chart (again), replacing the one on screen once the new one is drawn.</summary>
         public async Task DrawAsync()
         {
             if (_destroyed) return;
+
+            FailedToLoad = false;
 
             if (!Flint.IsLoaded)
             {
@@ -118,7 +123,8 @@ namespace Tesserae
                 }
                 catch (Exception e)
                 {
-                    _drawing = false;
+                    _drawing     = false;
+                    FailedToLoad = true;
                     //Retried by the next chart to be drawn.
                     OnFailed?.Invoke("Flint could not be loaded: " + e.Message, IsDrawn);
                     return;
