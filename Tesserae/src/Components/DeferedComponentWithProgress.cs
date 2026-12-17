@@ -12,7 +12,7 @@ namespace Tesserae
     /// prepared.
     /// </summary>
     [Transpose.Name("tss.DCWP")]
-    internal sealed class DeferedComponentWithProgress : IDefer
+    internal sealed class DeferedComponentWithProgress : IDefer, IDeferInPlace
     {
         private readonly Func<float, string, IComponent> _loadMessageGenerator;
         private readonly Func<Action<float, string>, Task<IComponent>> _asyncGenerator;
@@ -21,6 +21,7 @@ namespace Tesserae
         private          DebouncerWithMaxDelay  _debouncer;
         private          int _loadingMessageDelay = 1000;
         private          TaskCompletionSource<bool> _refreshCompleted;
+        private          DeferInPlaceContent    _inPlace;
 
         private int id = 0;
         private DeferedComponentWithProgress(Func<Action<float, string>, Task<IComponent>> asyncGenerator, Func<float, string, IComponent> loadMessageGenerator)
@@ -108,6 +109,14 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Switches to updating the content in place on every refresh after the first (see <see cref="IDeferExtensions.InPlace{T}"/>).
+        /// </summary>
+        public void UpdateInPlace(bool animated)
+        {
+            _inPlace = new DeferInPlaceContent(animated);
+        }
+
+        /// <summary>
         /// Renders the component's root HTML element.
         /// </summary>
         public HTMLElement Render()
@@ -145,6 +154,9 @@ namespace Tesserae
             window.setTimeout(
                 _ =>
                 {
+                    //In place, the result on screen stays until the next one replaces it.
+                    if (_inPlace is object && _inPlace.IsShowingContentIn(Container)) return;
+
                     if (currentID == id)
                     {
                         if (_currentLoadMessage == null)
@@ -167,7 +179,7 @@ namespace Tesserae
 
             Action<float, string> onProgress = (p, m) =>
             {
-                if (currentID == id)
+                if (currentID == id && !(_inPlace is object && _inPlace.IsShowingContentIn(Container)))
                 {
                     var newMessage = _loadMessageGenerator(p, m);
                     // We always update if we have a new message component
@@ -190,7 +202,15 @@ namespace Tesserae
 
                         Container.classList.remove("tss-defer-with-loading-msg");
 
-                        ClearChildren(Container);
+                        if (_inPlace is object && !r.IsFaulted && !r.IsCanceled && r.Result is object)
+                        {
+                            _inPlace.Show(Container, r.Result);
+                        }
+                        else
+                        {
+                            _inPlace?.Forget();
+                            ClearChildren(Container);
+                        }
 
                         if (r.IsFaulted)
                         {
@@ -204,7 +224,7 @@ namespace Tesserae
                         }
                         else
                         {
-                            if (r.Result is object)
+                            if (r.Result is object && _inPlace is null)
                             {
                                 Container.appendChild(r.Result.Render());
                             }

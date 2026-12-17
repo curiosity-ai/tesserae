@@ -68,6 +68,10 @@ Defer(filters, async f => await RenderResultsAsync(f), loadMessage: Skeleton().H
   and do not shift anything (`observables.md`, `delta-component.md`). Reach for `Defer` when
   content has to be fetched before it can be shown, and for `DeferSync` only when the *shape*
   of the content changes.
+- A deferred region that refreshes often can opt out of the remount with `.InPlace()`: the
+  first result is mounted, every later one is reconciled into it like a `DeltaComponent`,
+  and the loading message is not shown again (`defer.md`). Its size still changes when the
+  content does, so the advice above still applies to the first load.
 
 ## Check it with screenshots
 

@@ -570,7 +570,9 @@ a page whose content shuffles while it loads reads as broken whatever it ends up
   loading message and mounts the new content, so an unsized region collapses and grows back and
   everything below it jumps twice. `.Height(...)` for content of known size, `.MinHeight(...)` plus
   a `loadMessage` sized like the result when it varies, and place the region below what it should
-  not move.
+  not move. A region that refreshes often can call `.InPlace()` instead (`IDeferExtensions`): after
+  the first load each result is reconciled into what is on screen through a `DeltaComponent`, and the
+  loading message is not shown again.
 
 The skill's `references/layout-stability.md` is the consumer-facing version of this section; keep
 the two in step.

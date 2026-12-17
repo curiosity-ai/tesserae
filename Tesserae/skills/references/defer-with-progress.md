@@ -42,6 +42,6 @@ DeferWithProgress(async reportProgress =>
 
 ## Related
 
-- Defer (no progress) — `defer.md`
+- Defer (no progress, and `.InPlace()`, which this one supports too: progress messages are only shown until the first result is on screen) — `defer.md`
 - ProgressIndicator — `/tesserae/feedback/progress-indicator`
 - Full docs & API: `/tesserae/behaviors/defer-with-progress`
