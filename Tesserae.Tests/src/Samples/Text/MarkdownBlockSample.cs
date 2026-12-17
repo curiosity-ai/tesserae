@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 ﻿using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -169,6 +170,39 @@ An `interaction_spec` makes a chart interactive - hover the line chart to read e
 }
 ```";
 
+            const string repairSample =
+@"```mermaid
+flowchart LR
+  A[Draft] --> B{Valid?
+  B -- yes --> C[Drawn]
+```
+
+```flint
+{
+  ""data"": { ""values"": [ { ""Team"": ""Core"", ""Commits"": 120 }, { ""Team"": ""Apps"", ""Commits"": 84 } ] },
+  ""semantic_types"": { ""Team"": ""Category"", ""Commits"": ""Count"" },
+  ""chart_spec"": { ""chartType"": ""Bar Chart"", ""encodings"": { ""x"": { ""field"": ""Team"" }, ""y"": { ""field"": ""Missing"" } } }
+}
+```";
+
+            //Stands in for a repair a real application would ask a model for.
+            string Corrected(MarkdownFenceFailure failure) => failure.Kind == MarkdownFenceKind.Mermaid
+                ? failure.Source.Replace("B{Valid?", "B{Valid?}")
+                : failure.Source.Replace("\"Missing\"", "\"Commits\"");
+
+            var repaired = MarkdownBlock(repairSample).Flint().OnFenceFailed(async failure =>
+            {
+                var status = HStack().AlignItemsCenter().Children(Spinner().Small(), TextBlock("Repairing").Small().Secondary().PL(8)).Render();
+                failure.Element.parentElement.insertBefore(status, failure.Element.nextSibling);
+
+                await Task.Delay(1500);
+
+                var error = await failure.RedrawAsync(Corrected(failure));
+                status.remove();
+
+                if (error != null) console.log("Not repaired: " + error);
+            });
+
             var themedChart  = MarkdownBlock(stackedChart).Flint(FlintThemes.Tesserae);
             var themeOptions = new (string Label, IFlintTheme Theme)[]
             {
@@ -242,6 +276,9 @@ An `interaction_spec` makes a chart interactive - hover the line chart to read e
                         Label("Theme").SetContent(themePicker),
                         themedChart,
                         MarkdownBlock(brokenChart).Flint(),
+                        SampleSubTitle("Repairing a fence"),
+                        TextBlock("OnFenceFailed reports each mermaid or flint fence that could not be drawn, with its source and the reason, and RedrawAsync draws a corrected source in its place. Here a stand-in repair fixes both fences a moment after they fail."),
+                        repaired,
                         SampleSubTitle("Sanitization"),
                         TextBlock("MarkdownBlock will strip dangerous HTML even when it is embedded inside Markdown:"),
                         MarkdownBlock("This `<script>alert('xss')</script>` will not run, and this <img src=x onerror=alert(1)> attribute is stripped too."),

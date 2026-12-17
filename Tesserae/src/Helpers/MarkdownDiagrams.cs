@@ -18,7 +18,8 @@ namespace Tesserae
     internal static class MarkdownDiagrams
     {
         /// <summary>Turns every <c>mermaid</c> code block under <paramref name="root"/> into a diagram.</summary>
-        internal static void Render(HTMLElement root, MarkdownSanitization sanitization, MarkdownContentSources sources)
+        /// <param name="onFailed">Told about each fence that could not be drawn, with a way to draw a corrected source in its place.</param>
+        internal static void Render(HTMLElement root, MarkdownSanitization sanitization, MarkdownContentSources sources, Action<MarkdownFenceFailure> onFailed = null)
         {
             foreach (var found in root.querySelectorAll("pre > code.language-mermaid"))
             {
@@ -29,11 +30,11 @@ namespace Tesserae
                 if (Pele.IsLoaded)
                 {
                     //Synchronous once loaded, so a source that is re-rendered as it streams in does not flash its code block.
-                    Draw(pre, text, sanitization, sources);
+                    Draw(pre, text, sanitization, sources, onFailed);
                 }
                 else
                 {
-                    DrawWhenLoaded(pre, text, sanitization, sources).FireAndForget();
+                    DrawWhenLoaded(pre, text, sanitization, sources, onFailed).FireAndForget();
                 }
             }
         }
@@ -47,7 +48,7 @@ namespace Tesserae
             }
         }
 
-        private static async Task DrawWhenLoaded(HTMLElement pre, string text, MarkdownSanitization sanitization, MarkdownContentSources sources)
+        private static async Task DrawWhenLoaded(HTMLElement pre, string text, MarkdownSanitization sanitization, MarkdownContentSources sources, Action<MarkdownFenceFailure> onFailed)
         {
             try
             {
@@ -61,13 +62,38 @@ namespace Tesserae
             //The Markdown may have been re-rendered while the library was on its way.
             if (pre.parentElement is null) return;
 
-            Draw(pre, text, sanitization, sources);
+            Draw(pre, text, sanitization, sources, onFailed);
         }
 
-        private static void Draw(HTMLElement pre, string text, MarkdownSanitization sanitization, MarkdownContentSources sources)
+        private static void Draw(HTMLElement pre, string text, MarkdownSanitization sanitization, MarkdownContentSources sources, Action<MarkdownFenceFailure> onFailed)
+        {
+            var error = TryDraw(pre, text, sanitization, sources);
+
+            if (error is null || onFailed is null) return;
+
+            onFailed(new MarkdownFenceFailure(MarkdownFenceKind.Mermaid, text, error, pre, corrected => RedrawAsync(pre, corrected, sanitization, sources)));
+        }
+
+        //Draws a corrected source where the code block is. The code block stays, as it was, when this one does not draw either.
+        private static async Task<string> RedrawAsync(HTMLElement pre, string text, MarkdownSanitization sanitization, MarkdownContentSources sources)
+        {
+            if (!Pele.IsLoaded) await Pele.LoadAsync();
+
+            if (pre.parentElement is null) return "The diagram is no longer on the page.";
+
+            var previousTitle = pre.title;
+            var error         = TryDraw(pre, text, sanitization, sources);
+
+            if (error != null) pre.title = previousTitle;
+
+            return error;
+        }
+
+        //Replaces the code block with the diagram and answers null, or leaves it marked with the reason and answers that.
+        private static string TryDraw(HTMLElement pre, string text, MarkdownSanitization sanitization, MarkdownContentSources sources)
         {
             var parent = pre.parentElement;
-            if (parent is null) return;
+            if (parent is null) return null;
 
             var host = Div(Att("tss-mermaid"));
             parent.insertBefore(host, pre);
@@ -88,11 +114,12 @@ namespace Tesserae
                 parent.removeChild(host);
                 pre.classList.add("tss-mermaid-source");
                 pre.title = error;
-                return;
+                return error;
             }
 
             Script.Write("{0}._pele = {1};", host, mounted);
             parent.removeChild(pre);
+            return null;
         }
     }
 }
