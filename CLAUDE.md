@@ -468,6 +468,26 @@ already carries is waited on rather than fetched twice — forgets a failed load
 remembering it as done, and falls back between the `.js` and `.min.js` spellings of the same file,
 which is what lets a library published once work in a site built either way.
 
+### Component events are delegated
+
+`ComponentBase`'s `OnClick`, `OnInput`, `OnChange`, `OnKeyDown`/`Up`/`Press`, `OnContextMenu`,
+`OnMouseOver`/`Out` and `OnPaste` go through `DelegatedEvents.On`
+([DelegatedEvents.cs](Tesserae/src/Helpers/DelegatedEvents.cs)), as SolidJS does it: one bubble listener
+per type on the document (all ten registered at the first call, so they come before the document keydown
+listeners popups add while open), the handlers in a non-enumerable `$$tss<type>` array on the element, and
+a walk from `composedPath()[0]` up through `parentNode || host` that honours `stopPropagation`,
+`stopImmediatePropagation` and `disabled`, with `currentTarget` set to the node whose handler runs.
+`OnFocus`/`OnBlur` stay direct. A Button page went from 620 element listeners to 14, a Tree from 660 to 75.
+
+The rule this brings: **a delegated handler runs after every direct listener on the way, a parent's
+included.** So a direct listener on an element that holds components (a header holding a caller's
+`IComponent`, a tab title, a scheduler body drawing a template) must go through `DelegatedEvents.On`
+too, or it runs first: if it calls `StopEvent` the child's handler never runs (Tree's commands did not),
+and if the child stops the event the parent acts anyway (Card's header). Tree, Nav, Pivot, SidebarPivot,
+Card, Dropdown, Toast, DetailsList, CronEditor, OmniBox, Scheduler and SidebarStatusCard were converted
+for that reason. A direct listener on a leaf (a plain `<button>` with text) or a capture listener is
+fine. An event dispatched without `bubbles: true`, or on a detached element, runs no delegated handler.
+
 ### Blocking the page behind an overlay
 
 `Layers` is the only thing in the toolkit that may write `document.body.style.overflow*`. A layer

@@ -104,21 +104,23 @@ namespace Tesserae
                 }
             });
 
-            InnerElement.onclick = (e) =>
+            // Delegated, like the components the box can show (a live selected item), so one that stops its click
+            // does not open the popup.
+            DelegatedEvents.On(InnerElement, "click", e =>
             {
                 StopEvent(e);
 
                 if (!IsVisible && IsEnabled)
                     Show();
-            };
+            });
 
-            _container.onclick = (e) =>
+            DelegatedEvents.On(_container, "click", e =>
             {
                 StopEvent(e);
 
                 if (!IsVisible && IsEnabled)
                     Show();
-            };
+            });
 
             _callSelectOnChangingItemSelections = true;
             _selectedChildren                   = new ObservableList<Item>();
@@ -1600,7 +1602,7 @@ namespace Tesserae
                     _selectedContentFactory = () => selectedContent;
                 }
 
-                InnerElement.addEventListener("click",     OnItemClick);
+                DelegatedEvents.On(InnerElement, "click", OnItemClick); // delegated like the item's own content
             }
 
             // The pre-factory behaviour, kept so code written against it keeps working: the box shows a copy
@@ -1670,7 +1672,7 @@ namespace Tesserae
                     _selectedContentFactory = selectedContent;
                 }
 
-                InnerElement.addEventListener("click",     OnItemClick);
+                DelegatedEvents.On(InnerElement, "click", OnItemClick); // delegated like the item's own content
             }
 
             // What a null content falls back to, so a broken option renders empty instead of taking the page

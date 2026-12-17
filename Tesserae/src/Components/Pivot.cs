@@ -643,17 +643,19 @@ namespace Tesserae
             // Still on click for the keyboard: Enter and Space on a focused tab arrive as a
             // synthesized click and nothing else. Select is a no-op when the tab is already
             // the current one, so the click that follows a mouse press costs nothing.
-            title.onclick = (e) =>
+            // Delegated: the title is a component of the caller's, and a direct listener here would run
+            // before the handlers of what it holds, and its StopEvent would keep the click from them.
+            DelegatedEvents.On(title, "click", e =>
             {
                 StopEvent(e);
                 Select(id);
-            };
+            });
 
-            title.onmouseover = e =>
+            DelegatedEvents.On(title, "mouseover", e =>
             {
                 _hoveredNav = title;
                 TriggerAnimation();
-            };
+            });
 
             title.onmouseleave = e =>
             {

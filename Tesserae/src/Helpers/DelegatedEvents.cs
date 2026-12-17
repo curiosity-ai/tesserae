@@ -1,0 +1,97 @@
+using System;
+using static Transpose.Core.dom;
+
+namespace Tesserae
+{
+    /// <summary>
+    /// Event delegation, the way SolidJS does it: one listener per event type on the document, and the
+    /// handlers stored on the elements. A page with hundreds of clickable components has one click
+    /// listener instead of hundreds, and an element that leaves the page takes its handlers with it.
+    ///
+    /// <para>
+    /// The document listener walks from the event's target up to the document and runs the handlers it
+    /// finds, child first, the way the event bubbles. <c>event.currentTarget</c> is the element whose handler
+    /// runs. <c>stopPropagation()</c> stops the walk and keeps the event from the other document listeners, as
+    /// it did before the event reached the document; <c>stopImmediatePropagation()</c> also stops the other
+    /// handlers of the same element. A disabled element is skipped.
+    /// </para>
+    ///
+    /// <para>
+    /// What changes against a listener on the element: a delegated handler runs when the event reaches the
+    /// document, so after every listener added directly to an element on the way, also a parent's. A
+    /// direct listener on a parent that should not see an event a child stopped must be delegated too.
+    /// And an event that does not reach the document (dispatched without <c>bubbles: true</c>, or on an
+    /// element that is not on the page) runs no delegated handler.
+    /// </para>
+    /// </summary>
+    [Transpose.Name("tss.DelegatedEvents")]
+    internal static class DelegatedEvents
+    {
+        /// <summary>The event types <see cref="On"/> accepts: the ones that bubble and that components listen to.</summary>
+        internal static readonly string[] Types =
+        {
+            "click", "mouseover", "mouseout", "contextmenu", "change", "input", "keydown", "keyup", "keypress", "paste"
+        };
+
+        private static readonly Action<Event> _dispatch = Dispatch;
+
+        /// <summary>
+        /// Runs <paramref name="handler"/> when an event of <paramref name="type"/> reaches the document from
+        /// <paramref name="element"/> or one of its descendants. <paramref name="type"/> must be one of
+        /// <see cref="Types"/>.
+        /// </summary>
+        internal static void On(HTMLElement element, string type, Action<Event> handler)
+        {
+            if (element is null) throw new ArgumentNullException(nameof(element));
+            if (handler is null) throw new ArgumentNullException(nameof(handler));
+            if (Array.IndexOf(Types, type) < 0) throw new ArgumentException("Event type '" + type + "' is not delegated.", nameof(type));
+
+            // Every type is registered the first time any handler is added, so the delegation listener comes
+            // before the document listeners that popups add while they are open (Escape to close): a handler
+            // that stops an event still keeps it from those.
+            Transpose.Script.Write(@"(function (el, type, h, dispatch, types) {
+                var key = '$$tss' + type;
+                var list = el[key];
+                if (!list) { list = []; Object.defineProperty(el, key, { value: list, enumerable: false, configurable: true }); }
+                list.push(h);
+                var doc = el.ownerDocument || document;
+                if (!doc.$$tssDelegated) {
+                    Object.defineProperty(doc, '$$tssDelegated', { value: true, enumerable: false, configurable: true });
+                    for (var i = 0; i < types.length; i++) doc.addEventListener(types[i], dispatch);
+                }
+            })({0}, {1}, {2}, {3}, {4})", element, type, handler, _dispatch, Types);
+        }
+
+        private static void Dispatch(Event e)
+        {
+            Transpose.Script.Write(@"(function (e) {
+                var key = '$$tss' + e.type;
+                var path = typeof e.composedPath === 'function' ? e.composedPath() : null;
+                var node = (path && path.length ? path[0] : null) || e.target;
+                var immediate = false;
+                var stopImmediate = e.stopImmediatePropagation;
+                e.stopImmediatePropagation = function () { immediate = true; stopImmediate.call(e); };
+                Object.defineProperty(e, 'currentTarget', { configurable: true, get: function () { return node || e.target.ownerDocument || document; } });
+                try {
+                    while (node) {
+                        var list = node[key];
+                        if (list && !node.disabled) {
+                            for (var i = 0; i < list.length; i++) {
+                                // As with listeners on the element, one that throws is reported and the rest still run.
+                                try { list[i](e); }
+                                catch (err) { if (typeof reportError === 'function') reportError(err); else setTimeout(function () { throw err; }); }
+                                if (immediate) break;
+                            }
+                            // A handler that stopped the event stopped it before the document, as it did when
+                            // it listened on its element: the other document listeners must not see it either.
+                            if (e.cancelBubble) { if (!immediate) stopImmediate.call(e); break; }
+                        }
+                        node = node.parentNode || node.host || null;
+                    }
+                } finally {
+                    node = null;
+                }
+            })({0})", e);
+        }
+    }
+}
