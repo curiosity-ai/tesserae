@@ -12,7 +12,7 @@ header you generate. Items implement `ISearchableGroupedItem` (`IsMatch(term)`, 
 ## Create
 
 `SearchableGroupedList<T>(T[] items, Func<string, IComponent> groupHeaderGenerator, params UnitSize[] columns)`
-where `T : ISearchableGroupedItem`. An overload takes an `ObservableList<T>`.
+where `T : ISearchableGroupedItem`. An overload takes a `StateList<T>` (Transpose.Signals).
 Bring factories into scope with `using static Tesserae.UI;`.
 
 The header generator receives the group name and returns its header component.

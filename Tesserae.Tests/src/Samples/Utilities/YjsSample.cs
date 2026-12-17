@@ -1,9 +1,11 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using static Transpose.Core.dom;
 using static Transpose.Core.es5;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
 namespace Tesserae.Tests.Samples
@@ -30,11 +32,11 @@ namespace Tesserae.Tests.Samples
                         SampleDont("Load a second copy of Yjs on the page: its type checks fail between the two copies.")
                     )).SetTitle("Best Practices")))
                .FlatSection(Stack().Children(
-                    Card(Defer(async () =>
+                    Card(Loading(async () =>
                     {
                         await Yjs.LoadAsync();
                         return new TwoPeers().Content;
-                    }, TextBlock("Loading Yjs…"))).SetTitle("Two documents, one page")));
+                    }, () => TextBlock("Loading Yjs…"))).SetTitle("Two documents, one page")));
         }
 
         public HTMLElement Render() => _content.Render();
@@ -191,7 +193,7 @@ namespace Tesserae.Tests.Samples
                     return Task.FromResult(0);
                 });
 
-                Provider.Synced.Observe(synced => _synced.SetText(synced ? "Synced" : (_owner.Offline ? "Offline" : "Connecting")));
+                _synced.Bind(Provider.Synced, (b, synced) => b.SetText(synced ? "Synced" : (_owner.Offline ? "Offline" : "Connecting")));
             }
 
             public void RandomEdit(SampleRandom random)

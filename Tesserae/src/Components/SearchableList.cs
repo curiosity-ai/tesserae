@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using Transpose.Core;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 
 namespace Tesserae
 {
@@ -14,7 +16,7 @@ namespace Tesserae
     [Transpose.Name("tss.SearchableList")]
     public class SearchableList<T> : IComponent, ISpecialCaseStyling where T : ISearchableItem
     {
-        private readonly IDefer           _defered;
+        private readonly Dynamic          _defered;
         private readonly Stack            _searchBoxContainer;
         private readonly List<IComponent> _searchBoxContainerComponents;
         private readonly Stack            _stack;
@@ -43,7 +45,7 @@ namespace Tesserae
         /// <summary>
         /// Adds the given items to the component.
         /// </summary>
-        public  ObservableList<T> Items                      { get; }
+        public  StateList<T>      Items                      { get; }
 
         /// <summary>
         /// Shows the not matching items.
@@ -52,7 +54,7 @@ namespace Tesserae
         /// <summary>
         /// Initializes a new instance of this class.
         /// </summary>
-        public SearchableList(T[] items, params UnitSize[] columns) : this(new ObservableList<T>(initialValues: items ?? new T[0]), columns)
+        public SearchableList(T[] items, params UnitSize[] columns) : this(new StateList<T>(items ?? new T[0]), columns)
         {
 
         }
@@ -60,16 +62,15 @@ namespace Tesserae
         /// <summary>
         /// Initializes a new instance of this class.
         /// </summary>
-        public SearchableList(ObservableList<T> items, params UnitSize[] columns)
+        public SearchableList(StateList<T> items, params UnitSize[] columns)
         {
-            Items      = items ?? new ObservableList<T>();
+            Items      = items ?? new StateList<T>();
             _searchBox = new SearchBox().Underlined().SetPlaceholder("Type to search").SearchAsYouType().Width(100.px()).Grow();
             _list      = ItemsList(new IComponent[0], columns);
             object marker;
             _defered =
-                DeferSync(
-                        Items,
-                        item =>
+                Dynamic(
+                        () =>
                         {
                             var searchTerms = (_searchBox.Text ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
 
@@ -134,12 +135,7 @@ namespace Tesserae
                                             filteredItemsWithBackground = filteredItemsWithBackground.Skip((_pagination.CurrentPage - 1) * _pagination.PageSize).Take(_pagination.PageSize).ToArray();
                                         }
 
-                                        _list.Items.Clear();
-
-                                        if (filteredItemsWithBackground.Any())
-                                        {
-                                            _list.Items.AddRange(filteredItemsWithBackground);
-                                        }
+                                        _list.Items.ReplaceAll(filteredItemsWithBackground);
 
                                         _searchBox.Show();
                                         RecomputeVisibleVirtualItems();
@@ -164,17 +160,12 @@ namespace Tesserae
                                 filteredItems = filteredItems.Skip((_pagination.CurrentPage - 1) * _pagination.PageSize).Take(_pagination.PageSize).ToArray();
                             }
 
-                            _list.Items.Clear();
-
-                            if (filteredItems.Any())
-                            {
-                                _list.Items.AddRange(filteredItems);
-                            }
+                            _list.Items.ReplaceAll(filteredItems);
 
                             // Base the show/hide decision on the total number of items in the list, not on how many
                             // survive the current query - otherwise typing a query that narrows the results below the
                             // threshold would collapse the search box out from under the user. Keep it shown while a
-                            // query is active (even if the list shrinks below the threshold via an ObservableList
+                            // query is active (even if the list shrinks below the threshold via a StateList
                             // update) so the query isn't stranded, and always show it when a background searcher is set
                             // or the box is showing progress (the list is usually empty while its items load).
                             UpdateSearchBoxVisibility();
@@ -184,6 +175,7 @@ namespace Tesserae
                             return _list.S();
                         }
                     )
+                   .RestartOnMount()
                    .WS()
                    .Grow(1);
 

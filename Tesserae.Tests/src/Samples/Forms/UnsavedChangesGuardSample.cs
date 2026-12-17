@@ -1,5 +1,7 @@
 ﻿using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
 namespace Tesserae.Tests.Samples
@@ -11,7 +13,7 @@ namespace Tesserae.Tests.Samples
 
         public UnsavedChangesGuardSample()
         {
-            var isDirty    = new SettableObservable<bool>(false);
+            var isDirty    = new State<bool>(false);
             var status     = TextBlock("Clean ✔");
             var attemptLog = TextBlock("");
             const string key = "sample-editor";

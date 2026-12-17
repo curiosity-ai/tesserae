@@ -1,8 +1,10 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
 namespace Tesserae.Tests.Samples
@@ -40,11 +42,11 @@ namespace Tesserae.Tests.Samples
                     )).SetTitle("Best Practices")))
                .FlatSection(Stack().Children(
                     Card(new MarkdownOut().Content).SetTitle("Rich text and its Markdown"),
-                    Card(Defer(async () =>
+                    Card(Loading(async () =>
                     {
                         await Yjs.LoadAsync();
                         return new TwoEditors().Content;
-                    }, TextBlock("Loading Yjs…"))).SetTitle("Two editors, one document")));
+                    }, () => TextBlock("Loading Yjs…"))).SetTitle("Two editors, one document")));
         }
 
         public HTMLElement Render() => _content.Render();

@@ -73,7 +73,7 @@ namespace Tesserae.Tests.Samples
                         SampleSubTitle("A card built out of nothing but bars"),
                         TextBlock("Every proportion on this card is a ContributionBar. The headline split is one two-segment bar with its legend off and its own labels under the ends; each rejection reason is a one-segment bar pinned to Max(100), so the orange runs are all measured against the same width and can be read off against each other."),
                         BuildPeerFeedbackCard().MT(16).MaxWidth(560.px()))).SetTitle("Example: peer feedback card")))
-               .SeeAlso(typeof(ChartsSample), typeof(SparklineSample), typeof(UptimeSample), typeof(DeltaComponentSample), typeof(MetricSample));
+               .SeeAlso(typeof(ChartsSample), typeof(SparklineSample), typeof(UptimeSample), typeof(MetricSample));
         }
 
         // ---------- Peer feedback card ----------

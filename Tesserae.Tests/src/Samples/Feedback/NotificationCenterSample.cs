@@ -2,6 +2,8 @@
 using System.Threading.Tasks;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
 namespace Tesserae.Tests.Samples
@@ -13,7 +15,7 @@ namespace Tesserae.Tests.Samples
 
         public NotificationCenterSample()
         {
-            var unreadCount = new SettableObservable<int>(3);
+            var unreadCount = new State<int>(3);
 
             var center = NotificationCenter()
                 .LoadItems(async () =>
@@ -97,7 +99,7 @@ namespace Tesserae.Tests.Samples
                     HStack().AlignItems(ItemAlign.Center).Gap(8.px()).Children(
                         Button("Add notification").OnClick(() => unreadCount.Value++),
                         Button("Clear all").OnClick(() => unreadCount.Value = 0),
-                        DeferSync(unreadCount, v => TextBlock($"Unread: {v}").Small().ML(8))
+                        TextBlock(() => $"Unread: {unreadCount.Value}").Small().ML(8)
                     )
                 )).SetTitle("Usage")))
                .SeeAlso(typeof(ToastSample), typeof(SavingToastSample), typeof(MessageSample), typeof(SidebarSample));

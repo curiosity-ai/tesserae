@@ -1,7 +1,9 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 
 namespace Tesserae
 {
@@ -309,52 +311,18 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Follows <paramref name="count"/> while the item is on the page: the current value is shown straight away,
-        /// each change rewrites the badge, and the subscription is dropped when the item leaves the page (and taken
-        /// again if it comes back), so a long-lived observable does not keep a discarded bar alive.
+        /// Follows <paramref name="count"/>: the current value is shown straight away and each change rewrites the
+        /// badge. The binding stops when the item leaves the page and starts again when it comes back.
         /// </summary>
-        public BottomNavigationItem Badge(IObservable<int> count)
+        public BottomNavigationItem Badge(IReadable<int> count)
         {
             if (count is null) throw new ArgumentNullException(nameof(count));
 
             StopFollowing();
 
-            var bound     = true;
-            var observing = false;
-
-            ObservableEvent.ValueChanged<int> write = SetCount;
-
-            void Mounted()
-            {
-                if (!bound || observing) return;
-                observing = true;
-                count.Observe(write);
-                DomObserver.WhenRemoved(_root, Removed);
-            }
-
-            void Removed()
-            {
-                if (!observing) return;
-                observing = false;
-                count.StopObserving(write);
-                if (bound) DomObserver.WhenMounted(_root, Mounted);
-            }
-
-            SetCount(count.Value);
-
-            if (_root.IsMounted()) Mounted();
-            else DomObserver.WhenMounted(_root, Mounted);
-
-            _stopFollowing = () =>
-            {
-                bound = false;
-
-                if (observing)
-                {
-                    observing = false;
-                    count.StopObserving(write);
-                }
-            };
+            var bound = true;
+            this.RestartOnMount().Bind(count, (item, v) => { if (bound) item.SetCount(v); });
+            _stopFollowing = () => bound = false;
 
             return this;
         }

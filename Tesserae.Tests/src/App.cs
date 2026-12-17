@@ -23,6 +23,8 @@ using Tesserae.Themes.Graustufe;
 using Tesserae.Themes.Kristall;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 
 namespace Tesserae.Tests
 {
@@ -120,19 +122,19 @@ namespace Tesserae.Tests
             var curiosityNavs        = new List<SidebarNav>(); // the Curiosity Components nav, shown only in that theme
             var sampleToSidebarItems = new Dictionary<Sample, List<ISidebarItem>>();
 
-            var currentPage = new SettableObservable<Sample>(null);
-
-            currentPage.Observe(selected =>
-            {
-                var toSelect = selected is object && sampleToSidebarItems.TryGetValue(selected, out var items) ? items : new List<ISidebarItem>();
-                allSidebarItems.ForEach(i => i.IsSelected = toSelect.Contains(i));
-            });
+            var currentPage = new State<Sample>(null, name: "currentPage");
 
             // Not sortable: the sidebar's order is the one SampleGroup.InDisplayOrder and each
             // sample's Order declare, and it is the same order the landing page reads top to bottom.
             // Dragging an entry out of it made the two disagree, and made a shared link to a sample
             // land somewhere else in the list than the person who sent it saw.
             var sidebar = Sidebar();
+
+            sidebar.Bind(() => currentPage.Value, (_, selected) =>
+            {
+                var toSelect = selected is object && sampleToSidebarItems.TryGetValue(selected, out var items) ? items : new List<ISidebarItem>();
+                allSidebarItems.ForEach(i => i.IsSelected = toSelect.Contains(i));
+            });
 
             sidebar.AddHeader(new SidebarText("header", "Tesserae", "TSS", textSize: TextSize.XLarge, textWeight: TextWeight.Bold));
 
@@ -165,22 +167,33 @@ namespace Tesserae.Tests
                })
                .ToDictionary(s => s.Name, s => s);
 
-            var contentArea = Defer(currentPage, async page => page is null
-                ? (IComponent)VStack().S().ScrollY().Children(new LandingPage(samples.Values.Where(s => s.Group != SampleGroup.Curiosity)).WS())
-                : VStack().S().ScrollY().Children((await page.ContentGenerator()).WS().MinHeight(100.percent()).NoShrink()));
+            // A new page is built when currentPage changes. A sample's module is fetched on demand, so Loading
+            // shows a spinner until it has arrived, and Errored around it shows a load that failed with a Retry button.
+            var contentArea = Errored(() => Dynamic(() =>
+            {
+                var page = currentPage.Value;
+
+                if (page is null)
+                {
+                    return VStack().S().ScrollY().Children(new LandingPage(samples.Values.Where(s => s.Group != SampleGroup.Curiosity)).WS());
+                }
+
+                return Loading(async () => VStack().S().ScrollY().Children((await page.ContentGenerator()).WS().MinHeight(100.percent()).NoShrink()),
+                               () => Spinner()).S();
+            }).S());
 
             // On a phone the sidebar is a page (Sidebar.AsPage): it and the content take turns filling the
             // screen, and this bar is how the content gets back to it. It collapses itself on a desktop.
             var showCode = Button().SetIcon(UIcons.SquareTerminal).Tooltip("Show sample code").OnClick(() =>
             {
-                if (currentPage.Value is object) SamplesHelper.ShowSampleCode(currentPage.Value.Type);
+                if (currentPage.Peek() is Sample page) SamplesHelper.ShowSampleCode(page.Type);
             });
 
             var pageBar = SidebarPageBar(sidebar)
                .Brand(TextBlock("TSS").Bold().Foreground(Theme.Primary.Background))
                .Commands(showCode);
 
-            currentPage.Observe(page =>
+            pageBar.Bind(() => currentPage.Value, (_, page) =>
             {
                 pageBar.SetTitle(page is object ? page.Name : "Components");
 
@@ -464,7 +477,7 @@ namespace Tesserae.Tests
             Router.Register("home", "/", _ => currentPage.Value = null);
 
 
-            // We'll render the content in a DeferedComponent that updates itself whenever the "currentPage" observable's value changes - these changes will be triggered by the routing configured below
+            // The content area is a Dynamic that builds the page again whenever "currentPage" changes - these changes will be triggered by the routing configured below
             var documentTitleBase = document.title;
 
             foreach (var kv in samples)

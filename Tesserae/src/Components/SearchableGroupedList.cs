@@ -4,6 +4,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 
 namespace Tesserae
 {
@@ -14,7 +16,7 @@ namespace Tesserae
     public class SearchableGroupedList<T> : IComponent, ISpecialCaseStyling where T : ISearchableGroupedItem
     {
         private readonly Func<string, IComponent> _groupedItemHeaderGenerator;
-        private readonly IDefer                   _defered;
+        private readonly Dynamic                  _defered;
         private readonly Stack                    _searchBoxContainer;
         private readonly List<IComponent>         _searchBoxContainerComponents;
         private readonly Stack                    _stack;
@@ -40,22 +42,22 @@ namespace Tesserae
         /// </summary>
         public bool                       PropagateStylesToWrapper => true;
         /// <summary>
-        /// Adds the given items to the component.
+        /// The items of the list. A change to the list updates the component.
         /// </summary>
-        public ObservableList<IComponent> Items                      { get; }
+        public StateList<T>               Items                      { get; }
 
         /// <summary>
         /// Initializes a new instance of this class.
         /// </summary>
         public SearchableGroupedList(T[] items, Func<string, IComponent> groupedItemHeaderGenerator, params UnitSize[] columns)
-            : this(new ObservableList<T>(initialValues: items ?? new T[0]), groupedItemHeaderGenerator, columns)
+            : this(new StateList<T>(items ?? new T[0]), groupedItemHeaderGenerator, columns)
         {
         }
 
         /// <summary>
         /// Initializes a new instance of this class.
         /// </summary>
-        public SearchableGroupedList(ObservableList<T> originalItems, Func<string, IComponent> groupedItemHeaderGenerator, params UnitSize[] columns)
+        public SearchableGroupedList(StateList<T> originalItems, Func<string, IComponent> groupedItemHeaderGenerator, params UnitSize[] columns)
         {
             _groupedItemHeaderGenerator = groupedItemHeaderGenerator;
             _searchBox                  = new SearchBox().Underlined().SetPlaceholder("Type to search").SearchAsYouType().Width(100.px()).Grow();
@@ -63,15 +65,14 @@ namespace Tesserae
 
             _groupComparer = StringComparer.OrdinalIgnoreCase;
 
-            Items = new ObservableList<IComponent>();
+            Items = originalItems ?? new StateList<T>();
 
             _defered =
-                DeferSync(
-                        Items,
-                        item =>
+                Dynamic(
+                        () =>
                         {
                             var searchTerms   = (_searchBox.Text ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-                            var filteredItems = originalItems.OfType<T>().Where(i => searchTerms.Length == 0 || searchTerms.All(st => i.IsMatch(st))).ToArray();
+                            var filteredItems = Items.OfType<T>().Where(i => searchTerms.Length == 0 || searchTerms.All(st => i.IsMatch(st))).ToArray();
 
                             if (_searchBox.Text != _lastSearchTerm)
                             {
@@ -93,10 +94,9 @@ namespace Tesserae
                             return _list.S();
                         }
                     )
+                   .RestartOnMount()
                    .WS()
                    .Grow();
-
-            originalItems.Observe(_ => _defered.Refresh());
 
             _searchBox.OnSearch((_, __) => _defered.Refresh());
 
@@ -308,10 +308,10 @@ namespace Tesserae
         }
 
 
-        private void AddGroupedItems(IEnumerable<T> items, ObservableList<IComponent> observableList, bool isGrid)
+        private void AddGroupedItems(IEnumerable<T> items, StateList<IComponent> target, bool isGrid)
         {
             _virtualItems.Clear();
-            observableList.Clear();
+            var observableList = new List<IComponent>();
 
             if (items is object)
             {
@@ -346,6 +346,8 @@ namespace Tesserae
                     }
                 }
             }
+
+            target.ReplaceAll(observableList);
         }
 
         private class GroupedItemsHeader : IComponent

@@ -1,4 +1,5 @@
-using System;
+﻿using System;
+using Transpose.Signals;
 
 namespace Tesserae
 {
@@ -20,7 +21,7 @@ namespace Tesserae
         /// Creates a hub whose name follows <paramref name="title"/>, linking to <paramref name="href"/> when one is
         /// given.
         /// </summary>
-        public Hub(IObservable<string> title, string href = null) : this(new HubHeader(title, href)) { }
+        public Hub(IReadable<string> title, string href = null) : this(new HubHeader(title, href)) { }
 
         /// <summary>
         /// Creates a hub with a header you built.
@@ -56,9 +57,9 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Adds a text crumb that follows <paramref name="text"/>. See <see cref="HubHeader.Crumb(IObservable{string}, string)"/>.
+        /// Adds a text crumb that follows <paramref name="text"/>. See <see cref="HubHeader.Crumb(IReadable{string}, string)"/>.
         /// </summary>
-        public Hub Crumb(IObservable<string> text, string href = null)
+        public Hub Crumb(IReadable<string> text, string href = null)
         {
             Header.Crumb(text, href);
             return this;

@@ -51,7 +51,7 @@ namespace Tesserae.Tests.Samples
                         Skeleton().W(320).H(12),
                         Skeleton().W(280).H(12).MT(8))
                 )).SetTitle("Generating, not loading", UIcons.Sparkles, Theme.Colors.Purple600)))
-               .SeeAlso(typeof(SpinnerSample), typeof(ProgressIndicatorSample), typeof(ProgressRingSample), typeof(DeferSample), typeof(AIVariantsSample));
+               .SeeAlso(typeof(SpinnerSample), typeof(ProgressIndicatorSample), typeof(ProgressRingSample), typeof(AIVariantsSample));
         }
 
         public HTMLElement Render() => _content.Render();

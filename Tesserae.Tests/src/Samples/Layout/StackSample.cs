@@ -69,7 +69,7 @@ namespace Tesserae.Tests.Samples
                         VStack().Children(TextBlock("Full")).P(16).Rounded(BorderRadius.Full).Background("color-mix(in srgb, var(--tss-primary-background-color) 22%, transparent)").W(100).AlignItemsCenter()
                     )
                 )).SetTitle("Usage")))
-               .SeeAlso(typeof(GridSample), typeof(SplitViewSample), typeof(MasonrySample), typeof(SectionStackSample), typeof(KeyedObservableStackSample), typeof(HorizontalSeparatorSample));
+               .SeeAlso(typeof(GridSample), typeof(SplitViewSample), typeof(MasonrySample), typeof(SectionStackSample), typeof(HorizontalSeparatorSample));
             SetChildren(stack, 5);
         }
 

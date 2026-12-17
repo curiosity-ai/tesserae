@@ -1,6 +1,7 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
 using Tesserae.Signals;
 using Transpose.Signals;
 
@@ -44,6 +45,23 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Builds content with a task, and shows <paramref name="fallback"/> (by default one skeleton) until the task
+        /// ends. The task runs once. A task that fails throws when the content is read, so an
+        /// <see cref="Errored(Func{IComponent}, Func{Exception, Action, IComponent})"/> around it shows the error.
+        /// </summary>
+        /// <example><code>Loading(async () => { await Yjs.LoadAsync(); return Editor(); }, () => TextBlock("Loading…"))</code></example>
+        public static SignalBoundary Loading(Func<Task<IComponent>> content, Func<IComponent> fallback = null,
+            [CallerArgumentExpression("content")] string expression = null)
+        {
+            if (content is null) throw new ArgumentNullException(nameof(content));
+            return Loading(() =>
+            {
+                var ready = new AsyncState<IComponent>(content, name: "Loading(" + expression + ")");
+                return Dynamic(() => ready.Value, expression);
+            }, fallback);
+        }
+
+        /// <summary>
         /// Shows <paramref name="fallback"/> (by default one skeleton the size of the content) while an
         /// <see cref="AsyncState{T}"/> read inside <paramref name="content"/> loads for the first time, and the
         /// content once every first load has finished. Later reloads keep the content and its last values on
@@ -61,6 +79,15 @@ namespace Tesserae
         /// </summary>
         public static SignalBoundary Errored(Func<IComponent> content, Func<Exception, Action, IComponent> error = null)
             => SignalBoundary.CreateErrored(content, error);
+
+        /// <summary>
+        /// Creates content that is built again when a reactive value read by <paramref name="build"/> changes. Each
+        /// build runs in its own scope, so the previous content's bindings stop when it is replaced. Use it where
+        /// the shape of the content depends on a value; where only a text or a property changes, bind that instead.
+        /// </summary>
+        /// <example><code>Dynamic(() => mode.Value == ViewMode.Grid ? GridView() : TableView())</code></example>
+        public static Dynamic Dynamic(Func<IComponent> build, [CallerArgumentExpression("build")] string expression = null)
+            => new Dynamic(build, "Dynamic(" + expression + ")");
 
         /// <summary>
         /// Creates a <see cref="Tesserae.TextBlock"/> whose text follows <paramref name="text"/>: the text is

@@ -1,6 +1,6 @@
 ---
 name: signals
-description: Fine-grained reactive state for Tesserae from Transpose.Signals (State, Computed, AsyncState, StateList) bound to components with Bind, ForEach, Loading and Errored, so a change updates one element in place. Use for state that changes on screen in a Tesserae (C#/Transpose) app.
+description: Fine-grained reactive state for Tesserae from Transpose.Signals (State, Computed, AsyncState, StateList) bound to components with Bind, ForEach, Dynamic, Loading and Errored, so a change updates one element in place. Use for state that changes on screen in a Tesserae (C#/Transpose) app.
 ---
 
 # Signals (`Tesserae.Signals`)
@@ -92,6 +92,34 @@ Errored(() =>
   `AsyncState` inside `content` and a retry loads again. Default view: a `Message` with Retry.
 - Both draw content and placeholder in one grid cell: the boundary keeps the larger size and
   nothing around it moves. The hidden layer stays on the page (`inert`), its bindings keep running.
+- `Loading(async () => component, fallback)` is the short form for a one-shot load: the task runs
+  once when the boundary is built, `fallback` shows until it completes, a failure goes to the
+  nearest `Errored`.
+
+```csharp
+Loading(async () =>
+{
+    await Yjs.LoadAsync();
+    return Editor();
+}, () => Spinner())
+```
+
+## Shape changes: `Dynamic`
+
+`Bind` updates an element in place. When a value changes **which** components are on screen, use
+`Dynamic(() => component)`: it builds the component, and builds it again each time a value read
+inside changes. Each build disposes the previous one, with its bindings.
+
+```csharp
+var mode = new State<ViewMode>(ViewMode.Grid);
+
+Dynamic(() => mode.Value == ViewMode.Grid ? GridView() : ListView())
+```
+
+- Return `null` for nothing. Returning the same component again changes nothing on the page.
+- `.Refresh()` builds it again with no value changed (data read from outside a signal).
+- Keep it for structure. A text, a colour or a count is a `Bind` or `TextBlock(() => ...)`:
+  rebuilding loses focus, caret and scroll inside the region.
 
 ## Lifetime
 

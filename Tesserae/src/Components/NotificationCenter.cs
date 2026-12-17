@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using Transpose;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 
 namespace Tesserae
 {
@@ -63,7 +65,6 @@ namespace Tesserae
         private          Func<Task<NotificationItem[]>> _loadItems;
         private          Action<string>            _onMarkRead;
         private          Action                    _onClearAll;
-        private          IObservable<int>          _badgeCount;
         private          Panel                     _panel;
 
         /// <summary>
@@ -109,11 +110,11 @@ namespace Tesserae
             return this;
         }
 
-        /// <summary>Binds an observable integer to drive the badge count.</summary>
-        public NotificationCenter BadgeCount(IObservable<int> count)
+        /// <summary>Binds a reactive integer to drive the badge count.</summary>
+        public NotificationCenter BadgeCount(IReadable<int> count)
         {
-            _badgeCount = count;
-            _badgeCount.Observe(v => UpdateBadge(v));
+            if (count is null) throw new ArgumentNullException(nameof(count));
+            this.RestartOnMount().Bind(count, (_, v) => UpdateBadge(v));
             return this;
         }
 

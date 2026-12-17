@@ -1,6 +1,8 @@
 ﻿using System;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
 namespace Tesserae.Tests.Samples
@@ -27,7 +29,7 @@ namespace Tesserae.Tests.Samples
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
                         TextBlock("An IconToggle is a segmented control: a small track holding two or more icon buttons, of which exactly one is selected at a time. It's the compact alternative to a ChoiceGroup for switching a mode or a view."),
-                        TextBlock("Each item carries an icon, a tooltip and a data payload of type T, and the current payload is exposed as an observable, so the selection can drive content or be two-way bound."))).SetTitle("Overview")))
+                        TextBlock("Each item carries an icon, a tooltip and a data payload of type T, and the selection can be two-way bound to a State, so it can drive content."))).SetTitle("Overview")))
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
                         TextBlock("Reach for an IconToggle when the options are few (two to four), mutually exclusive, and each has an icon that reads on its own — view switchers, alignment, a chat/search mode selector. Always give every item a tooltip: an icon alone is rarely self-explanatory, and the tooltip is the only label an icon-only item has."),
@@ -72,7 +74,7 @@ namespace Tesserae.Tests.Samples
                         HiddenExample(),
 
                         SampleSubTitle("Driving content"),
-                        TextBlock("The selection is an observable, so a DeferSync can rebuild a panel whenever it changes.").Secondary(),
+                        TextBlock("Bound to a State, the selection can rebuild a panel with Dynamic whenever it changes.").Secondary(),
                         DrivingContentExample(),
 
                         SampleSubTitle("Event handling"),
@@ -88,19 +90,20 @@ namespace Tesserae.Tests.Samples
                         ToolbarExample()
                     )).SetTitle("Usage")))
                .FlatSection(Stack().Children(AIExample()))
-               .SeeAlso(typeof(ToggleSample), typeof(ChoiceGroupSample), typeof(SegmentedPivotSample), typeof(ButtonSample), typeof(OmniBoxSample), typeof(BindingSample), typeof(AIVariantsSample));
+               .SeeAlso(typeof(ToggleSample), typeof(ChoiceGroupSample), typeof(SegmentedPivotSample), typeof(ButtonSample), typeof(OmniBoxSample), typeof(AIVariantsSample));
         }
 
         private static IComponent BasicExample()
         {
+            var mode   = new State<ViewMode>(ViewMode.List);
             var toggle = IconToggle(
                 IconToggleItem(UIcons.List,  "List view",  ViewMode.List),
                 IconToggleItem(UIcons.Apps,  "Grid view",  ViewMode.Grid),
-                IconToggleItem(UIcons.Table, "Table view", ViewMode.Table));
+                IconToggleItem(UIcons.Table, "Table view", ViewMode.Table)).Bind(mode);
 
             return HStack().AlignItemsCenter().Children(
                 toggle,
-                DeferSync(toggle.AsObservable(), mode => TextBlock($"{mode} view").Secondary().ML(12)));
+                TextBlock(() => $"{mode.Value} view").Secondary().ML(12));
         }
 
         private static IComponent LabelledExample()
@@ -186,14 +189,15 @@ namespace Tesserae.Tests.Samples
 
         private static IComponent DrivingContentExample()
         {
+            var mode   = new State<ViewMode>(ViewMode.List);
             var toggle = IconToggle(
                 IconToggleItem(UIcons.List,  "List view",  ViewMode.List),
                 IconToggleItem(UIcons.Apps,  "Grid view",  ViewMode.Grid),
-                IconToggleItem(UIcons.Table, "Table view", ViewMode.Table));
+                IconToggleItem(UIcons.Table, "Table view", ViewMode.Table)).Bind(mode);
 
             return VStack().WS().Children(
                 toggle,
-                DeferSync(toggle.AsObservable(), mode => Preview(mode)).MT(8));
+                Dynamic(() => Preview(mode.Value)).MT(8));
         }
 
         private static IComponent Preview(ViewMode mode)
@@ -246,7 +250,7 @@ namespace Tesserae.Tests.Samples
 
         private static IComponent BindingExample()
         {
-            var view = new SettableObservable<ViewMode>(ViewMode.Grid);
+            var view = new State<ViewMode>(ViewMode.Grid);
 
             return HStack().AlignItemsCenter().Children(
                 IconToggle(
@@ -256,7 +260,7 @@ namespace Tesserae.Tests.Samples
                 Button("List").Small().OnClick(() => view.Value  = ViewMode.List).ML(16),
                 Button("Grid").Small().OnClick(() => view.Value  = ViewMode.Grid),
                 Button("Table").Small().OnClick(() => view.Value = ViewMode.Table),
-                DeferSync(view, v => TextBlock($"view = {v}").SemiBold().ML(8)));
+                TextBlock(() => $"view = {view.Value}").SemiBold().ML(8));
         }
 
         private static IComponent AIExample()

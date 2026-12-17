@@ -1,6 +1,8 @@
-using Tesserae;
+﻿using Tesserae;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
 namespace Tesserae.Tests.Samples
@@ -30,8 +32,8 @@ namespace Tesserae.Tests.Samples
 
         public SidebarCommandsSample()
         {
-            var name         = new SettableObservable<string>(NAME);
-            var commandCount = new SettableObservable<int>(2);
+            var name         = new State<string>(NAME);
+            var commandCount = new State<int>(2);
 
             _content = SectionStack().Secondary()
                .SampleTitle(typeof(SidebarCommandsSample), UIcons.SidebarFlip, "Commands on a sidebar row, and the label beside them")
@@ -67,7 +69,7 @@ namespace Tesserae.Tests.Samples
                                 Choice("One").OnSelected(_ => commandCount.Value              = 1),
                                 Choice("Two").Selected().OnSelected(_ => commandCount.Value   = 2),
                                 Choice("Three").OnSelected(_ => commandCount.Value            = 3))),
-                        DeferSync(name, commandCount, (n, c) => WorkspaceRail(n, c)).PT(8))).SetTitle("The workspace rail")))
+                        Dynamic(() => WorkspaceRail(name.Value, commandCount.Value)).PT(8))).SetTitle("The workspace rail")))
                .SeeAlso(typeof(SidebarSample), typeof(SidebarShiftSample), typeof(SidebarSeparatorSample), typeof(NavbarSample));
         }
 

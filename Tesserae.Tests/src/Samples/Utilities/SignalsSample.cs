@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -47,9 +47,7 @@ namespace Tesserae.Tests.Samples
                .FlatSection(Card(TwoWay()).SetTitle("Two-way binding"))
                .FlatSection(Card(KeyedList(random)).SetTitle("Keyed list"))
                .FlatSection(Card(Async()).SetTitle("Async state, Loading and Errored"))
-               .FlatSection(Card(Lifetime()).SetTitle("Lifetime"))
-               .FlatSection(Card(Adapters()).SetTitle("Adapters to observables"))
-               .SeeAlso(typeof(BindingSample), typeof(DeferSample), typeof(DeltaComponentSample));
+               .FlatSection(Card(Lifetime()).SetTitle("Lifetime"));
         }
 
         private static IComponent Counter()
@@ -233,20 +231,6 @@ namespace Tesserae.Tests.Samples
                 if (auto != 0) window.clearInterval(auto);
             });
             return page;
-        }
-
-        private static IComponent Adapters()
-        {
-            var legacy = new SettableObservable<string>("from an observable");
-            var modern = new State<int>(1, name: "modern");
-
-            return VStack().WS().Gap(8.px()).Children(
-                HStack().Gap(8.px()).AlignItemsCenter().Children(
-                    TextBox("from an observable").Id("sig-legacy").Width(220.px()).Bind(legacy),
-                    TextBlock(legacy.ToSignal(), v => $"signal: {v}").Id("sig-legacy-out")),
-                HStack().Gap(8.px()).AlignItemsCenter().Children(
-                    Button("x2").Id("sig-modern").OnClick(() => modern.Value *= 2),
-                    TextBlock(modern.ToObservable(), v => $"observable: {v}").Id("sig-modern-out")));
         }
 
         public HTMLElement Render() => _content.Render();

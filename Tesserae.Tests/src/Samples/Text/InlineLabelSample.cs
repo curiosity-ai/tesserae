@@ -1,6 +1,8 @@
 ﻿using System.Threading.Tasks;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
 namespace Tesserae.Tests.Samples
@@ -148,9 +150,9 @@ namespace Tesserae.Tests.Samples
 
         private IComponent LookedUp()
         {
-            // The whole area is deferred so the Reload button can rebuild it: Refresh() re-runs the
-            // generator, which builds a fresh set of labels that look themselves up all over again.
-            var lookups = DeferSync(BuildLookups);
+            // The whole area is a Dynamic so the Reload button can rebuild it: Refresh() runs the
+            // build again, which makes a fresh set of labels that look themselves up all over again.
+            var lookups = Dynamic(BuildLookups);
 
             var reload = Button("Reload").SetIcon(UIcons.Refresh).OnClick(() => lookups.Refresh());
 

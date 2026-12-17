@@ -11,7 +11,7 @@ A list with a built-in "type to search" box. Items implement `ISearchableItem`
 ## Create
 
 `SearchableList<T>(T[] items, params UnitSize[] columns)` where `T : ISearchableItem`.
-An overload takes an `ObservableList<T>`. Multiple `columns` → grid layout.
+An overload takes a `StateList<T>` (Transpose.Signals). Multiple `columns` → grid layout.
 Bring factories into scope with `using static Tesserae.UI;`.
 
 ## Key configuration
@@ -28,7 +28,7 @@ Bring factories into scope with `using static Tesserae.UI;`.
   `.ShowProgressWhile(Task)` — a progress bar on the built-in search box while items load into the list; the
   list stays searchable and renders each batch as it lands. The box is shown while it carries progress, even under `.HideSearchBoxIfLessThan`. A `.WithBackgroundSearch` query shows the sweep on its own while it runs.
 - `.SearchBox(Action<SearchBox>)` / `.CaptureSearchBox(out SearchBox)` / `.SetKeyboardShortcut(keys)`.
-- `.Items` — the backing `ObservableList<T>`; mutate to update the list. The list re-filters live against any active query, and the query text is preserved across updates.
+- `.Items` — the backing `StateList<T>`; mutate to update the list. The list re-filters live against any active query, and the query text is preserved across updates.
 - `.Height(unitSize)` — fixes height for scrolling.
 
 ## Example
@@ -52,7 +52,7 @@ return SearchableList(items)
 Loading items in the background, with progress on the search box:
 
 ```csharp
-var items = new ObservableList<Contact>();
+var items = new StateList<Contact>();
 var list  = new SearchableList<Contact>(items).Height(400.px());
 
 async Task LoadAsync()

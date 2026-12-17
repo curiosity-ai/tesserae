@@ -73,7 +73,7 @@ namespace Tesserae.Tests.Samples
                         Card(VStack().WS().Children(
                         Button("Open Modal").OnClick((s, e) => PlayModal().FireAndForget())
                     )).SetTitle("Usage")))
-               .SeeAlso(typeof(ProgressIndicatorSample), typeof(ModalSample), typeof(DeferWithProgressSample), typeof(SpinnerSample));
+               .SeeAlso(typeof(ProgressIndicatorSample), typeof(ModalSample), typeof(SpinnerSample));
         }
 
         public HTMLElement Render()

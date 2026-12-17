@@ -1,6 +1,8 @@
 ﻿using System;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
 namespace Tesserae.Tests.Samples
@@ -17,8 +19,8 @@ namespace Tesserae.Tests.Samples
             var revenue = new double[] { 12, 19, 15, 27, 24, 33 };
             var costs   = new double[] { 8, 11, 13, 14, 18, 20 };
 
-            // An observable series so the chart re-renders when the data changes.
-            var liveData = new SettableObservable<double[]>(new double[] { 5, 8, 6, 12, 9, 15 });
+            // A State series, so the chart draws again when the data changes.
+            var liveData = new State<double[]>(new double[] { 5, 8, 6, 12, 9, 15 });
 
             // Seeded, and outside the click handler: every click still shows different numbers, but
             // the Nth click of a given session always shows the same ones.
@@ -125,7 +127,7 @@ namespace Tesserae.Tests.Samples
                     Card(BuildTimeSeriesSection()).SetTitle("Time series: continuous X, zoom, spikelines")))
                .Section(Stack().Children(
                     Card(BuildHeatMapSection()).SetTitle("HeatMap: custom labels, rotated rows, clickable cells")))
-               .SeeAlso(typeof(SparklineSample), typeof(MetricSample), typeof(ContributionBarSample), typeof(DeltaComponentSample), typeof(TimeHistogramPickerSample));
+               .SeeAlso(typeof(SparklineSample), typeof(MetricSample), typeof(ContributionBarSample), typeof(TimeHistogramPickerSample));
         }
 
         // A heat map labelled twice over: plain strings on the first one, components on the second, which is what

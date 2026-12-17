@@ -2,6 +2,8 @@
 using System.Linq;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
 namespace Tesserae.Tests.Samples
@@ -53,7 +55,7 @@ namespace Tesserae.Tests.Samples
 
         private static IComponent PickerDemo(DateTime[] values, int maxBuckets, Func<DateTime, string> renderTime = null, bool showBucketTooltipOnHover = true)
         {
-            var selection = new SettableObservable<string>();
+            var selection = new State<string>("");
             var picker = TimeHistogramPicker(values, maxBuckets)
                .WithCustomTimeRender(renderTime)
                .ShowBucketTooltipOnHover(showBucketTooltipOnHover)
@@ -65,14 +67,14 @@ namespace Tesserae.Tests.Samples
                 picker,
                 HStack().AlignItemsCenter().Children(
                     TextBlock("Selected: ").SemiBold(),
-                    DeferSync(selection, value => TextBlock(value))
+                    TextBlock(() => selection.Value)
                 )
             ).MB(24);
         }
 
         private static IComponent BucketPickerDemo(TimeHistogramBucket[] buckets)
         {
-            var selection = new SettableObservable<string>();
+            var selection = new State<string>("");
             var picker = TimeHistogramPicker(buckets)
                .OnRangeChanged((from, to, count) => selection.Value = FormatSelection(from, to, count));
 
@@ -82,7 +84,7 @@ namespace Tesserae.Tests.Samples
                 picker,
                 HStack().AlignItemsCenter().Children(
                     TextBlock("Selected: ").SemiBold(),
-                    DeferSync(selection, value => TextBlock(value))
+                    TextBlock(() => selection.Value)
                 )
             ).MB(24);
         }

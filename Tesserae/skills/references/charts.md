@@ -23,8 +23,8 @@ Data (all types):
 
 - `.Data(double[])` — one unnamed series.
 - `.Series(string name, double[] values, string color = null)` — append a named series.
-- `.Series(IObservable<double[]> values, ...)` — bind to an observable; re-renders on change.
-- `.Series(params ChartSeries[])` / `.Series(IObservable<ChartSeries[]>)` — full control.
+- `.Series(IReadable<double[]> values, ...)` — bind to a `State` / `Computed`; re-renders on change.
+- `.Series(params ChartSeries[])` / `.Series(IReadable<ChartSeries[]>)` — full control.
 - `double.NaN` marks a missing sample. `.ConnectGaps(false)` breaks the line at a gap
   instead of drawing straight across it.
 

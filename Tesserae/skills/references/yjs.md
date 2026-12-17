@@ -129,7 +129,7 @@ serverEvents.OnMessage(bytes => provider.Receive(bytes));   // Receive(byte[]) /
 
 await provider.ConnectAsync();         // sends sync step 1, the local awareness, and a query for the others'
 await provider.WhenSyncedAsync();      // the peer answered step 1
-provider.Synced.Observe(s => …);       // IObservable<bool>; also IsSynced, IsConnected
+label.Bind(provider.Synced, (l, s) => …); // IReadable<bool>; also IsSynced, IsConnected
 provider.Disconnect();                 // transport went away: stop sending, drop the others' presence
 await provider.ConnectAsync();         // after reconnecting: step 1 / step 2 carries what either side missed
 provider.Dispose();                    // flushes, broadcasts this client's departure, unhooks doc and awareness
@@ -167,6 +167,6 @@ change touches are re-rendered, and undo reverts only this user's edits. See `sq
 
 ## Related
 
-- `defer.md` - load Yjs inside `Defer(async () => { await Yjs.LoadAsync(); … })`.
-- `observables.md` - `provider.Synced` is an `IObservable<bool>`.
+- `signals.md` - load Yjs inside `Loading(async () => { await Yjs.LoadAsync(); … })`.
+- `signals.md` - `provider.Synced` is an `IReadable<bool>`.
 - `text-area.md`, `text-box.md`, `squire-editor.md`.

@@ -2,6 +2,8 @@
 using System.Threading.Tasks;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
 namespace Tesserae.Tests.Samples
@@ -16,8 +18,9 @@ namespace Tesserae.Tests.Samples
             var stack       = SectionStack().Secondary();
             var countSlider = Slider(5, 0, 10, 1);
 
-            var size = new SettableObservable<int>();
-            var deferedWithChangingSize = DeferSync(size, sz => Button($"Height = {sz:n0}px").H(sz)).WS();
+            var size = new State<int>(0);
+            var deferedWithChangingSize = Button().WS().RestartOnMount()
+               .Bind(() => size.Value, (b, sz) => b.SetText($"Height = {sz:n0}px").H(sz));
 
             content = SectionStack().Secondary()
                .SampleTitle(typeof(TippySample), UIcons.Comment, "A utility to display tippy tooltips")
