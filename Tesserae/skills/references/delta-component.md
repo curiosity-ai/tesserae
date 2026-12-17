@@ -47,6 +47,10 @@ Nothing has to be added to a component of your own to make this work:
 
 Both are checked, so the pair is never weaker than either.
 
+A tooltip set with `Tooltip(string)` is a listener too, built from its text. Two elements whose
+tooltip text differs are therefore not reconciled: the element is swapped, so it never goes on
+showing the tooltip of an earlier render.
+
 ### What this does not cover
 
 **Two instances of the same component keep the first one's handlers.** Identity is the component,
@@ -130,5 +134,6 @@ keeps a chart drawn once in a streamed reply (`flint-charts.md`).
 ## Related
 
 - TextBlock — `text-block.md`
+- Defer — `defer.md` (`.InPlace()` gives a `Defer` / `DeferSync` this reconciling without holding a `DeltaComponent` yourself)
 - Flint charts — `flint-charts.md`
 - Full docs & API: `/tesserae/behaviors/delta-component`

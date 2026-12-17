@@ -283,6 +283,11 @@ namespace Tesserae
                 return currentElement.getAttribute(KeyAttribute) == nextElement.getAttribute(KeyAttribute);
             }
 
+            //A text tooltip is a listener built from its text, on the element it was given, and a patch cannot
+            //change it: a kept element would go on showing the text of the render that first drew it. So an
+            //element whose tooltip says something else is a different element, and is swapped.
+            if (IComponentExtensions.TooltipTextOf(currentElement) != IComponentExtensions.TooltipTextOf(nextElement)) return false;
+
             //The component that rendered the element, recorded by the container that took it in. This
             //is the signal that works for a component Tesserae cannot see the source of, and the only
             //one that separates two components which borrow the same kind of root: a SectionTitle and

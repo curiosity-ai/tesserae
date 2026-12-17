@@ -14,7 +14,7 @@ namespace Tesserae
     /// while waiting.
     /// </summary>
     [Transpose.Name("tss.DC")]
-    internal sealed class DeferedComponent : IDefer
+    internal sealed class DeferedComponent : IDefer, IDeferInPlace
     {
         private readonly IComponent             _loadMessage;
         private readonly Func<Task<IComponent>> _asyncGenerator;
@@ -23,6 +23,7 @@ namespace Tesserae
         private          DebouncerWithMaxDelay  _debouncer;
         private          int _loadingMessageDelay = 1000;
         private          TaskCompletionSource<bool> _refreshCompleted;
+        private          DeferInPlaceContent    _inPlace;
 
 
         private int id = 0;
@@ -117,6 +118,14 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Switches to updating the content in place on every refresh after the first (see <see cref="IDeferExtensions.InPlace{T}"/>).
+        /// </summary>
+        public void UpdateInPlace(bool animated)
+        {
+            _inPlace = new DeferInPlaceContent(animated);
+        }
+
+        /// <summary>
         /// Renders the component's root HTML element.
         /// </summary>
         public HTMLElement Render()
@@ -159,6 +168,9 @@ namespace Tesserae
             window.setTimeout(
                 _ =>
                 {
+                    //In place, the result on screen stays until the next one replaces it.
+                    if (_inPlace is object && _inPlace.IsShowingContentIn(Container)) return;
+
                     if (_defaultLoadingMessageIfAny is object)
                     {
                         _defaultLoadingMessageIfAny.Text = "Loading...".t();
@@ -186,11 +198,19 @@ namespace Tesserae
                             Container.classList.remove("tss-defer-with-loading-msg");
                         }
 
-                        ClearChildren(Container);
+                        if (_inPlace is object && r.IsCompleted && r.Result is object)
+                        {
+                            _inPlace.Show(Container, r.Result);
+                        }
+                        else
+                        {
+                            _inPlace?.Forget();
+                            ClearChildren(Container);
+                        }
 
                         if (r.IsCompleted)
                         {
-                            if (r.Result is object)
+                            if (r.Result is object && _inPlace is null)
                             {
                                 Container.appendChild(r.Result.Render());
                             }
