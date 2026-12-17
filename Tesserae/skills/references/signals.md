@@ -1,6 +1,6 @@
 ---
 name: signals
-description: Fine-grained reactive state for Tesserae from Transpose.Signals (State, Computed, AsyncState, StateList) bound to components with Bind, ForEach, Dynamic, Loading and Errored, so a change updates one element in place. Use for state that changes on screen in a Tesserae (C#/Transpose) app.
+description: Fine-grained reactive state for Tesserae from Transpose.Signals (State, Computed, AsyncState, StateList) bound to components with Bind, ForEach, Show, Switch, Loading and Errored, so a change updates one element in place. Use for state that changes on screen in a Tesserae (C#/Transpose) app.
 ---
 
 # Signals (`Tesserae.Signals`)
@@ -104,22 +104,29 @@ Loading(async () =>
 }, () => Spinner())
 ```
 
-## Shape changes: `Dynamic`
+## Structure changes: `Show` and `Switch`
 
-`Bind` updates an element in place. When a value changes **which** components are on screen, use
-`Dynamic(() => component)`: it builds the component, and builds it again each time a value read
-inside changes. Each build disposes the previous one, with its bindings.
+`Bind` updates an element in place. When a value decides **which** components are on screen, use
+`Switch` or `Show`. Only the key (or condition) is tracked. The content is built without tracking,
+so it is built again only when the key changes, and the previous content's bindings stop with it.
 
 ```csharp
 var mode = new State<ViewMode>(ViewMode.Grid);
 
-Dynamic(() => mode.Value == ViewMode.Grid ? GridView() : ListView())
+Switch(() => mode.Value, m => m == ViewMode.Grid ? GridView() : ListView())
+
+Show(() => user.Value != null, () => Profile(user), () => Button("Sign in"))
 ```
 
-- Return `null` for nothing. Returning the same component again changes nothing on the page.
-- `.Refresh()` builds it again with no value changed (data read from outside a signal).
-- Keep it for structure. A text, a colour or a count is a `Bind` or `TextBlock(() => ...)`:
-  rebuilding loses focus, caret and scroll inside the region.
+- `Switch(key, build, comparer)` compares keys with `comparer` (default: `Equals`). `build` may
+  return `null` for nothing.
+- `Show(when, content, fallback)` is a `Switch` over a `bool`. With no fallback it shows nothing
+  while the condition is false.
+- A value read inside `build` does not build it again. Bind that value inside the content.
+- To start over on purpose (a Reload button), make the round a key:
+  `Switch(() => round.Value, _ => Content())` and `round.Value++`.
+- A text, a colour or a count is a `Bind` or `TextBlock(() => ...)`, not a `Switch`: a rebuild loses
+  focus, caret and scroll inside the region.
 
 ## Lifetime
 

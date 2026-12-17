@@ -42,7 +42,7 @@ namespace Tesserae.Tests.Samples
                     ItemsList(GetSomeItems(5)).Height(250.px()).MB(32),
                     SampleSubTitle("Multi-column Grid"),
                     ItemsList(GetSomeItems(12), 33.percent(), 33.percent(), 34.percent()).Height(300.px()).MB(32),
-                    SampleSubTitle("Dynamic Observable List"),
+                    SampleSubTitle("Bound to a StateList"),
                     TextBlock("This list uses a VisibilitySensor to append more items as you scroll."),
                     ItemsList(obsList, 50.percent(), 50.percent()).Height(300.px()).MB(32),
                     SampleSubTitle("Empty State"),

@@ -167,12 +167,10 @@ namespace Tesserae.Tests
                })
                .ToDictionary(s => s.Name, s => s);
 
-            // A new page is built when currentPage changes. A sample's module is fetched on demand, so Loading
-            // shows a spinner until it has arrived, and Errored around it shows a load that failed with a Retry button.
-            var contentArea = Errored(() => Dynamic(() =>
+            // A new page is built when currentPage changes, and only then. A sample's module is fetched on demand, so
+            // Loading shows a spinner until it has arrived, and Errored around it shows a load that failed with a Retry button.
+            var contentArea = Errored(() => Switch(() => currentPage.Value, page =>
             {
-                var page = currentPage.Value;
-
                 if (page is null)
                 {
                     return VStack().S().ScrollY().Children(new LandingPage(samples.Values.Where(s => s.Group != SampleGroup.Curiosity)).WS());

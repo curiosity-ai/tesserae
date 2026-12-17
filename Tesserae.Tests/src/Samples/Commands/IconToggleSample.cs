@@ -74,7 +74,7 @@ namespace Tesserae.Tests.Samples
                         HiddenExample(),
 
                         SampleSubTitle("Driving content"),
-                        TextBlock("Bound to a State, the selection can rebuild a panel with Dynamic whenever it changes.").Secondary(),
+                        TextBlock("Bound to a State, the selection picks a panel with Switch: the panel is built again only when the mode changes.").Secondary(),
                         DrivingContentExample(),
 
                         SampleSubTitle("Event handling"),
@@ -197,7 +197,7 @@ namespace Tesserae.Tests.Samples
 
             return VStack().WS().Children(
                 toggle,
-                Dynamic(() => Preview(mode.Value)).MT(8));
+                Switch(() => mode.Value, Preview).MT(8));
         }
 
         private static IComponent Preview(ViewMode mode)

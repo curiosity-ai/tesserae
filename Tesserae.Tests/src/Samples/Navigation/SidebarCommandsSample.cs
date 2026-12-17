@@ -69,7 +69,7 @@ namespace Tesserae.Tests.Samples
                                 Choice("One").OnSelected(_ => commandCount.Value              = 1),
                                 Choice("Two").Selected().OnSelected(_ => commandCount.Value   = 2),
                                 Choice("Three").OnSelected(_ => commandCount.Value            = 3))),
-                        Dynamic(() => WorkspaceRail(name.Value, commandCount.Value)).PT(8))).SetTitle("The workspace rail")))
+                        Switch(() => commandCount.Value, count => WorkspaceRail(name, count)).PT(8))).SetTitle("The workspace rail")))
                .SeeAlso(typeof(SidebarSample), typeof(SidebarShiftSample), typeof(SidebarSeparatorSample), typeof(NavbarSample));
         }
 
@@ -95,11 +95,16 @@ namespace Tesserae.Tests.Samples
             return new[] { search, leave, more };
         }
 
-        private static IComponent WorkspaceRail(string workspaceName, int commandCount)
+        /// <summary>
+        /// Built again only when the number of commands changes (a button's commands are fixed when it is made);
+        /// the name is bound, so a new name rewrites the label in place.
+        /// </summary>
+        private static IComponent WorkspaceRail(IReadable<string> workspaceName, int commandCount)
         {
-            var rail = Sidebar();
+            var rail  = Sidebar();
+            var brand = Brand("workspace", workspaceName.Peek(), commandCount).CommandsAlwaysVisible();
 
-            rail.AddHeader(Brand("workspace", workspaceName, commandCount).CommandsAlwaysVisible());
+            rail.AddHeader(brand);
 
             rail.AddHeader(new SidebarButton("new-chat", UIcons.Edit, "New chat")
                .Primary()
@@ -113,7 +118,7 @@ namespace Tesserae.Tests.Samples
             rail.AddContent(new SidebarSeparator("yesterday", "Yesterday"));
             rail.AddContent(new SidebarButton("chat-3", UIcons.Comment, "Screen flickers after update"));
 
-            return rail.H(320.px());
+            return rail.H(320.px()).Bind(workspaceName, (_, n) => brand.SetText(n));
         }
 
         public HTMLElement Render() => _content.Render();

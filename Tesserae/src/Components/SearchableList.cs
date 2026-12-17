@@ -16,7 +16,7 @@ namespace Tesserae
     [Transpose.Name("tss.SearchableList")]
     public class SearchableList<T> : IComponent, ISpecialCaseStyling where T : ISearchableItem
     {
-        private readonly Dynamic          _defered;
+        private readonly IComponent       _body;
         private readonly Stack            _searchBoxContainer;
         private readonly List<IComponent> _searchBoxContainerComponents;
         private readonly Stack            _stack;
@@ -27,8 +27,12 @@ namespace Tesserae
         private Func<string, Task<T[]>> _backgroundSearcher;
         private Pagination        _pagination;
         private string            _lastSearchTerm = "";
+        private object            _searchMarker;
 
-        private UnitSize          _virtualizedItemHeight;
+        private readonly State<string>   _query         = new State<string>("");
+        private readonly State<int>      _page          = new State<int>(1);
+        private readonly State<UnitSize> _virtualHeight = new State<UnitSize>(null);
+        private UnitSize          _virtualizedItemHeight => _virtualHeight.Peek();
         private double            _virtualizedTimeout = 0;
         private double            _virtualizedViewportMinTop = 0;
         private double            _virtualizedViewportMaxTop = 0;
@@ -67,122 +71,121 @@ namespace Tesserae
             Items      = items ?? new StateList<T>();
             _searchBox = new SearchBox().Underlined().SetPlaceholder("Type to search").SearchAsYouType().Width(100.px()).Grow();
             _list      = ItemsList(new IComponent[0], columns);
-            object marker;
-            _defered =
-                Dynamic(
-                        () =>
-                        {
-                            var searchTerms = (_searchBox.Text ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            // The filter writes into _list.Items, which updates the list in place. It runs again when one of
+            // its inputs changes: the query, the page, the virtual item height, or the items.
+            var body = Div(Att(), _list.S().Render());
+            _body = Raw(body).WS().Grow();
+            _body.RestartOnMount().Bind(() => { var _ = (_query.Value, _page.Value, _virtualHeight.Value, Items.ToArray()); return 0; }, (_, __) => Filter(columns));
 
-                            var includeItems = new List<IComponent>();
-                            var includeItemsBackground = new List<IComponent>();
-                            var excludeItems = new List<IComponent>();
 
-                            _virtualItems.Clear();
-
-                            foreach (var i in Items)
-                            {
-                                if (searchTerms.Length == 0 || searchTerms.All(st => i.IsMatch(st)))
-                                {
-                                    if (_virtualizedItemHeight is object)
-                                    {
-                                        var lazy = new LazyVirtualItem(i.Render().RemoveClass("tss-searchable-list-no-match"), _virtualizedItemHeight);
-                                        _virtualItems.Add(lazy);
-                                        includeItems.Add(lazy);
-                                    }
-                                    else
-                                    {
-                                        includeItems.Add(i.Render().RemoveClass("tss-searchable-list-no-match"));
-                                    }
-                                }
-                                else if (ShowNotMatchingItems)
-                                {
-                                    if (_virtualizedItemHeight is object)
-                                    {
-                                        var lazy = new LazyVirtualItem(i.Render().Class("tss-searchable-list-no-match"), _virtualizedItemHeight);
-                                        _virtualItems.Add(lazy);
-                                        excludeItems.Add(lazy);
-                                    }
-                                    else
-                                    {
-                                        excludeItems.Add(i.Render().Class("tss-searchable-list-no-match"));
-                                    }
-                                }
-                            }
-
-                            if (_backgroundSearcher is object && !string.IsNullOrEmpty(_searchBox.Text))
-                            {
-                                var markerLocal = new object();
-                                marker = markerLocal;
-                                var backgroundSearch = _backgroundSearcher(_searchBox.Text);
-                                _searchBox.ShowProgressWhile(backgroundSearch);
-                                backgroundSearch.ContinueWith(t =>
-                                {
-                                    if (markerLocal != marker) return;
-                                    if (t.IsCompleted)
-                                    {
-                                        foreach(var bi in t.Result)
-                                        {
-                                            includeItemsBackground.Add(bi.Render().RemoveClass("tss-searchable-list-no-match"));
-                                        }
-
-                                        var filteredItemsWithBackground = includeItems.Concat(includeItemsBackground)
-                                                                                      .Concat(excludeItems).ToArray();
-
-                                        if (_pagination is object)
-                                        {
-                                            _pagination.SetTotalItems(filteredItemsWithBackground.Length);
-                                            filteredItemsWithBackground = filteredItemsWithBackground.Skip((_pagination.CurrentPage - 1) * _pagination.PageSize).Take(_pagination.PageSize).ToArray();
-                                        }
-
-                                        _list.Items.ReplaceAll(filteredItemsWithBackground);
-
-                                        _searchBox.Show();
-                                        RecomputeVisibleVirtualItems();
-                                    }
-                                }).FireAndForget();
-                            }
-
-                            var filteredItems = includeItems.Concat(excludeItems).ToArray();
-
-                            if (_searchBox.Text != _lastSearchTerm)
-                            {
-                                _lastSearchTerm = _searchBox.Text ?? "";
-                                if (_pagination is object)
-                                {
-                                    _pagination.SetPage(1, false);
-                                }
-                            }
-
-                            if (_pagination is object)
-                            {
-                                _pagination.SetTotalItems(filteredItems.Length);
-                                filteredItems = filteredItems.Skip((_pagination.CurrentPage - 1) * _pagination.PageSize).Take(_pagination.PageSize).ToArray();
-                            }
-
-                            _list.Items.ReplaceAll(filteredItems);
-
-                            // Base the show/hide decision on the total number of items in the list, not on how many
-                            // survive the current query - otherwise typing a query that narrows the results below the
-                            // threshold would collapse the search box out from under the user. Keep it shown while a
-                            // query is active (even if the list shrinks below the threshold via a StateList
-                            // update) so the query isn't stranded, and always show it when a background searcher is set
-                            // or the box is showing progress (the list is usually empty while its items load).
-                            UpdateSearchBoxVisibility();
-
-                            window.setTimeout((_) => RecomputeVisibleVirtualItems(), 1);
-
-                            return _list.S();
-                        }
-                    )
-                   .RestartOnMount()
-                   .WS()
-                   .Grow(1);
-
-            _searchBox.OnSearch((_, __) => _defered.Refresh());
+            _searchBox.OnSearch((_, __) => _query.Value = _searchBox.Text ?? "");
             _searchBoxContainer           = Stack().Horizontal().Class("tss-searchable-list-search").WS().Children(_searchBox).AlignItems(ItemAlign.Center);
             _searchBoxContainerComponents = new List<IComponent>() { _searchBox };
-            _stack                        = Stack().Class("tss-searchable-list").Children(_searchBoxContainer, _defered.Scroll()).WS().MaxHeight(100.percent());
+            _stack                        = Stack().Class("tss-searchable-list").Children(_searchBoxContainer, _body.Scroll()).WS().MaxHeight(100.percent());
+        }
+
+        private void Filter(UnitSize[] columns)
+        {
+            var searchTerms = (_searchBox.Text ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+
+            var includeItems = new List<IComponent>();
+            var includeItemsBackground = new List<IComponent>();
+            var excludeItems = new List<IComponent>();
+
+            _virtualItems.Clear();
+
+            foreach (var i in Items)
+            {
+                if (searchTerms.Length == 0 || searchTerms.All(st => i.IsMatch(st)))
+                {
+                    if (_virtualizedItemHeight is object)
+                    {
+                        var lazy = new LazyVirtualItem(i.Render().RemoveClass("tss-searchable-list-no-match"), _virtualizedItemHeight);
+                        _virtualItems.Add(lazy);
+                        includeItems.Add(lazy);
+                    }
+                    else
+                    {
+                        includeItems.Add(i.Render().RemoveClass("tss-searchable-list-no-match"));
+                    }
+                }
+                else if (ShowNotMatchingItems)
+                {
+                    if (_virtualizedItemHeight is object)
+                    {
+                        var lazy = new LazyVirtualItem(i.Render().Class("tss-searchable-list-no-match"), _virtualizedItemHeight);
+                        _virtualItems.Add(lazy);
+                        excludeItems.Add(lazy);
+                    }
+                    else
+                    {
+                        excludeItems.Add(i.Render().Class("tss-searchable-list-no-match"));
+                    }
+                }
+            }
+
+            if (_backgroundSearcher is object && !string.IsNullOrEmpty(_searchBox.Text))
+            {
+                var markerLocal = new object();
+                _searchMarker = markerLocal;
+                var backgroundSearch = _backgroundSearcher(_searchBox.Text);
+                _searchBox.ShowProgressWhile(backgroundSearch);
+                backgroundSearch.ContinueWith(t =>
+                {
+                    if (markerLocal != _searchMarker) return;
+                    if (t.IsCompleted)
+                    {
+                        foreach(var bi in t.Result)
+                        {
+                            includeItemsBackground.Add(bi.Render().RemoveClass("tss-searchable-list-no-match"));
+                        }
+
+                        var filteredItemsWithBackground = includeItems.Concat(includeItemsBackground)
+                                                                      .Concat(excludeItems).ToArray();
+
+                        if (_pagination is object)
+                        {
+                            _pagination.SetTotalItems(filteredItemsWithBackground.Length);
+                            filteredItemsWithBackground = filteredItemsWithBackground.Skip((_pagination.CurrentPage - 1) * _pagination.PageSize).Take(_pagination.PageSize).ToArray();
+                        }
+
+                        _list.Items.ReplaceAll(filteredItemsWithBackground);
+
+                        _searchBox.Show();
+                        RecomputeVisibleVirtualItems();
+                    }
+                }).FireAndForget();
+            }
+
+            var filteredItems = includeItems.Concat(excludeItems).ToArray();
+
+            if (_searchBox.Text != _lastSearchTerm)
+            {
+                _lastSearchTerm = _searchBox.Text ?? "";
+                if (_pagination is object)
+                {
+                    _pagination.SetPage(1, false);
+                }
+            }
+
+            if (_pagination is object)
+            {
+                _pagination.SetTotalItems(filteredItems.Length);
+                filteredItems = filteredItems.Skip((_pagination.CurrentPage - 1) * _pagination.PageSize).Take(_pagination.PageSize).ToArray();
+            }
+
+            _list.Items.ReplaceAll(filteredItems);
+
+            // Base the show/hide decision on the total number of items in the list, not on how many
+            // survive the current query - otherwise typing a query that narrows the results below the
+            // threshold would collapse the search box out from under the user. Keep it shown while a
+            // query is active (even if the list shrinks below the threshold via a StateList
+            // update) so the query isn't stranded, and always show it when a background searcher is set
+            // or the box is showing progress (the list is usually empty while its items load).
+            UpdateSearchBoxVisibility();
+
+            window.setTimeout((_) => RecomputeVisibleVirtualItems(), 1);
+
         }
 
         /// <summary>
@@ -191,7 +194,6 @@ namespace Tesserae
         public SearchableList<T> WithNoResultsMessage(Func<IComponent> emptyListMessageGenerator)
         {
             _list.WithEmptyMessage(emptyListMessageGenerator ?? throw new ArgumentNullException(nameof(emptyListMessageGenerator)));
-            _defered.Refresh();
             return this;
         }
 
@@ -342,11 +344,10 @@ namespace Tesserae
         /// </summary>
         public SearchableList<T> Virtualize(UnitSize itemHeight)
         {
-            _virtualizedItemHeight = itemHeight;
-            var container = _defered.Render();
+            _virtualHeight.Value = itemHeight;
+            var container = _body.Render();
             container.parentElement.addEventListener("scroll", (e) => RecomputeVisibleVirtualItems());
             container.parentElement.addEventListener("resize", (e) => RecomputeVisibleVirtualItems());
-            _defered.Refresh();
             RecomputeVisibleVirtualItems();
             return this;
         }
@@ -354,7 +355,7 @@ namespace Tesserae
         private void RecomputeVisibleVirtualItems()
         {
             window.clearTimeout(_virtualizedTimeout);
-            var container = _defered.Render();
+            var container = _body.Render();
             double scrollTop = container.parentElement.scrollTop;
             if (scrollTop < _virtualizedViewportMinTop || scrollTop > _virtualizedViewportMaxTop)
             {
@@ -369,7 +370,7 @@ namespace Tesserae
         private void RecomputeVisibleVirtualItemsInner() 
         { 
             if (_virtualizedItemHeight is null || _virtualItems.Count == 0) return;
-            var container = _defered.Render();
+            var container = _body.Render();
             double scrollTop = container.parentElement.scrollTop;
             double containerHeight = container.parentElement.clientHeight;
             if (containerHeight == 0) return;
@@ -407,8 +408,8 @@ namespace Tesserae
         public SearchableList<T> WithPagination(int pageSize)
         {
             _pagination = new Pagination(0, pageSize, 1).AsListFooter().WS();
-            _pagination.OnPageChange(p => _defered.Refresh());
-            _stack.Children(_searchBoxContainer, _defered.Scroll(), _pagination);
+            _pagination.OnPageChange(p => _page.Value = p.CurrentPage);
+            _stack.Children(_searchBoxContainer, _body.Scroll(), _pagination);
             return this;
         }
     }
