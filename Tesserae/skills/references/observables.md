@@ -59,4 +59,5 @@ return Stack().Children(output, addButton).Render();
 - ObservableStack — `observable-stack.md` (renders an `ObservableList`)
 - KeyedObservableStack — the keyed, reorder-friendly variant — `keyed-observable-stack.md`
 - Defer — `/tesserae/behaviors/defer`
+- Signals — fine-grained reactive state beside these observables (`ToSignal()` / `ToObservable()` connect the two) — `signals.md`
 - Full docs & API: `/tesserae/behaviors/observables`

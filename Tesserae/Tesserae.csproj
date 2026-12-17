@@ -12,6 +12,7 @@
   <ItemGroup>
     <PackageReference Include="Transpose.BCL" Version="26.9.5840" />
     <PackageReference Include="Transpose.Core" Version="26.10.6989" />
+    <PackageReference Include="Transpose.Signals" Version="0.1.0" />
   </ItemGroup>
 
   <PropertyGroup>

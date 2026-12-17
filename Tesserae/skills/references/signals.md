@@ -1,0 +1,146 @@
+---
+name: signals
+description: Fine-grained reactive state for Tesserae from Transpose.Signals (State, Computed, AsyncState, StateList) bound to components with Bind, ForEach, Loading and Errored, so a change updates one element in place. Use for state that changes on screen in a Tesserae (C#/Transpose) app.
+---
+
+# Signals (`Tesserae.Signals`)
+
+Reactive values from the **Transpose.Signals** package, bound to components. A binding writes
+into the element it was made for, so a change updates that element and nothing is rebuilt: focus,
+caret and scroll stay where they are. It sits beside `IObservable` / `SettableObservable` / `Defer`
+(see `observables.md`), which keep their behaviour; the two meet only through the adapters below.
+
+```csharp
+using Tesserae;
+using Tesserae.Signals;      // Bind, KeepAlive, RestartOnMount, Scoped, adapters
+using Transpose.Signals;     // State, Computed, AsyncState, StateList, Scope, Watch
+using static Tesserae.UI;
+```
+
+Inside a namespace that starts with `Tesserae` (`Tesserae.MyApp`), the name `Signals` means the
+namespace `Tesserae.Signals`: write `Transpose.Signals.Signals.Untrack(...)` there.
+
+## The values
+
+| Type | What it is |
+| --- | --- |
+| `new State<T>(initial)` | A value. `.Value` reads (and tracks), a write is readable at once. `.Peek()` reads without tracking. |
+| `new Computed<T>(() => ...)` | A derived value: lazy, cached, never stale. |
+| `new AsyncState<T>(async ct => ...)` | A loaded value. Reloads when what the loader read before its first `await` changes, keeps the last value while it reloads (`.IsLoading`), cancels stale loads, `.Refetch()`. |
+| `new StateList<T>(items)` | A list whose reads are tracked: `Add`, `Insert`, `Remove`, `Move`, `Sort`, `ReplaceAll`, `Clear`. |
+| `IReadable<T>` | Any of the first three, for a parameter that takes either. |
+
+Writes are batched: several writes in one event cause one update, in a microtask, before the
+browser paints.
+
+## Bind a component
+
+```csharp
+var count = new State<int>(0);
+
+TextBlock(() => $"{count.Value} items")                 // text that follows reactive values
+TextBlock(count, n => $"{n} items")                     // the same from one IReadable<T>
+Button("Add").OnClick(() => count.Value++)
+
+// Any component, any property: only the first lambda is tracked.
+Badge().Bind(() => count.Value, (b, n) => b.SetText(n.ToString()))
+```
+
+Two-way, for every input that implements `IBindableComponent<T>` (`TextBox`, `TextArea`,
+`Toggle`, `CheckBox`, `Slider`, `NumberPicker`, `Rating`, the date pickers, ...):
+
+```csharp
+var name = new State<string>("Ada");
+TextBox().Bind(name)            // typing writes name; name.Value = "x" updates the box
+TagsInput().BindList(tags)      // list inputs: State<IReadOnlyList<T>>
+```
+
+A value the box already shows is not written back, so typing keeps the caret.
+
+## Lists: `ForEach`
+
+```csharp
+var todos = new StateList<Todo>(...);
+ForEach(todos, t => t.Id, t => HStack().Children(
+    CheckBox().Bind(t.Done),
+    TextBox().Bind(t.Title)))
+```
+
+Returns a vertical `Stack` (`.Horizontal()`, `.Gap(...)`, sizing helpers as usual). The row
+function runs **once per key**; a change adds, removes and moves rows and never rebuilds the ones
+that stay, and a focused field keeps its focus while the list reorders around it. Each row has its
+own scope: its bindings stop when its key leaves. Two items with one key are an error (sent to the
+nearest `Errored`). Also takes `Func<IReadOnlyList<T>>` or `IReadable<IReadOnlyList<T>>` (for
+example an `AsyncState`). The stack holds only the list.
+
+## Async: `Loading` and `Errored`
+
+```csharp
+Errored(() =>
+{
+    var users = new AsyncState<User[]>(async ct => await Api.Users(query.Value, ct));
+    return Loading(() => ForEach(users, u => u.Id, u => TextBlock(u.Name)),
+                   () => Skeleton(SkeletonType.Rect).Height(240.px()));
+})
+```
+
+- `Loading(content, fallback)` shows `fallback` (default: one skeleton) while an `AsyncState`
+  read inside `content` loads **for the first time**. Reloads keep the content and its last
+  values; show `IsLoading` yourself if you want a hint (a small `Spinner` bound to it).
+- `Errored(content, (ex, retry) => component)` shows the error view when building the content,
+  a binding, or a load throws. `retry` disposes the content and builds it again, so create the
+  `AsyncState` inside `content` and a retry loads again. Default view: a `Message` with Retry.
+- Both draw content and placeholder in one grid cell: the boundary keeps the larger size and
+  nothing around it moves. The hidden layer stays on the page (`inert`), its bindings keep running.
+
+## Lifetime
+
+A component's bindings **stop for good when its element leaves the page**. Mounting it again
+logs a warning (`... was mounted again after it was removed ...`) and it shows stale values.
+Say what you want instead:
+
+| Call | Off the page | Mounted again |
+| --- | --- | --- |
+| (nothing) | stopped | stays stopped, warning |
+| `.KeepAlive()` | keeps updating | current |
+| `.RestartOnMount()` | stopped | starts again from current values |
+
+- Content that is only hidden stays on the page and keeps updating: a cached `Pivot` tab
+  (`cached: true`), the hidden layer of `Loading` / `Errored`. A non-cached tab is built again on
+  every visit, so it needs nothing.
+- A move inside one event (remove and add in the same click handler) is not a removal.
+- A component created inside a `ForEach` row, a boundary or a `Scope` also stops when that owner
+  is disposed, `KeepAlive` or not.
+- `component.Scoped(c => { ... })` runs code as part of the component's lifetime: watches,
+  `AsyncState`s and `Transpose.Signals.Signals.OnCleanup(...)` created there stop with it.
+- `component.HasRunningBindings()` says whether its bindings run (for tests and diagnostics).
+
+A component that is bound and never mounted lives as long as the values it reads.
+
+## Adapters
+
+```csharp
+IReadable<string> s = settableObservable.ToSignal();    // follows the observable
+IObservable<int>  o = state.ToObservable();             // for an API that takes IObservable<T>
+```
+
+Both end with the current owner (a scope, a component's `Scoped`); created outside any owner they
+last as long as their source.
+
+## Errors and cycles
+
+An exception in a binding goes to the nearest `Errored`, else to `console.error` (replace with
+`Transpose.Signals.Signals.SetUnhandledErrorHandler`). The binding keeps its last output and runs
+again on the next change. A binding that writes a value it reads is stopped after 100 runs in one
+flush and reported the same way.
+
+## Generated properties
+
+Transpose.Signals ships a source generator: `[Signal] public partial string Name { get; set; }`
+on a `partial` class gives a property backed by a `State<string>` (`NameState`), `[Memo]` a
+computed one, `[Store]` makes every partial property of the class a signal. See the package README.
+
+## Related
+
+`observables.md` (the observable model) · `text-block.md` · `defer.md` · `delta-component.md` ·
+`layout-stability.md` · `skeleton.md` · `pivot.md`

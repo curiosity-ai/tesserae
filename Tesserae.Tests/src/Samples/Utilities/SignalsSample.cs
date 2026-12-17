@@ -1,0 +1,254 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Tesserae.Signals;
+using Transpose.Signals;
+using static Tesserae.UI;
+using static Tesserae.Tests.Samples.SamplesHelper;
+using static Transpose.Core.dom;
+
+namespace Tesserae.Tests.Samples
+{
+    [SampleDetails(Group = SampleGroup.Utilities, Order = 15, Icon = UIcons.SignalStream, Description = "Fine-grained reactive state that updates in place")]
+    public class SignalsSample : IComponent, ISample
+    {
+        private readonly IComponent _content;
+
+        private sealed class Todo
+        {
+            public readonly string        Id;
+            public readonly State<string> Title;
+            public readonly State<bool>   Done;
+
+            public Todo(string id, string title, bool done = false)
+            {
+                Id    = id;
+                Title = new State<string>(title, name: "Todo.Title");
+                Done  = new State<bool>(done, name: "Todo.Done");
+            }
+        }
+
+        private static readonly string[] Cities =
+        {
+            "Amsterdam", "Athens", "Barcelona", "Berlin", "Bern", "Brussels", "Budapest", "Copenhagen", "Dublin", "Helsinki",
+            "Lisbon", "Ljubljana", "London", "Luxembourg", "Madrid", "Oslo", "Paris", "Prague", "Riga", "Rome", "Sofia",
+            "Stockholm", "Tallinn", "Vienna", "Vilnius", "Warsaw", "Zagreb", "Zurich"
+        };
+
+        public SignalsSample()
+        {
+            var random = new SampleRandom(1515);
+
+            _content = SectionStack().Secondary()
+               .SampleTitle(typeof(SignalsSample), UIcons.SignalStream, "Fine-grained reactive state that updates in place")
+               .FlatSection(Card(Counter()).SetTitle("State and Computed"))
+               .FlatSection(Card(TwoWay()).SetTitle("Two-way binding"))
+               .FlatSection(Card(KeyedList(random)).SetTitle("Keyed list"))
+               .FlatSection(Card(Async()).SetTitle("Async state, Loading and Errored"))
+               .FlatSection(Card(Lifetime()).SetTitle("Lifetime"))
+               .FlatSection(Card(Adapters()).SetTitle("Adapters to observables"))
+               .SeeAlso(typeof(BindingSample), typeof(DeferSample), typeof(DeltaComponentSample));
+        }
+
+        private static IComponent Counter()
+        {
+            var count   = new State<int>(0, name: "count");
+            var doubled = new Computed<int>(() => count.Value * 2, name: "doubled");
+            var parity  = new Computed<string>(() => count.Value % 2 == 0 ? "even" : "odd", name: "parity");
+            var updates = 0;
+
+            return VStack().WS().Gap(8.px()).Children(
+                HStack().Gap(8.px()).AlignItemsCenter().Children(
+                    Button("+1").Id("sig-inc").OnClick(() => count.Value++),
+                    Button("+1 three times").Id("sig-inc3").Tooltip("Three writes, one update").OnClick(() =>
+                    {
+                        count.Value++;
+                        count.Value++;
+                        count.Value++;
+                    }),
+                    Button("Reset").OnClick(() => count.Value = 0)),
+                TextBlock(() => $"count {count.Value}, doubled {doubled.Value}, {parity.Value}").Id("sig-count").SemiBold(),
+                TextBlock().Id("sig-updates").Secondary().Bind(() => count.Value, (tb, _) => tb.Text = $"updates {++updates}"));
+        }
+
+        private static IComponent TwoWay()
+        {
+            var name    = new State<string>("Ada", name: "name");
+            var enabled = new State<bool>(true, name: "enabled");
+            var volume  = new State<int>(40, name: "volume");
+
+            return VStack().WS().Gap(8.px()).Children(
+                HStack().Gap(8.px()).Children(
+                    TextBox().Id("sig-name-a").Width(200.px()).Bind(name),
+                    TextBox().Id("sig-name-b").Width(200.px()).Bind(name),
+                    Button("Grace").OnClick(() => name.Value = "Grace")),
+                HStack().Gap(8.px()).AlignItemsCenter().Children(
+                    Toggle().Id("sig-toggle").Bind(enabled),
+                    CheckBox("Enabled").Id("sig-check").Bind(enabled),
+                    Slider(val: 40, min: 0, max: 100, step: 1).Id("sig-slider").MinWidth(200.px()).Bind(volume),
+                    NumberPicker(40).Id("sig-number").Width(80.px()).Bind(volume)),
+                TextBlock(() => $"Hello, {name.Value}. {(enabled.Value ? "On" : "Off")}, volume {volume.Value}").Id("sig-hello").SemiBold());
+        }
+
+        private static IComponent KeyedList(SampleRandom random)
+        {
+            var next  = 4;
+            var built = new State<int>(0, name: "built");
+            var todos = new StateList<Todo>(new[]
+            {
+                new Todo("1", "Write the spec", done: true),
+                new Todo("2", "Review the spec"),
+                new Todo("3", "Ship it"),
+            }, name: "todos");
+
+            IComponent Row(Todo todo)
+            {
+                built.Update(v => v + 1);
+                return HStack().Gap(8.px()).AlignItemsCenter().Class("sig-row").Children(
+                    CheckBox().Bind(todo.Done),
+                    TextBox().Width(220.px()).Bind(todo.Title),
+                    TextBlock(() => todo.Done.Value ? "done" : "open").Secondary().Width(48.px()),
+                    Button().SetIcon(UIcons.Trash).Tooltip("Remove").OnClick(() => todos.Remove(todo)));
+            }
+
+            return VStack().WS().Gap(8.px()).Children(
+                HStack().Gap(8.px()).Wrap().Children(
+                    Button("Add").Id("sig-add").OnClick(() => todos.Add(new Todo((next++).ToString(), "Task " + (next - 1)))),
+                    Button("Shuffle").Id("sig-shuffle").OnClick(() => todos.ReplaceAll(todos.Peek().OrderBy(_ => random.Next(1000)).ToArray())),
+                    Button("Reverse").Id("sig-reverse").OnClick(() => todos.ReplaceAll(todos.Peek().Reverse().ToArray())),
+                    Button("Sort").Id("sig-sort").OnClick(() => todos.Sort((a, b) => string.Compare(a.Title.Peek(), b.Title.Peek(), StringComparison.Ordinal))),
+                    Button("Clear").Id("sig-clear").OnClick(() => todos.Clear()),
+                    Button("Add a duplicate key").Id("sig-dup").Tooltip("Two rows with one key are an error").OnClick(() => todos.Add(new Todo("1", "Duplicate")))),
+                Errored(() => ForEach(todos, t => t.Id, Row).Id("sig-list").Gap(4.px()),
+                    (ex, retry) => Message("Cannot show the list", ex.Message).Variant(MessageVariant.Error)
+                       .Action(Button("Remove duplicates").Id("sig-dedupe").OnClick(() =>
+                        {
+                            todos.ReplaceAll(todos.Peek().GroupBy(t => t.Id).Select(g => g.First()).ToArray());
+                            retry();
+                        }))),
+                TextBlock(() => $"{todos.Count(t => t.Done.Value)} of {todos.Count} done, {built.Value} rows built").Id("sig-summary").Secondary());
+        }
+
+        private static IComponent Async()
+        {
+            var query    = new State<string>("", name: "query");
+            var latency  = new State<int>(700, name: "latency");
+            var failNext = false;
+
+            IComponent Results()
+            {
+                var results = new AsyncState<IReadOnlyList<string>>(async ct =>
+                {
+                    var q     = query.Value.Trim();
+                    var delay = latency.Value;
+                    await Task.Delay(delay);
+                    ct.ThrowIfCancellationRequested();
+                    if (failNext)
+                    {
+                        failNext = false;
+                        throw new Exception("The server did not answer.");
+                    }
+                    return Cities.Where(c => c.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0).ToArray();
+                }, initial: Array.Empty<string>(), name: "results");
+
+                return Loading(() => VStack().WS().Gap(8.px()).Children(
+                        HStack().Gap(8.px()).AlignItemsCenter().Children(
+                            TextBlock(() => $"{results.Value.Count} cities").Id("sig-results-count").SemiBold(),
+                            Spinner().Id("sig-reloading").Bind(() => results.IsLoading, (s, loading) => s.Render().style.visibility = loading ? "visible" : "hidden"),
+                            Button("Reload").Id("sig-refetch").OnClick(results.Refetch)),
+                        ForEach(results, c => c, c => TextBlock(c)).Id("sig-results").MaxHeight(160.px()).ScrollY()),
+                    () => Skeleton(SkeletonType.Rect).Height(200.px()).Id("sig-results-skeleton"));
+            }
+
+            return VStack().WS().Gap(8.px()).Children(
+                HStack().Gap(8.px()).AlignItemsCenter().Wrap().Children(
+                    SearchBox("City").Id("sig-query").Width(220.px()).SearchAsYouType().OnSearch((_, v) => query.Value = v),
+                    Button("Fail the next load").Id("sig-fail").OnClick(() => failNext = true),
+                    Button("Slow").Id("sig-slow").Tooltip("3 s per load").OnClick(() => latency.Value = 3000),
+                    Button("Fast").Id("sig-fast").Tooltip("0.7 s per load").OnClick(() => latency.Value = 700)),
+                Errored(Results).Id("sig-async"));
+        }
+
+        private static IComponent Lifetime()
+        {
+            var tick      = new State<int>(0, name: "tick");
+            var observers = new State<int>(0, name: "observers");
+            var auto      = 0;
+
+            var plain   = TextBlock(() => $"tick {tick.Value}").Id("sig-life-plain");
+            var kept    = TextBlock(() => $"tick {tick.Value}").Id("sig-life-kept").KeepAlive();
+            var restart = TextBlock(() => $"tick {tick.Value}").Id("sig-life-restart").RestartOnMount();
+
+            IComponent Slot(string label, IComponent component, string id)
+            {
+                var host    = HStack().Gap(8.px()).AlignItemsCenter().MinHeight(32.px());
+                var mounted = true;
+                host.Add(component);
+                return HStack().Gap(8.px()).AlignItemsCenter().Children(
+                    TextBlock(label).Width(120.px()),
+                    Button("Remove / add back").Id(id).OnClick(() =>
+                    {
+                        if (mounted) host.Remove(component);
+                        else host.Add(component);
+                        mounted = !mounted;
+                    }),
+                    host);
+            }
+
+            var page = VStack().WS().Gap(8.px()).Children(
+                HStack().Gap(8.px()).AlignItemsCenter().Children(
+                    Button("Tick").Id("sig-tick").OnClick(() => tick.Value++),
+                    Toggle("Tick every 100 ms").Id("sig-auto").OnChange((t, _) =>
+                    {
+                        if (auto != 0) window.clearInterval(auto);
+                        auto = t.IsChecked ? (int)window.setInterval(_ => tick.Value++, 100) : 0;
+                    }),
+                    Button("Open a modal").Id("sig-modal").OnClick(() =>
+                        Modal("Bound to tick").Id("sig-modal-dialog").LightDismiss()
+                           .Content(VStack().Gap(8.px()).Children(
+                                TextBlock(() => $"tick {tick.Value}").Id("sig-modal-tick"),
+                                TextBlock(() => tick.Value % 2 == 0 ? "even" : "odd"),
+                                ForEach(() => Enumerable.Range(0, tick.Value % 5).ToArray(), i => i, i => TextBlock(() => $"row {i}, tick {tick.Value}"))))
+                           .Show()),
+                    TextBlock(() => $"{observers.Value} bindings read tick").Id("sig-observers").Secondary()),
+                Slot("Default", plain, "sig-slot-plain"),
+                Slot("KeepAlive()", kept, "sig-slot-kept"),
+                Slot("RestartOnMount()", restart, "sig-slot-restart"),
+                Pivot().Id("sig-pivot")
+                   .Pivot("cached",     PivotTitle("Cached"),     () => TextBlock(() => $"cached tab, tick {tick.Value}").Id("sig-tab-cached"),         cached: true)
+                   .Pivot("not-cached", PivotTitle("Not cached"), () => TextBlock(() => $"not cached tab, tick {tick.Value}").Id("sig-tab-not-cached"), cached: false));
+
+            // The count is read off the state, not bound to it, so the read-out is not one of the bindings it counts.
+            var poll = 0;
+            page.WhenMounted(() =>
+            {
+                poll = (int)window.setInterval(_ => observers.Value = tick.ObserverCount, 100);
+                observers.Value = tick.ObserverCount;
+            });
+            page.WhenRemoved(() =>
+            {
+                window.clearInterval(poll);
+                if (auto != 0) window.clearInterval(auto);
+            });
+            return page;
+        }
+
+        private static IComponent Adapters()
+        {
+            var legacy = new SettableObservable<string>("from an observable");
+            var modern = new State<int>(1, name: "modern");
+
+            return VStack().WS().Gap(8.px()).Children(
+                HStack().Gap(8.px()).AlignItemsCenter().Children(
+                    TextBox("from an observable").Id("sig-legacy").Width(220.px()).Bind(legacy),
+                    TextBlock(legacy.ToSignal(), v => $"signal: {v}").Id("sig-legacy-out")),
+                HStack().Gap(8.px()).AlignItemsCenter().Children(
+                    Button("x2").Id("sig-modern").OnClick(() => modern.Value *= 2),
+                    TextBlock(modern.ToObservable(), v => $"observable: {v}").Id("sig-modern-out")));
+        }
+
+        public HTMLElement Render() => _content.Render();
+    }
+}

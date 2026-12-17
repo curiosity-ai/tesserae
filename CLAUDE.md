@@ -352,6 +352,30 @@ reference is `Tesserae/skills/references/yjs.md`; the gallery sample is **Yjs** 
   `length` is escaped by the compiler (`$length`), so `YProtocols.encoding.length` is a `[Template]`.
 - **Null checks on an external value are `!= null`**, never `is object` / `is null` on the external type.
 
+## Signals (`Tesserae.Signals`)
+
+`Tesserae/src/Signals/` binds components to the fine-grained reactive values of the **Transpose.Signals**
+package (`State`, `Computed`, `AsyncState`, `StateList`, from the transpose repo), beside the observables,
+which keep their behaviour. The factories are in [UI.Signals.cs](Tesserae/src/Base/UI.Signals.cs)
+(`ForEach`, `Loading`, `Errored`, `TextBlock(Func<string>)`, `TextBlock(IReadable<T>)`), the extensions in
+`SignalExtensions` (`Bind`, `BindList`, `KeepAlive`, `RestartOnMount`, `Scoped`), the bridges in
+`ObservableAdapters`. The skill reference is `Tesserae/skills/references/signals.md`; the gallery sample is
+**Signals** (Utilities).
+
+- **A binding's lifetime is found through the component** (`ComponentLifetime`, a non-enumerable
+  `__tssSignals` on the component object), so a consumer's component needs nothing declared. Its outer
+  scope belongs to the owner current at the first binding (a `ForEach` row, a boundary), its inner scope is
+  one mounted period. Removal is `DomObserver.WhenRemoved`: stop for good and warn on a re-mount, unless
+  `KeepAlive` / `RestartOnMount`. A cached `Pivot` tab is only hidden, so it keeps running with no special case.
+- **`ForEach` moves as few rows as it can** (longest increasing run of current positions). Up to 64 moves use
+  `moveBefore` (keeps focus and state), up to 128 use `insertBefore` except for the focused row, beyond that
+  the rows around the focused row are taken out and put back in two batches (`KeyedList.ReplaceAll`): one
+  move per row re-styles every sibling, so a full reorder of n rows costs n² otherwise.
+- **`Loading` / `Errored` stack content and placeholder in one grid cell** (`tss.signals.css`) and hide with
+  `visibility: hidden` + `inert`, so the hidden layer keeps its bindings and the boundary does not resize.
+- Inside a `Tesserae.*` namespace, `Signals` names the namespace `Tesserae.Signals`; the code here calls the
+  runtime as `Transpose.Signals.Signals` (alias `Sig`).
+
 ## Installing Transpose
 
 Install or update the Transpose compiler and the dotnet serve tool globally before getting started:
