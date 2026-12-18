@@ -47,6 +47,7 @@ namespace Tesserae.Tests.Samples
                .FlatSection(Card(TwoWay()).SetTitle("Two-way binding"))
                .FlatSection(Card(KeyedList(random)).SetTitle("Keyed list"))
                .FlatSection(Card(Async()).SetTitle("Async state, Loading and Errored"))
+               .FlatSection(Card(LazyDemo()).SetTitle("Lazy"))
                .FlatSection(Card(Lifetime()).SetTitle("Lifetime"))
                .FlatSection(Card(Adapters()).SetTitle("Adapters to observables"))
                .SeeAlso(typeof(BindingSample), typeof(DeferSample), typeof(DeltaComponentSample));
@@ -169,6 +170,29 @@ namespace Tesserae.Tests.Samples
                     Button("Slow").Id("sig-slow").Tooltip("3 s per load").OnClick(() => latency.Value = 3000),
                     Button("Fast").Id("sig-fast").Tooltip("0.7 s per load").OnClick(() => latency.Value = 700)),
                 Errored(Results).Id("sig-async"));
+        }
+
+        // Referenced only through Lazy<LazyPanel>(): a Release build keeps it out of the first payload.
+        public sealed class LazyPanel : IComponent
+        {
+            public HTMLElement Render() => HStack().Gap(8.px()).AlignItemsCenter().Children(
+                Icon(UIcons.Box), TextBlock("LazyPanel").SemiBold()).Id("sig-lazy-panel").Render();
+        }
+
+        private static IComponent LazyDemo()
+        {
+            // A fixed height, so what arrives fills a box instead of growing one.
+            var host = VStack().WS().Height(48.px()).Id("sig-lazy-host");
+
+            void Show(IComponent region) { host.Clear(); host.Add(region); }
+
+            return VStack().WS().Gap(8.px()).Children(
+                HStack().Gap(8.px()).Children(
+                    Button("Load LazyPanel").Id("sig-lazy-type").Tooltip("Lazy<LazyPanel>(): constructs the type, after fetching its module if it is not loaded")
+                       .OnClick(() => Show(Lazy<LazyPanel>().WS())),
+                    Button("Load in 1.5 s").Id("sig-lazy-slow").Tooltip("Lazy(async () => ...) with a 1.5 s delay")
+                       .OnClick(() => Show(Lazy(async () => { await Task.Delay(1500); return (IComponent)new LazyPanel(); }).WS()))),
+                host);
         }
 
         private static IComponent Lifetime()
