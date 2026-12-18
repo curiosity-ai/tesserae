@@ -222,11 +222,21 @@ An exception in a binding goes to the nearest `Errored`, else to `console.error`
 again on the next change. A binding that writes a value it reads is stopped after 100 runs in one
 flush and reported the same way.
 
-## Generated properties
+## Reactive objects
 
-Transpose.Signals ships a source generator: `[Signal] public partial string Name { get; set; }`
-on a `partial` class gives a property backed by a `State<string>` (`NameState`), `[Memo]` a
-computed one, `[Store]` makes every partial property of the class a signal. See the package README.
+A member is reactive when its type says so: `State<T>` or `StateList<T>`. Every other member is a
+plain value that nothing can depend on. There is no attribute and no generated code.
+
+```csharp
+class Card  { public int Id; public State<string> Title = new(""); }
+class Board { public State<Card> Current = new(null); }
+
+TextBlock(() => board.Current.Value.Title.Value);
+// a new Title updates it; a new Current updates it too, with the new card's title
+```
+
+Read through the chain inside the function. `TextBlock(board.Current.Value.Title)` binds the `Title`
+of the card that is current now, and does not follow a new `Current`.
 
 ## No server rendering
 
