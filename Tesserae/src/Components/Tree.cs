@@ -63,8 +63,8 @@ namespace Tesserae
             // Shift+Tab from a row leaves the tree instead of landing on the tree and bouncing back in.
             InnerElement.tabIndex = 0;
             InnerElement.addEventListener("focus",    _ => FocusTabStop());
-            InnerElement.addEventListener("focusin",  e => OnFocusIn(e));
-            InnerElement.addEventListener("focusout", e => OnFocusOut(e));
+            DelegatedEvents.On(InnerElement, "focusin", e => OnFocusIn(e));
+            DelegatedEvents.On(InnerElement, "focusout", e => OnFocusOut(e));
             InnerElement.addEventListener("keydown",  e => OnKeyDown(e.As<KeyboardEvent>()));
 
             DomObserver.WhenMounted(InnerElement, () =>

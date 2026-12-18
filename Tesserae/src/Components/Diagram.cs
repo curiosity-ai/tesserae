@@ -1305,7 +1305,7 @@ namespace Tesserae
             bool   moved  = false, panning = false, pressed = false;
             Shape  target = null;
 
-            _container.addEventListener("pointerdown", (Action<Event>)(ev =>
+            DelegatedEvents.On(_container, "pointerdown", (Action<Event>)(ev =>
             {
                 var me = ev.As<MouseEvent>();
                 if (me.button != 0 || IsOutsideSurface(ev.target)) return;
@@ -1403,7 +1403,7 @@ namespace Tesserae
                 RequestRender();
             };
 
-            _container.addEventListener("pointerup", release);
+            DelegatedEvents.On(_container, "pointerup", release);
             _container.addEventListener("pointercancel", release);
 
             _container.addEventListener("pointerleave", (Action<Event>)(ev =>
@@ -1421,7 +1421,7 @@ namespace Tesserae
                 HitTest((cx - _offsetX) / _zoom, (cy - _offsetY) / _zoom)?.RaiseContextMenu(me);
             }));
 
-            _container.addEventListener("dblclick", (Action<Event>)(ev =>
+            DelegatedEvents.On(_container, "dblclick", (Action<Event>)(ev =>
             {
                 if (IsOutsideSurface(ev.target)) return;
                 var me = ev.As<MouseEvent>();

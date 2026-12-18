@@ -418,14 +418,15 @@ namespace Tesserae
         {
             if (_hasFocusListener || !_wantsFocus || _receivedFocus is null) return;
             _hasFocusListener = true;
-            InnerElement.addEventListener("focus", s => RaiseOnFocus(s));
+            // focus does not bubble: the delegated focusin that started on the element is its focus.
+            DelegatedEvents.On(InnerElement, "focusin", e => { if (DelegatedEvents.StartedOn(e, InnerElement)) RaiseOnFocus(e); });
         }
 
         private void EnsureBlurListener()
         {
             if (_hasBlurListener || !_wantsBlur || _lostFocus is null) return;
             _hasBlurListener = true;
-            InnerElement.addEventListener("blur", s => RaiseOnBlur(s));
+            DelegatedEvents.On(InnerElement, "focusout", e => { if (DelegatedEvents.StartedOn(e, InnerElement)) RaiseOnBlur(e); });
         }
 
         private void EnsureKeyDownListener()

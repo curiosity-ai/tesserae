@@ -1689,7 +1689,7 @@ namespace Tesserae
 
         private void HookInteractions()
         {
-            _stage.addEventListener("pointerdown", (Action<Event>)(e =>
+            DelegatedEvents.On(_stage, "pointerdown", (Action<Event>)(e =>
             {
                 var me = e.As<MouseEvent>();
                 if (me.button != 0) return;
@@ -1809,11 +1809,11 @@ namespace Tesserae
                 _onSelect?.Invoke(Selected);
             };
 
-            _stage.addEventListener("pointerup", release);
+            DelegatedEvents.On(_stage, "pointerup", release);
             _stage.addEventListener("pointercancel", release);
             _stage.addEventListener("pointerleave", (Action<Event>)(e => HideTip()));
 
-            _stage.addEventListener("dblclick", (Action<Event>)(e =>
+            DelegatedEvents.On(_stage, "dblclick", (Action<Event>)(e =>
             {
                 var nid = NodeAt(e);
                 if (nid is null) return;

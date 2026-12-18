@@ -213,7 +213,7 @@ namespace Tesserae
 
             // One listener for every row, present and future: rows come and go with sorting and paging.
             DelegatedEvents.On(_listItemsContainer, "keydown", e => OnRowKeyDown(e.As<KeyboardEvent>()));
-            _listItemsContainer.addEventListener("focusin", e => OnRowFocusIn(e));
+            DelegatedEvents.On(_listItemsContainer, "focusin", e => OnRowFocusIn(e));
 
             if (_columns.All(detailsListColumn => detailsListColumn.Width.Unit == Unit.Pixels))
             {

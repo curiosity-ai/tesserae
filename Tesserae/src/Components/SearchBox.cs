@@ -88,7 +88,7 @@ namespace Tesserae
 
             //Pressing the button with the pointer must not take the caret out of the box - the user is about
             //to type the next query.
-            _clearButton.addEventListener("mousedown", e => e.preventDefault());
+            DelegatedEvents.On(_clearButton, "mousedown", e => e.preventDefault());
 
             _clearButton.addEventListener("click", e =>
             {
@@ -96,7 +96,7 @@ namespace Tesserae
                 Clear();
             });
 
-            _cancelButton.addEventListener("mousedown", e => e.preventDefault());
+            DelegatedEvents.On(_cancelButton, "mousedown", e => e.preventDefault());
 
             //Raises the event and does nothing else: the box is not emptied and no search is raised, because
             //what calling off a search means is the caller's to say.
@@ -111,7 +111,7 @@ namespace Tesserae
             //a press there would land on nothing. The container hands the press to the input, on mousedown
             //rather than click so the caret appears on the press as it does in a native input, and the default
             //is cancelled so the container does not take focus away from an input already holding it.
-            _container.addEventListener("mousedown", e =>
+            DelegatedEvents.On(_container, "mousedown", e =>
             {
                 if (!IsEnabled) return;
 

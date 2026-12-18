@@ -99,11 +99,12 @@ own clicks (a raw `element.onclick`) should make the same check first with
 ### Event order: component handlers are delegated
 
 `OnClick`, `OnInput`, `OnChange`, `OnKeyDown`/`OnKeyUp`/`OnKeyPress`, `OnContextMenu`,
-`OnMouseOver`/`OnMouseOut` and `OnPaste` do not add a listener to the element. Like SolidJS,
+`OnMouseOver`/`OnMouseOut`, `OnPaste`, `OnFocus` and `OnBlur` do not add a listener to the element. Like SolidJS,
 Tesserae adds one listener per event type to the document and keeps the handlers on the
 elements. When the event reaches the document, the handlers run from the target up, child
 first, so `stopPropagation()` in a child still stops its parents' delegated handlers.
-`OnFocus`/`OnBlur` stay direct listeners (those events do not bubble).
+`OnFocus`/`OnBlur` use `focusin`/`focusout` and run only when the element itself gets or
+loses focus, as `focus`/`blur` do. The handler receives the `focusin`/`focusout` event.
 
 What this changes for your code:
 
@@ -114,6 +115,9 @@ What this changes for your code:
 - **An event you dispatch yourself must bubble and the element must be on the page**:
   `el.dispatchEvent(new Event("input", new EventInit { bubbles = true }))`. A non-bubbling event,
   or one on a detached element, runs no component handler. `element.click()` bubbles.
+- **A listener that stops an event to keep it from a parent component should stay direct.** A
+  direct listener runs first, so its `stopPropagation()` still keeps the event from every
+  component handler above it.
 - `event.currentTarget` is the element whose handler runs, as with a direct listener.
 
 ## Wiring it up

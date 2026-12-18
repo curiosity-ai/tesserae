@@ -1594,7 +1594,7 @@ namespace Tesserae
                 ZoomAround(p[0], p[1], factor);
             }), new AddEventListenerOptions { passive = false });
 
-            _canvas.addEventListener("pointerdown", (Action<Event>)(e =>
+            DelegatedEvents.On(_canvas, "pointerdown", (Action<Event>)(e =>
             {
                 var me = e.As<MouseEvent>();
                 if (PointerType(e) == "mouse" && me.button != 0) return;
@@ -1668,11 +1668,11 @@ namespace Tesserae
                 if (_pointers.Count == 1) BeginPan(_pointers.Values.First());
             };
 
-            _canvas.addEventListener("pointerup", release);
+            DelegatedEvents.On(_canvas, "pointerup", release);
             _canvas.addEventListener("pointercancel", release);
             _canvas.addEventListener("pointerleave", (Action<Event>)(e => { if (_pointers.Count == 0) HideTip(); }));
 
-            _canvas.addEventListener("dblclick", (Action<Event>)(e =>
+            DelegatedEvents.On(_canvas, "dblclick", (Action<Event>)(e =>
             {
                 if (!_zoomable) return;
                 var me = e.As<MouseEvent>();

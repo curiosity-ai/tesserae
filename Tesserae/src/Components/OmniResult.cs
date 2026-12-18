@@ -1872,7 +1872,7 @@ namespace Tesserae
                 RaiseOnClick(mouseEvent);
             });
 
-            InnerElement.addEventListener("mousedown", e => _lastPointerEvent = e.As<MouseEvent>());
+            DelegatedEvents.On(InnerElement, "mousedown", e => _lastPointerEvent = e.As<MouseEvent>());
 
             InnerElement.addEventListener("contextmenu", e =>
             {

@@ -1994,7 +1994,7 @@ namespace Tesserae
                 ZoomAround(PlotXValueAt(we.clientX), factor);
             }));
 
-            _svg.addEventListener("mousedown", (Action<Event>)(e =>
+            DelegatedEvents.On(_svg, "mousedown", (Action<Event>)(e =>
             {
                 if (!_zoomable || !_continuousX) return;
 
@@ -2003,7 +2003,7 @@ namespace Tesserae
                 BeginPan(me.clientX);
             }));
 
-            _svg.addEventListener("dblclick", (Action<Event>)(e =>
+            DelegatedEvents.On(_svg, "dblclick", (Action<Event>)(e =>
             {
                 if (!_zoomable || !_continuousX || !_hasExplicitRange) return;
 

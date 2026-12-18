@@ -1,6 +1,6 @@
 ---
 name: signals
-description: Fine-grained reactive state for Tesserae from Transpose.Signals (State, Computed, AsyncState, StateList) bound to components with Bind, ForEach, Show, Switch, Loading, Errored and Lazy, so a change updates one element in place. Use for state that changes on screen in a Tesserae (C#/Transpose) app.
+description: Fine-grained reactive state for Tesserae from Transpose.Signals (State, Computed, AsyncState, StateList, Selector) bound to components with Bind, ForEach, Show, Switch, Loading, Errored and Lazy, so a change updates one element in place. Use for state that changes on screen in a Tesserae (C#/Transpose) app.
 ---
 
 # Signals (`Tesserae.Signals`)
@@ -79,6 +79,22 @@ that stay, and a focused field keeps its focus while the list reorders around it
 own scope: its bindings stop when its key leaves. Two items with one key are an error (sent to the
 nearest `Errored`). Also takes `Func<IReadOnlyList<T>>` or `IReadable<IReadOnlyList<T>>` (for
 example an `AsyncState`). The stack holds only the list.
+
+## Selection: `Selector`
+
+```csharp
+var selected = new State<int>(0);
+var selector = new Selector<int>(() => selected.Value);
+
+ForEach(rows, r => r.Id, r => TextBlock(r.Name)
+    .OnClick((_, __) => selected.Value = r.Id)
+    .Bind(() => selector.IsSelected(r.Id), (t, on) => t.Render().classList.toggle("is-selected", on)))
+```
+
+- `selected.Value == r.Id` in every row makes every row depend on `selected`: a click reruns all
+  of them. `selector.IsSelected(r.Id)` depends on that row's key only, so a click reruns two rows.
+- The answer is always current. The two rows are notified in the next flush.
+- Create the selector where the list is built, so it stops with that owner.
 
 ## Async: `Loading` and `Errored`
 
