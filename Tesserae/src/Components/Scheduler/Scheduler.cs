@@ -110,6 +110,8 @@ namespace Tesserae
 
         private readonly Dictionary<SchedulerView, Button>          _viewButtons  = new Dictionary<SchedulerView, Button>();
         private readonly Dictionary<SchedulerView, (double, double)> _scrollMemory = new Dictionary<SchedulerView, (double, double)>();
+        // The position a scroller built before it was on the page waits to be given; until then its own scrollTop is 0.
+        private          (double, double)?                           _pendingScroll;
 
         private readonly List<Item>    _items    = new List<Item>();
         private readonly List<Column>  _columns  = new List<Column>();
@@ -751,7 +753,9 @@ namespace Tesserae
         {
             CancelDrag();
 
-            if (_scroller is object && _hasBuilt) _scrollMemory[_builtView] = (_scroller.scrollTop, _scroller.scrollLeft);
+            if (_scroller is object && _hasBuilt) _scrollMemory[_builtView] = _pendingScroll ?? (_scroller.scrollTop, _scroller.scrollLeft);
+
+            _pendingScroll = null;
 
             ClearChildren(_body);
             _items.Clear();
@@ -807,8 +811,19 @@ namespace Tesserae
                 scroller.scrollLeft = left;
             }
 
-            if (scroller.isConnected) Apply();
-            else DomObserver.WhenMounted(scroller, Apply);
+            if (scroller.isConnected)
+            {
+                Apply();
+                return;
+            }
+
+            _pendingScroll = (top, left);
+
+            DomObserver.WhenMounted(scroller, () =>
+            {
+                Apply();
+                if (_scroller == scroller) _pendingScroll = null;
+            });
         }
 
         private void GetRange(out DateTime from, out DateTime to)
