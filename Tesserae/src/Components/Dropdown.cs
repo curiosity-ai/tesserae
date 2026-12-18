@@ -13,7 +13,7 @@ namespace Tesserae
     /// item rendering.
     /// </summary>
     [Transpose.Name("tss.Dropdown")]
-    public sealed class Dropdown : Layer<Dropdown>, ICanValidate<Dropdown>, IObservableListComponent<Dropdown.Item>, ITabIndex, IRoundedStyle
+    public sealed class Dropdown : Layer<Dropdown>, ICanValidate<Dropdown>, IBindableListComponent<Dropdown.Item>, IBindableComponent<Dropdown.Item>, ITabIndex, IRoundedStyle
     {
         private HTMLElement _firstItem;
 
@@ -24,12 +24,14 @@ namespace Tesserae
         private readonly HTMLSpanElement      _errorSpan;
         private readonly HTMLElement          _iconContainer;
         private readonly ObservableList<Item> _selectedChildren;
+        private readonly SettableObservable<Item> _selectedChild = new SettableObservable<Item>(null);
         private          IComponent           _placeholder;
 
         private HTMLDivElement           _spinner;
         private bool                     _isChanged;
         private bool                     _isClearingOtherSelections;
         private bool                     _callSelectOnChangingItemSelections;
+        private bool                     _isApplyingBoundValues;
         private bool                     _fitContent = false;
         private Func<Task<Item[]>>       _itemsSource;
         private ReadOnlyArray<Item>      _lastRenderedItems;
@@ -968,8 +970,13 @@ namespace Tesserae
             // selected - based on the items that were selected here before the update. This is because THIS component only deals with Dropdown.Item instances and NOT the source values and it can't be 100% sure that if an item with text "ABC"
             // was selected before and then new items arrive that any item with text "ABC" should still be selected - only the caller knows strongly-typed values that these dropdown items relate to.
             // ^ This is less of an issue with single-select configurations since they can only show zero or one selections and so ordering is not important
-            _selectedChildren.Clear();
-            _selectedChildren.AddRange(_lastRenderedItems.Where(item => item.IsSelected).Take(Mode == SelectMode.Single ? 1 : int.MaxValue));
+            // SetBoundValues changes several items and brings the state up to date once, at the end.
+            if (_isApplyingBoundValues) return;
+
+            // One replace, not Clear + AddRange: the list's debouncer can report at once, and would report the empty
+            // list in between.
+            _selectedChildren.ReplaceAll(_lastRenderedItems.Where(item => item.IsSelected).Take(Mode == SelectMode.Single ? 1 : int.MaxValue));
+            _selectedChild.Value = _selectedChildren.Count > 0 ? _selectedChildren[0] : null;
             RenderSelected();
         }
 
@@ -1207,6 +1214,64 @@ namespace Tesserae
         public IObservable<IReadOnlyList<Item>> AsObservable()
         {
             return _selectedChildren;
+        }
+
+        // The first selected item, for a one-value binding (Bind(State<Dropdown.Item>)). In multi-select mode it is
+        // the first item in the list order.
+        IObservable<Item> IObservableComponent<Item>.AsObservable() => _selectedChild;
+
+        /// <summary>
+        /// Selects exactly <paramref name="value"/> (none when null) as a binding push. Not reported as a change.
+        /// </summary>
+        void IBindableComponent<Item>.SetBoundValue(Item value) => SetBoundValues(value is null ? Array.Empty<Item>() : new[] { value });
+
+        /// <summary>
+        /// Selects exactly the given items (in single-select mode, the first of them) as a binding push. Items that
+        /// are not in the dropdown's current items are ignored. Not reported as a change.
+        /// </summary>
+        public void SetBoundValues(IReadOnlyList<Item> values)
+        {
+            var wanted = new HashSet<Item>();
+
+            if (values is object)
+            {
+                foreach (var v in values)
+                {
+                    if (v is null) continue;
+                    wanted.Add(v);
+                    if (Mode == SelectMode.Single) break;
+                }
+            }
+
+            if (_lastRenderedItems is null) return;
+
+            var items = _lastRenderedItems.ToArray();
+
+            // A binding push is not an input: OnItemSelected must not raise OnInput for it.
+            var raise = _callSelectOnChangingItemSelections;
+            _callSelectOnChangingItemSelections = false;
+            _isApplyingBoundValues              = true;
+
+            try
+            {
+                // Deselect first, so a single-select dropdown never holds two items, then select.
+                foreach (var item in items)
+                {
+                    if (item.IsSelected && !wanted.Contains(item)) item.IsSelected = false;
+                }
+
+                foreach (var item in items)
+                {
+                    if (!item.IsSelected && wanted.Contains(item)) item.IsSelected = true;
+                }
+            }
+            finally
+            {
+                _callSelectOnChangingItemSelections = raise;
+                _isApplyingBoundValues              = false;
+            }
+
+            UpdateStateBasedUponCurrentSelections();
         }
 
         public enum SelectMode

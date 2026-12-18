@@ -63,6 +63,16 @@ TextBox().Bind(name)            // typing writes name; name.Value = "x" updates 
 TagsInput().BindList(tags)      // list inputs: State<IReadOnlyList<T>>
 ```
 
+A `Dropdown` binds its own `Dropdown.Item` objects: `Bind(State<Dropdown.Item>)` for the selected item
+(null for none), `BindList(State<IReadOnlyList<Dropdown.Item>>)` for a multi-select. An item that is not
+in the dropdown is ignored.
+
+```csharp
+var green = new Dropdown.Item("Green");
+var color = new State<Dropdown.Item>(green);
+Dropdown().Items(new Dropdown.Item("Red"), green).Bind(color);
+```
+
 A value the box already shows is not written back, so typing keeps the caret.
 
 ## Lists: `ForEach`

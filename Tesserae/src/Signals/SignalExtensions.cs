@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using Transpose.Signals;
 using Sig = Transpose.Signals.Signals;
@@ -140,7 +141,9 @@ namespace Tesserae.Signals
                     });
                 }, name);
 
-                ObservableEvent.ValueChanged<IReadOnlyList<T>> fromComponent = v => state.Value = v;
+                // A copy: a component can report its own live list (ObservableList does), and writing the same
+                // object again would compare equal to the state's value and notify nobody.
+                ObservableEvent.ValueChanged<IReadOnlyList<T>> fromComponent = v => state.Value = v is null ? null : v.ToArray();
                 observable.ObserveFutureChanges(fromComponent);
                 Sig.OnCleanup(() => observable.StopObserving(fromComponent));
             });
