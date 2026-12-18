@@ -94,7 +94,29 @@ namespace Tesserae.Tests.Samples
                     CheckBox("Enabled").Id("sig-check").Bind(enabled),
                     Slider(val: 40, min: 0, max: 100, step: 1).Id("sig-slider").MinWidth(200.px()).Bind(volume),
                     NumberPicker(40).Id("sig-number").Width(80.px()).Bind(volume)),
-                TextBlock(() => $"Hello, {name.Value}. {(enabled.Value ? "On" : "Off")}, volume {volume.Value}").Id("sig-hello").SemiBold());
+                TextBlock(() => $"Hello, {name.Value}. {(enabled.Value ? "On" : "Off")}, volume {volume.Value}").Id("sig-hello").SemiBold(),
+                Dropdowns());
+        }
+
+        // A Dropdown binds its selected item(s). The items are the dropdown's own Dropdown.Item objects.
+        private static IComponent Dropdowns()
+        {
+            var red   = new Dropdown.Item("Red");
+            var green = new Dropdown.Item("Green");
+            var blue  = new Dropdown.Item("Blue");
+            var color = new State<Dropdown.Item>(green, name: "color");
+
+            var small  = new Dropdown.Item("S");
+            var medium = new Dropdown.Item("M");
+            var large  = new Dropdown.Item("L");
+            var sizes  = new State<IReadOnlyList<Dropdown.Item>>(new[] { small, large }, name: "sizes");
+
+            return HStack().Gap(8.px()).AlignItemsCenter().Children(
+                Dropdown().Id("sig-color").Width(120.px()).Items(red, green, blue).Bind(color),
+                Button("Blue").Id("sig-color-blue").OnClick(() => color.Value = blue),
+                Dropdown().Id("sig-sizes").Multi().Width(160.px()).Items(small, medium, large).BindList(sizes),
+                Button("Clear").Id("sig-sizes-clear").OnClick(() => sizes.Value = Array.Empty<Dropdown.Item>()),
+                TextBlock(() => $"{color.Value?.Text ?? "none"}, sizes {string.Join(" ", sizes.Value.Select(i => i.Text))}").Id("sig-dropdowns"));
         }
 
         private static IComponent KeyedList(SampleRandom random)
