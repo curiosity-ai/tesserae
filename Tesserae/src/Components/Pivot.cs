@@ -373,7 +373,7 @@ namespace Tesserae
 
                 // A middle click closes the tab, the gesture every browser's tab strip teaches. The press is
                 // swallowed too, or platforms that bind the middle button to autoscroll start scrolling the page.
-                title.addEventListener("mousedown", e =>
+                DelegatedEvents.On(title, "mousedown", e =>
                 {
                     if (e.As<MouseEvent>().button == 1) e.preventDefault();
                 });
@@ -629,7 +629,7 @@ namespace Tesserae
             // mousedown rather than pointerdown deliberately. A touch that ends up scrolling
             // the strip never produces one - the browser only synthesizes the mouse events for
             // a tap that stayed put - so a swipe does not select the tab it started on.
-            title.addEventListener("mousedown", e =>
+            DelegatedEvents.On(title, "mousedown", e =>
             {
                 var me = e.As<MouseEvent>();
 

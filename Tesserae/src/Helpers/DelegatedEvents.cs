@@ -30,7 +30,8 @@ namespace Tesserae
         /// <summary>The event types <see cref="On"/> accepts: the ones that bubble and that components listen to.</summary>
         internal static readonly string[] Types =
         {
-            "click", "mouseover", "mouseout", "contextmenu", "change", "input", "keydown", "keyup", "keypress", "paste"
+            "click", "dblclick", "mousedown", "mouseup", "pointerdown", "pointerup", "mouseover", "mouseout", "contextmenu",
+            "focusin", "focusout", "change", "input", "keydown", "keyup", "keypress", "paste"
         };
 
         private static readonly Action<Event> _dispatch = Dispatch;
@@ -40,7 +41,7 @@ namespace Tesserae
         /// <paramref name="element"/> or one of its descendants. <paramref name="type"/> must be one of
         /// <see cref="Types"/>.
         /// </summary>
-        internal static void On(HTMLElement element, string type, Action<Event> handler)
+        internal static void On(Element element, string type, Action<Event> handler)
         {
             if (element is null) throw new ArgumentNullException(nameof(element));
             if (handler is null) throw new ArgumentNullException(nameof(handler));
@@ -61,6 +62,14 @@ namespace Tesserae
                 }
             })({0}, {1}, {2}, {3}, {4})", element, type, handler, _dispatch, Types);
         }
+
+        /// <summary>
+        /// Whether <paramref name="e"/> started on <paramref name="element"/> itself rather than on a descendant.
+        /// A delegated <c>focusin</c> / <c>focusout</c> checked with this is the element's own <c>focus</c> /
+        /// <c>blur</c>: those do not bubble, so they cannot be delegated as they are.
+        /// </summary>
+        internal static bool StartedOn(Event e, Element element)
+            => Transpose.Script.Write<bool>("(function (e, el) { var p = typeof e.composedPath === 'function' ? e.composedPath() : null; return ((p && p.length ? p[0] : null) || e.target) === el; })({0}, {1})", e, element);
 
         private static void Dispatch(Event e)
         {

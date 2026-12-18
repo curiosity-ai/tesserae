@@ -1331,14 +1331,14 @@ namespace Tesserae
 
             if (config.ExpandOnFocus)
             {
-                _container.addEventListener("focusin", (_) =>
+                DelegatedEvents.On(_container, "focusin", (_) =>
                 {
                     if (_mode == Mode.Chat || _mode == Mode.SearchAndChat)
                     {
                         _container.classList.add("tss-omnibox-expanded");
                     }
                 });
-                _container.addEventListener("focusout", (e) =>
+                DelegatedEvents.On(_container, "focusout", (e) =>
                 {
                     // Check if new focus target is inside the container
                     var focusEvent = e.As<FocusEvent>();

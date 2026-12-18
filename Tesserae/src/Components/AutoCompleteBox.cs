@@ -68,7 +68,7 @@ namespace Tesserae
 
             // Keeps the focus in the input while a row (or the list's scrollbar) is pressed, so picking
             // a suggestion does not blur the box and close the list before the click lands.
-            _list.addEventListener("mousedown", e => e.preventDefault());
+            DelegatedEvents.On(_list, "mousedown", e => e.preventDefault());
 
             // The indicator sits inside the box at its end: an icon and a short label, which is also
             // what a screen reader announces. The check's explanation, if it has one, is its tooltip.

@@ -91,8 +91,8 @@ namespace Tesserae
                 Scrolled?.Invoke(this, e);
             });
 
-            _scrollContainer.addEventListener("focusin", (e) => ReceivedFocus?.Invoke(this, e));
-            _scrollContainer.addEventListener("focusout", (e) => LostFocus?.Invoke(this, e));
+            DelegatedEvents.On(_scrollContainer, "focusin", (e) => ReceivedFocus?.Invoke(this, e));
+            DelegatedEvents.On(_scrollContainer, "focusout", (e) => LostFocus?.Invoke(this, e));
         }
 
         private HTMLElement BuildScrollButton()

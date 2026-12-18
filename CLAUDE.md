@@ -479,13 +479,21 @@ which is what lets a library published once work in a site built either way.
 ### Component events are delegated
 
 `ComponentBase`'s `OnClick`, `OnInput`, `OnChange`, `OnKeyDown`/`Up`/`Press`, `OnContextMenu`,
-`OnMouseOver`/`Out` and `OnPaste` go through `DelegatedEvents.On`
+`OnMouseOver`/`Out`, `OnPaste`, `OnFocus` and `OnBlur` go through `DelegatedEvents.On`
 ([DelegatedEvents.cs](Tesserae/src/Helpers/DelegatedEvents.cs)), as SolidJS does it: one bubble listener
-per type on the document (all ten registered at the first call, so they come before the document keydown
+per type on the document (all registered at the first call, so they come before the document keydown
 listeners popups add while open), the handlers in a non-enumerable `$$tss<type>` array on the element, and
 a walk from `composedPath()[0]` up through `parentNode || host` that honours `stopPropagation`,
 `stopImmediatePropagation` and `disabled`, with `currentTarget` set to the node whose handler runs.
-`OnFocus`/`OnBlur` stay direct. A Button page went from 620 element listeners to 14, a Tree from 660 to 75.
+`focus`/`blur` do not bubble, so `OnFocus`/`OnBlur` are a delegated `focusin`/`focusout` that
+`DelegatedEvents.StartedOn` limits to the element itself. A Button page went from 620 element listeners
+to 14, a Tree from 660 to 75.
+
+The delegated types are click, dblclick, mousedown, mouseup, pointerdown, pointerup, mouseover, mouseout,
+contextmenu, focusin, focusout, change, input, keydown, keyup, keypress and paste. **Not delegated, on
+purpose:** `mousemove`/`pointermove` (a walk on every move of the pointer), touch events (Chrome makes a
+document touch listener passive, so `preventDefault` stops working), `pointercancel`/`pointerleave`, and
+every listener on `window`/`document` (drag code that follows the pointer outside the element).
 
 The rule this brings: **a delegated handler runs after every direct listener on the way, a parent's
 included.** So a direct listener on an element that holds components (a header holding a caller's
@@ -495,6 +503,13 @@ and if the child stops the event the parent acts anyway (Card's header). Tree, N
 Card, Dropdown, Toast, DetailsList, CronEditor, OmniBox, Scheduler and SidebarStatusCard were converted
 for that reason. A direct listener on a leaf (a plain `<button>` with text) or a capture listener is
 fine. An event dispatched without `bubbles: true`, or on a detached element, runs no delegated handler.
+
+The other direction matters as much: **a listener that stops an event to keep it from a parent stays
+direct.** A direct child that stops the event keeps it from the document, so it still blocks a delegated
+parent; a delegated child that stops it runs after a direct parent, too late. So `ToolCall`'s and the chat
+remove button's `pointerdown`, the DockPanel drag handles and the TimeHistogramPicker thumbs stay direct.
+So do listeners that are added and removed again (`DelegatedEvents` has no "off": Modal's overlay and
+header, the Dropdown layer) and capture listeners (NodeView's, which must run before Baklava's own).
 
 ### Blocking the page behind an overlay
 
