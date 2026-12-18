@@ -46,6 +46,7 @@ namespace Tesserae.Tests.Samples
                .FlatSection(Card(Counter()).SetTitle("State and Computed"))
                .FlatSection(Card(TwoWay()).SetTitle("Two-way binding"))
                .FlatSection(Card(KeyedList(random)).SetTitle("Keyed list"))
+               .FlatSection(Card(Selection()).SetTitle("Selection"))
                .FlatSection(Card(Async()).SetTitle("Async state, Loading and Errored"))
                .FlatSection(Card(LazyDemo()).SetTitle("Lazy"))
                .FlatSection(Card(Lifetime()).SetTitle("Lifetime"))
@@ -130,6 +131,39 @@ namespace Tesserae.Tests.Samples
                             retry();
                         }))),
                 TextBlock(() => $"{todos.Count(t => t.Done.Value)} of {todos.Count} done, {built.Value} rows built").Id("sig-summary").Secondary());
+        }
+
+        private static IComponent Selection()
+        {
+            var selected    = new State<int>(0, name: "selected");
+            var selector    = new Selector<int>(() => selected.Value);
+            var useSelector = new State<bool>(true, name: "useSelector");
+            var lastRuns    = new State<int>(0, name: "lastRuns");
+            var runs        = 0;
+
+            IComponent Row(int id)
+                => TextBlock("Row " + id).Class("sig-pick").PaddingLeft(8.px()).Height(24.px()).NoShrink()
+                   .OnClick((_, __) =>
+                    {
+                        runs = 0;
+                        selected.Value = id;
+                        window.setTimeout(_ => lastRuns.Value = runs, 0); // after the flush
+                    })
+                   .Bind(() => useSelector.Value ? selector.IsSelected(id) : selected.Value == id, (row, on) =>
+                    {
+                        runs++;
+                        var style = row.Render().style;
+                        style.background = on ? "var(--tss-primary-background-color)" : "";
+                        style.color      = on ? "var(--tss-primary-foreground-color)" : "";
+                    });
+
+            return VStack().WS().Gap(8.px()).Children(
+                HStack().Gap(16.px()).AlignItemsCenter().Children(
+                    CheckBox("Use Selector").Id("sig-use-selector").Bind(useSelector)
+                       .Tooltip("selector.IsSelected(id) instead of selected.Value == id"),
+                    TextBlock(() => $"{lastRuns.Value} bindings ran on the last click").Id("sig-runs").Secondary()),
+                VStack().Id("sig-pick-list").WS().Height(200.px()).ScrollY()
+                   .Children(Enumerable.Range(0, 300).Select(Row).ToArray()));
         }
 
         private static IComponent Async()

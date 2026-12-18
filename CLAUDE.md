@@ -373,6 +373,8 @@ which keep their behaviour. The factories are in [UI.Signals.cs](Tesserae/src/Ba
   move per row re-styles every sibling, so a full reorder of n rows costs n² otherwise.
 - **`Loading` / `Errored` stack content and placeholder in one grid cell** (`tss.signals.css`) and hide with
   `visibility: hidden` + `inert`, so the hidden layer keeps its bindings and the boundary does not resize.
+- **A selection is a `Selector`** (Transpose.Signals): `selector.IsSelected(id)` in each row reruns two rows
+  on a change, where `selected.Value == id` reruns all of them. Use it for any list with one highlighted item.
 - **`Lazy` is a `Loading` boundary over a one-time async factory.** `Lazy<T>()` builds through
   `Activator.CreateInstanceAsync<T>()` and carries `[LoadsTypeArguments]`, so in module output it fetches
   the module of `T` and does not pin `T` into the caller's chunk. The chunker can still coalesce `T` with
