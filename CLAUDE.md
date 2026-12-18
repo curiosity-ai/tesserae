@@ -357,7 +357,7 @@ reference is `Tesserae/skills/references/yjs.md`; the gallery sample is **Yjs** 
 `Tesserae/src/Signals/` binds components to the fine-grained reactive values of the **Transpose.Signals**
 package (`State`, `Computed`, `AsyncState`, `StateList`, from the transpose repo), beside the observables,
 which keep their behaviour. The factories are in [UI.Signals.cs](Tesserae/src/Base/UI.Signals.cs)
-(`ForEach`, `Loading`, `Errored`, `TextBlock(Func<string>)`, `TextBlock(IReadable<T>)`), the extensions in
+(`ForEach`, `Loading`, `Errored`, `Lazy`, `TextBlock(Func<string>)`, `TextBlock(IReadable<T>)`), the extensions in
 `SignalExtensions` (`Bind`, `BindList`, `KeepAlive`, `RestartOnMount`, `Scoped`), the bridges in
 `ObservableAdapters`. The skill reference is `Tesserae/skills/references/signals.md`; the gallery sample is
 **Signals** (Utilities).
@@ -373,6 +373,12 @@ which keep their behaviour. The factories are in [UI.Signals.cs](Tesserae/src/Ba
   move per row re-styles every sibling, so a full reorder of n rows costs n² otherwise.
 - **`Loading` / `Errored` stack content and placeholder in one grid cell** (`tss.signals.css`) and hide with
   `visibility: hidden` + `inert`, so the hidden layer keeps its bindings and the boundary does not resize.
+- **`Lazy` is a `Loading` boundary over a one-time async factory.** `Lazy<T>()` builds through
+  `Activator.CreateInstanceAsync<T>()` and carries `[LoadsTypeArguments]`, so in module output it fetches
+  the module of `T` and does not pin `T` into the caller's chunk. The chunker can still coalesce `T` with
+  its caller (the gallery's `LazyPanel` lands in the Signals sample's chunk); that is expected.
+- **No server rendering, by decision.** Components are C# objects built in the browser; there is no SSR,
+  no streaming HTML and no hydration, and none is planned. Do not add server copies of signal state.
 - Inside a `Tesserae.*` namespace, `Signals` names the namespace `Tesserae.Signals`; the code here calls the
   runtime as `Transpose.Signals.Signals` (alias `Sig`).
 

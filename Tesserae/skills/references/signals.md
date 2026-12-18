@@ -1,6 +1,6 @@
 ---
 name: signals
-description: Fine-grained reactive state for Tesserae from Transpose.Signals (State, Computed, AsyncState, StateList) bound to components with Bind, ForEach, Show, Switch, Loading and Errored, so a change updates one element in place. Use for state that changes on screen in a Tesserae (C#/Transpose) app.
+description: Fine-grained reactive state for Tesserae from Transpose.Signals (State, Computed, AsyncState, StateList) bound to components with Bind, ForEach, Show, Switch, Loading, Errored and Lazy, so a change updates one element in place. Use for state that changes on screen in a Tesserae (C#/Transpose) app.
 ---
 
 # Signals (`Tesserae.Signals`)
@@ -137,6 +137,23 @@ Show(() => user.Value != null, () => Profile(user), () => Button("Sign in"))
 - A text, a colour or a count is a `Bind` or `TextBlock(() => ...)`, not a `Switch`: a rebuild loses
   focus, caret and scroll inside the region.
 
+## Load a component on demand: `Lazy`
+
+```csharp
+Lazy<ReportView>()                                   // construct the type when the region mounts
+Lazy<ReportView>(v => v.ForYear(2026))               // configure it after construction
+Lazy(async () => await BuildChartAsync(),            // any async factory
+     () => Skeleton(SkeletonType.Rect).Height(320.px()))
+```
+
+- `Lazy<T>()` builds `T` with `Activator.CreateInstanceAsync<T>()`. In a build with module output
+  (Release, `"outputBy": "Module"`) that fetches the module of `T` first, if it is not loaded, and
+  the call does not pin `T` into the caller's chunk. In a Debug build it constructs at once.
+- The region is a `Loading` boundary: `fallback` (default: one skeleton) shows until the
+  component arrives. Wrap it in `Errored` to show a failed load. The load runs once, and reads
+  inside it are not tracked.
+- Give the region a size (`.Height(...)` on it or its host), so the arrival fills a box.
+
 ## Lifetime
 
 A component's bindings **stop for good when its element leaves the page**. Mounting it again
@@ -183,6 +200,12 @@ flush and reported the same way.
 Transpose.Signals ships a source generator: `[Signal] public partial string Name { get; set; }`
 on a `partial` class gives a property backed by a `State<string>` (`NameState`), `[Memo]` a
 computed one, `[Store]` makes every partial property of the class a signal. See the package README.
+
+## No server rendering
+
+Tesserae renders in the browser only. Components are C# objects built on the client, so there is
+no server-side rendering, no streaming HTML and no hydration, and none is planned. Signals need
+nothing for it: a value has no server copy to serialize or resume.
 
 ## Related
 

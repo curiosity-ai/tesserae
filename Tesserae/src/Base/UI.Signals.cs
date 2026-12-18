@@ -72,6 +72,47 @@ namespace Tesserae
             => SignalBoundary.CreateLoading(content, fallback);
 
         /// <summary>
+        /// Shows the component <paramref name="load"/> returns, once it has returned, and
+        /// <paramref name="fallback"/> (by default one skeleton) until then: a <see cref="Loading"/> boundary
+        /// around a load that runs once. Signals read inside <paramref name="load"/> are not tracked, so it never
+        /// loads again. A load that fails goes to the nearest <see cref="Errored"/> boundary.
+        /// </summary>
+        /// <example><code>Lazy(async () => new ReportView(await api.LoadReportAsync()))</code></example>
+        public static SignalBoundary Lazy(Func<Task<IComponent>> load, Func<IComponent> fallback = null,
+            [CallerArgumentExpression("load")] string expression = null)
+        {
+            if (load is null) throw new ArgumentNullException(nameof(load));
+
+            return Loading(() =>
+            {
+                var component = new AsyncState<IComponent>(() => Transpose.Signals.Signals.Untrack(load), name: "Lazy(" + expression + ")");
+
+                // The host exists at once, so the boundary has its content element before the load finishes.
+                return VStack().S().Class("tss-lazy").Bind(() => component.Value, (host, loaded) =>
+                {
+                    var element = host.Render();
+                    element.innerHTML = "";
+                    if (loaded != null) element.appendChild(loaded.Render());
+                }, expression);
+            }, fallback);
+        }
+
+        /// <summary>
+        /// <see cref="Lazy(Func{Task{IComponent}}, Func{IComponent}, string)"/> for a component type: constructs
+        /// <typeparamref name="T"/> with <see cref="Activator.CreateInstanceAsync{T}"/>. In a build with module output
+        /// this fetches the type's module the first time, so the type's code stays out of the first payload.
+        /// <paramref name="configure"/> runs on the new instance.
+        /// </summary>
+        /// <example><code>Lazy&lt;ReportView&gt;()</code></example>
+        [Transpose.LoadsTypeArguments]
+        public static SignalBoundary Lazy<T>(Func<T, IComponent> configure = null, Func<IComponent> fallback = null) where T : IComponent
+            => Lazy(async () =>
+            {
+                var component = await Activator.CreateInstanceAsync<T>();
+                return configure != null ? configure(component) : component;
+            }, fallback, typeof(T).Name);
+
+        /// <summary>
         /// Shows <paramref name="error"/> in place of <paramref name="content"/> when building the content, one
         /// of its bindings, or an <see cref="AsyncState{T}"/> it reads throws. The action passed to
         /// <paramref name="error"/> retries: it disposes the content and builds it again. By default the error
