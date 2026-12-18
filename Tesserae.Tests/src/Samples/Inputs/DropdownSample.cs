@@ -147,7 +147,7 @@ namespace Tesserae.Tests.Samples
                     ),
                     SampleSubTitle("Deferred Mixed Content"),
                     VStack().Children(
-                        TextBlock("The same rich options as above, only now each one's content arrives through Loading(async ...). An option is drawn twice - as a row in the list and, when selected, in the closed box - and because each is built from the factory the item was given, each is a live component: its task starts when it is built, wherever that is. Two of these are selected up front and fill themselves in without the list ever being opened."),
+                        TextBlock("The same rich options as above, only now each one's content arrives through Lazy(async ...). An option is drawn twice - as a row in the list and, when selected, in the closed box - and because each is built from the factory the item was given, each is a live component: its task starts when it is built, wherever that is. Two of these are selected up front and fill themselves in without the list ever being opened."),
                         Label("Deferred rich options (multi, two pre-selected)").SetContent(Dropdown().Multi().Items(
                             DeferredItem(300,  () => BadgeRow("Critical", BadgeTone.Danger, UIcons.Exclamation),  selected: true),
                             DeferredItem(700,  () => SwatchRow("Seafoam", "#00b7c3", 16),                         selected: true),
@@ -278,13 +278,13 @@ namespace Tesserae.Tests.Samples
         private static Dropdown.Item TwoLineItem(string title, string subtitle) =>
             DropdownItem(() => TwoLineBlock(title, subtitle)).SetKey(subtitle);
 
-        // --- The same content, arriving through Loading(async ...) ----------------------------------------
+        // --- The same content, arriving through Lazy(async ...) ----------------------------------------
         // One recipe, so the box builds its own second Loading from it and loads independently of the row -
         // including when the option starts out selected and its content does not exist yet.
         private static int _deferredKey;
 
         private static Dropdown.Item DeferredItem(int delayMs, Func<IComponent> content, bool selected = false) =>
-            DropdownItem(() => Loading(async () =>
+            DropdownItem(() => Lazy(async () =>
                 {
                     await Task.Delay(delayMs);
                     return content();
@@ -296,12 +296,12 @@ namespace Tesserae.Tests.Samples
         // needed now, the box's only if the option is ever selected - and each resolves where it lives.
         private static Dropdown.Item DeferredPairItem(int rowDelayMs, int chipDelayMs, string title, string subtitle, bool selected = false) =>
             DropdownItem(
-                    Loading(async () =>
+                    Lazy(async () =>
                     {
                         await Task.Delay(rowDelayMs);
                         return TwoLineBlock(title, subtitle);
                     }, () => Skeleton().Animated().W(120).H(16)).KeepAlive(),
-                    () => Loading(async () =>
+                    () => Lazy(async () =>
                     {
                         await Task.Delay(chipDelayMs);
                         return TextBlock(title).Small();
@@ -314,7 +314,7 @@ namespace Tesserae.Tests.Samples
         private static Dropdown.Item NestedDeferredItem(int delayMs, string title, string subtitle, bool selected = false) =>
             DropdownItem(() => HStack().AlignItemsCenter().Gap(8.px()).Children(
                     Icon(UIcons.Globe),
-                    Loading(async () =>
+                    Lazy(async () =>
                     {
                         await Task.Delay(delayMs);
                         return TwoLineBlock(title, subtitle);
@@ -330,7 +330,7 @@ namespace Tesserae.Tests.Samples
         {
             var fetchOnce = FetchOnceAsync(name);   // started once, here, not inside the factory
 
-            return DropdownItem(() => Loading(async () =>
+            return DropdownItem(() => Lazy(async () =>
                 {
                     var value = await fetchOnce;
                     return TextBlock(value).Small();
@@ -354,7 +354,7 @@ namespace Tesserae.Tests.Samples
 
         private Dropdown.Item DeferredDropdownItem(string text, int delayMs)
         {
-            return DropdownItem(() => Loading(async () =>
+            return DropdownItem(() => Lazy(async () =>
             {
                 await Task.Delay(delayMs);
                 return Label($"Loaded {text}");

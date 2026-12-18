@@ -42,7 +42,7 @@ namespace Tesserae.Tests.Samples
                     )).SetTitle("Best Practices")))
                .FlatSection(Stack().Children(
                     Card(new MarkdownOut().Content).SetTitle("Rich text and its Markdown"),
-                    Card(Loading(async () =>
+                    Card(Lazy(async () =>
                     {
                         await Yjs.LoadAsync();
                         return new TwoEditors().Content;

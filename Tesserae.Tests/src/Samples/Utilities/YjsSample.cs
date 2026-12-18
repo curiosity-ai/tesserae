@@ -32,7 +32,7 @@ namespace Tesserae.Tests.Samples
                         SampleDont("Load a second copy of Yjs on the page: its type checks fail between the two copies.")
                     )).SetTitle("Best Practices")))
                .FlatSection(Stack().Children(
-                    Card(Loading(async () =>
+                    Card(Lazy(async () =>
                     {
                         await Yjs.LoadAsync();
                         return new TwoPeers().Content;

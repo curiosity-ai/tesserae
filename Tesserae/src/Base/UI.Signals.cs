@@ -45,23 +45,6 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Builds content with a task, and shows <paramref name="fallback"/> (by default one skeleton) until the task
-        /// ends. The task runs once. A task that fails throws when the content is read, so an
-        /// <see cref="Errored(Func{IComponent}, Func{Exception, Action, IComponent})"/> around it shows the error.
-        /// </summary>
-        /// <example><code>Loading(async () => { await Yjs.LoadAsync(); return Editor(); }, () => TextBlock("Loading…"))</code></example>
-        public static SignalBoundary Loading(Func<Task<IComponent>> content, Func<IComponent> fallback = null,
-            [CallerArgumentExpression("content")] string expression = null)
-        {
-            if (content is null) throw new ArgumentNullException(nameof(content));
-            return Loading(() =>
-            {
-                var ready = new AsyncState<IComponent>(content, name: "Loading(" + expression + ")");
-                return Switch(() => ready.Value, c => c, null, expression);
-            }, fallback);
-        }
-
-        /// <summary>
         /// Shows <paramref name="fallback"/> (by default one skeleton the size of the content) while an
         /// <see cref="AsyncState{T}"/> read inside <paramref name="content"/> loads for the first time, and the
         /// content once every first load has finished. Later reloads keep the content and its last values on
@@ -86,14 +69,7 @@ namespace Tesserae
             return Loading(() =>
             {
                 var component = new AsyncState<IComponent>(() => Transpose.Signals.Signals.Untrack(load), name: "Lazy(" + expression + ")");
-
-                // The host exists at once, so the boundary has its content element before the load finishes.
-                return VStack().S().Class("tss-lazy").Bind(() => component.Value, (host, loaded) =>
-                {
-                    var element = host.Render();
-                    element.innerHTML = "";
-                    if (loaded != null) element.appendChild(loaded.Render());
-                }, expression);
+                return Switch(() => component.Value, c => c, null, expression);
             }, fallback);
         }
 

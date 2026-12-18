@@ -99,17 +99,7 @@ Errored(() =>
   `AsyncState` inside `content` and a retry loads again. Default view: a `Message` with Retry.
 - Both draw content and placeholder in one grid cell: the boundary keeps the larger size and
   nothing around it moves. The hidden layer stays on the page (`inert`), its bindings keep running.
-- `Loading(async () => component, fallback)` is the short form for a one-shot load: the task runs
-  once when the boundary is built, `fallback` shows until it completes, a failure goes to the
-  nearest `Errored`.
-
-```csharp
-Loading(async () =>
-{
-    await Yjs.LoadAsync();
-    return Editor();
-}, () => Spinner())
-```
+- A one-shot load (a script, a module, a component built after an `await`) is `Lazy`, below.
 
 ## Structure changes: `Show` and `Switch`
 
@@ -142,7 +132,8 @@ Show(() => user.Value != null, () => Profile(user), () => Button("Sign in"))
 ```csharp
 Lazy<ReportView>()                                   // construct the type when the region mounts
 Lazy<ReportView>(v => v.ForYear(2026))               // configure it after construction
-Lazy(async () => await BuildChartAsync(),            // any async factory
+Lazy(async () => { await Yjs.LoadAsync(); return Editor(); })   // any async factory
+Lazy(async () => await BuildChartAsync(),
      () => Skeleton(SkeletonType.Rect).Height(320.px()))
 ```
 

@@ -167,6 +167,6 @@ change touches are re-rendered, and undo reverts only this user's edits. See `sq
 
 ## Related
 
-- `signals.md` - load Yjs inside `Loading(async () => { await Yjs.LoadAsync(); … })`.
+- `signals.md` - load Yjs inside `Lazy(async () => { await Yjs.LoadAsync(); … })`.
 - `signals.md` - `provider.Synced` is an `IReadable<bool>`.
 - `text-area.md`, `text-box.md`, `squire-editor.md`.

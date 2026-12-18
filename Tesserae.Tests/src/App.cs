@@ -176,7 +176,7 @@ namespace Tesserae.Tests
                     return VStack().S().ScrollY().Children(new LandingPage(samples.Values.Where(s => s.Group != SampleGroup.Curiosity)).WS());
                 }
 
-                return Loading(async () => VStack().S().ScrollY().Children((await page.ContentGenerator()).WS().MinHeight(100.percent()).NoShrink()),
+                return Lazy(async () => VStack().S().ScrollY().Children((await page.ContentGenerator()).WS().MinHeight(100.percent()).NoShrink()),
                                () => Spinner()).S();
             }).S());
 
