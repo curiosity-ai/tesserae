@@ -147,9 +147,12 @@ namespace Tesserae.Tests.Samples
                         selected.Value = id;
                         window.setTimeout(_ => lastRuns.Value = runs, 0); // after the flush
                     })
-                   .Bind(() => useSelector.Value ? selector.IsSelected(id) : selected.Value == id, (row, on) =>
+                   .Bind(() =>
                     {
-                        runs++;
+                        runs++; // counts the getter: what runs again on a change of selection
+                        return useSelector.Value ? selector.IsSelected(id) : selected.Value == id;
+                    }, (row, on) =>
+                    {
                         var style = row.Render().style;
                         style.background = on ? "var(--tss-primary-background-color)" : "";
                         style.color      = on ? "var(--tss-primary-foreground-color)" : "";
