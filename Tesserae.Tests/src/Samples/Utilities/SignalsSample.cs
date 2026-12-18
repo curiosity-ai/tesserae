@@ -47,6 +47,9 @@ namespace Tesserae.Tests.Samples
                .FlatSection(Card(TwoWay()).SetTitle("Two-way binding"))
                .FlatSection(Card(KeyedList(random)).SetTitle("Keyed list"))
                .FlatSection(Card(Selection()).SetTitle("Selection"))
+               .FlatSection(Card(Linked()).SetTitle("Writable derived value"))
+               .FlatSection(Card(ByPosition()).SetTitle("List by position"))
+               .FlatSection(Card(ProjectionDemo()).SetTitle("Projection"))
                .FlatSection(Card(Async()).SetTitle("Async state, Loading and Errored"))
                .FlatSection(Card(LazyDemo()).SetTitle("Lazy"))
                .FlatSection(Card(Lifetime()).SetTitle("Lifetime"))
@@ -167,6 +170,86 @@ namespace Tesserae.Tests.Samples
                     TextBlock(() => $"{lastRuns.Value} bindings ran on the last click").Id("sig-runs").Secondary()),
                 VStack().Id("sig-pick-list").WS().Height(200.px()).ScrollY()
                    .Children(Enumerable.Range(0, 300).Select(Row).ToArray()));
+        }
+
+        private static IComponent Linked()
+        {
+            var lists = new Dictionary<string, string[]>
+            {
+                ["Fruit"]  = new[] { "Apple", "Pear", "Plum" },
+                ["Colour"] = new[] { "Red", "Green", "Blue" },
+            };
+            var list   = new State<string>("Fruit", name: "list");
+            var picked = new LinkedState<string>(() => lists[list.Value][0], name: "picked");
+
+            return VStack().WS().Gap(8.px()).Children(
+                HStack().Gap(8.px()).Children(lists.Keys.Select(k =>
+                    (IComponent)Button(k).Class("sig-linked-list").OnClick(() => list.Value = k)
+                       .Bind(() => list.Value == k, (b, on) => b.IsPrimary = on)).ToArray()),
+                ForEach(() => lists[list.Value], v => v, v =>
+                    Button(v).Class("sig-linked-item").Tooltip("Write the derived value")
+                       .OnClick(() => picked.Value = v)
+                       .Bind(() => picked.Value == v, (b, on) => b.IsPrimary = on))
+                   .Horizontal().Gap(8.px()),
+                TextBlock(() => $"picked {picked.Value}" + (picked.IsOverridden ? ", written" : ", from the list")).Id("sig-linked").Secondary());
+        }
+
+        private static IComponent ByPosition()
+        {
+            var tags  = new StateList<string>(new[] { "red", "green", "blue" }, name: "tags");
+            var built = new State<int>(0, name: "builtByPosition");
+            var next  = 0;
+            var extra = new[] { "cyan", "magenta", "yellow", "black" };
+
+            IComponent Row(IReadable<string> tag, int index)
+            {
+                built.Update(v => v + 1);
+                return HStack().Gap(8.px()).AlignItemsCenter().Class("sig-tag").Children(
+                    TextBlock((index + 1) + ".").Secondary().Width(24.px()),
+                    TextBlock(() => tag.Value).SemiBold());
+            }
+
+            return VStack().WS().Gap(8.px()).Children(
+                HStack().Gap(8.px()).Wrap().Children(
+                    Button("Upper case").Id("sig-tags-upper").Tooltip("Every value changes, every row stays")
+                       .OnClick(() => tags.ReplaceAll(tags.Peek().Select(t => t.ToUpperInvariant()).ToArray())),
+                    Button("Reverse").Id("sig-tags-reverse").OnClick(() => tags.ReplaceAll(tags.Peek().Reverse().ToArray())),
+                    Button("Add").Id("sig-tags-add").OnClick(() => tags.Add(extra[next++ % extra.Length])),
+                    Button("Remove last").Id("sig-tags-remove").OnClick(() => { if (tags.Peek().Count > 0) tags.RemoveAt(tags.Peek().Count - 1); })),
+                ForIndex(tags, Row).Id("sig-tags").Gap(4.px()),
+                TextBlock(() => $"{built.Value} rows built").Id("sig-tags-built").Secondary());
+        }
+
+        private static IComponent ProjectionDemo()
+        {
+            var progress = new StateList<int>(new[] { 0, 25, 50, 75, 100, 0 }, name: "progress");
+            var status = new Projection<int, string>(draft =>
+            {
+                for (var i = 0; i < progress.Count; i++)
+                    draft[i] = progress[i] >= 100 ? "done" : progress[i] > 0 ? "running" : "waiting";
+            }, name: "status");
+            var lastRuns = new State<int>(0, name: "projectionRuns");
+            var runs     = 0;
+            var turn     = 0;
+
+            IComponent Row(int id)
+                => HStack().Gap(8.px()).AlignItemsCenter().Class("sig-job").Children(
+                    TextBlock("Job " + (id + 1)).Width(60.px()),
+                    TextBlock(() => progress[id] + "%").Secondary().Width(48.px()),
+                    TextBlock().Class("sig-job-status").SemiBold().Bind(() => { runs++; return status[id]; }, (t, s) => t.Text = s));
+
+            return VStack().WS().Gap(8.px()).Children(
+                HStack().Gap(16.px()).AlignItemsCenter().Children(
+                    Button("Advance a job").Id("sig-advance").Tooltip("+25% on the next job; its status reruns only when it changes")
+                       .OnClick(() =>
+                        {
+                            runs = 0;
+                            var i = turn++ % progress.Peek().Count;
+                            progress[i] = Math.Min(100, progress.Peek()[i] + 25);
+                            window.setTimeout(_ => lastRuns.Value = runs, 0); // after the flush
+                        }),
+                    TextBlock(() => $"{lastRuns.Value} status bindings ran on the last change").Id("sig-proj-runs").Secondary()),
+                VStack().Gap(4.px()).Children(Enumerable.Range(0, 6).Select(Row).ToArray()));
         }
 
         private static IComponent Async()

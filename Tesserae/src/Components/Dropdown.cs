@@ -372,9 +372,9 @@ namespace Tesserae
                 }
                 _contentHtml = Div(Att("tss-dropdown-layer"), _popupDiv);
 
-                _contentHtml.addEventListener("click",       _onWindowClickAction);
-                _contentHtml.addEventListener("dblclick",    _onWindowClickAction);
-                _contentHtml.addEventListener("contextmenu", _onWindowClickAction);
+                DelegatedEvents.On(_contentHtml, "click", _onWindowClickAction);
+                DelegatedEvents.On(_contentHtml, "dblclick", _onWindowClickAction);
+                DelegatedEvents.On(_contentHtml, "contextmenu", _onWindowClickAction);
                 // OnWindowClick doesn't preventDefault, so mark the wheel listener
                 // passive to avoid blocking scroll and silence the browser warning.
                 _contentHtml.addEventListener("wheel",       _onWindowClickAction, new AddEventListenerOptions { passive = true });

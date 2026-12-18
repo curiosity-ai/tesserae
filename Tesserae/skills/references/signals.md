@@ -1,6 +1,6 @@
 ---
 name: signals
-description: Fine-grained reactive state for Tesserae from Transpose.Signals (State, Computed, AsyncState, StateList, Selector) bound to components with Bind, ForEach, Loading, Errored and Lazy, so a change updates one element in place. Use for state that changes on screen in a Tesserae (C#/Transpose) app.
+description: Fine-grained reactive state for Tesserae from Transpose.Signals (State, Computed, LinkedState, AsyncState, StateList, Selector, Projection) bound to components with Bind, ForEach, ForIndex, Loading, Errored and Lazy, so a change updates one element in place. Use for state that changes on screen in a Tesserae (C#/Transpose) app.
 ---
 
 # Signals (`Tesserae.Signals`)
@@ -13,7 +13,7 @@ caret and scroll stay where they are. It sits beside `IObservable` / `SettableOb
 ```csharp
 using Tesserae;
 using Tesserae.Signals;      // Bind, KeepAlive, RestartOnMount, Scoped, adapters
-using Transpose.Signals;     // State, Computed, AsyncState, StateList, Scope, Watch
+using Transpose.Signals;     // State, Computed, LinkedState, AsyncState, StateList, Selector, Projection, Scope, Watch
 using static Tesserae.UI;
 ```
 
@@ -26,9 +26,10 @@ namespace `Tesserae.Signals`: write `Transpose.Signals.Signals.Untrack(...)` the
 | --- | --- |
 | `new State<T>(initial)` | A value. `.Value` reads (and tracks), a write is readable at once. `.Peek()` reads without tracking. |
 | `new Computed<T>(() => ...)` | A derived value: lazy, cached, never stale. |
+| `new LinkedState<T>(() => ...)` | A writable derived value: follows its source like a `Computed`, can be written like a `State`, and a write holds until a value the source reads changes. `.Reset()`, `.IsOverridden`. |
 | `new AsyncState<T>(async ct => ...)` | A loaded value. Reloads when what the loader read before its first `await` changes, keeps the last value while it reloads (`.IsLoading`), cancels stale loads, `.Refetch()`. |
 | `new StateList<T>(items)` | A list whose reads are tracked: `Add`, `Insert`, `Remove`, `Move`, `Sort`, `ReplaceAll`, `Clear`. |
-| `IReadable<T>` | Any of the first three, for a parameter that takes either. |
+| `IReadable<T>` | `State`, `Computed`, `LinkedState` or `AsyncState`, for a parameter that takes any of them. |
 
 Writes are batched: several writes in one event cause one update, in a microtask, before the
 browser paints.
@@ -88,6 +89,50 @@ ForEach(rows, r => r.Id, r => TextBlock(r.Name)
   of them. `selector.IsSelected(r.Id)` depends on that row's key only, so a click reruns two rows.
 - The answer is always current. The two rows are notified in the next flush.
 - Create the selector where the list is built, so it stops with that owner.
+
+## Lists by position: `ForIndex`
+
+```csharp
+var tags = new StateList<string>(new[] { "red", "green" });
+ForIndex(tags, (tag, i) => TextBlock(() => (i + 1) + ". " + tag.Value))
+```
+
+One row per **position**, like SolidJS's `Index`. The row function runs once per position and gets
+the item there as an `IReadable<T>`: when the value at a position changes, the row stays and only
+what reads `tag.Value` updates. Rows are added and removed at the end. Use it for items with no
+identity of their own (strings, numbers, values that are replaced rather than edited); where items
+have keys, use `ForEach`, which keeps a row with its item when the list reorders.
+
+## A value the user can override: `LinkedState`
+
+```csharp
+var options = new State<string[]>(new[] { "Apple", "Pear" });
+var picked  = new LinkedState<string>(() => options.Value[0]);   // starts at the first option
+
+Button("Pear").OnClick(() => picked.Value = "Pear");          // the user's choice holds...
+options.Value = new[] { "Red", "Green" };                    // ...until the options change: "Red"
+```
+
+The value is the source's result until it is written; a write holds until a value the source reads
+changes, then the source's new result replaces it. `.Reset()` drops a write. Use it for a selection
+that resets when its list changes, or a form field that starts from the record and resets when
+another record opens.
+
+## Many keys, each with its own value: `Projection`
+
+```csharp
+var status = new Projection<int, string>(draft =>
+{
+    foreach (var job in jobs) draft[job.Id] = job.Progress.Value >= 100 ? "done" : "running";
+});
+ForEach(jobs, j => j.Id, j => TextBlock().Bind(() => status[j.Id], (t, s) => t.Text = s))
+```
+
+A keyed map derived by changing it in place, like SolidJS's `createProjection`. The update runs
+again when what it read changes, and starts from the values of its previous run (`draft[key]`,
+`draft.Remove(key)`, `draft.Keys`). `status[id]` depends on that key only, so a row reruns only when
+its own value changes. A `Selector` is the one-key-true case of a projection; use `Selector` for a
+single selection and `Projection` for any other per-key value.
 
 ## Async: `Loading` and `Errored`
 
