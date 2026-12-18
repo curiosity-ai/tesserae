@@ -1,5 +1,7 @@
-using static Transpose.Core.dom;
+﻿using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
 namespace Tesserae.Tests.Samples
@@ -38,7 +40,7 @@ namespace Tesserae.Tests.Samples
                            .Section(Placeholder("The schema's fields"), grow: true)),
 
                         SampleSubTitle("A crumb that comes and goes"),
-                        TextBlock("A crumb can be any component. This one is the open conversation: collapsing it hides its separator too, and a crumb can follow an observable."),
+                        TextBlock("A crumb can be any component. This one is the open conversation: collapsing it hides its separator too, and a crumb can follow a State."),
                         Conversations(),
 
                         SampleSubTitle("A narrow page"),
@@ -62,24 +64,17 @@ namespace Tesserae.Tests.Samples
 
         private static IComponent Conversations()
         {
-            var open   = new SettableObservable<string>(null);
-            var name   = TextBlock("").Class("tss-hub-crumb-label");
+            var open   = new State<string>(null);
+            var name   = TextBlock(() => open.Value ?? "").Class("tss-hub-crumb-label");
             var crumb  = HStack().AlignItemsCenter().Children(Icon(UIcons.Comment, size: TextSize.XSmall).PL(8).PR(4), name).Collapse();
 
-            open.Observe(v =>
+            crumb.Bind(() => string.IsNullOrEmpty(open.Value), (c, closed) =>
             {
-                if (string.IsNullOrEmpty(v))
-                {
-                    crumb.Collapse();
-                }
-                else
-                {
-                    name.Text = v;
-                    crumb.Show();
-                }
+                if (closed) c.Collapse();
+                else c.Show();
             });
 
-            var hubName = new SettableObservable<string>("Assistant");
+            var hubName = new State<string>("Assistant");
 
             var hub = Hub(hubName)
                .Crumb(crumb)

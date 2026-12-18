@@ -1,4 +1,6 @@
 using System;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -12,13 +14,13 @@ namespace Tesserae.Tests.Samples
 
         public SidebarSectionHeaderSample()
         {
-            var header = new SidebarSectionHeader("section", UIcons.Database, "Build", "Data, AI and delivery").Separated();
+            var section = new State<string>("build");
+            var header  = new SidebarSectionHeader("section", UIcons.Database, "Build", "Data, AI and delivery").Separated();
 
             var sidebar = Sidebar();
             sidebar.AddHeader(header);
-            FillBuild(sidebar);
 
-            var sidenav = Sidenav();
+            var sidenav = Sidenav().Bind(() => section.Value, (n, s) => n.Select(s));
             sidenav.AddHeader(new SidenavButton("brand", UIcons.Rocket, "App").AsBrand().Tooltip("My App"));
 
             var build  = new SidenavButton("build",  UIcons.Database, "Build").Selected();
@@ -27,22 +29,25 @@ namespace Tesserae.Tests.Samples
             sidenav.AddContent(govern);
             sidenav.AddFooter(new SidenavButton("user", UIcons.User, "Account"));
 
-            // The header stays where it is and says which section the rows below belong to
-            build.OnClick(() =>
-            {
-                sidenav.Select("build");
-                header.SetTitle("Build").SetSubtitle("Data, AI and delivery");
-                sidebar.ClearContent();
-                FillBuild(sidebar);
-            });
+            build.OnClick(() => section.Value = "build");
+            govern.OnClick(() => section.Value = "govern");
 
-            govern.OnClick(() =>
+            // The header stays where it is and says which section the rows below belong to
+            sidebar.Bind(() => section.Value, (sb, s) =>
             {
-                sidenav.Select("govern");
-                header.SetTitle("Govern").SetSubtitle("Policies and audit");
-                sidebar.ClearContent();
-                sidebar.AddContent(new SidebarButton("policies", UIcons.Shield,   "Policies").Selected());
-                sidebar.AddContent(new SidebarButton("audit",    UIcons.Document, "Audit log"));
+                sb.ClearContent();
+
+                if (s == "build")
+                {
+                    header.SetTitle("Build").SetSubtitle("Data, AI and delivery");
+                    FillBuild(sb);
+                }
+                else
+                {
+                    header.SetTitle("Govern").SetSubtitle("Policies and audit");
+                    sb.AddContent(new SidebarButton("policies", UIcons.Shield,   "Policies").Selected());
+                    sb.AddContent(new SidebarButton("audit",    UIcons.Document, "Audit log"));
+                }
             });
 
             _content = SectionStack().Secondary()

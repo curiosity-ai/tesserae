@@ -2,6 +2,8 @@
 using System.Linq;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
 namespace Tesserae.Tests.Samples
@@ -33,33 +35,19 @@ namespace Tesserae.Tests.Samples
 
             // A message typed while the reply is still arriving is parked here instead of interrupting it,
             // and sent as soon as the reply finishes. Only the latest one is kept.
-            var    queuedStack = VStack().WS().NoDefaultMargin().Style(s => s.opacity = "0.6");
-            string queuedText  = null;
+            var queued = new State<string>(null, name: "queued");
 
-            void RenderQueue()
-            {
-                queuedStack.Clear();
-
-                if (string.IsNullOrEmpty(queuedText))
-                {
-                    queuedStack.Collapse();
-                    return;
-                }
-
-                queuedStack.Show();
-
-                // The (x) drops the queued message; clicking the bubble takes it back into the composer.
-                queuedStack.Add(ChatMessage(TextBlock("Queued: " + queuedText), Avatar(null, "U"))
+            // The (x) drops the queued message; clicking the bubble takes it back into the composer.
+            var queuedStack = Switch(() => queued.Value, text => string.IsNullOrEmpty(text) ? null : VStack().WS().NoDefaultMargin().Style(s => s.opacity = "0.6").Children(
+                ChatMessage(TextBlock("Queued: " + text), Avatar(null, "U"))
                    .RightAligned()
                    .MaxWidth()
-                   .OnRemove(() => { queuedText = null; RenderQueue(); })
+                   .OnRemove(() => queued.Value = null)
                    .OnTapped(() =>
                     {
-                        input.ChatText = queuedText;
-                        queuedText     = null;
-                        RenderQueue();
-                    }));
-            }
+                        input.ChatText = text;
+                        queued.Value   = null;
+                    }))).WS();
 
             void SendUserMessage(string text)
             {
@@ -72,12 +60,10 @@ namespace Tesserae.Tests.Samples
 
             void FlushQueue()
             {
-                if (string.IsNullOrEmpty(queuedText)) return;
+                var next = queued.Value;
+                if (string.IsNullOrEmpty(next)) return;
 
-                var next = queuedText;
-                queuedText = null;
-                RenderQueue();
-
+                queued.Value = null;
                 SendUserMessage(next);
             }
 
@@ -92,12 +78,19 @@ namespace Tesserae.Tests.Samples
                 copyButton.Render().classList.remove("tss-btn-default");
                 copyButton.Render().classList.add("tss-btn-icon-only");
 
-                var msgComponent = ChatMessage(TextBlock(""), Avatar(null, "AI"), copyButton).Animated().MaxWidth();
+                // Built once: the pill and the text are bound to one State, so each token writes the text
+                // and nothing is rebuilt. The pill stays clickable while the reply is still arriving.
+                var reply     = new State<string>("", name: "reply");
+                var toolsPill = ToolsUsed(
+                    ToolCall(UIcons.Terminal, "Bash ls -la && git status", () => TextBlock("On branch main\nnothing to commit").BreakSpaces()),
+                    ToolCall(UIcons.Eye,      "Read /home/user/project/README.md", () => TextBlock("# Project\n\nA sample app.").BreakSpaces()),
+                    ToolCall(UIcons.Search,   "Grep \"TODO\" src/", () => TextBlock("src/App.tsx:14: // TODO: add routing").BreakSpaces()));
+                // The pill appears with the first token. Show rebuilds only when the condition changes.
+                var msgComponent = ChatMessage(VStack().WS().Children(Show(() => reply.Value.Length > 0, () => toolsPill), TextBlock(() => reply.Value)), Avatar(null, "AI"), copyButton).Animated().MaxWidth();
                 chatArea.Add(msgComponent);
                 chatArea.Busy(true);
 
                 int index = 0;
-                string currentText = "";
 
                 void TypeNextWord()
                 {
@@ -118,18 +111,7 @@ namespace Tesserae.Tests.Samples
                         return;
                     }
 
-                    currentText += (index > 0 ? " " : "") + words[index];
-
-                    // Rebuild a "Used N tools" pill above the streaming text on every token, exactly as a
-                    // real streaming chat does, so the summary can be clicked while the reply is still
-                    // arriving. Combined with the random per-token delay below, this is the scenario to
-                    // exercise: the pill must stay clickable even as the content re-renders and scrolls.
-                    var toolsPill = ToolsUsed(
-                        ToolCall(UIcons.Terminal, "Bash ls -la && git status", () => TextBlock("On branch main\nnothing to commit").BreakSpaces()),
-                        ToolCall(UIcons.Eye,      "Read /home/user/project/README.md", () => TextBlock("# Project\n\nA sample app.").BreakSpaces()),
-                        ToolCall(UIcons.Search,   "Grep \"TODO\" src/", () => TextBlock("src/App.tsx:14: // TODO: add routing").BreakSpaces()));
-
-                    msgComponent.ReplaceContent(VStack().WS().Children(toolsPill, TextBlock(currentText)));
+                    reply.Value += (index > 0 ? " " : "") + words[index];
                     msgComponent.KeepVisible();
 
                     index++;
@@ -175,8 +157,6 @@ namespace Tesserae.Tests.Samples
                 TextBlock("Greet now takes an optional greeting.")
             ), Avatar(null, "AI")).MaxWidth());
 
-            RenderQueue();
-
             input = OmniBox(new OmniBox.Config(OmniBox.Mode.Chat)
             {
                 PlaceholderChat = "Ask anything...",
@@ -196,8 +176,7 @@ namespace Tesserae.Tests.Samples
 
                 if (sender.IsGenerating)
                 {
-                    queuedText = text;
-                    RenderQueue();
+                    queued.Value = text;
                     return;
                 }
 
@@ -222,7 +201,7 @@ namespace Tesserae.Tests.Samples
             _content = SectionStack().Secondary()
                 .SampleTitle(typeof(ChatSample), UIcons.Comments, "A component to display a chat")
                 .FlatSection(Card(VStack().S().Children(
-                    TextBlock("ChatArea and ChatMessage components allow building modern chat experiences with dynamic, animatable messages using DeltaComponent."),
+                    TextBlock("ChatArea and ChatMessage components allow building modern chat experiences with dynamic, animatable messages."),
                     chatContainer.MT(16)
                 )).SetTitle("Overview").S(), grow: true)
                 .SeeAlso(typeof(OmniBoxSample), typeof(ToolCallSample), typeof(PlanSample), typeof(ContextCardSample), typeof(MarkdownBlockSample), typeof(AvatarSample), typeof(PixelAvatarSample));

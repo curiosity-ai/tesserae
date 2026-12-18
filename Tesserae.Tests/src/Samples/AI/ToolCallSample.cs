@@ -1,5 +1,7 @@
 ﻿using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
 namespace Tesserae.Tests.Samples
@@ -20,24 +22,23 @@ namespace Tesserae.Tests.Samples
 
         private readonly ToolCall                     _runningCall;
         private readonly LiveProgress                 _standaloneProgress;
-        private readonly DeltaComponent               _diffedBubble;
-        private readonly DeltaComponent               _diffedAgent;
-        private readonly DeltaComponent               _diffedAgentMaxWidth;
-        private readonly DeltaComponent               _diffedCallMaxWidth;
+        private readonly IComponent                   _boundBubble;
+        private readonly IComponent                   _boundAgent;
+        private readonly IComponent                   _boundAgentMaxWidth;
+        private readonly IComponent                   _boundCallMaxWidth;
         private readonly ToolsUsed                    _inlineTools;
-        private readonly SettableObservable<string>   _streamedProgress = new SettableObservable<string>(string.Empty);
+        private readonly State<string>                _streamedProgress = new State<string>(string.Empty, name: "streamedProgress");
         private          double                       _timer;
-        private          bool                         _diffedCallOpen;
         private          int                          _addedTools;
 
         public ToolCallSample()
         {
             _runningCall        = ToolCall(UIcons.Search, "Search documentation \"tesserae popover\"", () => TextBlock("3 pages matched.").BreakSpaces());
             _standaloneProgress = LiveProgress().Stream(_streamedProgress);
-            _diffedBubble       = DeltaComponent(BuildDiffedBubbleContent()).Animated();
-            _diffedAgent        = DeltaComponent(BuildDiffedAgentContent()).Animated();
-            _diffedAgentMaxWidth = DeltaComponent(BuildDiffedAgentContent(MAX_WIDTH)).Animated();
-            _diffedCallMaxWidth  = DeltaComponent(BuildDiffedCallWithActionContent(MAX_WIDTH)).Animated();
+            _boundBubble        = BuildBubbleContent();
+            _boundAgent         = BuildAgentContent();
+            _boundAgentMaxWidth = BuildAgentContent(MAX_WIDTH);
+            _boundCallMaxWidth  = BuildCallWithActionContent(MAX_WIDTH);
 
             _inlineTools = ToolsUsed(
                     ToolCall(UIcons.Search, "Grep \"Inline\" Tesserae/src/", () => TextBlock("Tesserae/src/Components/ToolCall.cs:  public ToolsUsed Inline(bool value = true)").BreakSpaces()),
@@ -126,42 +127,34 @@ namespace Tesserae.Tests.Samples
                         TextBlock("The same line stands on its own before any tool has been called."),
                         _standaloneProgress,
 
-                        SampleSubTitle("Inside a diffing container"),
-                        TextBlock("A streaming chat bubble refreshes itself by diffing a freshly built layout onto the DOM already on screen, so the call and its line are rebuilt on every update and the reader keeps the elements an earlier layout left behind. The line still reads as one text changing: it opts out of the fade the diff puts on patched content, and its tooltip follows the element rather than the instance that was last written to."),
-                        TextBlock("The update that ends the run is a rebuild like all the others - it just carries an empty progress, which takes the line off the row instead of leaving an empty gap where it was."),
-                        _diffedBubble,
-                        TextBlock("An agent's calls, rebuilt the same way. A longer line pushes the button beside the group to the right and a shorter one leaves it where it is, though every rebuild hands the diff a chip sized for the current line."),
-                        _diffedAgent.Id("tss-toolcall-sample-diffed-agent"),
+                        SampleSubTitle("Bound to one State"),
+                        TextBlock("A streaming chat bubble is built once, and its calls follow the reply's progress through SetProgress(state). An update writes the text of the line and nothing else, so a call the reader opened stays open."),
+                        TextBlock("The update that ends the run carries an empty progress, which takes the line off the row instead of leaving an empty gap where it was."),
+                        _boundBubble,
+                        TextBlock("An agent's calls, bound the same way. A longer line pushes the button beside the group to the right and a shorter one leaves it where it is."),
+                        _boundAgent.Id("tss-toolcall-sample-diffed-agent"),
                         TextBlock("The same group, and a single call with the same button, each given a MaxWidth: the chip grows until it and its button fill it, and no further."),
-                        _diffedAgentMaxWidth.Id("tss-toolcall-sample-diffed-agent-max-width"),
-                        _diffedCallMaxWidth.Id("tss-toolcall-sample-diffed-call-max-width"),
+                        _boundAgentMaxWidth.Id("tss-toolcall-sample-diffed-agent-max-width"),
+                        _boundCallMaxWidth.Id("tss-toolcall-sample-diffed-call-max-width"),
 
                         Button("Stream progress").Primary().OnClick(() => StartProgressDemo())
                     )).SetTitle("Usage")))
                 .SeeAlso(typeof(ChatSample), typeof(PlanSample), typeof(ContextCardSample), typeof(OmniBoxSample), typeof(CodeDiffSample), typeof(MarkdownBlockSample));
         }
 
-        // Rebuilt from scratch on every update, the way a chat view rebuilds an in-flight reply. The
-        // line takes the current progress as a plain string: a rebuilt call is a fresh instance whose
-        // element the diff throws away, and Stream()ing into one would leave a subscription per
-        // rebuild writing into a detached element. Two things a rebuild has to carry itself: the call
-        // the reader opened (a rebuilt one is collapsed with its content unbuilt, and the diff would
-        // take the open one on screen down to match), and the progress, which only reaches this
-        // bubble through a rebuild.
-        private IComponent BuildDiffedBubbleContent()
+        // Built once: the call follows the progress through SetProgress(state), so an update writes the
+        // line's text and the call keeps its own state (open or closed) without any bookkeeping here.
+        private IComponent BuildBubbleContent()
         {
             var call = ToolCall(UIcons.Database, "Fetch index statistics", () => TextBlock("4 indexes, 1.2M documents.").BreakSpaces())
-               .SetProgress(_streamedProgress.Value)
-               .OnToggle(c => _diffedCallOpen = c.IsExpanded);
-
-            if (_diffedCallOpen) call.Expanded();
+               .SetProgress(_streamedProgress);
 
             return VStack().NoDefaultMargin().Children(call);
         }
 
         // The shape a chat gives an agent's run: an inline group with a way into the agent beside it,
-        // carrying the reply's progress line, rebuilt with the rest of the bubble on every update.
-        private IComponent BuildDiffedAgentContent(UnitSize maxWidth = null)
+        // carrying the reply's progress line.
+        private IComponent BuildAgentContent(UnitSize maxWidth = null)
         {
             var group = ToolsUsed(
                     ToolCall(UIcons.Search, "Search for 'evil origin concept' · 9.8 s", () => TextBlock("12 documents matched.").BreakSpaces()),
@@ -169,18 +162,18 @@ namespace Tesserae.Tests.Samples
                .SetSummary("search")
                .Inline()
                .AddAction(UIcons.Eye, "Watch this agent run", () => Toast().Information("Opening the run..."))
-               .SetProgress(_streamedProgress.Value);
+               .SetProgress(_streamedProgress);
 
             if (maxWidth is object) group.MaxWidth(maxWidth);
 
             return VStack().NoDefaultMargin().Children(group);
         }
 
-        private IComponent BuildDiffedCallWithActionContent(UnitSize maxWidth)
+        private IComponent BuildCallWithActionContent(UnitSize maxWidth)
         {
             var call = ToolCall(UIcons.UserRobot, "Invoke agent \"researcher\"", () => TextBlock("Summarised 4 sources.").BreakSpaces())
                .AddAction(UIcons.Eye, "Watch this agent run", () => Toast().Information("Opening the run..."))
-               .SetProgress(_streamedProgress.Value)
+               .SetProgress(_streamedProgress)
                .MaxWidth(maxWidth);
 
             return VStack().NoDefaultMargin().Children(call);
@@ -228,18 +221,9 @@ namespace Tesserae.Tests.Samples
             }, 150);
         }
 
-        // The one path every update takes, the empty one that ends the run included: the observable is
-        // the state, so publishing carries the progress into the lines already on screen and the
-        // diffing bubble is rebuilt from the same value.
-        private void Publish(string progress)
-        {
-            _streamedProgress.Value = progress;
-
-            _diffedBubble.ReplaceContent(BuildDiffedBubbleContent());
-            _diffedAgent.ReplaceContent(BuildDiffedAgentContent());
-            _diffedAgentMaxWidth.ReplaceContent(BuildDiffedAgentContent(MAX_WIDTH));
-            _diffedCallMaxWidth.ReplaceContent(BuildDiffedCallWithActionContent(MAX_WIDTH));
-        }
+        // The one path every update takes, the empty one that ends the run included: every line on
+        // screen reads the State, so one write carries the progress into all of them.
+        private void Publish(string progress) => _streamedProgress.Value = progress;
 
         public HTMLElement Render() => _content.Render();
     }

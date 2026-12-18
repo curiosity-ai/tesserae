@@ -40,7 +40,7 @@ namespace Tesserae.Tests.Samples
                         Label("3 of 4 checks").SetContent(ProgressIndicator().Progress(3, 4).AI().Width(400.px())).AlignCenter(),
                         Label("Indeterminate").SetContent(ProgressIndicator().Indeterminated().AI().Width(400.px())).AlignCenter()
                     )).SetTitle("A model working", UIcons.Sparkles, Theme.Colors.Purple600)))
-               .SeeAlso(typeof(ProgressRingSample), typeof(SpinnerSample), typeof(SkeletonSample), typeof(ProgressModalSample), typeof(DeferWithProgressSample), typeof(AIVariantsSample));
+               .SeeAlso(typeof(ProgressRingSample), typeof(SpinnerSample), typeof(SkeletonSample), typeof(ProgressModalSample), typeof(AIVariantsSample));
         }
 
         public HTMLElement Render()

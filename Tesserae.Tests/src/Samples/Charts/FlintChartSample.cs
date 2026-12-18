@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Transpose.Signals;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
 using static Transpose.Core.dom;
@@ -97,13 +98,13 @@ namespace Tesserae.Tests.Samples
 
         private static IComponent ClickDemo()
         {
-            var output = TextBlock("Click a bar, an axis label, a point, a line or a key entry.").Small().Id("flint-click-report");
+            var output = new State<string>("Click a bar, an axis label, a point, a line or a key entry.");
 
             Action<FlintChartClick> report = click =>
             {
                 var what = click.Target + (click.Field != null ? $" ({click.Field} = {click.Value})" : "");
                 var rows = click.Rows.Count == 1 ? click.Row.ToJson() : $"{click.Rows.Count} rows, the first {click.Row?.ToJson()}";
-                output.Text = $"{what}: {rows}";
+                output.Value = $"{what}: {rows}";
             };
 
             var bars = ProductSales(FlintChart(FlintChartType.BarChart))
@@ -121,7 +122,7 @@ namespace Tesserae.Tests.Samples
             return VStack().WS().Children(
                 TextBlock("OnElementClick reports what was clicked (a mark, a series, a key entry, an axis label) and the rows of the data it stands for, as they were given. It changes nothing on the chart; the line chart adds the ClickHighlight interaction to also emphasise what was clicked. With showPoints on, a point is a mark of its own row and the line between is the whole series."),
                 Grid(new UnitSize("repeat(auto-fill, minmax(340px, 1fr))")).WS().Gap(16.px()).PT(16).Children(bars, lines),
-                Card(output).PT(8));
+                Card(TextBlock(output).Small().Id("flint-click-report")).PT(8));
         }
 
         // A chart takes the width of the box it is put in: stretched, a fraction of it, a fixed width, or what is left in a
@@ -267,16 +268,16 @@ namespace Tesserae.Tests.Samples
 
         private static IComponent ErrorDemo()
         {
-            var reason = TextBlock("").Small().Secondary().Id("flint-error-report");
+            var reason = new State<string>("");
 
             var chart = ProductSales(FlintChart(FlintChartType.BarChart))
                .X("Product").Y("Revenue")
-               .OnError(error => reason.Text = "OnError: " + error);
+               .OnError(error => reason.Value = "OnError: " + error);
 
             return VStack().WS().Children(
                 TextBlock("A spec Flint cannot draw (here, y names a field the data does not have) is shown as its reason in the chart's place, and reported through Error and OnError. A redraw that fails leaves the chart that was there."),
                 chart.PT(16),
-                reason.PT(8));
+                TextBlock(reason).Small().Secondary().Id("flint-error-report").PT(8));
         }
 
         private static IComponent Gallery(params IComponent[] cells)

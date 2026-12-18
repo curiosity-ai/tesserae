@@ -15,21 +15,32 @@ namespace Tesserae.Signals
     {
         internal static Stack Fill<T, TKey>(Stack stack, Func<IReadOnlyList<T>> items, Func<T, TKey> key, Func<T, IComponent> render, string name)
         {
+            if (render is null) throw new ArgumentNullException(nameof(render));
+            Mount(stack, stack.InnerElement, items, key, item => Stack.GetItem(render(item), forceAdd: true), name);
+            return stack;
+        }
+
+        /// <summary>
+        /// Keeps the children of <paramref name="container"/> equal to the rendered items, in order, for the lifetime of
+        /// <paramref name="owner"/>. <paramref name="render"/> runs once per key, in a scope of its own that is disposed
+        /// when the key leaves the list; an element whose key stays is kept and, where it has to, moved.
+        /// </summary>
+        internal static void Mount<T, TKey>(IComponent owner, HTMLElement container, Func<IReadOnlyList<T>> items, Func<T, TKey> key,
+            Func<T, HTMLElement> render, string name)
+        {
             if (items is null) throw new ArgumentNullException(nameof(items));
             if (key is null) throw new ArgumentNullException(nameof(key));
             if (render is null) throw new ArgumentNullException(nameof(render));
 
-            stack.Scoped(s =>
+            owner.Scoped(_ =>
             {
-                var rows = Sig.MapKeyed(items, key, item => Stack.GetItem(render(item), forceAdd: true), name);
+                var rows = Sig.MapKeyed(items, key, render, name);
                 new Watch(() =>
                 {
                     var elements = rows.Value;
-                    Sig.Untrack(() => Reconcile(s.InnerElement, elements));
+                    Sig.Untrack(() => Reconcile(container, elements));
                 }, name + ".Reconcile");
             });
-
-            return stack;
         }
 
         internal static Stack FillIndexed<T>(Stack stack, Func<IReadOnlyList<T>> items, Func<IReadable<T>, int, IComponent> render, string name)

@@ -1,6 +1,8 @@
 ﻿using System;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
 namespace Tesserae.Tests.Samples
@@ -12,7 +14,7 @@ namespace Tesserae.Tests.Samples
 
         public ColorPaletteSample()
         {
-            var selectedColor = new SettableObservable<string>("#0078d4");
+            var selectedColor = new State<string>("#0078d4");
 
             var palette = ColorPalette()
                 .Swatches(
@@ -49,20 +51,9 @@ namespace Tesserae.Tests.Samples
                     palette,
                     HStack().MT(12).AlignItems(ItemAlign.Center).Children(
                         TextBlock("Selected:").Small(),
-                        DeferSync(selectedColor, c =>
-                        {
-                            var swatch = Span(Att());
-                            swatch.style.display         = "inline-block";
-                            swatch.style.width           = "20px";
-                            swatch.style.height          = "20px";
-                            swatch.style.background      = c;
-                            swatch.style.borderRadius    = "50%";
-                            swatch.style.border          = "1px solid rgba(0,0,0,0.15)";
-                            return HStack().AlignItems(ItemAlign.Center).Gap(8.px()).Children(
-                                Raw(swatch),
-                                TextBlock(c).SemiBold().Small()
-                            );
-                        })
+                        HStack().AlignItems(ItemAlign.Center).Gap(8.px()).Children(
+                            Raw(Swatch()).Bind(() => selectedColor.Value, (r, c) => r.Render().style.background = c),
+                            TextBlock(() => selectedColor.Value).SemiBold().Small())
                     ),
                     SampleSubTitle("Semantic Colours"),
                     ColorPalette()
@@ -75,6 +66,17 @@ namespace Tesserae.Tests.Samples
                         .OnChange(c => Toast().Information($"Semantic color: {c}"))
                 )).SetTitle("Usage")))
                .SeeAlso(typeof(ColorsSample), typeof(ColorPickerSample), typeof(GradientsSample), typeof(ThemeColorsSample), typeof(ThemeBuilderSample));
+        }
+
+        private static HTMLElement Swatch()
+        {
+            var swatch = Span(Att());
+            swatch.style.display      = "inline-block";
+            swatch.style.width        = "20px";
+            swatch.style.height       = "20px";
+            swatch.style.borderRadius = "50%";
+            swatch.style.border       = "1px solid rgba(0,0,0,0.15)";
+            return swatch;
         }
 
         public HTMLElement Render() => _content.Render();

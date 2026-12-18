@@ -1,4 +1,6 @@
-﻿using static Transpose.Core.dom;
+﻿using Tesserae.Signals;
+using Transpose.Signals;
+using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
@@ -108,14 +110,14 @@ namespace Tesserae.Tests.Samples
 
         private IComponent Interaction()
         {
-            var opened = TextBlock("No page opened yet.").Small().Foreground(Theme.Secondary.Foreground);
+            var opened = new State<string>("No page opened yet.");
 
             return FeatureCard("Clicking a page", UIcons.CursorFingerClick, "OnPageClick",
                 "OnPageClick makes every drawn page clickable and hands the handler the page's index, so opening a document at the page the user pointed at is one call. The click is the page's alone — it does not also count as a click on the row the stack sits in — and each page takes a tab stop of its own and answers Enter and Space.",
                 HStack().WS().Wrap().Gap(32.px()).PT(8).PB(8).AlignItems(ItemAlign.End).Children(
-                    Labelled("Click a page", PagesStack(5).PageSize(64, 83).OnPageClick(i => opened.Text = $"Opened page {i + 1}.")),
-                    Labelled("Thumbnails", PagesStack(Thumbnails).TotalPages(9).OnPageClick(i => opened.Text = $"Opened thumbnail {i + 1}."))),
-                opened);
+                    Labelled("Click a page", PagesStack(5).PageSize(64, 83).OnPageClick(i => opened.Value = $"Opened page {i + 1}.")),
+                    Labelled("Thumbnails", PagesStack(Thumbnails).TotalPages(9).OnPageClick(i => opened.Value = $"Opened thumbnail {i + 1}."))),
+                TextBlock(() => opened.Value).Small().Foreground(Theme.Secondary.Foreground));
         }
 
         public HTMLElement Render() => _content.Render();

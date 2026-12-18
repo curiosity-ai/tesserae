@@ -1,6 +1,8 @@
 ﻿using System;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
 namespace Tesserae.Tests.Samples
@@ -12,7 +14,7 @@ namespace Tesserae.Tests.Samples
 
         public SliderSample()
         {
-            var value = new SettableObservable<int>(50);
+            var value = new State<int>(50);
             var s1    = Slider(val: 50, min: 0, max: 100, step: 1).OnInput((s,  e) => value.Value = s.Value);
             var s2    = Slider(val: 20, min: 0, max: 100, step: 10).OnInput((s, e) => Toast().Information($"Value changed to {s.Value}"));
 
@@ -30,7 +32,7 @@ namespace Tesserae.Tests.Samples
                     SampleSubTitle("Basic Sliders"),
                     VStack().Children(
                         Label("Continuous Slider (step: 1)").SetContent(s1),
-                        HStack().Children(TextBlock("Current Value: "), DeferSync(value, v => TextBlock(v.ToString()).SemiBold())),
+                        HStack().Children(TextBlock("Current Value: "), TextBlock(() => value.Value.ToString()).SemiBold()),
                         Label("Discrete Slider (step: 10)").SetContent(s2)
                     ),
                     SampleSubTitle("States"),

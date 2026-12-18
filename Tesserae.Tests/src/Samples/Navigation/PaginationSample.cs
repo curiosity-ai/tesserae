@@ -1,4 +1,6 @@
-﻿using static Tesserae.UI;
+﻿using Tesserae.Signals;
+using Transpose.Signals;
+using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
 using static Transpose.Core.dom;
 
@@ -11,7 +13,7 @@ namespace Tesserae.Tests.Samples
 
         public PaginationSample()
         {
-            var status = TextBlock("Showing page 1").Medium();
+            var page = new State<int>(1);
 
             _content = SectionStack().Secondary()
                .SampleTitle(typeof(PaginationSample), UIcons.AngleRight, "A component to navigate through pages")
@@ -25,9 +27,9 @@ namespace Tesserae.Tests.Samples
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
                     SampleSubTitle("Basic Pagination"),
-                    Card(status).MB(16),
+                    Card(TextBlock(() => $"Showing page {page.Value}").Medium()).MB(16),
                     Pagination(totalItems: 120, pageSize: 10, currentPage: 1)
-                       .OnPageChange(p => status.Text = $"Showing page {p.CurrentPage}"),
+                       .Bind(page),
                     SampleSubTitle("Small Result Set"),
                     Pagination(totalItems: 25, pageSize: 10, currentPage: 1)
                        .OnPageChange(p => Toast().Information($"Selected page {p.CurrentPage}")),

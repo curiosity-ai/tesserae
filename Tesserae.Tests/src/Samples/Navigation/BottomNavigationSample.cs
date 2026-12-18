@@ -1,7 +1,9 @@
-using System;
+﻿using System;
 using Tesserae;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
 namespace Tesserae.Tests.Samples
@@ -13,11 +15,11 @@ namespace Tesserae.Tests.Samples
 
         public BottomNavigationSample()
         {
-            var selected = new SettableObservable<string>("board");
-            var inbox    = new SettableObservable<int>(3);
-            var reviews  = new SettableObservable<int>(12);
+            var selected = new State<string>("board");
+            var inbox    = new State<int>(3);
+            var reviews  = new State<int>(12);
 
-            var title = TextBlock(selected, id => Capitalize(id)).Large().SemiBold();
+            var title = TextBlock(() => Capitalize(selected.Value)).Large().SemiBold();
             var body  = TextBlock("Pick a tab. The bar and this page share one observable: the selection, and the badges, change in place.").Wrap().Secondary();
 
             var nav = BottomNavigation(

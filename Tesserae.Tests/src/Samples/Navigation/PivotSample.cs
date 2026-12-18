@@ -1,4 +1,6 @@
 ﻿using System;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -83,10 +85,10 @@ namespace Tesserae.Tests.Samples
 
         private IComponent GetReorderablePivot()
         {
-            var order = TextBlock("Drag a tab title to reorder the strip; middle-click one to close it").Small();
+            var order = new State<string>("Drag a tab title to reorder the strip; middle-click one to close it");
 
             var pivot = Pivot().H(180).Reorderable()
-               .OnReorder((s, e) => order.Text = $"Moved '{e.TabId}' from {e.OldIndex} to {e.NewIndex} — now: {string.Join(", ", e.TabIds)}");
+               .OnReorder((s, e) => order.Value = $"Moved '{e.TabId}' from {e.OldIndex} to {e.NewIndex} — now: {string.Join(", ", e.TabIds)}");
 
             foreach (var name in new[] { "Alpha", "Beta", "Gamma", "Delta", "Epsilon" })
             {
@@ -96,7 +98,7 @@ namespace Tesserae.Tests.Samples
 
             return VStack().WS().Children(pivot, HStack().WS().Children(
                 Button("Move Alpha to front").OnClick(() => pivot.MoveTab("reorder-Alpha", 0)),
-                order.AlignCenter()));
+                TextBlock(() => order.Value).Small().AlignCenter()));
         }
 
         private Pivot GetPivot()

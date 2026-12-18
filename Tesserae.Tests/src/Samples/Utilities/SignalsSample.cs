@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -52,9 +52,7 @@ namespace Tesserae.Tests.Samples
                .FlatSection(Card(ProjectionDemo()).SetTitle("Projection"))
                .FlatSection(Card(Async()).SetTitle("Async state, Loading and Errored"))
                .FlatSection(Card(LazyDemo()).SetTitle("Lazy"))
-               .FlatSection(Card(Lifetime()).SetTitle("Lifetime"))
-               .FlatSection(Card(Adapters()).SetTitle("Adapters to observables"))
-               .SeeAlso(typeof(BindingSample), typeof(DeferSample), typeof(DeltaComponentSample));
+               .FlatSection(Card(Lifetime()).SetTitle("Lifetime"));
         }
 
         private static IComponent Counter()
@@ -323,17 +321,23 @@ namespace Tesserae.Tests.Samples
 
         private static IComponent LazyDemo()
         {
-            // A fixed height, so what arrives fills a box instead of growing one.
-            var host = VStack().WS().Height(48.px()).Id("sig-lazy-host");
+            // Each click is a new key, so Switch builds a fresh boundary even for the same button.
+            var request = new State<(int N, bool Slow)>((0, false), name: "lazy-request");
 
-            void Show(IComponent region) { host.Clear(); host.Add(region); }
+            // A fixed height, so what arrives fills a box instead of growing one.
+            var host = Switch(() => request.Value, r => r.N == 0
+                    ? (IComponent)null
+                    : r.Slow
+                        ? Lazy(async () => { await Task.Delay(1500); return (IComponent)new LazyPanel(); }).WS()
+                        : Lazy<LazyPanel>().WS())
+               .WS().Height(48.px()).Id("sig-lazy-host");
 
             return VStack().WS().Gap(8.px()).Children(
                 HStack().Gap(8.px()).Children(
                     Button("Load LazyPanel").Id("sig-lazy-type").Tooltip("Lazy<LazyPanel>(): constructs the type, after fetching its module if it is not loaded")
-                       .OnClick(() => Show(Lazy<LazyPanel>().WS())),
+                       .OnClick(() => request.Value = (request.Peek().N + 1, false)),
                     Button("Load in 1.5 s").Id("sig-lazy-slow").Tooltip("Lazy(async () => ...) with a 1.5 s delay")
-                       .OnClick(() => Show(Lazy(async () => { await Task.Delay(1500); return (IComponent)new LazyPanel(); }).WS()))),
+                       .OnClick(() => request.Value = (request.Peek().N + 1, true))),
                 host);
         }
 
@@ -399,20 +403,6 @@ namespace Tesserae.Tests.Samples
                 if (auto != 0) window.clearInterval(auto);
             });
             return page;
-        }
-
-        private static IComponent Adapters()
-        {
-            var legacy = new SettableObservable<string>("from an observable");
-            var modern = new State<int>(1, name: "modern");
-
-            return VStack().WS().Gap(8.px()).Children(
-                HStack().Gap(8.px()).AlignItemsCenter().Children(
-                    TextBox("from an observable").Id("sig-legacy").Width(220.px()).Bind(legacy),
-                    TextBlock(legacy.ToSignal(), v => $"signal: {v}").Id("sig-legacy-out")),
-                HStack().Gap(8.px()).AlignItemsCenter().Children(
-                    Button("x2").Id("sig-modern").OnClick(() => modern.Value *= 2),
-                    TextBlock(modern.ToObservable(), v => $"observable: {v}").Id("sig-modern-out")));
         }
 
         public HTMLElement Render() => _content.Render();

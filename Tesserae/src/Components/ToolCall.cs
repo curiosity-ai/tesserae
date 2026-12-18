@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 
 namespace Tesserae
 {
@@ -351,9 +353,9 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Streams the progress shown on the header from the given observable.
+        /// Streams the progress shown on the header from the given reactive value.
         /// </summary>
-        public ToolCall SetProgress(IObservable<string> progress)
+        public ToolCall SetProgress(IReadable<string> progress)
         {
             EnsureProgress().Stream(progress);
             return this;
@@ -861,9 +863,9 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Streams the progress shown on the summary from the given observable.
+        /// Streams the progress shown on the summary from the given reactive value.
         /// </summary>
-        public ToolsUsed SetProgress(IObservable<string> progress)
+        public ToolsUsed SetProgress(IReadable<string> progress)
         {
             EnsureProgress().Stream(progress);
             return this;

@@ -1,6 +1,8 @@
 ﻿using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
+using Tesserae.Signals;
+using Transpose.Signals;
 
 namespace Tesserae.Tests.Samples
 {
@@ -19,17 +21,12 @@ namespace Tesserae.Tests.Samples
 <iframe src=""javascript:alert('xss')""></iframe>
 <p onclick=""alert('xss')"">Click handler attribute.</p>";
 
-            var input  = TextArea(dirtyHtml).WS().H(180);
-            var output = TextArea(SanitizeHTML.Sanitize(dirtyHtml)).WS().H(180).ReadOnly();
-            var live   = MarkdownBlock(); // reuse as a sandboxed HTML renderer via inline HTML in markdown
-            live.Text  = SanitizeHTML.Sanitize(dirtyHtml);
+            var html      = new State<string>(dirtyHtml);
+            var sanitized = new Computed<string>(() => SanitizeHTML.Sanitize(html.Value));
 
-            input.OnInput((ta, _) =>
-            {
-                var sanitized = SanitizeHTML.Sanitize(ta.Text);
-                output.Text   = sanitized;
-                live.Text     = sanitized;
-            });
+            var input  = TextArea(dirtyHtml).WS().H(180).Bind(html);
+            var output = TextArea().WS().H(180).ReadOnly().Bind(sanitized, (ta, text) => ta.Text = text);
+            var live   = MarkdownBlock().Bind(sanitized, (m, text) => m.Text = text); // reuse as a sandboxed HTML renderer via inline HTML in markdown
 
             _content = SectionStack().Secondary()
                .SampleTitle(typeof(SanitizeHTMLSample), UIcons.ShieldCheck, "A utility for sanitizing HTML with DOMPurify")

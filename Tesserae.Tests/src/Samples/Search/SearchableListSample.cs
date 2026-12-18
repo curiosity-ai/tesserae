@@ -4,6 +4,8 @@ using System.Threading.Tasks;
 using Tesserae;
 using static Tesserae.Tests.Samples.SamplesHelper;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 
 namespace Tesserae.Tests.Samples
@@ -18,9 +20,9 @@ namespace Tesserae.Tests.Samples
             //Items that arrive in batches: the list renders each batch as it lands and stays searchable
             //throughout, while the bar along the bottom of its search box says how much is still to come -
             //determinate when the total is known up front, a sweep while the task runs when it is not.
-            var determinateItems   = new ObservableList<SearchableListItem>();
+            var determinateItems   = new StateList<SearchableListItem>();
             var determinateList    = new SearchableList<SearchableListItem>(determinateItems);
-            var indeterminateItems = new ObservableList<SearchableListItem>();
+            var indeterminateItems = new StateList<SearchableListItem>();
             var indeterminateList  = new SearchableList<SearchableListItem>(indeterminateItems);
 
             _content = SectionStack().Secondary().WidthStretch()
@@ -80,7 +82,7 @@ namespace Tesserae.Tests.Samples
         private bool _loadingDeterminate;
         private bool _loadingIndeterminate;
 
-        private async Task LoadDeterminateAsync(ObservableList<SearchableListItem> items, SearchableList<SearchableListItem> list)
+        private async Task LoadDeterminateAsync(StateList<SearchableListItem> items, SearchableList<SearchableListItem> list)
         {
             if (_loadingDeterminate) return;
             _loadingDeterminate = true;
@@ -99,14 +101,14 @@ namespace Tesserae.Tests.Samples
             _loadingDeterminate = false;
         }
 
-        private void LoadIndeterminate(ObservableList<SearchableListItem> items, SearchableList<SearchableListItem> list)
+        private void LoadIndeterminate(StateList<SearchableListItem> items, SearchableList<SearchableListItem> list)
         {
             if (_loadingIndeterminate) return;
 
             list.ShowProgressWhile(LoadIndeterminateAsync(items));
         }
 
-        private async Task LoadIndeterminateAsync(ObservableList<SearchableListItem> items)
+        private async Task LoadIndeterminateAsync(StateList<SearchableListItem> items)
         {
             _loadingIndeterminate = true;
 

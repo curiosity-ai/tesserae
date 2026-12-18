@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 using Tesserae.Tests;
 
@@ -78,15 +80,12 @@ namespace Tesserae.Tests.Samples
         public ThemeColorsSample()
         {
             var currentTheme    = Theme.IsLight;
-            var primaryLight    = new SettableObservable<Color>();
-            var backgroundLight = new SettableObservable<Color>();
-            var primaryDark     = new SettableObservable<Color>();
-            var backgroundDark  = new SettableObservable<Color>();
-            var highlightLight  = new SettableObservable<Color>();
-            var highlightDark   = new SettableObservable<Color>();
-
-            var combined          = new CombinedObservable<Color, Color, Color, Color>(primaryLight, primaryDark, backgroundLight, backgroundDark);
-            var combinedHighlight = new CombinedObservable<Color, Color>(highlightLight, highlightDark);
+            var primaryLight    = new State<Color>(null);
+            var backgroundLight = new State<Color>(null);
+            var primaryDark     = new State<Color>(null);
+            var backgroundDark  = new State<Color>(null);
+            var highlightLight  = new State<Color>(null);
+            var highlightDark   = new State<Color>(null);
 
             var cpPrimaryLight    = ColorPicker().OnInput((cp, ev) => primaryLight.Value = cp.Color);
             var cpPrimaryDark     = ColorPicker().OnInput((cp, ev) => primaryDark.Value = cp.Color);
@@ -121,13 +120,21 @@ namespace Tesserae.Tests.Samples
                     cpHighlightLight.Color  = highlightLight.Value;
                     cpHighlightDark.Color   = highlightDark.Value;
 
-                    combined.ObserveFutureChanges(v =>
+                    // Only later changes are applied: the first run reads the colours the theme already has.
+                    var firstColors = true;
+                    _content.Bind(() => (primaryLight.Value, primaryDark.Value, backgroundLight.Value, backgroundDark.Value), (_, v) =>
                     {
-                        Theme.SetPrimary(v.first, v.second);
-                        Theme.SetBackground(v.third, v.forth);
+                        if (firstColors) { firstColors = false; return; }
+                        Theme.SetPrimary(v.Item1, v.Item2);
+                        Theme.SetBackground(v.Item3, v.Item4);
                     });
 
-                    combinedHighlight.ObserveFutureChanges(v => Theme.SetHighlight(v.first, v.second));
+                    var firstHighlight = true;
+                    _content.Bind(() => (highlightLight.Value, highlightDark.Value), (_, v) =>
+                    {
+                        if (firstHighlight) { firstHighlight = false; return; }
+                        Theme.SetHighlight(v.Item1, v.Item2);
+                    });
 
                 }, 1);
             }, 1);

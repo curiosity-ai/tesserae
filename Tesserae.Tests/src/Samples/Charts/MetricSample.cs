@@ -52,7 +52,7 @@ namespace Tesserae.Tests.Samples
                .FlatSection(Stack().Children(CompactAndFilled()))
                .FlatSection(Stack().Children(WithContributionBar()))
                .FlatSection(Stack().Children(Clickable()))
-               .SeeAlso(typeof(DeltaComponentSample), typeof(SparklineSample), typeof(ChartsSample), typeof(ContributionBarSample));
+               .SeeAlso(typeof(SparklineSample), typeof(ChartsSample), typeof(ContributionBarSample));
         }
 
         // ---------- Large ----------

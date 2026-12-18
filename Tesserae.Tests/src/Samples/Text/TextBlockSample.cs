@@ -1,6 +1,8 @@
 ﻿using System;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
 namespace Tesserae.Tests.Samples
@@ -12,7 +14,7 @@ namespace Tesserae.Tests.Samples
 
         public TextBlockSample()
         {
-            var clicks = new SettableObservable<int>(0);
+            var clicks = new State<int>(0);
 
             _content = SectionStack().Secondary()
                .SampleTitle(typeof(TextBlockSample), UIcons.Text, "A component to display text")
@@ -63,10 +65,10 @@ namespace Tesserae.Tests.Samples
                         TextBlock("Custom Glow").Large().Glow(Theme.Colors.Lime300)
                     ),
                     SampleSubTitle("Live Text"),
-                    TextBlock("Pass an observable and the block writes each change into the same element. Do not wrap a TextBlock in DeferSync for this: that builds a new block on every change and swaps it in, which flickers.").MB(8),
+                    TextBlock("Pass a function that reads a State: the block writes each change into the same element.").MB(8),
                     HStack().AlignItemsCenter().Children(
                         Button("Click me").OnClick(() => clicks.Value++),
-                        TextBlock(clicks, c => c == 1 ? "Clicked once" : $"Clicked {c} times").SemiBold().ML(12)
+                        TextBlock(() => clicks.Value == 1 ? "Clicked once" : $"Clicked {clicks.Value} times").SemiBold().ML(12)
                     ),
                     SampleSubTitle("AI Output"),
                     TextBlock("AI() paints the words with the purple-to-blue gradient - for the short pieces: a title, a heading over generated output, a one-line summary. AISurface() is for the paragraph underneath: the theme's own text colour on a faint tinted panel with an accent edge, because two hundred words of gradient is two hundred words you can't read.").MB(8),

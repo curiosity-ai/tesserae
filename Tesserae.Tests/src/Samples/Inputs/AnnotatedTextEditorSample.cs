@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -70,7 +72,8 @@ Claude and GPT-4 are large language models. Jules built a demo using Tesserae fo
 
         public AnnotatedTextEditorSample()
         {
-            var entityCountLabel = TextBlock("0 entities").Small().Foreground(Theme.Secondary.Foreground);
+            var entityCount      = new State<int>(0);
+            var entityCountLabel = TextBlock(() => entityCount.Value == 1 ? "1 entity" : $"{entityCount.Value} entities").Small().Foreground(Theme.Secondary.Foreground);
 
             var editor = AnnotatedTextEditor(
                     annotator: AnnotateAsync,
@@ -78,10 +81,7 @@ Claude and GPT-4 are large language models. Jules built a demo using Tesserae fo
                     debounceMs: 500,
                     placeholder: "Type some text and entities will be highlighted automatically...")
                 .MinHeight(160.px())
-                .OnAnnotationsChanged((s, entities) =>
-                {
-                    entityCountLabel.Text = entities.Length == 1 ? "1 entity" : $"{entities.Length} entities";
-                })
+                .OnAnnotationsChanged((s, entities) => entityCount.Value = entities.Length)
                 .OnEntityClick((s, entity, e) =>
                 {
                     Toast().Information($"Clicked entity: \"{s.Text.Substring(entity.Start, entity.Length)}\"");

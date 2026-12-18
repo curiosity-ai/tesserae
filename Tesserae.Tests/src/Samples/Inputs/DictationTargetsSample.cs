@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -9,8 +11,9 @@ namespace Tesserae.Tests.Samples
     [SampleDetails(Group = SampleGroup.Inputs, Order = 35, Icon = UIcons.Microphone, Description = "Find the text field to dictate into from anywhere")]
     public class DictationTargetsSample : IComponent, ISample
     {
-        private readonly IComponent _content;
-        private readonly TextBlock  _status = TextBlock().Id("dictation-targets-status");
+        private readonly IComponent    _content;
+        private readonly State<string> _status = new State<string>("");
+        private readonly TextBlock     _statusText;
 
         public DictationTargetsSample()
         {
@@ -28,15 +31,16 @@ namespace Tesserae.Tests.Samples
 
             // On the page, but not visible: All() has it, Visible() does not.
             var hiddenField = TextBox().SetPlaceholder("Hidden text box").DictationSource(ScriptedSpeech).Id("dt-textbox-hidden");
-            var hiddenHost  = VStack().Children(hiddenField).Collapse();
-
-            var showHidden = Toggle().Id("dt-show-hidden").OnChange((s, e) =>
+            var show        = new State<bool>(false);
+            var hiddenHost  = VStack().Children(hiddenField).Collapse().Bind(() => show.Value, (h, on) =>
             {
-                if (s.IsChecked) hiddenHost.Show();
-                else hiddenHost.Collapse();
+                if (on) h.Show();
+                else h.Collapse();
 
                 Refresh();
             });
+
+            var showHidden = Toggle().Id("dt-show-hidden").Bind(show);
 
             // A click on a button would move focus to it, and the point is to act on the field that had it.
             IComponent KeepFocus(IComponent button)
@@ -69,9 +73,11 @@ namespace Tesserae.Tests.Samples
                 Refresh();
             });
 
+            _statusText = TextBlock(_status).Id("dictation-targets-status");
+
             // The page is a single document, so the listeners outlive this sample; they do nothing once it is gone.
-            document.addEventListener("focusin",  (Event _) => { if (_status.Render().isConnected) Refresh(); });
-            document.addEventListener("focusout", (Event _) => window.setTimeout(__ => { if (_status.Render().isConnected) Refresh(); }, 0));
+            document.addEventListener("focusin",  (Event _) => { if (_statusText.Render().isConnected) Refresh(); });
+            document.addEventListener("focusout", (Event _) => window.setTimeout(__ => { if (_statusText.Render().isConnected) Refresh(); }, 0));
 
             _content = SectionStack().Secondary()
                .SampleTitle(typeof(DictationTargetsSample), UIcons.Microphone, "Find the text field to dictate into, from anywhere on the page")
@@ -92,10 +98,10 @@ namespace Tesserae.Tests.Samples
                         TextBlock("Click into a field, then press the button: the buttons do not take focus, so the field you were in is the one that is dictated into. With no field focused, the first visible one is used."),
                         HStack().Children(KeepFocus(dictate), KeepFocus(stop), KeepFocus(clear)),
                         SampleSubTitle("What DictationTargets sees"),
-                        _status)).SetTitle("Try it")));
+                        _statusText)).SetTitle("Try it")));
 
             // The page is only searched once it is on the document.
-            DomObserver.WhenMounted(_status.Render(), Refresh);
+            DomObserver.WhenMounted(_statusText.Render(), Refresh);
         }
 
         private void Refresh()
@@ -103,7 +109,7 @@ namespace Tesserae.Tests.Samples
             var focused = DictationTargets.Focused();
             var current = DictationTargets.Current();
 
-            _status.Text = $"Focused: {Describe(focused)} | Current: {Describe(current)} | Visible: {DictationTargets.Visible().Count} of {DictationTargets.All().Count} | Dictating: {DictationTargets.All().Count(t => t.IsDictating)}";
+            _status.Value = $"Focused: {Describe(focused)} | Current: {Describe(current)} | Visible: {DictationTargets.Visible().Count} of {DictationTargets.All().Count} | Dictating: {DictationTargets.All().Count(t => t.IsDictating)}";
         }
 
         private static string Describe(IDictationTarget target)

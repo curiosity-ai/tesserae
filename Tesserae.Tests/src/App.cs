@@ -23,6 +23,8 @@ using Tesserae.Themes.Graustufe;
 using Tesserae.Themes.Kristall;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 
 namespace Tesserae.Tests
 {
@@ -120,19 +122,19 @@ namespace Tesserae.Tests
             var curiosityNavs        = new List<SidebarNav>(); // the Curiosity Components nav, shown only in that theme
             var sampleToSidebarItems = new Dictionary<Sample, List<ISidebarItem>>();
 
-            var currentPage = new SettableObservable<Sample>(null);
-
-            currentPage.Observe(selected =>
-            {
-                var toSelect = selected is object && sampleToSidebarItems.TryGetValue(selected, out var items) ? items : new List<ISidebarItem>();
-                allSidebarItems.ForEach(i => i.IsSelected = toSelect.Contains(i));
-            });
+            var currentPage = new State<Sample>(null, name: "currentPage");
 
             // Not sortable: the sidebar's order is the one SampleGroup.InDisplayOrder and each
             // sample's Order declare, and it is the same order the landing page reads top to bottom.
             // Dragging an entry out of it made the two disagree, and made a shared link to a sample
             // land somewhere else in the list than the person who sent it saw.
             var sidebar = Sidebar();
+
+            sidebar.Bind(() => currentPage.Value, (_, selected) =>
+            {
+                var toSelect = selected is object && sampleToSidebarItems.TryGetValue(selected, out var items) ? items : new List<ISidebarItem>();
+                allSidebarItems.ForEach(i => i.IsSelected = toSelect.Contains(i));
+            });
 
             sidebar.AddHeader(new SidebarText("header", "Tesserae", "TSS", textSize: TextSize.XLarge, textWeight: TextWeight.Bold));
 
@@ -165,22 +167,31 @@ namespace Tesserae.Tests
                })
                .ToDictionary(s => s.Name, s => s);
 
-            var contentArea = Defer(currentPage, async page => page is null
-                ? (IComponent)VStack().S().ScrollY().Children(new LandingPage(samples.Values.Where(s => s.Group != SampleGroup.Curiosity)).WS())
-                : VStack().S().ScrollY().Children((await page.ContentGenerator()).WS().MinHeight(100.percent()).NoShrink()));
+            // A new page is built when currentPage changes, and only then. A sample's module is fetched on demand, so
+            // Loading shows a spinner until it has arrived, and Errored around it shows a load that failed with a Retry button.
+            var contentArea = Errored(() => Switch(() => currentPage.Value, page =>
+            {
+                if (page is null)
+                {
+                    return VStack().S().ScrollY().Children(new LandingPage(samples.Values.Where(s => s.Group != SampleGroup.Curiosity)).WS());
+                }
+
+                return Lazy(async () => VStack().S().ScrollY().Children((await page.ContentGenerator()).WS().MinHeight(100.percent()).NoShrink()),
+                               () => Spinner()).S();
+            }).S());
 
             // On a phone the sidebar is a page (Sidebar.AsPage): it and the content take turns filling the
             // screen, and this bar is how the content gets back to it. It collapses itself on a desktop.
             var showCode = Button().SetIcon(UIcons.SquareTerminal).Tooltip("Show sample code").OnClick(() =>
             {
-                if (currentPage.Value is object) SamplesHelper.ShowSampleCode(currentPage.Value.Type);
+                if (currentPage.Peek() is Sample page) SamplesHelper.ShowSampleCode(page.Type);
             });
 
             var pageBar = SidebarPageBar(sidebar)
                .Brand(TextBlock("TSS").Bold().Foreground(Theme.Primary.Background))
                .Commands(showCode);
 
-            currentPage.Observe(page =>
+            pageBar.Bind(() => currentPage.Value, (_, page) =>
             {
                 pageBar.SetTitle(page is object ? page.Name : "Components");
 
@@ -205,117 +216,61 @@ namespace Tesserae.Tests
                .OnOpenIconClick(() => Toast().Success("You clicked on the icon")));
 
             // A page is always open, so the command that closes the rail is hidden with the brand's own
-            var openClose = new SidebarCommand(UIcons.AngleLeft).Tooltip("Close Sidebar").Class("tss-sidebar-close-command");
-
-            openClose.OnClick(() =>
-            {
-                sidebar.Toggle();
-
-                if (sidebar.IsClosed)
+            var openClose = new SidebarCommand(UIcons.AngleLeft).Class("tss-sidebar-close-command")
+               .OnClick(() =>
                 {
-                    openClose.SetIcon(UIcons.AngleRight).Tooltip("Open Sidebar");
-                    localStorage.setItem(_sidebarOpenStateKey, false.ToString());
-                }
-                else
-                {
-                    openClose.SetIcon(UIcons.AngleLeft).Tooltip("Close Sidebar");
-                    localStorage.setItem(_sidebarOpenStateKey, true.ToString());
-                }
-            });
+                    sidebar.Toggle();
+                    localStorage.setItem(_sidebarOpenStateKey, (!sidebar.IsClosed).ToString());
+                })
+               .Bind(() => sidebar.IsClosedSignal.Value, (c, closed) => c.SetIcon(closed ? UIcons.AngleRight : UIcons.AngleLeft).Tooltip(closed ? "Open Sidebar" : "Close Sidebar"))
+               .RestartOnMount(); // the sidebar moves its commands between the open and the closed rail
 
-            var lightDark = new SidebarCommand(UIcons.Sun).Tooltip("Light Mode");
-
-            lightDark.OnClick(() =>
-            {
-                if (Theme.IsDark)
-                {
-                    Theme.Light();
-                    lightDark.SetIcon(UIcons.Sun).Tooltip("Light Mode");
-                }
-                else
-                {
-                    Theme.Dark();
-                    lightDark.SetIcon(UIcons.Moon).Tooltip("Dark Mode");
-                }
-            });
+            var lightDark = new SidebarCommand(UIcons.Sun)
+               .OnClick(() => Theme.IsDark = !Theme.IsDark)
+               .Bind(() => Theme.IsDarkSignal.Value, (c, dark) => c.SetIcon(dark ? UIcons.Moon : UIcons.Sun).Tooltip(dark ? "Dark Mode" : "Light Mode"))
+               .RestartOnMount(); // the sidebar moves its commands between the open and the closed rail
 
             // Theme switcher: the custom themes the gallery ships with, as a nav at the foot of the sidebar.
-            var themeNav              = new SidebarNav("THEME", UIcons.Palette, "Theme", initiallyCollapsed: true).NotSortable().KeepCollapsedOnSelection();
-            var defaultThemeButton    = new SidebarButton("THEME_DEFAULT", UIcons.Square, "Default Theme");
-            var curiosityThemeButton  = new SidebarButton("THEME_CURIOSITY", UIcons.SquareSmall, "Curiosity Theme");
-            var stratusThemeButton    = new SidebarButton("THEME_STRATUS", UIcons.Plane, "Stratus Theme");
-            var retroOSThemeButton    = new SidebarButton("THEME_RETROOS", UIcons.ComputerClassic, "RetroOS Theme");
-            var rechenwerkThemeButton = new SidebarButton("THEME_RECHENWERK", UIcons.Calculator, "Rechenwerk Theme");
-            var wenigerThemeButton    = new SidebarButton("THEME_WENIGER", UIcons.Radio, "Weniger Theme");
-            var zeitungThemeButton   = new SidebarButton("THEME_ZEITUNG", UIcons.Newspaper, "Zeitung Theme");
-            var blaupauseThemeButton = new SidebarButton("THEME_BLAUPAUSE", UIcons.DraftingCompass, "Blaupause Theme");
-            var phosphorThemeButton  = new SidebarButton("THEME_PHOSPHOR", UIcons.TvRetro, "Phosphor Theme");
-            var glasThemeButton      = new SidebarButton("THEME_GLAS", UIcons.Glass, "Glas Theme");
-            var kontrastThemeButton  = new SidebarButton("THEME_KONTRAST", UIcons.Contrast, "Kontrast Theme");
-            var memphisThemeButton   = new SidebarButton("THEME_MEMPHIS", UIcons.Triangle, "Memphis Theme");
-            var washiThemeButton     = new SidebarButton("THEME_WASHI", UIcons.Stamp, "Washi Theme");
-            var graustufeThemeButton = new SidebarButton("THEME_GRAUSTUFE", UIcons.BookAlt, "Graustufe Theme");
-            var kristallThemeButton  = new SidebarButton("THEME_KRISTALL", UIcons.Gem, "Kristall Theme");
+            // The entry is marked when it is picked, before its stylesheet has loaded.
+            var themeNav      = new SidebarNav("THEME", UIcons.Palette, "Theme", initiallyCollapsed: true).NotSortable().KeepCollapsedOnSelection();
+            var selectedTheme = new State<string>(initialThemeId, name: "selectedTheme");
+            var themeButtons  = new List<(SidebarButton Button, string ThemeId)>();
 
-            void MarkTheme(string themeId)
+            SidebarButton ThemeButton(string identifier, UIcons icon, string label, string themeId)
             {
-                defaultThemeButton.IsSelected   = themeId == _defaultThemeId;
-                curiosityThemeButton.IsSelected = themeId == _curiosityThemeId;
-                stratusThemeButton.IsSelected   = themeId == _stratusThemeId;
-                retroOSThemeButton.IsSelected   = themeId == _retroOSThemeId;
-                rechenwerkThemeButton.IsSelected = themeId == _rechenwerkThemeId;
-                wenigerThemeButton.IsSelected    = themeId == _wenigerThemeId;
-                zeitungThemeButton.IsSelected   = themeId == _zeitungThemeId;
-                blaupauseThemeButton.IsSelected = themeId == _blaupauseThemeId;
-                phosphorThemeButton.IsSelected  = themeId == _phosphorThemeId;
-                glasThemeButton.IsSelected      = themeId == _glasThemeId;
-                kontrastThemeButton.IsSelected  = themeId == _kontrastThemeId;
-                memphisThemeButton.IsSelected   = themeId == _memphisThemeId;
-                washiThemeButton.IsSelected     = themeId == _washiThemeId;
-                graustufeThemeButton.IsSelected = themeId == _graustufeThemeId;
-                kristallThemeButton.IsSelected = themeId == _kristallThemeId;
+                var button = new SidebarButton(identifier, icon, label)
+                   .OnClick(() =>
+                    {
+                        localStorage.setItem(_themeKey, themeId);
+                        selectedTheme.Value = themeId;
+                        Theme.SetCustomTheme(CustomThemeFor(themeId)).FireAndForget();
+                    });
+                themeButtons.Add((button, themeId));
+                return button;
             }
-
-            void SelectTheme(string themeId)
-            {
-                localStorage.setItem(_themeKey, themeId);
-                MarkTheme(themeId);
-                Theme.SetCustomTheme(CustomThemeFor(themeId)).FireAndForget();
-            }
-
-            defaultThemeButton.OnClick(() => SelectTheme(_defaultThemeId));
-            curiosityThemeButton.OnClick(() => SelectTheme(_curiosityThemeId));
-            stratusThemeButton.OnClick(() => SelectTheme(_stratusThemeId));
-            retroOSThemeButton.OnClick(() => SelectTheme(_retroOSThemeId));
-            rechenwerkThemeButton.OnClick(() => SelectTheme(_rechenwerkThemeId));
-            wenigerThemeButton.OnClick(() => SelectTheme(_wenigerThemeId));
-            zeitungThemeButton.OnClick(() => SelectTheme(_zeitungThemeId));
-            blaupauseThemeButton.OnClick(() => SelectTheme(_blaupauseThemeId));
-            phosphorThemeButton.OnClick(() => SelectTheme(_phosphorThemeId));
-            glasThemeButton.OnClick(() => SelectTheme(_glasThemeId));
-            kontrastThemeButton.OnClick(() => SelectTheme(_kontrastThemeId));
-            memphisThemeButton.OnClick(() => SelectTheme(_memphisThemeId));
-            washiThemeButton.OnClick(() => SelectTheme(_washiThemeId));
-            graustufeThemeButton.OnClick(() => SelectTheme(_graustufeThemeId));
-            kristallThemeButton.OnClick(() => SelectTheme(_kristallThemeId));
 
             themeNav.OnClick(() => themeNav.Toggle());
-            themeNav.Add(defaultThemeButton);
-            themeNav.Add(curiosityThemeButton);
-            themeNav.Add(stratusThemeButton);
-            themeNav.Add(retroOSThemeButton);
-            themeNav.Add(rechenwerkThemeButton);
-            themeNav.Add(wenigerThemeButton);
-            themeNav.Add(zeitungThemeButton);
-            themeNav.Add(blaupauseThemeButton);
-            themeNav.Add(phosphorThemeButton);
-            themeNav.Add(glasThemeButton);
-            themeNav.Add(kontrastThemeButton);
-            themeNav.Add(memphisThemeButton);
-            themeNav.Add(washiThemeButton);
-            themeNav.Add(graustufeThemeButton);
-            themeNav.Add(kristallThemeButton);
-            MarkTheme(initialThemeId);
+            themeNav.Add(ThemeButton("THEME_DEFAULT", UIcons.Square, "Default Theme", _defaultThemeId));
+            themeNav.Add(ThemeButton("THEME_CURIOSITY", UIcons.SquareSmall, "Curiosity Theme", _curiosityThemeId));
+            themeNav.Add(ThemeButton("THEME_STRATUS", UIcons.Plane, "Stratus Theme", _stratusThemeId));
+            themeNav.Add(ThemeButton("THEME_RETROOS", UIcons.ComputerClassic, "RetroOS Theme", _retroOSThemeId));
+            themeNav.Add(ThemeButton("THEME_RECHENWERK", UIcons.Calculator, "Rechenwerk Theme", _rechenwerkThemeId));
+            themeNav.Add(ThemeButton("THEME_WENIGER", UIcons.Radio, "Weniger Theme", _wenigerThemeId));
+            themeNav.Add(ThemeButton("THEME_ZEITUNG", UIcons.Newspaper, "Zeitung Theme", _zeitungThemeId));
+            themeNav.Add(ThemeButton("THEME_BLAUPAUSE", UIcons.DraftingCompass, "Blaupause Theme", _blaupauseThemeId));
+            themeNav.Add(ThemeButton("THEME_PHOSPHOR", UIcons.TvRetro, "Phosphor Theme", _phosphorThemeId));
+            themeNav.Add(ThemeButton("THEME_GLAS", UIcons.Glass, "Glas Theme", _glasThemeId));
+            themeNav.Add(ThemeButton("THEME_KONTRAST", UIcons.Contrast, "Kontrast Theme", _kontrastThemeId));
+            themeNav.Add(ThemeButton("THEME_MEMPHIS", UIcons.Triangle, "Memphis Theme", _memphisThemeId));
+            themeNav.Add(ThemeButton("THEME_WASHI", UIcons.Stamp, "Washi Theme", _washiThemeId));
+            themeNav.Add(ThemeButton("THEME_GRAUSTUFE", UIcons.BookAlt, "Graustufe Theme", _graustufeThemeId));
+            themeNav.Add(ThemeButton("THEME_KRISTALL", UIcons.Gem, "Kristall Theme", _kristallThemeId));
+
+            // Sidebar items are not components, so the binding lives on the sidebar that holds them.
+            sidebar.Bind(() => selectedTheme.Value, (_, id) =>
+            {
+                foreach (var (button, themeId) in themeButtons) button.IsSelected = themeId == id;
+            });
 
             sidebar.AddFooter(themeNav);
 
@@ -410,7 +365,7 @@ namespace Tesserae.Tests
             {
                 // In the Curiosity theme the nav is left to the search, which hides it when nothing in it matches:
                 // a bare Show() here put the header back over children the search had hidden, an empty nav.
-                var visible = Theme.CustomTheme is CuriosityTheme;
+                var visible = Theme.CustomThemeSignal.Peek() is CuriosityTheme;
                 foreach (var nav in curiosityNavs)
                 {
                     if (visible) nav.Search(searchTerm);
@@ -418,8 +373,7 @@ namespace Tesserae.Tests
                 }
             }
 
-            UpdateCuriosityNav();
-            Theme.OnThemeChanged += UpdateCuriosityNav;
+            sidebar.Bind(() => Theme.CustomThemeSignal.Value is CuriosityTheme, (_, __) => UpdateCuriosityNav());
 
             bool? showingPageContents = null;
 
@@ -446,9 +400,6 @@ namespace Tesserae.Tests
                     // open/closed preference.
                     var sidebarOpenState = bool.TryParse(localStorage.getItem(_sidebarOpenStateKey), out var v) ? v : true;
                     sidebar.Closed(!sidebarOpenState);
-
-                    openClose.SetIcon(sidebarOpenState ? UIcons.AngleLeft : UIcons.AngleRight)
-                       .Tooltip(sidebarOpenState ? "Close Sidebar" : "Open Sidebar");
                 }
             }
 
@@ -464,7 +415,7 @@ namespace Tesserae.Tests
             Router.Register("home", "/", _ => currentPage.Value = null);
 
 
-            // We'll render the content in a DeferedComponent that updates itself whenever the "currentPage" observable's value changes - these changes will be triggered by the routing configured below
+            // The content area is a Dynamic that builds the page again whenever "currentPage" changes - these changes will be triggered by the routing configured below
             var documentTitleBase = document.title;
 
             foreach (var kv in samples)

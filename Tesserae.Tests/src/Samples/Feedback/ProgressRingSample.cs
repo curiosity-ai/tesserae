@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Threading.Tasks;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -16,6 +18,7 @@ namespace Tesserae.Tests.Samples
             var ring75 = ProgressRing(64, 6).Progress(75, 100).Label("75%");
             var ring50 = ProgressRing(64, 6).Progress(50, 100).Label("50%");
             var ring25 = ProgressRing(64, 6).Progress(25, 100).Label("25%");
+            var counting = new State<bool>(false);
 
             _content = SectionStack().Secondary()
                .SampleTitle(typeof(ProgressRingSample), UIcons.Circle, "A circular progress indicator")
@@ -49,18 +52,21 @@ namespace Tesserae.Tests.Samples
                         ProgressRing(96, 8).Indeterminate().Label("…")
                     ),
                     SampleSubTitle("Animated Fill"),
-                    Button("Start 5s countdown").Primary().Var(out var animBtn).OnClickSpinWhile(async () =>
+                    Button("Start 5s countdown").Primary()
+                       .Bind(() => counting.Value, (b, on) => b.Disabled(on))
+                       .OnClickSpinWhile(async () =>
                     {
-                        animBtn.Disabled();
-                        var liveRing = ProgressRing(64, 6).Label("0%");
+                        counting.Value = true;
+                        var step      = new State<int>(0);
+                        var liveRing  = ProgressRing(64, 6).Label("0%").Bind(() => step.Value, (r, i) => { if (i > 0) r.Progress(i, 5).Label($"{i * 20}%"); });
                         var container = HStack().AlignItems(ItemAlign.Center).Gap(12.px()).Children(liveRing, TextBlock("Processing…").Small());
                         Toast().Information(container).Duration(System.TimeSpan.FromSeconds(7));
                         for (int i = 1; i <= 5; i++)
                         {
                             await Task.Delay(1000);
-                            liveRing.Progress(i, 5).Label($"{i * 20}%");
+                            step.Value = i;
                         }
-                        animBtn.Disabled(false);
+                        counting.Value = false;
                     })
                 )).SetTitle("Usage")))
                .SeeAlso(typeof(ProgressIndicatorSample), typeof(SpinnerSample), typeof(SkeletonSample), typeof(MetricSample));

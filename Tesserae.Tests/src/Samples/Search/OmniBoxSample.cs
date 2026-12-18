@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -25,8 +27,8 @@ namespace Tesserae.Tests.Samples
 
         private readonly IComponent _content;
 
-        // Every box on the page, so the "Disabled" toggle in the overview can switch all of them at once.
-        private readonly List<OmniBox> _allBoxes = new List<OmniBox>();
+        // The "Disabled" toggle in the overview, which every box on the page follows.
+        private readonly State<bool> _disabled = new State<bool>(false);
 
         public OmniBoxSample()
         {
@@ -72,25 +74,18 @@ namespace Tesserae.Tests.Samples
             return Card(stack).SetTitle(title);
         }
 
-        // Registers a box with the page-wide "Disabled" toggle and returns it, so a section can write
+        // Binds a box to the page-wide "Disabled" toggle and returns it, so a section can write
         // Track(OmniBox(...)) inline.
         private OmniBox Track(OmniBox box)
         {
-            _allBoxes.Add(box);
-            return box;
+            return box.Bind(() => _disabled.Value, (b, disabled) => b.Disabled(disabled));
         }
 
         // ---------- Overview ----------
 
         private IComponent Overview()
         {
-            var toggle = Toggle("Disabled").OnChange((s, e) =>
-            {
-                foreach (var box in _allBoxes)
-                {
-                    box.Disabled(s.IsChecked);
-                }
-            });
+            var toggle = Toggle("Disabled").Bind(_disabled);
 
             return FeatureCard("Overview", "What OmniBox is",
                 "OmniBox is one input that can act as a search box, a chat composer, or both with a toggle between them. On top of the input it layers query parsing (AND / OR / NOT, parentheses, quotes), async suggestions, recent-search history, inline chips, '@' snaps and 'field:' filter snaps, a footer for custom actions, a model selector, a generating state, and a context row. Each section below turns on one of those features on its own, so it is clear which method produces what.",
@@ -145,7 +140,7 @@ namespace Tesserae.Tests.Samples
 
         private IComponent QuerySyntax()
         {
-            var parsed = TextBlock("").Small().BreakSpaces();
+            var parsed = new State<string>("");
 
             var box = Track(OmniBox(new OmniBox.Config(OmniBox.Mode.Search)
             {
@@ -155,7 +150,7 @@ namespace Tesserae.Tests.Samples
             .SetSearchText("potato AND ( tomato OR banana) AND NOT \"granny smith\"")
             .OnSearch((s, q) =>
             {
-                parsed.Text = q.Tokens == null || q.Tokens.Count == 0
+                parsed.Value = q.Tokens == null || q.Tokens.Count == 0
                     ? "(no tokens)"
                     : string.Join("\n", q.Tokens
                         .Where(t => t.Type != OmniBox.SearchToken.TokenType.Whitespace)
@@ -166,7 +161,7 @@ namespace Tesserae.Tests.Samples
                 "The search input highlights the boolean operators (AND, OR, NOT), parentheses and quoted phrases as they are typed, and hands OnSearch a SearchQuery whose Tokens are the parsed query. OmniBox.ParseQuery(string) does the same parsing without a component — useful to build the history entries below. Press Enter to see the tokens.",
                 box,
                 TextBlock("Parsed tokens").SemiBold().Small().MT(8),
-                parsed);
+                TextBlock(parsed).Small().BreakSpaces());
         }
 
         // ---------- Suggestions ----------
@@ -411,6 +406,8 @@ namespace Tesserae.Tests.Samples
 
         private IComponent CharacterLimit()
         {
+            var limit = new State<int>(120);
+
             var box = Track(OmniBox(new OmniBox.Config(OmniBox.Mode.Chat)
             {
                 PlaceholderChat = "Type past 60 characters and the counter appears next to the send button",
@@ -419,8 +416,10 @@ namespace Tesserae.Tests.Samples
             .WS()
             .OnChat((s, q) => Toast().Information(q.Text)));
 
-            var raise = Button("Raise the limit to 500").OnClick(() => box.MaxChatCharacters = 500);
-            var lift  = Button("Lift the limit").OnClick(() => box.MaxChatCharacters = 0);
+            box.Bind(() => limit.Value, (b, max) => b.MaxChatCharacters = max);
+
+            var raise = Button("Raise the limit to 500").OnClick(() => limit.Value = 500);
+            var lift  = Button("Lift the limit").OnClick(() => limit.Value = 0);
 
             return FeatureCard("Character limit", "A budget the composer shows as it runs out",
                 "Config.MaxCharacters caps how long a chat message can be: the input stops taking text at the limit, and a \"used / max\" counter sits next to the send button. It only shows past half the budget — below that it is collapsed, so a short message never has a number hanging off it. OmniBox.MaxChatCharacters changes the cap later, and zero lifts it.",
@@ -432,7 +431,7 @@ namespace Tesserae.Tests.Samples
 
         private IComponent SlashCommands()
         {
-            var ran = TextBlock("No command run yet").Secondary();
+            var ran = new State<string>("No command run yet");
 
             var box = Track(OmniBox(new OmniBox.Config(OmniBox.Mode.Chat)
             {
@@ -440,24 +439,23 @@ namespace Tesserae.Tests.Samples
             })
             .WS()
             .RegisterChatCommands(
-                new OmniBox.ChatCommand("clear",   "Start a new conversation",               c => ran.Text = "/clear",                                 UIcons.Broom),
-                new OmniBox.ChatCommand("compact", "Summarize the conversation so far",      c => ran.Text = "/compact " + c.Arguments,                UIcons.Compress, argumentHint: "[focus]"),
-                new OmniBox.ChatCommand("plan",    "Plan a change before making it",         c => ran.Text = "/plan " + c.Arguments,                   UIcons.ListCheck, argumentHint: "<goal>", requiresArgument: true),
-                new OmniBox.ChatCommand("cost",    "What this conversation has cost so far", c => ran.Text = "/cost",                                  UIcons.Coins))
-            .OnChat((s, q) => ran.Text = "Sent: " + q.Text));
+                new OmniBox.ChatCommand("clear",   "Start a new conversation",               c => ran.Value = "/clear",                                UIcons.Broom),
+                new OmniBox.ChatCommand("compact", "Summarize the conversation so far",      c => ran.Value = "/compact " + c.Arguments,               UIcons.Compress, argumentHint: "[focus]"),
+                new OmniBox.ChatCommand("plan",    "Plan a change before making it",         c => ran.Value = "/plan " + c.Arguments,                  UIcons.ListCheck, argumentHint: "<goal>", requiresArgument: true),
+                new OmniBox.ChatCommand("cost",    "What this conversation has cost so far", c => ran.Value = "/cost",                                 UIcons.Coins))
+            .OnChat((s, q) => ran.Value = "Sent: " + q.Text));
 
             return FeatureCard("Slash commands", "Actions the box runs instead of sending",
                 "RegisterChatCommand adds a command offered when the message starts with /: the list filters as the name is typed, Tab completes, Enter runs. A command that needs an argument is completed into the box instead. Sending /name runs the command rather than OnChat; any other text starting with / is sent as usual.",
                 box,
-                ran.MT(8));
+                TextBlock(ran).Secondary().MT(8));
         }
 
         // ---------- Code blocks ----------
 
         private IComponent CodeBlocks()
         {
-            var sent     = TextBlock("Nothing sent yet").Secondary();
-            var rendered = MarkdownBlock("").WS();
+            var lastSent = new State<string>(null);
 
             var box = Track(OmniBox(new OmniBox.Config(OmniBox.Mode.Chat)
             {
@@ -467,8 +465,7 @@ namespace Tesserae.Tests.Samples
             .OnChat((s, q) =>
             {
                 // What the host gets is Markdown: the fences are kept, and grow past any backticks inside a block
-                sent.Text     = q.Text;
-                rendered.Text = q.Text;
+                lastSent.Value = q.Text;
             }));
 
             var prefill = Button("Fill with a block that holds ```").OnClick(() =>
@@ -479,9 +476,9 @@ namespace Tesserae.Tests.Samples
                 box,
                 HStack().MT(8).Children(prefill),
                 SampleSubTitle("Last message, as sent").MT(16),
-                sent.Wrap().Style(st => { st.whiteSpace = "pre-wrap"; st.fontFamily = Theme.Fonts.Monospace; }),
+                TextBlock(() => lastSent.Value ?? "Nothing sent yet").Secondary().Wrap().Style(st => { st.whiteSpace = "pre-wrap"; st.fontFamily = Theme.Fonts.Monospace; }),
                 SampleSubTitle("Rendered back").MT(16),
-                rendered);
+                MarkdownBlock("").WS().Bind(() => lastSent.Value ?? "", (m, text) => m.Text = text));
         }
 
         // ---------- Dictation ----------
@@ -565,22 +562,27 @@ namespace Tesserae.Tests.Samples
         private IComponent SuggestedText()
         {
             var suggestions = new[] { "brake sensor calibration", "torque wrench settings", "\"coolant pump\" AND failure" };
-            var next = 0;
+            var next      = 0;
+            var suggested = new State<string>(suggestions[0]);
 
             var box = Track(OmniBox(new OmniBox.Config(OmniBox.Mode.Search)
             {
                 PlaceholderSearch = "Search the knowledge base"
             })
             .WS()
-            .SetSuggestedText(suggestions[0], text => Toast().Information($"Accepted: {text}"))
+            .Bind(() => suggested.Value, (b, text) =>
+            {
+                if (text is null) b.ClearSuggestedText();
+                else b.SetSuggestedText(text, accepted => Toast().Information($"Accepted: {accepted}"));
+            })
             .OnSearch((s, q) => Toast().Information($"Searched for: {q.RawQuery}")));
 
             var another = Button("Suggest another").SetIcon(UIcons.ArrowsRepeat).OnClick(() =>
             {
                 next = (next + 1) % suggestions.Length;
-                box.SetSuggestedText(suggestions[next], text => Toast().Information($"Accepted: {text}"));
+                suggested.Value = suggestions[next];
             });
-            var clear = Button("ClearSuggestedText()").OnClick(() => box.ClearSuggestedText());
+            var clear = Button("ClearSuggestedText()").OnClick(() => suggested.Value = null);
 
             return FeatureCard("Suggested text", "A suggestion in place of the placeholder, Tab to accept",
                 "SetSuggestedText(text) shows a suggestion where the placeholder would be, with a Tab keycap after it. Pressing Tab in the empty box puts the suggestion in, as if it had been typed (query formatting included), and calls the optional onAccepted callback. Typing anything hides it; emptying the box brings it back. ClearSuggestedText() restores the plain placeholder and Tab's usual behaviour.",
@@ -701,34 +703,39 @@ namespace Tesserae.Tests.Samples
 
         private IComponent Generating()
         {
+            var generating = new State<bool>(false);
+            var label      = new State<string>("Thinking");
+
             var box = Track(OmniBox(new OmniBox.Config(OmniBox.Mode.Chat)
             {
                 PlaceholderChat = "Send something — the footer shows a spinner and the send button becomes a stop button",
                 GeneratingText  = "Thinking"
             })
             .WS()
+            .Bind(() => generating.Value, (b, on) => b.IsGenerating = on)
+            .Bind(() => label.Value, (b, text) => b.GeneratingText = text)
             .OnChat((s, q) =>
             {
-                s.IsGenerating = true;
+                generating.Value = true;
 
                 // Rewrite the label while it runs, the way a real reply reports its phases.
-                window.setTimeout((_) => { if (s.IsGenerating) s.GeneratingText = "Reading documents"; }, 1500);
-                window.setTimeout((_) => { if (s.IsGenerating) s.GeneratingText = "Writing the answer"; }, 3000);
+                window.setTimeout((_) => { if (generating.Value) label.Value = "Reading documents"; }, 1500);
+                window.setTimeout((_) => { if (generating.Value) label.Value = "Writing the answer"; }, 3000);
 
                 window.setTimeout((_) =>
                 {
-                    if (s.IsGenerating) // Make sure it wasn't cancelled
+                    if (generating.Value) // Make sure it wasn't cancelled
                     {
-                        s.IsGenerating   = false;
-                        s.GeneratingText = "Thinking";
+                        generating.Value = false;
+                        label.Value      = "Thinking";
                         Toast().Information(q.Text);
                     }
                 }, 5000);
             })
             .OnStop(s =>
             {
-                s.IsGenerating   = false;
-                s.GeneratingText = "Thinking";
+                generating.Value = false;
+                label.Value      = "Thinking";
                 Toast().Warning("Stopped");
             }));
 

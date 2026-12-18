@@ -1,4 +1,6 @@
 ﻿using Tesserae.Tests;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.Tests.Samples.SamplesHelper;
 using static Tesserae.UI;
@@ -11,8 +13,9 @@ namespace Tesserae.Tests.Samples
         private readonly IComponent content;
         public ValidatorSample()
         {
-            var looksValidSoFar = TextBlock("?");
-            var validator       = Validator().OnValidation(validity => looksValidSoFar.Text = validity == ValidationState.Invalid ? "Something is not ok ❌" : "Everything is fine so far ✔");
+            var validity        = new State<ValidationState?>(null);
+            var validator       = Validator().OnValidation(v => validity.Value = v);
+            var looksValidSoFar = TextBlock(() => validity.Value == null ? "?" : validity.Value == ValidationState.Invalid ? "Something is not ok ❌" : "Everything is fine so far ✔");
 
             // Note: The "Required()" calls on these components only marks them visually as being required - if they must have values then that must be accounted for in their Validation(..) logic
             var textBoxThatMustBeNonEmpty        = TextBox("").Required();
@@ -50,7 +53,7 @@ namespace Tesserae.Tests.Samples
                         )
                     )).SetTitle("Usage"))
                 )
-               .SeeAlso(typeof(TextBoxSample), typeof(PropertyGridSample), typeof(QuestionnaireSample), typeof(SaveButtonSample), typeof(BindingSample));
+               .SeeAlso(typeof(TextBoxSample), typeof(PropertyGridSample), typeof(QuestionnaireSample), typeof(SaveButtonSample));
 
             // 2020-09-16 DWR: The form here follows the pattern of not disabling the submit button (the "Validate" button in this case), so they can enter as much or as little of it as they want and then try to submit and if they
             // have left required fields unfilled (or not corrected any pre-filled invalid values) then they will THEN be informed of it. But if we wanted to disable the form submit button until the form was known to be in a valid

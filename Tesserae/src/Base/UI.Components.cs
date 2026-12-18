@@ -746,7 +746,7 @@ namespace Tesserae
         /// <summary>
         /// Creates a <see cref="Tesserae.Hub"/> whose name follows <paramref name="title"/>.
         /// </summary>
-        public static Hub Hub(IObservable<string> title, string href = null) => new Hub(title, href);
+        public static Hub Hub(Transpose.Signals.IReadable<string> title, string href = null) => new Hub(title, href);
 
         /// <summary>
         /// Creates a <see cref="Tesserae.Hub"/> whose name runs <paramref name="onClick"/> when clicked.
@@ -772,7 +772,7 @@ namespace Tesserae
         /// <summary>
         /// Creates a <see cref="Tesserae.HubHeader"/> whose first crumb follows <paramref name="title"/>.
         /// </summary>
-        public static HubHeader HubHeader(IObservable<string> title, string href = null) => new HubHeader(title, href);
+        public static HubHeader HubHeader(Transpose.Signals.IReadable<string> title, string href = null) => new HubHeader(title, href);
         /// <summary>
         /// Creates a new <see cref="SectionTitle"/>.
         /// </summary>
@@ -1795,7 +1795,7 @@ namespace Tesserae
         /// <summary>
         /// Creates a <see cref="Tesserae.SearchableList{T}"/> component.
         /// </summary>
-        public static SearchableList<T> SearchableList<T>(ObservableList<T> components, params UnitSize[] columns) where T : ISearchableItem => new SearchableList<T>(components, columns);
+        public static SearchableList<T> SearchableList<T>(Transpose.Signals.StateList<T> components, params UnitSize[] columns) where T : ISearchableItem => new SearchableList<T>(components, columns);
 
         /// <summary>
         /// Creates a <see cref="Tesserae.SearchableGroupedList{T}"/> component.
@@ -1805,7 +1805,7 @@ namespace Tesserae
         /// <summary>
         /// Creates a <see cref="Tesserae.SearchableGroupedList{T}"/> component.
         /// </summary>
-        public static SearchableGroupedList<T> SearchableGroupedList<T>(ObservableList<T> components, Func<string, IComponent> groupedItemHeaderGenerator, params UnitSize[] columns) where T : ISearchableGroupedItem => new SearchableGroupedList<T>(components, groupedItemHeaderGenerator, columns);
+        public static SearchableGroupedList<T> SearchableGroupedList<T>(Transpose.Signals.StateList<T> components, Func<string, IComponent> groupedItemHeaderGenerator, params UnitSize[] columns) where T : ISearchableGroupedItem => new SearchableGroupedList<T>(components, groupedItemHeaderGenerator, columns);
 
         /// <summary>
         /// Creates a <see cref="Tesserae.ItemsList"/> component.
@@ -1815,7 +1815,7 @@ namespace Tesserae
         /// <summary>
         /// Creates a <see cref="Tesserae.ItemsList"/> component.
         /// </summary>
-        public static ItemsList ItemsList(ObservableList<IComponent> components, params UnitSize[] columns) => new ItemsList(components, columns);
+        public static ItemsList ItemsList(Transpose.Signals.StateList<IComponent> components, params UnitSize[] columns) => new ItemsList(components, columns);
 
         /// <summary>
         /// Creates a <see cref="Tesserae.InfiniteScrollingList"/> component.

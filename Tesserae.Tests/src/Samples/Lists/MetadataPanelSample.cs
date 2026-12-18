@@ -1,4 +1,7 @@
 using System;
+using System.Linq;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 using static Tesserae.UI;
 using static Transpose.Core.dom;
@@ -34,15 +37,16 @@ namespace Tesserae.Tests.Samples
 
         internal static MetadataPanel BuildPanel()
         {
+            var picked = new State<string[]>(new[] { "bug", "dark mode" });
             var labels = MetadataSection("Labels", "No labels")
-               .Labels(ConversationSample.BugLabel(), ConversationSample.DarkModeLabel());
+               .Bind(() => picked.Value, (section, names) => section.Clear().Labels(names.Select(LabelTag).ToArray()));
 
             labels.OnEdit(anchor => ContextMenu().Items(
-                    ContextMenuItem("bug").OnClick(() => labels.SetContent().Labels(ConversationSample.BugLabel())),
-                    ContextMenuItem("dark mode").OnClick(() => labels.SetContent().Labels(ConversationSample.DarkModeLabel())),
-                    ContextMenuItem("good first issue").OnClick(() => labels.SetContent().Labels(Tag("good first issue").Pill().Tint("#7057ff"))),
+                    ContextMenuItem("bug").OnClick(() => picked.Value = new[] { "bug" }),
+                    ContextMenuItem("dark mode").OnClick(() => picked.Value = new[] { "dark mode" }),
+                    ContextMenuItem("good first issue").OnClick(() => picked.Value = new[] { "good first issue" }),
                     ContextMenuItem().Divider(),
-                    ContextMenuItem("Clear labels").OnClick(() => labels.Clear()))
+                    ContextMenuItem("Clear labels").OnClick(() => picked.Value = new string[0]))
                .ShowFor(anchor));
 
             return MetadataPanel().Children(
@@ -64,6 +68,16 @@ namespace Tesserae.Tests.Samples
                 MetadataSection("Notifications")
                    .Content(Button("Unsubscribe").SetIcon(UIcons.BellSlash).WS())
                    .Text("You're receiving notifications because you're watching this repository."));
+        }
+
+        private static IComponent LabelTag(string name)
+        {
+            switch (name)
+            {
+                case "bug":       return ConversationSample.BugLabel();
+                case "dark mode": return ConversationSample.DarkModeLabel();
+                default:          return Tag(name).Pill().Tint("#7057ff");
+            }
         }
 
         private static MetadataPanel BuildEmptyPanel()

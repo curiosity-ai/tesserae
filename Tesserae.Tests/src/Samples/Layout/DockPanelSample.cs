@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -14,7 +16,8 @@ namespace Tesserae.Tests.Samples
 
         public DockPanelSample()
         {
-            var layoutText = TextBlock("Move, resize, pin or close a pane to see its layout here.").Small().Secondary().Wrap().Class("tss-dockpanel-sample-layout");
+            var layout     = new State<string>("Move, resize, pin or close a pane to see its layout here.");
+            var layoutText = TextBlock(layout).Small().Secondary().Wrap().Class("tss-dockpanel-sample-layout");
 
             var dock = DockPanel()
                .Document(Editor())
@@ -27,7 +30,7 @@ namespace Tesserae.Tests.Samples
                     DockPane("output",   "Output",   Output()).Icon(UIcons.Terminal).Bottom().SetSize(150).InTabGroup("bottom"),
                     DockPane("problems", "Problems", Problems()).Icon(UIcons.TriangleWarning).Bottom().InTabGroup("bottom"),
                     DockPane("history",  "History",  TextBlock("No earlier versions.").Secondary().P(12)).Icon(UIcons.Clock).Right().Closed())
-               .OnLayoutChanged(json => layoutText.Text = json);
+               .OnLayoutChanged(json => layout.Value = json);
 
             var priority = HStack().AlignItemsCenter().Gap(4.px()).Children(
                 TextBlock("Corners:").Small(),

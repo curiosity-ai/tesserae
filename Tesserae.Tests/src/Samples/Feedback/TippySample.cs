@@ -2,6 +2,8 @@
 using System.Threading.Tasks;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
 namespace Tesserae.Tests.Samples
@@ -16,8 +18,9 @@ namespace Tesserae.Tests.Samples
             var stack       = SectionStack().Secondary();
             var countSlider = Slider(5, 0, 10, 1);
 
-            var size = new SettableObservable<int>();
-            var deferedWithChangingSize = DeferSync(size, sz => Button($"Height = {sz:n0}px").H(sz)).WS();
+            var size = new State<int>(0);
+            var deferedWithChangingSize = Button().WS().RestartOnMount()
+               .Bind(() => size.Value, (b, sz) => b.SetText($"Height = {sz:n0}px").H(sz));
 
             content = SectionStack().Secondary()
                .SampleTitle(typeof(TippySample), UIcons.Comment, "A utility to display tippy tooltips")
@@ -41,14 +44,13 @@ namespace Tesserae.Tests.Samples
                     ))).SetTitle("Usage")))
                .SeeAlso(typeof(PopoverSample), typeof(TeachingSample), typeof(ContextMenuSample), typeof(ToastSample));
 
-            content.WhenMounted(() =>
+            // The interval belongs to the page's scope: it stops when the page leaves and starts again when it
+            // comes back, with nothing to clear by hand.
+            content.RestartOnMount().Scoped(_ =>
             {
-                var rng = new SampleRandom(8_808);
-                var repeat = window.setInterval(_ =>
-                {
-                    size.Value = rng.Next(0, 10) * 50 + 50;
-                }, 1000);
-                content.WhenRemoved(() => window.clearInterval(repeat));
+                var rng    = new SampleRandom(8_808);
+                var repeat = window.setInterval(__ => size.Value = rng.Next(0, 10) * 50 + 50, 1000);
+                Transpose.Signals.Signals.OnCleanup(() => window.clearInterval(repeat));
             });
         }
 

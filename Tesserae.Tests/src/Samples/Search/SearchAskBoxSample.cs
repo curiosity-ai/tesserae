@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -54,28 +56,28 @@ namespace Tesserae.Tests.Samples
 
         private static IComponent HomePage()
         {
-            var said = TextBlock("Enter searches. Ctrl+Enter asks. Type @ for more.").Small().Secondary();
+            var said = new State<string>("Enter searches. Ctrl+Enter asks. Type @ for more.");
 
             var box = Configure(SearchAskBox(Placeholder), said);
 
             return VStack().WS().AlignItemsCenter().PT(48).PB(48).Children(
                 TextBlock("What are you looking for?").Large().SemiBold().PB(20),
                 box.MaxWidth(720.px()).WS(),
-                said.PT(12));
+                TextBlock(said).Small().Secondary().PT(12));
         }
 
         private static IComponent WithChips(SearchAskBox box, string title)
         {
-            var said = TextBlock(" ").Small().Secondary();
+            var said = new State<string>(" ");
 
             return VStack().WS().PB(20).Children(
                 TextBlock(title).Small().Secondary().PB(6),
                 Configure(box, said).MaxWidth(720.px()).WS(),
-                said.PT(6));
+                TextBlock(said).Small().Secondary().PT(6));
         }
 
         //Two places to search in, three assistants to ask - fetched, as a host would - and two filters.
-        private static SearchAskBox Configure(SearchAskBox box, TextBlock said)
+        private static SearchAskBox Configure(SearchAskBox box, State<string> said)
         {
             return box
                .Mentions(
@@ -85,8 +87,8 @@ namespace Tesserae.Tests.Samples
                .Filters(
                     new SearchAskBox.Filter("filetype", "File type", new[] { "filetype", "kind" }, new[] { "PDF", "Word", "Excel", "PowerPoint", "Image", "Email" }, UIcons.Apps, "Filter by file type"),
                     new SearchAskBox.Filter("ext",      "Extension", new[] { "ext", "extension" }, new[] { "pdf", "docx", "xlsx", "pptx", "png", "msg" },           UIcons.FileCode, "Filter by file extension"))
-               .OnSearch((s, text) => said.Text = "Search: " + Describe(text, s.Chips))
-               .OnAsk((s, text)    => said.Text = "Ask " + (s.SelectedMentions.FirstOrDefault()?.Name ?? "the default assistant") + ": " + text);
+               .OnSearch((s, text) => said.Value = "Search: " + Describe(text, s.Chips))
+               .OnAsk((s, text)    => said.Value = "Ask " + (s.SelectedMentions.FirstOrDefault()?.Name ?? "the default assistant") + ": " + text);
         }
 
         private static async Task<IEnumerable<SearchAskBox.Mention>> LoadAssistantsAsync()
@@ -109,17 +111,17 @@ namespace Tesserae.Tests.Samples
 
         private static IComponent Example(string title, SearchAskBox box, string text)
         {
-            var said = TextBlock(" ").Small().Secondary();
+            var said = new State<string>(" ");
 
-            box.OnSearch((_, t) => said.Text = "Search: " + t)
-               .OnAsk((_, t)    => said.Text = "Ask: " + t);
+            box.OnSearch((_, t) => said.Value = "Search: " + t)
+               .OnAsk((_, t)    => said.Value = "Ask: " + t);
 
             if (!string.IsNullOrEmpty(text)) box.Text = text;
 
             return VStack().WS().PB(20).Children(
                 TextBlock(title).Small().Secondary().PB(6),
                 box.MaxWidth(720.px()).WS(),
-                said.PT(6));
+                TextBlock(said).Small().Secondary().PT(6));
         }
     }
 }

@@ -1,6 +1,8 @@
 ﻿using System;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
 namespace Tesserae.Tests.Samples
@@ -12,8 +14,8 @@ namespace Tesserae.Tests.Samples
 
         public StepsSliderSample()
         {
-            var sizeValue    = new SettableObservable<string>("M");
-            var percentValue = new SettableObservable<int>(50);
+            var sizeValue    = new State<string>("M");
+            var percentValue = new State<int>(50);
 
             var sizeSlider = new StepsSlider<string>("XS", "S", "M", "L", "XL")
                .SetValue(sizeValue.Value)
@@ -41,12 +43,12 @@ namespace Tesserae.Tests.Samples
                     SampleSubTitle("String Steps (T-shirt Sizes)"),
                     VStack().Children(
                         Label("Size").SetContent(sizeSlider),
-                        HStack().Children(TextBlock("Selected: "), DeferSync(sizeValue, v => TextBlock(v).SemiBold()))
+                        HStack().Children(TextBlock("Selected: "), TextBlock(() => sizeValue.Value).SemiBold())
                     ),
                     SampleSubTitle("Integer Steps (Percentage)"),
                     VStack().Children(
                         Label("Progress").SetContent(percentSlider),
-                        HStack().Children(TextBlock("Selected: "), DeferSync(percentValue, v => TextBlock($"{v}%").SemiBold()))
+                        HStack().Children(TextBlock("Selected: "), TextBlock(() => $"{percentValue.Value}%").SemiBold())
                     ),
                     SampleSubTitle("Disabled"),
                     VStack().Children(

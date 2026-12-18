@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -15,7 +17,7 @@ namespace Tesserae.Tests.Samples
         private readonly List<SchedulerAppointment> _appointments = new List<SchedulerAppointment>();
         private readonly Scheduler                  _scheduler;
         private readonly Scheduler                  _readOnly;
-        private readonly TextBlock                  _log = TextBlock("Drag, resize, double-click or right-click an appointment.").Small().Secondary();
+        private readonly State<string>              _log = new State<string>("Drag, resize, double-click or right-click an appointment.");
         private          int                        _nextId = 100;
 
         private static readonly SchedulerResource[] Technicians =
@@ -129,10 +131,17 @@ namespace Tesserae.Tests.Samples
                 Button("By resource").OnClick(() => _scheduler.Grouping(SchedulerGrouping.ByResource)),
                 Button("By date").OnClick(() => _scheduler.Grouping(SchedulerGrouping.ByDate)));
 
+            var twelveHour = new State<bool>(false, name: "twelveHour");
+            var readOnly   = new State<bool>(false, name: "readOnly");
+
+            _scheduler
+               .Bind(() => twelveHour.Value, (s, on) => s.TwelveHourClock(on))
+               .Bind(() => readOnly.Value,   (s, on) => s.ReadOnly(on));
+
             var options = HStack().AlignItemsCenter().Gap(16.px()).Children(
                 grouping,
-                Toggle("12-hour clock").OnChange((s, _) => _scheduler.TwelveHourClock(s.IsChecked)),
-                Toggle("Read-only").OnChange((s, _) => _scheduler.ReadOnly(s.IsChecked)));
+                Toggle("12-hour clock").Bind(twelveHour),
+                Toggle("Read-only").Bind(readOnly));
 
             _content = SectionStack().Secondary()
                .S()
@@ -149,7 +158,7 @@ namespace Tesserae.Tests.Samples
                         HStack().WS().Gap(12.px()).Children(
                             _scheduler.Grow().H(640),
                             queue.W(170).NoShrink()),
-                        _log.MT(8))).SetTitle("Usage"))
+                        TextBlock(_log).Small().Secondary().MT(8))).SetTitle("Usage"))
                .FlatSection(Card(VStack().WS().Children(
                         TextBlock("A read-only timeline of the same week, limited to 07:00 - 20:00, offering only the Timeline and Agenda views.").Small().Secondary().MB(8),
                         _readOnly.WS().H(320))).SetTitle("Read-only timeline"))
@@ -178,7 +187,7 @@ namespace Tesserae.Tests.Samples
             _readOnly.Appointments(_appointments.ToList());
         }
 
-        private void Log(string text) => _log.Text = text;
+        private void Log(string text) => _log.Value = text;
 
         private static List<object> MoveResource(List<object> ids, object from, object to)
         {

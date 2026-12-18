@@ -4,6 +4,8 @@ using System.Threading.Tasks;
 using static Transpose.Core.dom;
 using static Tesserae.Tests.Samples.SamplesHelper;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 
 namespace Tesserae.Tests.Samples
 {
@@ -145,7 +147,7 @@ namespace Tesserae.Tests.Samples
                     ),
                     SampleSubTitle("Deferred Mixed Content"),
                     VStack().Children(
-                        TextBlock("The same rich options as above, only now each one's content arrives through a Defer. An option is drawn twice - as a row in the list and, when selected, in the closed box - and because each is built from the factory the item was given, each is a live component: it mounts, so its Defer loads, wherever it is. Two of these are selected up front and fill themselves in without the list ever being opened."),
+                        TextBlock("The same rich options as above, only now each one's content arrives through Lazy(async ...). An option is drawn twice - as a row in the list and, when selected, in the closed box - and because each is built from the factory the item was given, each is a live component: its task starts when it is built, wherever that is. Two of these are selected up front and fill themselves in without the list ever being opened."),
                         Label("Deferred rich options (multi, two pre-selected)").SetContent(Dropdown().Multi().Items(
                             DeferredItem(300,  () => BadgeRow("Critical", BadgeTone.Danger, UIcons.Exclamation),  selected: true),
                             DeferredItem(700,  () => SwatchRow("Seafoam", "#00b7c3", 16),                         selected: true),
@@ -157,12 +159,12 @@ namespace Tesserae.Tests.Samples
                             DeferredItem(900,  () => BadgeRow("Healthy", BadgeTone.Success, UIcons.CheckCircle)),
                             DeferredItem(1300, () => SwatchRow("Orchid", "#8764b8", 16))
                         )),
-                        TextBlock("It does not matter how deep the Defer is either: the box builds the whole subtree, so a Defer buried inside the content mounts and loads there just as a top-level one does. The option below wraps a deferred fragment in a stack, and is selected up front."),
+                        TextBlock("It does not matter how deep the Loading is either: the box builds the whole subtree, so a Loading buried inside the content loads there just as a top-level one does. The option below wraps a deferred fragment in a stack, and is selected up front."),
                         Label("Deferred nested inside the content (multi, pre-selected)").SetContent(Dropdown().Multi().Items(
                             NestedDeferredItem(600,  "Frankfurt",  "eu-central-1",  selected: true),
                             NestedDeferredItem(1000, "Oregon",     "us-west-2")
                         )),
-                        TextBlock("The price of two live components is that the factory runs twice, so whatever it does happens twice - two Defers, and two of whatever they call. Where that work is expensive, do it once outside the factory and let both instances await the same Task. The option below fetches once and is rendered twice from the result; the label shows how many times the 'fetch' actually ran."),
+                        TextBlock("The price of two live components is that the factory runs twice, so whatever it does happens twice - two tasks, and two of whatever they call. Where that work is expensive, do it once outside the factory and let both instances await the same Task. The option below fetches once and is rendered twice from the result; the label shows how many times the 'fetch' actually ran."),
                         Label("Work shared between the two instances (multi, pre-selected)").SetContent(Dropdown().Multi().Items(
                             SharedWorkItem("Shared fetch", selected: true)
                         )),
@@ -276,47 +278,47 @@ namespace Tesserae.Tests.Samples
         private static Dropdown.Item TwoLineItem(string title, string subtitle) =>
             DropdownItem(() => TwoLineBlock(title, subtitle)).SetKey(subtitle);
 
-        // --- The same content, arriving through a Defer ----------------------------------------
-        // One recipe, so the box builds its own second Defer from it and loads independently of the row -
+        // --- The same content, arriving through Lazy(async ...) ----------------------------------------
+        // One recipe, so the box builds its own second Loading from it and loads independently of the row -
         // including when the option starts out selected and its content does not exist yet.
         private static int _deferredKey;
 
         private static Dropdown.Item DeferredItem(int delayMs, Func<IComponent> content, bool selected = false) =>
-            DropdownItem(() => Defer(async () =>
+            DropdownItem(() => Lazy(async () =>
                 {
                     await Task.Delay(delayMs);
                     return content();
-                }, loadMessage: Skeleton().Animated().W(120).H(16)))
+                }, () => Skeleton().Animated().W(120).H(16)).KeepAlive())
                .SetKey($"deferred-{_deferredKey++}")
                .SelectedIf(selected);
 
-        // Both halves deferred, on different delays, and only the box's is a recipe: the row's Defer is
+        // Both halves load, on different delays, and only the box's is a recipe: the row's Loading is
         // needed now, the box's only if the option is ever selected - and each resolves where it lives.
         private static Dropdown.Item DeferredPairItem(int rowDelayMs, int chipDelayMs, string title, string subtitle, bool selected = false) =>
             DropdownItem(
-                    Defer(async () =>
+                    Lazy(async () =>
                     {
                         await Task.Delay(rowDelayMs);
                         return TwoLineBlock(title, subtitle);
-                    }, loadMessage: Skeleton().Animated().W(120).H(16)),
-                    () => Defer(async () =>
+                    }, () => Skeleton().Animated().W(120).H(16)).KeepAlive(),
+                    () => Lazy(async () =>
                     {
                         await Task.Delay(chipDelayMs);
                         return TextBlock(title).Small();
-                    }, loadMessage: Skeleton().Animated().W(60).H(12)))
+                    }, () => Skeleton().Animated().W(60).H(12)).KeepAlive())
                .SetKey(subtitle)
                .SelectedIf(selected);
 
-        // A Defer that is not the item's content but sits inside it, to show that the box mounts the whole
+        // A Loading that is not the item's content but sits inside it, to show that the box mounts the whole
         // subtree it builds rather than just its root.
         private static Dropdown.Item NestedDeferredItem(int delayMs, string title, string subtitle, bool selected = false) =>
             DropdownItem(() => HStack().AlignItemsCenter().Gap(8.px()).Children(
                     Icon(UIcons.Globe),
-                    Defer(async () =>
+                    Lazy(async () =>
                     {
                         await Task.Delay(delayMs);
                         return TwoLineBlock(title, subtitle);
-                    }, loadMessage: Skeleton().Animated().W(100).H(16))))
+                    }, () => Skeleton().Animated().W(100).H(16)).KeepAlive()))
                .SetKey(subtitle)
                .SelectedIf(selected);
 
@@ -328,11 +330,11 @@ namespace Tesserae.Tests.Samples
         {
             var fetchOnce = FetchOnceAsync(name);   // started once, here, not inside the factory
 
-            return DropdownItem(() => Defer(async () =>
+            return DropdownItem(() => Lazy(async () =>
                 {
                     var value = await fetchOnce;
                     return TextBlock(value).Small();
-                }, loadMessage: Skeleton().Animated().W(120).H(16)))
+                }, () => Skeleton().Animated().W(120).H(16)).KeepAlive())
                .SetKey(name)
                .SelectedIf(selected);
         }
@@ -352,11 +354,11 @@ namespace Tesserae.Tests.Samples
 
         private Dropdown.Item DeferredDropdownItem(string text, int delayMs)
         {
-            return DropdownItem(() => Defer(async () =>
+            return DropdownItem(() => Lazy(async () =>
             {
                 await Task.Delay(delayMs);
                 return Label($"Loaded {text}");
-            }, loadMessage: Skeleton().Animated().W(120).H(16)));
+            }, () => Skeleton().Animated().W(120).H(16)).KeepAlive());
         }
 
         // Stands in for the server: 5,000 options that would be senseless to render up front.

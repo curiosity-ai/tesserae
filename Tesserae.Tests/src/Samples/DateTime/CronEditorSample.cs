@@ -1,5 +1,7 @@
 ﻿using Transpose;
 using System;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.Tests.Samples.SamplesHelper;
 using static Tesserae.UI;
@@ -46,10 +48,10 @@ namespace Tesserae.Tests.Samples
 
         private IComponent GetObservableExample()
         {
-            var editor = CronEditor();
-            var text = TextBlock("Current value: " + editor.Value.cron + " (" + (editor.Value.enabled ? "Enabled" : "Disabled") + ")");
-            editor.OnChange((s) => text.Text = "Current value: " + s.Value.cron + " (" + (s.Value.enabled ? "Enabled" : "Disabled") + ")");
-            return VStack().Children(editor, text);
+            var editor   = CronEditor();
+            var schedule = new State<(string cron, bool enabled)>(editor.Value, name: "schedule");
+            editor.Bind(schedule);
+            return VStack().Children(editor, TextBlock(schedule, v => "Current value: " + v.cron + " (" + (v.enabled ? "Enabled" : "Disabled") + ")"));
         }
 
         public HTMLElement Render() => _content.Render();

@@ -1,4 +1,6 @@
 ﻿using System.Linq;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -119,12 +121,14 @@ namespace Tesserae.Tests.Samples
                 ContextMenuItem(HStack().Children(Icon(UIcons.Share), TextBlock("Share").ML(8))).OnClick((_, __) => Toast().Information("Sharing...")),
                 ContextMenuItem(HStack().Children(Icon(UIcons.Star), TextBlock("Add to favorites").ML(8))).OnClick((_, __) => Toast().Success("Added to favorites")));
 
-            Button copyId = null;
+            // The side panel leaves the page when the menu closes and comes back when it opens.
+            var copied = new State<bool>(false, name: "copied");
 
-            copyId = Button("f3K9xQ2mVb7LpW1sZt8RcY").SetIcon(UIcons.Copy, afterText: true).TextLeft().NoMargin().WS().MT(8).Tooltip("Copy the file's id")
+            var copyId = Button("f3K9xQ2mVb7LpW1sZt8RcY").Bind(() => copied.Value, (b, done) => b.SetIcon(done ? UIcons.Check : UIcons.Copy, afterText: true)).TextLeft().NoMargin().WS().MT(8).Tooltip("Copy the file's id")
+               .KeepAlive()
                .OnClick(() =>
                 {
-                    copyId.SetIcon(UIcons.Check, afterText: true);
+                    copied.Value = true;
                     Toast().Success("Id copied");
                 });
 

@@ -1,5 +1,7 @@
 ﻿using System;
 using Tesserae;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -13,14 +15,10 @@ namespace Tesserae.Tests.Samples
 
         public CardSample()
         {
-            var cardClicks   = 0;
-            var innerClicks  = 0;
-            var cardCounter  = TextBlock("Card clicks: 0");
-            var innerCounter = TextBlock("Inner button clicks: 0");
-            var headerClicks = 0;
-            var headerCard   = 0;
-            var headerCounter = TextBlock("Header clicks: 0");
-            var headerCardCounter = TextBlock("Card clicks: 0");
+            var cardClicks   = new State<int>(0);
+            var innerClicks  = new State<int>(0);
+            var headerClicks = new State<int>(0);
+            var headerCard   = new State<int>(0);
 
             _content = SectionStack().Secondary()
                 .SampleTitle(typeof(CardSample), UIcons.AddressCard, "A card component with optional headers and footers")
@@ -62,19 +60,19 @@ namespace Tesserae.Tests.Samples
                     TextBlock("Clickable Card").SemiBold().PT(16),
                     Card(VStack().Children(
                             TextBlock("Click it, or Tab to it and press Enter or Space. The button inside keeps its own keys."),
-                            cardCounter,
-                            innerCounter,
-                            Button("Inner button").OnClick(() => innerCounter.Text = $"Inner button clicks: {++innerClicks}")))
+                            TextBlock(() => $"Card clicks: {cardClicks.Value}"),
+                            TextBlock(() => $"Inner button clicks: {innerClicks.Value}"),
+                            Button("Inner button").OnClick(() => innerClicks.Value++)))
                        .HoverColor()
-                       .OnClick(() => cardCounter.Text = $"Card clicks: {++cardClicks}"),
+                       .OnClick(() => cardClicks.Value++),
                     TextBlock("Clickable Header").SemiBold().PT(16),
                     Card(VStack().Children(
                             TextBlock("Only the header is clickable; a header click does not reach the card's own OnClick."),
-                            headerCounter,
-                            headerCardCounter))
+                            TextBlock(() => $"Header clicks: {headerClicks.Value}"),
+                            TextBlock(() => $"Card clicks: {headerCard.Value}")))
                        .SetTitle("Click or press Enter on this header")
-                       .OnHeaderClick(() => headerCounter.Text = $"Header clicks: {++headerClicks}")
-                       .OnClick(() => headerCardCounter.Text = $"Card clicks: {++headerCard}"),
+                       .OnHeaderClick(() => headerClicks.Value++)
+                       .OnClick(() => headerCard.Value++),
                     TextBlock("Custom Background").SemiBold().PT(16),
                     Card(TextBlock("This card has a custom background.")).BackgroundColor(Theme.Primary.Background)
                 )).SetTitle("Usage")))

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Tesserae;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -49,38 +51,33 @@ namespace Tesserae.Tests.Samples
                 time = time.AddMilliseconds(_random.Next(5, 400));
             }
 
-            var rate  = 200;
-            var run   = Button("Stream the build").SetIcon(UIcons.Play).Primary();
-            var stop  = Button("Pause").SetIcon(UIcons.Pause).Disabled();
-            var speed = Dropdown().Items(
-                DropdownItem("200 lines/s").SetData(200).Selected(),
+            var slowest   = DropdownItem("200 lines/s").SetData(200).Selected();
+            var rate      = new State<Dropdown.Item>(slowest);
+            var streaming = new State<bool>(false);
+            var run       = Button("Stream the build").SetIcon(UIcons.Play).Primary().Bind(() => streaming.Value, (b, on) => b.Disabled(on));
+            var stop      = Button("Pause").SetIcon(UIcons.Pause).Bind(() => streaming.Value, (b, on) => b.Disabled(!on));
+            var speed     = Dropdown().Items(
+                slowest,
                 DropdownItem("2,000 lines/s").SetData(2000),
-                DropdownItem("20,000 lines/s").SetData(20000)).W(160.px());
-
-            speed.OnChange((d, _) =>
-            {
-                foreach (var item in d.SelectedItems) rate = item.GetDataAs<int>();
-            });
+                DropdownItem("20,000 lines/s").SetData(20000)).W(160.px()).Bind(rate);
 
             void Stop()
             {
                 window.clearInterval(_timer);
-                _timer = 0;
-                run.Disabled(false);
-                stop.Disabled();
+                _timer          = 0;
+                streaming.Value = false;
             }
 
             run.OnClick(() =>
             {
                 if (_timer != 0) return;
-                run.Disabled();
-                stop.Disabled(false);
+                streaming.Value = true;
 
                 // Every 50ms, a chunk: whole lines plus a cut-off piece of the next, which the next chunk continues.
                 var carry = "";
                 _timer = window.setInterval(_ =>
                 {
-                    var count = Math.Max(1, rate / 20);
+                    var count = Math.Max(1, (rate.Value?.GetDataAs<int>() ?? 200) / 20);
                     var text  = carry;
 
                     for (var i = 0; i < count; i++) text += BuildLine(40 + _emitted++) + "\n";
@@ -94,8 +91,9 @@ namespace Tesserae.Tests.Samples
             stop.OnClick(Stop);
 
             var clear = Button("Clear").OnClick(() => build.Clear());
-            var follow = TextBlock("Following").Small().Secondary();
-            build.OnFollowChanged(f => follow.Text(f ? "Following" : "Scrolled up: not following"));
+            var following = new State<bool>(true);
+            var follow    = TextBlock(() => following.Value ? "Following" : "Scrolled up: not following").Small().Secondary();
+            build.OnFollowChanged(f => following.Value = f);
 
             // A long log: 200,000 lines, only those on screen are in the page
             var big = new LogViewer().LineNumbers().Severity(LogViewer.DetectSeverity).DownloadName("worker.log").H(420.px());

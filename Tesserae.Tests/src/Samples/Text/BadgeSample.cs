@@ -45,7 +45,7 @@ namespace Tesserae.Tests.Samples
                         Tag("Suggested").AI().Outline().Pill(),
                         Chip("AI draft").AI().OnRemove(c => Toast().Success("Dismissed the suggestion")))
                 )).SetTitle("Usage")))
-               .SeeAlso(typeof(ButtonSample), typeof(MetricSample), typeof(DeltaComponentSample), typeof(ContextCardSample), typeof(AIVariantsSample));
+               .SeeAlso(typeof(ButtonSample), typeof(MetricSample), typeof(ContextCardSample), typeof(AIVariantsSample));
         }
 
         public HTMLElement Render() => _content.Render();

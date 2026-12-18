@@ -1,3 +1,4 @@
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -7,13 +8,17 @@ namespace Tesserae.Tests.Samples
     [SampleDetails(Group = SampleGroup.AI, Order = 70, Icon = UIcons.BullseyeArrow, Description = "Actions to take on one object, beside its identity")]
     public class ActionCardSample : IComponent, ISample
     {
-        private readonly IComponent _content;
-        private readonly TextBlock  _lastAction;
+        private readonly IComponent    _content;
+        private readonly State<string> _lastAction = new State<string>("Nothing chosen yet.");
+
+        private sealed class Sent
+        {
+            public int    Id;
+            public string Text;
+        }
 
         public ActionCardSample()
         {
-            _lastAction = TextBlock("Nothing chosen yet.").Small().Foreground(Theme.Secondary.Foreground);
-
             _content = SectionStack().Secondary()
                 .SampleTitle(typeof(ActionCardSample), UIcons.BullseyeArrow, "Actions to take on one object, drawn beside its identity")
                 .FlatSection(VStack().WS().Children(Overview()))
@@ -44,7 +49,7 @@ namespace Tesserae.Tests.Samples
         // loaded - which throws and leaves the whole gallery blank in a Release build.
         private void Report(string label, string text, string data)
         {
-            _lastAction.Text = $"Chose \"{text}\" on {label} (data: {data ?? "none"})";
+            _lastAction.Value = $"Chose \"{text}\" on {label} (data: {data ?? "none"})";
         }
 
         private ActionCard<string> Acme()
@@ -67,7 +72,7 @@ namespace Tesserae.Tests.Samples
             return FeatureCard("Overview", "The object on the left, what to do with it on the right",
                 "ActionCard offers actions about one object. The left column names the object - an icon tile, a label, a second line and an optional detail line, the same parts as a ContextCard. The right column lists the actions as ToolCall-style rows, each with an icon saying what kind of action it is. Clicking one calls OnAction with the item, whose Data is typed by the card (here a string) so the handler needs no cast.",
                 Acme(),
-                _lastAction);
+                TextBlock(_lastAction).Small().Foreground(Theme.Secondary.Foreground));
         }
 
         // ---------- Facts ----------
@@ -172,6 +177,8 @@ namespace Tesserae.Tests.Samples
 
         private IComponent InAChat()
         {
+            var sent       = new StateList<Sent>();
+            var nextId     = 0;
             var transcript = VStack().WS().Gap(12.px());
 
             transcript.Children(
@@ -182,13 +189,13 @@ namespace Tesserae.Tests.Samples
                     .AddAction("Which of the 14 tickets are still open?",          UIcons.Inbox)
                     .AddAction("How has their order volume changed this quarter?", UIcons.ChartLineUp)
                     .AddAction("Who owns the account on our side?",                UIcons.Users)
-                    .OnAction(text => transcript.Add(
-                        TextBlock(text).Wrap().Padding(8.px()).Background(Theme.Secondary.Background).AlignEnd())));
+                    .OnAction(text => sent.Add(new Sent { Id = nextId++, Text = text })));
 
             return FeatureCard("In a chat", "Under the answer that mentioned the object, as a chat would",
                 "The usual home: below the answer, after any tool calls. Here OnAction appends the chosen action to the transcript, as a chat would send it.",
                 ToolCall(UIcons.Search, "Search tickets status:escalated month:2026-09"),
-                transcript);
+                transcript,
+                ForEach(sent, m => m.Id, m => TextBlock(m.Text).Wrap().Padding(8.px()).Background(Theme.Secondary.Background).AlignEnd().MT(12)).WS());
         }
 
         public HTMLElement Render() => _content.Render();

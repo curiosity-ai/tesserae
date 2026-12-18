@@ -1,7 +1,10 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 
 namespace Tesserae
 {
@@ -12,25 +15,26 @@ namespace Tesserae
     [Transpose.Name("tss.ItemsList")]
     public sealed class ItemsList : IComponent, ISpecialCaseStyling
     {
-        private readonly Grid             _grid;
-        private readonly Stack            _stack;
-        private readonly UnitSize         _maxStackItemSize;
-        private readonly DeferedComponent _defered;
-        private          Func<IComponent> _emptyListMessageGenerator;
+        private readonly Grid                   _grid;
+        private readonly Stack                  _stack;
+        private readonly HTMLElement            _container;
+        private readonly UnitSize               _maxStackItemSize;
+        private readonly State<Func<IComponent>> _emptyListMessageGenerator = new State<Func<IComponent>>(null, name: "ItemsList.EmptyMessage");
+
         /// <summary>
         /// Initializes a new instance of this class.
         /// </summary>
-        public ItemsList(IComponent[] items, params UnitSize[] columns) : this(new ObservableList<IComponent>(initialValues: items ?? new IComponent[0]), columns) { }
+        public ItemsList(IComponent[] items, params UnitSize[] columns) : this(new StateList<IComponent>(items ?? new IComponent[0]), columns) { }
 
         /// <summary>
-        /// Adds the given items to the component.
+        /// The items of the list. A change to the list updates the component.
         /// </summary>
-        public ObservableList<IComponent> Items { get; }
+        public StateList<IComponent> Items { get; }
 
         /// <summary>
         /// Gets or sets the styling container.
         /// </summary>
-        public HTMLElement StylingContainer => _defered.Container;
+        public HTMLElement StylingContainer => _container;
 
         /// <summary>
         /// Gets whether a sizing helper applied to this component should tag it so a wrapper-building container hoists the style onto the wrapper.
@@ -40,9 +44,9 @@ namespace Tesserae
         /// <summary>
         /// Initializes a new instance of this class.
         /// </summary>
-        public ItemsList(ObservableList<IComponent> items, params UnitSize[] columns)
+        public ItemsList(StateList<IComponent> items, params UnitSize[] columns)
         {
-            Items = items ?? new ObservableList<IComponent>();
+            Items = items ?? new StateList<IComponent>();
 
             if (columns.Length < 2)
             {
@@ -55,54 +59,35 @@ namespace Tesserae
                 _grid = Grid(columns).NoDefaultMargin().WS().MinHeight(0.px()).MaxHeight(100.percent()).Scroll();
             }
 
-            _emptyListMessageGenerator = null;
+            _container = Div(Att("tss-itemslist"), _grid is object ? _grid.Render() : _stack.Render());
 
-            _defered = DeferedComponent.Observe(
-                Items,
-                observedItems =>
-                {
-                    if (!observedItems.Any())
-                    {
-                        if (_emptyListMessageGenerator is object)
-                        {
-                            if (_grid is object)
-                            {
-                                return _grid.Children(_emptyListMessageGenerator().GridColumnStretch()).AsTask();
-                            }
-                            else
-                            {
-                                return _stack.Children(_emptyListMessageGenerator().WS().HeightStretch()).AsTask();
-                            }
-                        }
-                        else
-                        {
-                            if (_grid is object)
-                            {
-                                _grid.Clear();
-                                return _grid.AsTask();
-                            }
-                            else
-                            {
-                                _stack.Clear();
-                                return _stack.AsTask();
-                            }
-                        }
-                    }
-                    else
-                    {
-                        if (_grid is object)
-                        {
-                            return _grid.Children(observedItems).AsTask();
-                        }
-                        else
-                        {
-                            return _stack.Children(observedItems.Select(i => i.Width(_maxStackItemSize)).ToArray()).AsTask();
-                        }
-                    }
-                }
-            );
+            // Keyed by each item's rendered element: an item that stays in the list keeps its element, which is moved
+            // at most, never rebuilt. Only items that join or leave the list touch the DOM.
+            var target = _grid is object ? _grid.Render() : _stack.InnerElement;
+            this.RestartOnMount();
+            KeyedList.Mount(this, target, Rows, element => element, AsItem, "ItemsList");
+        }
 
-            _defered.Class("tss-itemslist");
+        private HTMLElement _emptyElement;
+
+        private IReadOnlyList<HTMLElement> Rows()
+        {
+            var items = Items.ToArray();
+            if (items.Length > 0) return items.Select(i => i.Render()).ToArray();
+
+            var emptyMessage = _emptyListMessageGenerator.Value;
+            if (emptyMessage is null) return new HTMLElement[0];
+
+            var message = emptyMessage();
+            _emptyElement = (_grid is object ? message.GridColumnStretch() : message.WS().HeightStretch()).Render();
+            return new[] { _emptyElement };
+        }
+
+        private HTMLElement AsItem(HTMLElement element)
+        {
+            if (_grid is object) return Grid.GetItem(Raw(element), forceAdd: true);
+            if (element == _emptyElement) return Stack.GetItem(Raw(element), forceAdd: true);
+            return Stack.GetItem(Raw(element).Width(_maxStackItemSize), forceAdd: true);
         }
 
         /// <summary>
@@ -110,14 +95,13 @@ namespace Tesserae
         /// </summary>
         public ItemsList WithEmptyMessage(Func<IComponent> emptyListMessageGenerator)
         {
-            _emptyListMessageGenerator = emptyListMessageGenerator ?? throw new ArgumentNullException(nameof(emptyListMessageGenerator));
-            _defered.Refresh();
+            _emptyListMessageGenerator.Value = emptyListMessageGenerator ?? throw new ArgumentNullException(nameof(emptyListMessageGenerator));
             return this;
         }
 
         /// <summary>
         /// Renders the component's root HTML element.
         /// </summary>
-        public HTMLElement Render() => _defered.Render();
+        public HTMLElement Render() => _container;
     }
 }
