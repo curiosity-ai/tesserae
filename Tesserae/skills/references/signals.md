@@ -238,6 +238,16 @@ TextBlock(() => board.Current.Value.Title.Value);
 Read through the chain inside the function. `TextBlock(board.Current.Value.Title)` binds the `Title`
 of the card that is current now, and does not follow a new `Current`.
 
+Such a class reads straight from a server response. `Transpose.Newtonsoft.Json` and
+`Transpose.System.Text.Json` read a `State<T>` member from a plain `T` and a `StateList<T>` member from
+an array, and write them back the same way. The `State` a member already holds is kept and gets the
+new value, so its bindings update.
+
+```csharp
+var board = JsonConvert.DeserializeObject<Board>(json);  // {"Current": {"Id": 1, "Title": "milk"}}
+JsonConvert.PopulateObject(newJson, board);              // same State objects, new values
+```
+
 ## No server rendering
 
 Tesserae renders in the browser only. Components are C# objects built on the client, so there is
