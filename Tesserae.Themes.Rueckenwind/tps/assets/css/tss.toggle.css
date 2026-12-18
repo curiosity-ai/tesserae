@@ -15,7 +15,7 @@ body.tss-theme-rueckenwind {
 }
 
 body.tss-theme-rueckenwind.tss-dark-mode {
-    --tss-rk-switch-off: rgba(255, 255, 255, 0.15);
+    --tss-rk-switch-off: rgba(255, 255, 255, 0.10);
 }
 
 body.tss-theme-rueckenwind .tss-toggle-container .tss-toggle-mark {

@@ -62,3 +62,51 @@ body.tss-theme-rueckenwind .tss-card-content {
     background-color: var(--tss-rk-surface);
     box-shadow: var(--tss-rk-shadow), 0 0 0 1px var(--tss-rk-ring-subtle);
 }
+
+/* A card with a title (Card(...).SetTitle(...)) is one surface, as in the framework's card with a heading:
+   a white rounded-lg panel with shadow and ring, the title row (text-base semibold, px-6 py-5) split from the
+   body by one gray-200 rule. Tesserae draws it as a header band over a second box of its own; here the band
+   is the panel's colour and the inner box loses its edge. */
+/* Tesserae's own .tss-card.tss-has-layout clears the panel with !important, so it is restated the same way. */
+body.tss-theme-rueckenwind .tss-card.tss-has-layout {
+    overflow: hidden;
+    background: var(--tss-rk-surface) !important;
+    box-shadow: var(--tss-rk-shadow), 0 0 0 1px var(--tss-rk-ring-subtle) !important;
+}
+
+body.tss-theme-rueckenwind.tss-dark-mode .tss-card.tss-has-layout {
+    background: rgba(255, 255, 255, 0.05) !important;
+    box-shadow: 0 0 0 1px var(--tss-rk-ring-subtle) !important;
+}
+
+body.tss-theme-rueckenwind .tss-card.tss-has-layout > .tss-card-header {
+    padding: 20px 24px;
+    border: 0;
+    border-bottom: 1px solid var(--tss-default-border-color);
+    border-radius: 0;
+    background-color: transparent;
+}
+
+body.tss-theme-rueckenwind .tss-card.tss-has-layout > .tss-card-content,
+body.tss-theme-rueckenwind .tss-card.tss-has-layout > .tss-card-content:hover {
+    padding: 20px 24px;
+    border: 0;
+    border-radius: 0;
+    background-color: transparent;
+    box-shadow: none;
+}
+
+body.tss-theme-rueckenwind .tss-card.tss-has-layout > .tss-card-footer {
+    padding: 12px 24px;
+    border: 0;
+    border-top: 1px solid var(--tss-default-border-color);
+    border-radius: 0;
+}
+
+body.tss-theme-rueckenwind .tss-card-title,
+body.tss-theme-rueckenwind .tss-card-title .tss-textblock {
+    font-size: var(--tss-font-size-smallplus);
+    font-weight: var(--tss-font-weight-semibold);
+    line-height: 24px;
+    color: var(--tss-rk-heading);
+}

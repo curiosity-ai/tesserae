@@ -26,7 +26,8 @@
      5. Focus on a field is the same ring at 2px in indigo-600; focus on
         anything else is a 2px indigo outline, 2px clear of the control.
      6. Depth is the five-step shadow scale (sm, base, md, lg, xl), each two
-        soft layers at 10% black; dark mode leans on rings instead.
+        soft layers at 10% black, the same in dark mode, where the white/10
+        rings carry the edges instead.
      7. Dark mode is gray-900 with surfaces at white/5 and rings at white/10;
         the accent lightens to indigo-500 for fills and indigo-400 for text.
    ========================================================================== */
@@ -39,7 +40,7 @@ body.tss-theme-rueckenwind {
     --tss-rk-accent-text: #4f46e5;       /* indigo-600 as a label */
     --tss-rk-accent-soft: #eef2ff;       /* indigo-50 */
     --tss-rk-accent-soft-text: #4338ca;  /* indigo-700 */
-    --tss-rk-accent-soft-ring: rgba(79, 70, 229, 0.15);
+    --tss-rk-accent-soft-ring: rgba(67, 56, 202, 0.10);  /* indigo-700/10 */
     --tss-rk-surface: #ffffff;           /* a card, a menu, a dialog */
     --tss-rk-surface-muted: #f9fafb;     /* gray-50: a table head, a card footer */
     --tss-rk-input-bg: #ffffff;
@@ -68,7 +69,7 @@ body.tss-theme-rueckenwind {
     --tss-rk-blue: #2563eb;              /* blue-600: information */
     --tss-rk-blue-soft: #eff6ff;
     --tss-rk-blue-soft-text: #1d4ed8;
-    --tss-rk-blue-soft-ring: rgba(37, 99, 235, 0.10);
+    --tss-rk-blue-soft-ring: rgba(29, 78, 216, 0.10);    /* blue-700/10 */
     --tss-rk-focus: #4f46e5;
     --tss-rk-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
     --tss-rk-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
@@ -277,7 +278,7 @@ body.tss-theme-rueckenwind.tss-dark-mode {
     --tss-rk-red-soft: rgba(248, 113, 113, 0.10);
     --tss-rk-red-soft-text: #f87171;
     --tss-rk-red-soft-ring: rgba(248, 113, 113, 0.20);
-    --tss-rk-red-ring: rgba(248, 113, 113, 0.50);
+    --tss-rk-red-ring: rgba(239, 68, 68, 0.50);   /* red-500/50 */
     --tss-rk-green: #4ade80;
     --tss-rk-green-soft: rgba(74, 222, 128, 0.10);
     --tss-rk-green-soft-text: #4ade80;
@@ -291,12 +292,14 @@ body.tss-theme-rueckenwind.tss-dark-mode {
     --tss-rk-blue-soft-text: #60a5fa;
     --tss-rk-blue-soft-ring: rgba(96, 165, 250, 0.30);
     --tss-rk-focus: #6366f1;
-    --tss-rk-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
-    --tss-rk-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.4), 0 1px 2px -1px rgba(0, 0, 0, 0.4);
-    --tss-rk-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -2px rgba(0, 0, 0, 0.4);
-    --tss-rk-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -4px rgba(0, 0, 0, 0.5);
-    --tss-rk-shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5);
-    --tss-rk-shadow-2xl: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+    /* The framework does not deepen its shadows in dark mode: the same 5-10% black, all but invisible on
+       gray-900, so depth there comes from the white/10 rings. */
+    --tss-rk-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --tss-rk-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+    --tss-rk-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+    --tss-rk-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+    --tss-rk-shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    --tss-rk-shadow-2xl: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
 
     --tss-default-background-color-root: 17, 24, 39;      /* gray-900 */
     --tss-default-foreground-color-root: 255, 255, 255;
@@ -441,7 +444,9 @@ body.tss-theme-rueckenwind.tss-dark-mode {
     --tss-ring-color: var(--tss-rk-focus);
 }
 
+/* text-sm/5: 14px on a 20px line (Tesserae's own text sits on 1.4, 19.6px). */
 body.tss-theme-rueckenwind {
+    line-height: 1.4286;
     font-feature-settings: "cv11" 1, "ss01" 1;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;

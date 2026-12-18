@@ -22,6 +22,7 @@ body.tss-theme-rueckenwind .tss-btn:not(.tss-sidebar-btn):not(.tss-sidebar-comma
 }
 
 body.tss-theme-rueckenwind .tss-btn:where(:not(.tss-sidebar-btn):not(.tss-sidebar-command):not(.tss-btn-link)) {
+    min-width: 0;
     min-height: 36px;
     padding: 0 12px;
     line-height: 20px;
@@ -40,10 +41,11 @@ body.tss-theme-rueckenwind .tss-btn.tss-btn-less-padding {
     padding: 0 8px;
 }
 
+/* Small is the framework's "sm" button: 28px, px-2, plain rounded (4px). */
 body.tss-theme-rueckenwind .tss-btn.tss-small:where(:not(.tss-sidebar-btn):not(.tss-sidebar-command)) {
     min-height: 28px;
-    padding: 0 10px;
-    border-radius: var(--tss-border-radius-md);
+    padding: 0 8px;
+    border-radius: var(--tss-border-radius-sm);
 }
 
 body.tss-theme-rueckenwind .tss-btn.tss-btn-only-icon:where(:not(.tss-sidebar-btn):not(.tss-sidebar-command)) {
@@ -60,10 +62,53 @@ body.tss-theme-rueckenwind .tss-btn:focus-visible {
     box-shadow: var(--tss-btn-focus-shadow) !important;
 }
 
-/* Disabled: Tesserae's own disabled fill and label (gray-50, gray-400), no shadow. */
+/* Disabled: the control as it was, at 50% (disabled:opacity-50). Tesserae itself repaints a disabled button
+   grey; here a disabled primary stays indigo, only faded. */
 body.tss-theme-rueckenwind .tss-btn.tss-disabled {
     cursor: not-allowed;
-    box-shadow: none;
+    opacity: .5;
+}
+
+body.tss-theme-rueckenwind .tss-btn.tss-btn-default.tss-disabled,
+body.tss-theme-rueckenwind .tss-btn.tss-btn-default.tss-disabled .tss-fontcolor-default {
+    background-color: transparent;
+    border-color: transparent;
+    color: var(--tss-rk-heading);
+}
+
+body.tss-theme-rueckenwind .tss-btn.tss-btn-primary.tss-disabled:not(.tss-btn-nobg):not(.tss-btn-link),
+body.tss-theme-rueckenwind .tss-btn.tss-btn-danger.tss-disabled:not(.tss-btn-nobg):not(.tss-btn-link),
+body.tss-theme-rueckenwind .tss-btn.tss-btn-success.tss-disabled:not(.tss-btn-nobg):not(.tss-btn-link),
+body.tss-theme-rueckenwind .tss-btn.tss-btn-warning.tss-disabled:not(.tss-btn-nobg):not(.tss-btn-link) {
+    box-shadow: var(--tss-rk-shadow-sm);
+}
+
+body.tss-theme-rueckenwind .tss-btn.tss-btn-primary.tss-disabled:not(.tss-btn-nobg):not(.tss-btn-link),
+body.tss-theme-rueckenwind .tss-btn.tss-btn-primary.tss-disabled:not(.tss-btn-nobg):not(.tss-btn-link) .tss-fontcolor-default {
+    background-color: var(--tss-primary-background-color);
+    border-color: var(--tss-primary-background-color);
+    color: var(--tss-primary-foreground-color);
+}
+
+body.tss-theme-rueckenwind .tss-btn.tss-btn-danger.tss-disabled:not(.tss-btn-nobg):not(.tss-btn-link),
+body.tss-theme-rueckenwind .tss-btn.tss-btn-danger.tss-disabled:not(.tss-btn-nobg):not(.tss-btn-link) .tss-fontcolor-default {
+    background-color: var(--tss-danger-background-color);
+    border-color: var(--tss-danger-background-color);
+    color: var(--tss-danger-foreground-color);
+}
+
+body.tss-theme-rueckenwind .tss-btn.tss-btn-success.tss-disabled:not(.tss-btn-nobg):not(.tss-btn-link),
+body.tss-theme-rueckenwind .tss-btn.tss-btn-success.tss-disabled:not(.tss-btn-nobg):not(.tss-btn-link) .tss-fontcolor-default {
+    background-color: var(--tss-success-background-color);
+    border-color: var(--tss-success-background-color);
+    color: var(--tss-success-foreground-color);
+}
+
+body.tss-theme-rueckenwind .tss-btn.tss-btn-warning.tss-disabled:not(.tss-btn-nobg):not(.tss-btn-link),
+body.tss-theme-rueckenwind .tss-btn.tss-btn-warning.tss-disabled:not(.tss-btn-nobg):not(.tss-btn-link) .tss-fontcolor-default {
+    background-color: var(--tss-warning-background-color);
+    border-color: var(--tss-warning-background-color);
+    color: var(--tss-warning-foreground-color);
 }
 
 /* Default: a ghost with the heading colour, gray-50 under the pointer, gray-100 pressed. */
@@ -145,10 +190,25 @@ body.tss-theme-rueckenwind .tss-btn.tss-btn-primary.tss-btn-nobg:not(.tss-disabl
     color: var(--tss-rk-accent-text);
 }
 
-/* Link: indigo, semibold, underlined under the pointer. */
+/* Link: bare indigo text, text-sm/6 semibold, no box (the default tone's heading colour is not used here). */
+body.tss-theme-rueckenwind .tss-btn.tss-btn-link:not(.tss-btn-danger):not(.tss-btn-success):not(.tss-btn-warning),
+body.tss-theme-rueckenwind .tss-btn.tss-btn-link:not(.tss-btn-danger):not(.tss-btn-success):not(.tss-btn-warning) .tss-fontcolor-default,
+body.tss-theme-rueckenwind .tss-btn.tss-btn-link:not(.tss-btn-danger):not(.tss-btn-success):not(.tss-btn-warning):hover .tss-fontcolor-default {
+    color: var(--tss-rk-accent-text);
+}
+
 body.tss-theme-rueckenwind .tss-btn.tss-btn-link,
 body.tss-theme-rueckenwind .tss-btn.tss-btn-link .tss-fontcolor-default {
     font-weight: var(--tss-font-weight-semibold);
+}
+
+body.tss-theme-rueckenwind .tss-btn.tss-btn-link:where(:not(.tss-sidebar-btn):not(.tss-sidebar-command)) {
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    line-height: 20px;
+    border-radius: 0;
+    background: transparent;
 }
 
 /* Split button: one control in two halves. */

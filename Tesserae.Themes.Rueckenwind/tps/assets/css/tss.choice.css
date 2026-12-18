@@ -21,6 +21,8 @@ body.tss-theme-rueckenwind .tss-option-container .tss-option-mark {
 
 body.tss-theme-rueckenwind .tss-option-container .tss-option-text {
     margin-left: 12px;
+    font-weight: 500;
+    line-height: 24px;
 }
 
 body.tss-theme-rueckenwind .tss-option-container:not(.tss-disabled):hover .tss-option-mark {

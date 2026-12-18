@@ -2,7 +2,7 @@
    Rückenwind theme - SegmentedPivot
    --------------------------------------------------------------------------
    Pill tabs: a quiet row where the current tab is an indigo-100 pill with
-   indigo-700 text (dark: white/10 with white text) and the others gray-500,
+   indigo-700 text (dark: gray-800 with white text) and the others gray-500,
    darkening under the pointer.
    ========================================================================== */
 
@@ -29,6 +29,7 @@ body.tss-theme-rueckenwind .tss-segmentedpivot-tab {
 body.tss-theme-rueckenwind .tss-segmentedpivot-tab,
 body.tss-theme-rueckenwind .tss-segmentedpivot-tab *:not(.tss-token):not(.tss-token *) {
     color: var(--tss-rk-muted);
+    font-weight: 500;
 }
 
 body.tss-theme-rueckenwind .tss-segmentedpivot-tab:hover,
@@ -50,7 +51,7 @@ body.tss-theme-rueckenwind .tss-segmentedpivot-tab.tss-segmentedpivot-selected *
 
 body.tss-theme-rueckenwind.tss-dark-mode .tss-segmentedpivot-tab.tss-segmentedpivot-selected,
 body.tss-theme-rueckenwind.tss-dark-mode .tss-segmentedpivot-tab.tss-segmentedpivot-selected:hover {
-    background: rgba(255, 255, 255, 0.10);
+    background: #1f2937;
 }
 
 body.tss-theme-rueckenwind.tss-dark-mode .tss-segmentedpivot-tab.tss-segmentedpivot-selected,

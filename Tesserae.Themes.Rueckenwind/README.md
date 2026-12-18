@@ -39,19 +39,25 @@ The rules every stylesheet in the package follows:
 
 1. **One gray, one accent.** Indigo marks the primary action, what is selected and what has focus. Red, green and
    yellow only ever mean danger, success and warning.
-2. **Inter at text-sm.** 14px/20px body, 12px/16px small print; weight 600 labels (buttons, headings, table heads),
-   500 for badges and tabs.
+2. **Inter at text-sm.** 14px on a 20px line, 12px/16px small print; weight 600 labels (buttons, headings, table
+   heads), 500 for badges, tabs, form labels and checkbox / radio labels.
 3. **Corners**: rounded-md (6px) on controls, rounded-lg (8px) on cards, menus and dialogs, full on toggles and pills.
-4. **Edges are rings.** Fields and selects carry an inset 1px gray-300 ring plus shadow-sm; cards and floating
+4. **Edges are rings.** Fields carry an inset 1px gray-300 ring plus shadow-sm (selects the ring alone); cards and floating
    panels carry a gray-900/5 ring under their shadow. An edge never changes a control's size.
 5. **Focus**: a field turns its ring into 2px indigo inside its own edge; buttons and tabs draw the toolkit's inset
    ring in indigo; anything else gets a 2px indigo outline 2px off the control.
-6. **Depth** is the five-step shadow scale (sm, base, md, lg, xl). Dark mode drops card shadows and leans on
-   white/10 rings.
-7. **Badges are soft**: a 50 tint, 700 text and an inset ring of the 600 at 10-20%, in every tone.
-8. **Scrollbars**: a slim rounded thumb on a clear track: a ghost at rest, gray while the pointer is over the
+6. **Depth** is the five-step shadow scale (sm, base, md, lg, xl), the same 5-10% black in both modes; in dark
+   mode the white/10 rings carry the edges.
+7. **Buttons** have no minimum width, a 50% disabled state that keeps their colour, a 28px small size with 4px
+   corners, and a link button that is bare indigo text. The default button stays a ghost (toolbars are built from it);
+   the framework's white "secondary" button has no Tesserae counterpart.
+8. **Badges are soft**: 24px, a 50 tint, 700 text and an inset ring of the 600/700 at 10-20%, in every tone.
+9. **A Banner is the alert** (rounded-md, p-4, 50 tint, no border, bare 400 icon, 800 title, 700 text); in a toast
+   it is the white notification. **A titled Card is one surface**: white, shadow and ring, the title row split from
+   the body by one gray-200 rule.
+10. **Scrollbars**: a slim rounded thumb on a clear track: a ghost at rest, gray while the pointer is over the
    scroller, darker under the pointer, indigo while dragged. CSS only.
-9. **Chart series** follow indigo, cyan, amber, pink, emerald, violet, orange and slate (`--tss-chart-series-N`).
+11. **Chart series** follow indigo, cyan, amber, pink, emerald, violet, orange and slate (`--tss-chart-series-N`).
 
 Tokens are `--tss-rk-*`, declared once in `tss.common.css`, light and dark; the component stylesheets read those
 rather than hex values.

@@ -13,7 +13,7 @@ body.tss-theme-rueckenwind .tss-token:not(.tss-token-ai) {
     --tss-rk-tk-fg: var(--tss-rk-gray-soft-text);
     --tss-rk-tk-ring: var(--tss-rk-gray-soft-ring);
     gap: 4px;
-    padding: 2px 8px;
+    padding: 4px 8px;
     border: 0;
     border-radius: var(--tss-border-radius-md);
     font-size: var(--tss-font-size-xsmall);
@@ -96,4 +96,19 @@ body.tss-theme-rueckenwind .tss-token .tss-token-remove {
 body.tss-theme-rueckenwind .tss-token .tss-token-remove:hover {
     opacity: 1;
     background: var(--tss-rk-tk-ring);
+}
+
+/* Dark: the framework's dark badges are not uniform: indigo text is the 400, green tints from the 500,
+   yellow text is the 500. */
+body.tss-theme-rueckenwind.tss-dark-mode .tss-token.tss-token-primary {
+    --tss-rk-tk-fg: #818cf8;
+}
+
+body.tss-theme-rueckenwind.tss-dark-mode .tss-token.tss-token-success {
+    --tss-rk-tk-bg: rgba(34, 197, 94, 0.10);
+    --tss-rk-tk-ring: rgba(34, 197, 94, 0.20);
+}
+
+body.tss-theme-rueckenwind.tss-dark-mode .tss-token.tss-token-warning {
+    --tss-rk-tk-fg: #eab308;
 }

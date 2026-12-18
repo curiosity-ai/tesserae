@@ -59,3 +59,14 @@ body.tss-theme-rueckenwind .tss-contextmenu-item.tss-contextmenu-item-separator:
 body.tss-theme-rueckenwind .tss-contextmenu-item.tss-contextmenu-item-separator:focus {
     background-color: transparent;
 }
+
+body.tss-theme-rueckenwind.tss-dark-mode .tss-contextmenu-item {
+    color: #d1d5db;
+}
+
+body.tss-theme-rueckenwind.tss-dark-mode .tss-contextmenu-item:hover,
+body.tss-theme-rueckenwind.tss-dark-mode .tss-contextmenu-item.tss-selected,
+body.tss-theme-rueckenwind.tss-dark-mode .tss-contextmenu-item:focus {
+    background-color: rgba(255, 255, 255, 0.05);
+    color: #ffffff;
+}

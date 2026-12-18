@@ -36,7 +36,8 @@
                 "tps/assets/css/tss.toast.css",
                 "tps/assets/css/tss.toggle.css",
                 "tps/assets/css/tss.tooltip.css",
-                "tps/assets/css/tss.message.css"
+                "tps/assets/css/tss.message.css",
+                "tps/assets/css/tss.banner.css"
             ],
             "output": "assets/css"
         },

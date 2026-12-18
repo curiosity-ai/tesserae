@@ -22,6 +22,8 @@ body.tss-theme-rueckenwind .tss-checkbox-container .tss-checkbox-mark {
 
 body.tss-theme-rueckenwind .tss-checkbox-container .tss-checkbox-text {
     margin-left: 12px;
+    font-weight: 500;
+    line-height: 24px;
 }
 
 body.tss-theme-rueckenwind .tss-checkbox-container:not(.tss-disabled):hover .tss-checkbox-mark {

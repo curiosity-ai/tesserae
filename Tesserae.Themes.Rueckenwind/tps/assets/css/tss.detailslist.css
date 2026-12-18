@@ -7,7 +7,7 @@
    ========================================================================== */
 
 body.tss-theme-rueckenwind {
-    --tss-detailslist-default-padding: 14px 12px;
+    --tss-detailslist-default-padding: 16px 12px;
     --tss-detailslist-compact-padding: 8px 12px;
 }
 
@@ -17,6 +17,8 @@ body.tss-theme-rueckenwind .tss-detailslist-header {
 }
 
 body.tss-theme-rueckenwind .tss-detailslist-column-header {
+    padding-top: 14px;
+    padding-bottom: 14px;
     font-weight: var(--tss-font-weight-semibold);
     color: var(--tss-rk-heading);
 }

@@ -2,7 +2,7 @@
    Rückenwind theme - Tooltip
    --------------------------------------------------------------------------
    A text tooltip is the small dark chip: gray-900 (dark: gray-700), white
-   text-xs, rounded-md, px-2 py-1, shadow-sm. A tooltip that holds a component
+   text-xs, rounded-md, px-2 py-1 (24px tall), shadow-sm. A tooltip that holds a component
    is the floating panel: white rounded-lg with shadow-lg and a gray-900/5 ring.
    ========================================================================== */
 
@@ -17,7 +17,7 @@ body.tss-theme-rueckenwind .tippy-box:not([data-theme~='tss-popover']) {
 }
 
 body.tss-theme-rueckenwind .tippy-box:not([data-theme~='tss-popover']) > .tippy-content {
-    padding: 6px 8px;
+    padding: 4px 8px;
 }
 
 body.tss-theme-rueckenwind .tippy-box:not([data-theme~='tss-popover']) > .tippy-arrow {

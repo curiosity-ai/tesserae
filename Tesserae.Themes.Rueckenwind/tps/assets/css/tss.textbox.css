@@ -54,10 +54,17 @@ body.tss-theme-rueckenwind .tss-textbox[readonly]:not(.tss-disabled):not(.tss-te
     box-shadow: inset 0 0 0 1px var(--tss-default-border-color);
 }
 
+/* Invalid: red-300 ring and red-900 text (dark: red-500/50 and red-400), no shadow. */
 body.tss-theme-rueckenwind .tss-textbox-container.tss-invalid .tss-textbox,
 body.tss-theme-rueckenwind .tss-textbox-container.tss-autocompletebox-invalid .tss-textbox {
     border: 0;
-    box-shadow: inset 0 0 0 1px var(--tss-rk-red-ring), var(--tss-rk-shadow-sm);
+    color: #7f1d1d;
+    box-shadow: inset 0 0 0 1px var(--tss-rk-red-ring);
+}
+
+body.tss-theme-rueckenwind.tss-dark-mode .tss-textbox-container.tss-invalid .tss-textbox,
+body.tss-theme-rueckenwind.tss-dark-mode .tss-textbox-container.tss-autocompletebox-invalid .tss-textbox {
+    color: #f87171;
 }
 
 body.tss-theme-rueckenwind .tss-textbox-container.tss-invalid .tss-textbox:focus,
@@ -68,8 +75,16 @@ body.tss-theme-rueckenwind .tss-textbox-container.tss-autocompletebox-invalid .t
 body.tss-theme-rueckenwind .tss-textbox-error {
     color: var(--tss-rk-red);
     font-size: var(--tss-font-size-small);
+    font-weight: var(--tss-font-weight-regular);
     line-height: 20px;
     margin-top: 4px;
+}
+
+/* Dark: a disabled field is the same white/5 well, only not interactive. */
+body.tss-theme-rueckenwind.tss-dark-mode .tss-textbox.tss-disabled,
+body.tss-theme-rueckenwind.tss-dark-mode .tss-textbox.tss-disabled:hover {
+    background: var(--tss-rk-input-bg);
+    box-shadow: inset 0 0 0 1px var(--tss-rk-ring);
 }
 
 body.tss-theme-rueckenwind .tss-textbox.tss-textbox-noborder,

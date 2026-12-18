@@ -2,7 +2,7 @@
    Rückenwind theme - Dropdown
    --------------------------------------------------------------------------
    The select: the text field's box (white, rounded-md, inset gray-300 ring,
-   shadow-sm, 2px indigo ring on focus) with a gray-400 chevron. The listbox
+   2px indigo ring on focus; no shadow, as the framework's select has none) with a gray-400 chevron. The listbox
    is a rounded-md white panel with shadow-lg and a black/5 ring; the active
    option is indigo-600 with white text, the chosen one semibold.
    ========================================================================== */
@@ -13,7 +13,7 @@ body.tss-theme-rueckenwind .tss-dropdown-container {
     border: 0;
     border-radius: var(--tss-border-radius-md);
     background: var(--tss-rk-input-bg);
-    box-shadow: inset 0 0 0 1px var(--tss-rk-ring), var(--tss-rk-shadow-sm);
+    box-shadow: inset 0 0 0 1px var(--tss-rk-ring);
     transition: box-shadow var(--tss-rk-ease);
 }
 
@@ -24,13 +24,13 @@ body.tss-theme-rueckenwind .tss-dropdown-container > .tss-dropdown {
 
 body.tss-theme-rueckenwind .tss-dropdown-container:hover {
     border: 0;
-    box-shadow: inset 0 0 0 1px var(--tss-rk-ring), var(--tss-rk-shadow-sm);
+    box-shadow: inset 0 0 0 1px var(--tss-rk-ring);
 }
 
 body.tss-theme-rueckenwind .tss-dropdown-container:has(> .tss-dropdown:focus-visible),
 body.tss-theme-rueckenwind .tss-dropdown-container:has(input:focus-visible) {
     border: 0;
-    box-shadow: inset 0 0 0 2px var(--tss-rk-focus), var(--tss-rk-shadow-sm);
+    box-shadow: inset 0 0 0 2px var(--tss-rk-focus);
 }
 
 body.tss-theme-rueckenwind .tss-dropdown-container :focus-visible {
@@ -56,7 +56,7 @@ body.tss-theme-rueckenwind .tss-dropdown-container.tss-disabled {
 
 body.tss-theme-rueckenwind .tss-dropdown-container.tss-invalid,
 body.tss-theme-rueckenwind .tss-dropdown-container.tss-invalid:hover {
-    box-shadow: inset 0 0 0 1px var(--tss-rk-red-ring), var(--tss-rk-shadow-sm);
+    box-shadow: inset 0 0 0 1px var(--tss-rk-red-ring);
 }
 
 body.tss-theme-rueckenwind .tss-dropdown-container.tss-invalid > .tss-dropdown {
@@ -64,7 +64,7 @@ body.tss-theme-rueckenwind .tss-dropdown-container.tss-invalid > .tss-dropdown {
 }
 
 body.tss-theme-rueckenwind .tss-dropdown-container.tss-invalid:has(> .tss-dropdown:focus-visible) {
-    box-shadow: inset 0 0 0 2px var(--tss-invalid-border-color), var(--tss-rk-shadow-sm);
+    box-shadow: inset 0 0 0 2px var(--tss-invalid-border-color);
 }
 
 body.tss-theme-rueckenwind .tss-dropdown-container > .tss-dropdown-icon {
@@ -121,6 +121,13 @@ body.tss-theme-rueckenwind .tss-dropdown-item.tss-selected.tss-dropdown-item-foc
     background-color: var(--tss-primary-background-color);
     color: var(--tss-primary-foreground-color);
     box-shadow: none;
+}
+
+/* The active option is indigo-600 in both modes. */
+body.tss-theme-rueckenwind.tss-dark-mode .tss-dropdown-item:hover,
+body.tss-theme-rueckenwind.tss-dark-mode .tss-dropdown-item:focus,
+body.tss-theme-rueckenwind.tss-dark-mode .tss-dropdown-item.tss-dropdown-item-focus {
+    background-color: #4f46e5;
 }
 
 body.tss-theme-rueckenwind .tss-dropdown-popup.tss-no-focus > .tss-dropdown-item.tss-dropdown-item-focus:not(:hover) {
