@@ -194,7 +194,7 @@ namespace Tesserae
         {
             foreach (var card in new IComponent[] { _open, _closed })
             {
-                card.Class("tss-sidebar-status-clickable").Render().addEventListener("click", (Event e) => onClick());
+                DelegatedEvents.On(card.Class("tss-sidebar-status-clickable").Render(), "click", (Event e) => onClick());
             }
             return this;
         }

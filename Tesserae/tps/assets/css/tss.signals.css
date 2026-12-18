@@ -1,0 +1,24 @@
+/* Tesserae.Signals: the Loading and Errored boundaries. The content and the layer over it (the placeholder,
+   the error) share one grid cell, so the boundary is as large as the larger of the two and nothing around it
+   moves when one replaces the other. */
+.tss-signal-boundary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    min-width: 0;
+}
+
+.tss-signal-boundary > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+}
+
+.tss-signal-boundary > .tss-signal-hidden {
+    visibility: hidden;
+}
+
+.tss-signal-boundary > .tss-signal-default-placeholder {
+    width: 100%;
+    height: 100%;
+    min-height: 32px;
+}

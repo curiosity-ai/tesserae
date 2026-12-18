@@ -22,6 +22,7 @@ namespace Tesserae
         private Position _pos { get; set; } = DefaultPosition;
         private bool     _banner = false;
         private bool     _showHideButton;
+        private bool     _dismissClickDelegated;
 
         private bool _dismissOnClick = true;
         private bool _overwrite      = false;
@@ -474,18 +475,7 @@ namespace Tesserae
                 ResetTimeout();
             };
 
-            if (_dismissOnClick)
-            {
-                _toastContainer.onclick = (e) =>
-                {
-                    ClearTimeout();
-                    RemoveAndHide();
-                };
-            }
-            else
-            {
-                _toastContainer.onclick = null;
-            }
+            DelegateDismissClick();
 
             foreach (var kv in OpenToasts)
             {
@@ -507,6 +497,20 @@ namespace Tesserae
             ResetTimeout();
         }
 
+        // Delegated, so a button inside the toast that stops its click still keeps the toast open: a direct
+        // listener here would run before the button's delegated handler.
+        private void DelegateDismissClick()
+        {
+            if (_dismissClickDelegated) return;
+            _dismissClickDelegated = true;
+            DelegatedEvents.On(_toastContainer, "click", _ =>
+            {
+                if (!_dismissOnClick) return;
+                ClearTimeout();
+                RemoveAndHide();
+            });
+        }
+
         private void Fire()
         {
             if (_contentHtml is object && _contentHtml.IsMounted())
@@ -524,14 +528,7 @@ namespace Tesserae
                     ClearTimeout();
                 };
 
-                if (_dismissOnClick)
-                {
-                    _toastContainer.onclick = (e) =>
-                    {
-                        ClearTimeout();
-                        RemoveAndHide();
-                    };
-                }
+                DelegateDismissClick();
 
                 _toastContainer.onmouseleave = (e) =>
                 {

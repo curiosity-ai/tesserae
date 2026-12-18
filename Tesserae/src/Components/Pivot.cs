@@ -373,7 +373,7 @@ namespace Tesserae
 
                 // A middle click closes the tab, the gesture every browser's tab strip teaches. The press is
                 // swallowed too, or platforms that bind the middle button to autoscroll start scrolling the page.
-                title.addEventListener("mousedown", e =>
+                DelegatedEvents.On(title, "mousedown", e =>
                 {
                     if (e.As<MouseEvent>().button == 1) e.preventDefault();
                 });
@@ -629,7 +629,7 @@ namespace Tesserae
             // mousedown rather than pointerdown deliberately. A touch that ends up scrolling
             // the strip never produces one - the browser only synthesizes the mouse events for
             // a tap that stayed put - so a swipe does not select the tab it started on.
-            title.addEventListener("mousedown", e =>
+            DelegatedEvents.On(title, "mousedown", e =>
             {
                 var me = e.As<MouseEvent>();
 
@@ -643,17 +643,19 @@ namespace Tesserae
             // Still on click for the keyboard: Enter and Space on a focused tab arrive as a
             // synthesized click and nothing else. Select is a no-op when the tab is already
             // the current one, so the click that follows a mouse press costs nothing.
-            title.onclick = (e) =>
+            // Delegated: the title is a component of the caller's, and a direct listener here would run
+            // before the handlers of what it holds, and its StopEvent would keep the click from them.
+            DelegatedEvents.On(title, "click", e =>
             {
                 StopEvent(e);
                 Select(id);
-            };
+            });
 
-            title.onmouseover = e =>
+            DelegatedEvents.On(title, "mouseover", e =>
             {
                 _hoveredNav = title;
                 TriggerAnimation();
-            };
+            });
 
             title.onmouseleave = e =>
             {

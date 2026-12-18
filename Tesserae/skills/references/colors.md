@@ -32,6 +32,7 @@ var badge = Badge("New")
 
 - `Theme.Light()` / `Theme.Dark()` — switch mode (toggles the `tss-dark-mode` body class).
 - `Theme.IsLight` / `Theme.IsDark` — current mode.
+- `Theme.IsDarkSignal` — current mode as a signal, for a binding (`signals.md`).
 - `Theme.OnThemeChanged += () => …` — react to mode changes.
 
 ## Overriding the theme

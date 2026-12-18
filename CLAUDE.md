@@ -352,6 +352,42 @@ reference is `Tesserae/skills/references/yjs.md`; the gallery sample is **Yjs** 
   `length` is escaped by the compiler (`$length`), so `YProtocols.encoding.length` is a `[Template]`.
 - **Null checks on an external value are `!= null`**, never `is object` / `is null` on the external type.
 
+## Signals (`Tesserae.Signals`)
+
+`Tesserae/src/Signals/` binds components to the fine-grained reactive values of the **Transpose.Signals**
+package (`State`, `Computed`, `LinkedState`, `AsyncState`, `StateList`, `Selector`, `Projection`, from the transpose repo), beside the observables,
+which keep their behaviour. The factories are in [UI.Signals.cs](Tesserae/src/Base/UI.Signals.cs)
+(`ForEach`, `ForIndex`, `Loading`, `Errored`, `Lazy`, `TextBlock(Func<string>)`, `TextBlock(IReadable<T>)`), the extensions in
+`SignalExtensions` (`Bind`, `BindList`, `KeepAlive`, `RestartOnMount`, `Scoped`), the bridges in
+`ObservableAdapters`. The skill reference is `Tesserae/skills/references/signals.md`; the gallery sample is
+**Signals** (Utilities).
+
+- **A binding's lifetime is found through the component** (`ComponentLifetime`, a non-enumerable
+  `__tssSignals` on the component object), so a consumer's component needs nothing declared. Its outer
+  scope belongs to the owner current at the first binding (a `ForEach` row, a boundary), its inner scope is
+  one mounted period. Removal is `DomObserver.WhenRemoved`: stop for good and warn on a re-mount, unless
+  `KeepAlive` / `RestartOnMount`. A cached `Pivot` tab is only hidden, so it keeps running with no special case.
+- **`ForEach` moves as few rows as it can** (longest increasing run of current positions). Up to 64 moves use
+  `moveBefore` (keeps focus and state), up to 128 use `insertBefore` except for the focused row, beyond that
+  the rows around the focused row are taken out and put back in two batches (`KeyedList.ReplaceAll`): one
+  move per row re-styles every sibling, so a full reorder of n rows costs n² otherwise.
+- **`Loading` / `Errored` stack content and placeholder in one grid cell** (`tss.signals.css`) and hide with
+  `visibility: hidden` + `inert`, so the hidden layer keeps its bindings and the boundary does not resize.
+- **A selection is a `Selector`** (Transpose.Signals): `selector.IsSelected(id)` in each row reruns two rows
+  on a change, where `selected.Value == id` reruns all of them. Use it for any list with one highlighted item.
+- **`Lazy` is a `Loading` boundary over a one-time async factory.** `Lazy<T>()` builds through
+  `Activator.CreateInstanceAsync<T>()` and carries `[LoadsTypeArguments]`, so in module output it fetches
+  the module of `T` and does not pin `T` into the caller's chunk. The chunker can still coalesce `T` with
+  its caller (the gallery's `LazyPanel` lands in the Signals sample's chunk); that is expected.
+- **Toolkit state a binding follows is a signal too**: `Theme.IsDarkSignal`, `Theme.CustomThemeSignal`,
+  `sidebar.IsClosedSignal`. Each is a `State` written in the same call as the change it reports (not from the
+  debounced observable or the event), so a binding never lags behind the property. Expose the next one the same way
+  rather than making a consumer keep a copy of the toolkit's state.
+- **No server rendering, by decision.** Components are C# objects built in the browser; there is no SSR,
+  no streaming HTML and no hydration, and none is planned. Do not add server copies of signal state.
+- Inside a `Tesserae.*` namespace, `Signals` names the namespace `Tesserae.Signals`; the code here calls the
+  runtime as `Transpose.Signals.Signals` (alias `Sig`).
+
 ## Installing Transpose
 
 Install or update the Transpose compiler and the dotnet serve tool globally before getting started:
@@ -443,6 +479,43 @@ the document base first — so every spelling of one file is one entry, and a fi
 already carries is waited on rather than fetched twice — forgets a failed load instead of
 remembering it as done, and falls back between the `.js` and `.min.js` spellings of the same file,
 which is what lets a library published once work in a site built either way.
+
+### Component events are delegated
+
+`ComponentBase`'s `OnClick`, `OnInput`, `OnChange`, `OnKeyDown`/`Up`/`Press`, `OnContextMenu`,
+`OnMouseOver`/`Out`, `OnPaste`, `OnFocus` and `OnBlur` go through `DelegatedEvents.On`
+([DelegatedEvents.cs](Tesserae/src/Helpers/DelegatedEvents.cs)), as SolidJS does it: one bubble listener
+per type on the document (all registered at the first call, so they come before the document keydown
+listeners popups add while open), the handlers in a non-enumerable `$$tss<type>` array on the element, and
+a walk along `composedPath()` (the path fixed at dispatch, so a handler that removes an element does not cut it short) that honours `stopPropagation`,
+`stopImmediatePropagation` and `disabled`, with `currentTarget` set to the node whose handler runs.
+`focus`/`blur` do not bubble, so `OnFocus`/`OnBlur` are a delegated `focusin`/`focusout` that
+`DelegatedEvents.StartedOn` limits to the element itself. A Button page went from 620 element listeners
+to 14, a Tree from 660 to 75.
+
+The delegated types are click, dblclick, mousedown, mouseup, pointerdown, pointerup, mouseover, mouseout,
+contextmenu, focusin, focusout, change, input, keydown, keyup, keypress and paste. **Not delegated, on
+purpose:** `mousemove`/`pointermove` (a walk on every move of the pointer), touch events (Chrome makes a
+document touch listener passive, so `preventDefault` stops working), `pointercancel`/`pointerleave`, and
+every listener on `window`/`document` (drag code that follows the pointer outside the element).
+
+The rule this brings: **a delegated handler runs after every direct listener on the way, a parent's
+included.** So a direct listener on an element that holds components (a header holding a caller's
+`IComponent`, a tab title, a scheduler body drawing a template) must go through `DelegatedEvents.On`
+too, or it runs first: if it calls `StopEvent` the child's handler never runs (Tree's commands did not),
+and if the child stops the event the parent acts anyway (Card's header). Tree, Nav, Pivot, SidebarPivot,
+Card, Dropdown, Toast, DetailsList, CronEditor, OmniBox, Scheduler and SidebarStatusCard were converted
+for that reason. A direct listener on a leaf (a plain `<button>` with text) or a capture listener is
+fine. An event dispatched without `bubbles: true`, or on a detached element, runs no delegated handler.
+
+The other direction matters as much: **a listener that stops an event to keep it from a parent stays
+direct.** A direct child that stops the event keeps it from the document, so it still blocks a delegated
+parent; a delegated child that stops it runs after a direct parent, too late. So `ToolCall`'s and the chat
+remove button's `pointerdown`, the DockPanel drag handles and the TimeHistogramPicker thumbs stay direct.
+So do capture listeners (NodeView's, which must run before Baklava's own). A listener that is added
+and removed again uses `DelegatedEvents.Off` with the same delegate (Modal's overlay and draggable
+header, the Dropdown layer). Unlike `addEventListener`, `On` does not ignore a handler that is already
+there, so a setter that adds one checks its current state first (`Modal.CanLightDismiss`).
 
 ### Blocking the page behind an overlay
 

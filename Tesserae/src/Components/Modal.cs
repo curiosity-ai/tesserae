@@ -307,19 +307,21 @@ namespace Tesserae
             get => _modalOverlay.classList.contains("tss-modal-lightDismiss");
             set
             {
+                // The delegated handlers are not de-duplicated like addEventListener's: add them once.
+                if (value == CanLightDismiss) return;
                 if (value)
                 {
                     _modalOverlay.classList.add("tss-modal-lightDismiss");
-                    _modalOverlay.addEventListener("click",       _onCloseClickAction);
-                    _modalOverlay.addEventListener("dblclick",    _onCloseClickAction);
-                    _modalOverlay.addEventListener("contextmenu", _onCloseClickAction);
+                    DelegatedEvents.On(_modalOverlay, "click", _onCloseClickAction);
+                    DelegatedEvents.On(_modalOverlay, "dblclick", _onCloseClickAction);
+                    DelegatedEvents.On(_modalOverlay, "contextmenu", _onCloseClickAction);
                 }
                 else
                 {
                     _modalOverlay.classList.remove("tss-modal-lightDismiss");
-                    _modalOverlay.removeEventListener("click",       _onCloseClickAction);
-                    _modalOverlay.removeEventListener("dblclick",    _onCloseClickAction);
-                    _modalOverlay.removeEventListener("contextmenu", _onCloseClickAction);
+                    DelegatedEvents.Off(_modalOverlay, "click", _onCloseClickAction);
+                    DelegatedEvents.Off(_modalOverlay, "dblclick", _onCloseClickAction);
+                    DelegatedEvents.Off(_modalOverlay, "contextmenu", _onCloseClickAction);
                 }
             }
         }
@@ -351,16 +353,18 @@ namespace Tesserae
             get => _modalHeaderContents.classList.contains("tss-modal-draggable");
             set
             {
+                if (value == IsDraggable) return;
                 if (value)
                 {
                     _modalHeaderContents.classList.add("tss-modal-draggable");
-                    _modalHeaderContents.addEventListener("mousedown", _onDragMouseDownAction);
+                    // Delegated: the header holds the caller's components, and a child that stops mousedown must keep the drag from starting.
+                    DelegatedEvents.On(_modalHeaderContents, "mousedown", _onDragMouseDownAction);
 
                 }
                 else
                 {
                     _modalHeaderContents.classList.remove("tss-modal-draggable");
-                    _modalHeaderContents.removeEventListener("mousedown", _onDragMouseDownAction);
+                    DelegatedEvents.Off(_modalHeaderContents, "mousedown", _onDragMouseDownAction);
                 }
             }
         }

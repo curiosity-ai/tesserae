@@ -45,6 +45,7 @@ Dropdown:
 - `.Validation(rule, validator)` — reserves a one-line band under the box for the error message from the start, so validating never moves the fields below; a long message is ellipsized there with the full text as its tooltip.
 - `.OnChange(handler)` — fires once, when the popup closes, with the selection the User settled on (for a single-select dropdown that is as soon as an option is picked, since picking one closes the popup). Only the User's picks count: a selection made in code (`.Selected()`, `IsSelected = ...`) is never reported, and picking the option that is already selected changes nothing.
 - `.SelectedItems` / `.SelectedText` — current selection. `.AsObservable()` for the selected list.
+- `.Bind(State<Dropdown.Item>)` / `.BindList(State<IReadOnlyList<Dropdown.Item>>)` — two-way binding to a signal (see `signals.md`). A change of the state selects those items and is not reported by `.OnChange`.
 
 Keyboard and pointer: the closed box is in the tab order and opens on Enter, Space, ArrowDown or
 ArrowUp. In the list, ArrowUp/ArrowDown move the current row, typing filters (any character; with

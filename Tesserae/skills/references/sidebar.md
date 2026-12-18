@@ -24,6 +24,7 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - `.InsertAfterContent(item, addAfter)` — insert relative to an existing item.
 - `.RemoveContent(item)`, `.ClearContent()`, `.Clear()` — remove items.
 - `.Closed(bool = true)` / `.Toggle()` / `.IsClosed` — collapse to icon rail.
+- `.IsClosedSignal` — `IsClosed` as an `IReadable<bool>`, changed in the same call: `cmd.Bind(() => sidebar.IsClosedSignal.Value, (c, closed) => c.SetIcon(closed ? UIcons.AngleRight : UIcons.AngleLeft))`.
 - `.ShiftTo(childSidebar)` / `.ShiftBack()` / `.IsShifted` — slide into a nested
   sidebar (see below).
 - `.AsNavbar(bool = true)` / `.IsNavbar` — render horizontally as a top bar with a
