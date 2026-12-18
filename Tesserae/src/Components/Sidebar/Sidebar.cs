@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Transpose;
+using Transpose.Signals;
 using TNT;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
@@ -79,7 +80,23 @@ namespace Tesserae
         /// <summary>
         /// Gets or sets whether the sidebar is closed.
         /// </summary>
-        public bool IsClosed { get { return _closed.Value; } set { _closed.Value = value; } }
+        public bool IsClosed { get { return _closed.Value; } set { SetClosed(value); } }
+
+        /// <summary>
+        /// Whether the sidebar is closed, as a signal: it changes in the same call that opens or closes the sidebar
+        /// (<see cref="Toggle"/>, <see cref="Closed"/>, <see cref="IsClosed"/>, the burger and the backdrop), so an
+        /// icon or a label can follow it with <c>Bind</c> instead of being set beside every toggle.
+        /// </summary>
+        public IReadable<bool> IsClosedSignal => _closedSignal;
+
+        // Written with _closed in SetClosed. _closed notifies on its debounced schedule; the signal must not lag behind IsClosed.
+        private readonly State<bool> _closedSignal = new State<bool>(false, name: "Sidebar.IsClosed");
+
+        private void SetClosed(bool closed)
+        {
+            _closed.Value       = closed;
+            _closedSignal.Value = closed;
+        }
 
         /// <summary>
         /// Initializes a new instance of the Sidebar class.
@@ -214,7 +231,7 @@ namespace Tesserae
 
                 // The drawer always starts closed: on a phone it covers the page, so opening it
                 // unasked would hide whatever the user came for.
-                _closed.Value = true;
+                SetClosed(true);
 
                 // Apply the closed class synchronously so CSS states are correct before first paint,
                 // and drop the one the vertical sidebar uses so only one of the two is ever on.
@@ -227,7 +244,7 @@ namespace Tesserae
                 {
                     _mobileBackdrop           = (HTMLDivElement)document.createElement("div");
                     _mobileBackdrop.className = "tss-mobile-backdrop";
-                    _mobileBackdrop.addEventListener("click", (Event e) => { _closed.Value = true; });
+                    _mobileBackdrop.addEventListener("click", (Event e) => { SetClosed(true); });
                     document.body.appendChild(_mobileBackdrop);
                 }
             }
@@ -591,11 +608,11 @@ namespace Tesserae
 
             if (_isNavbar)
             {
-                var hamburger = Button().Class("tss-navbar-burger").SetIcon(UIcons.MenuBurger).OnClick(() => _closed.Toggle());
+                var hamburger = Button().Class("tss-navbar-burger").SetIcon(UIcons.MenuBurger).OnClick(() => SetClosed(!_closed.Value));
 
                 var mobileHeader = HStack().Class("tss-navbar-mobile-header").Children(
                     TextBlock("Navigation").SemiBold().Foreground(UI.Theme.Default.Foreground),
-                    Button().Class("tss-navbar-mobile-close").SetIcon(UIcons.Cross).OnClick(() => _closed.Value = true)
+                    Button().Class("tss-navbar-mobile-close").SetIcon(UIcons.Cross).OnClick(() => SetClosed(true))
                 );
 
                 // In navbar/mobile mode, search boxes belong inside the drawer so users can
@@ -758,7 +775,7 @@ namespace Tesserae
             if (!el.HasOwnProperty("_NAVBAR_CLOSE"))
             {
                 el["_NAVBAR_CLOSE"] = true;
-                el.addEventListener("click", (Action<Event>)(_ => _closed.Value = true), true);
+                el.addEventListener("click", (Action<Event>)(_ => SetClosed(true)), true);
             }
             return component;
         }
@@ -770,7 +787,7 @@ namespace Tesserae
         /// <returns>The current instance of the type.</returns>
         public Sidebar Closed(bool isClosed = true)
         {
-            _closed.Value = isClosed;
+            SetClosed(isClosed);
             return this;
         }
 
@@ -780,7 +797,7 @@ namespace Tesserae
         /// <returns>The current instance of the type.</returns>
         public Sidebar Toggle()
         {
-            _closed.Toggle();
+            SetClosed(!_closed.Value);
             return this;
         }
 
@@ -1082,7 +1099,7 @@ namespace Tesserae
         /// <summary>
         /// Programmatically opens or closes the sidebar as part of a two-way binding.
         /// </summary>
-        public void SetBoundValue(bool value) => _closed.Value = value;
+        public void SetBoundValue(bool value) => SetClosed(value);
 
 
         /// <summary>

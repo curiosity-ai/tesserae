@@ -205,6 +205,22 @@ Say what you want instead:
 
 A component that is bound and never mounted lives as long as the values it reads.
 
+## Toolkit state
+
+Some of the toolkit's own state is a signal too, so a binding follows it without an event handler:
+
+| Signal | Type | Changes with |
+|---|---|---|
+| `Theme.IsDarkSignal` | `IReadable<bool>` | `Theme.Dark()` / `Light()` / `IsDark` |
+| `Theme.CustomThemeSignal` | `IReadable<ICustomTheme>` | `SetCustomTheme` once the theme is applied |
+| `sidebar.IsClosedSignal` | `IReadable<bool>` | `Toggle()`, `Closed()`, `IsClosed`, the burger and the backdrop |
+
+```csharp
+var toggle = new SidebarCommand(UIcons.Sun)
+   .OnClick(() => Theme.IsDark = !Theme.IsDark)
+   .Bind(() => Theme.IsDarkSignal.Value, (c, dark) => c.SetIcon(dark ? UIcons.Moon : UIcons.Sun));
+```
+
 ## Adapters
 
 ```csharp
