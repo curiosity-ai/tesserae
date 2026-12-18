@@ -1,0 +1,35 @@
+/* ==========================================================================
+   Rückenwind theme - Toast
+   --------------------------------------------------------------------------
+   The notification: a max-w-sm white rounded-lg card, shadow-lg and a black/5
+   ring, the tone only in its icon; the title text-sm font-medium, the text
+   gray-500.
+   ========================================================================== */
+
+body.tss-theme-rueckenwind .tss-toast-container {
+    border-radius: var(--tss-border-radius-lg);
+    box-shadow: var(--tss-rk-shadow-lg), 0 0 0 1px rgba(0, 0, 0, 0.05);
+    background: var(--tss-rk-surface);
+}
+
+body.tss-theme-rueckenwind.tss-dark-mode .tss-toast-container {
+    box-shadow: var(--tss-rk-shadow-lg), 0 0 0 1px var(--tss-rk-ring-subtle);
+}
+
+body.tss-theme-rueckenwind .tss-toast-container > .tss-banner {
+    --tss-banner-surface: var(--tss-rk-surface);
+    --tss-banner-text-color: var(--tss-rk-muted);
+    --tss-banner-title-color: var(--tss-rk-heading);
+    --tss-banner-accent: var(--tss-banner-tone);
+    border: 0;
+    border-radius: inherit;
+}
+
+body.tss-theme-rueckenwind .tss-toast-container > .tss-banner .tss-banner-title {
+    font-weight: 500;
+}
+
+body.tss-theme-rueckenwind .tss-toast-container > .tss-banner .tss-icontile.tss-banner-icon-tile {
+    color: var(--tss-banner-tone);
+    background: transparent;
+}

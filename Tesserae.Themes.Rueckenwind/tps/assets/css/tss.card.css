@@ -1,0 +1,64 @@
+/* ==========================================================================
+   Rückenwind theme - Card
+   --------------------------------------------------------------------------
+   overflow-hidden rounded-lg bg-white shadow, with the gray-900/5 ring that
+   keeps the edge on white. A clickable card lifts to shadow-md. Header and
+   footer are gray-50 bands split off by a gray-200 rule. In dark mode a card
+   is a white/5 surface with a white/10 ring and no shadow.
+   ========================================================================== */
+
+body.tss-theme-rueckenwind .tss-card {
+    padding: 20px 24px;
+    border-radius: var(--tss-border-radius-lg);
+    background-color: var(--tss-rk-surface);
+    box-shadow: var(--tss-rk-shadow), 0 0 0 1px var(--tss-rk-ring-subtle);
+    transition: box-shadow var(--tss-rk-ease), transform 300ms cubic-bezier(0.1, 0.9, 0.2, 1), opacity 300ms cubic-bezier(0.1, 0.9, 0.2, 1) 0.05s;
+}
+
+body.tss-theme-rueckenwind.tss-dark-mode .tss-card {
+    background-color: rgba(255, 255, 255, 0.05);
+    box-shadow: 0 0 0 1px var(--tss-rk-ring-subtle);
+}
+
+body.tss-theme-rueckenwind .tss-card-container.tss-small > .tss-card {
+    padding: 8px 12px;
+}
+
+body.tss-theme-rueckenwind .tss-card.tss-card-hover:hover {
+    background-color: var(--tss-rk-surface);
+    box-shadow: var(--tss-rk-shadow-md), 0 0 0 1px var(--tss-rk-ring-subtle);
+}
+
+body.tss-theme-rueckenwind.tss-dark-mode .tss-card.tss-card-hover:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 0 0 1px var(--tss-rk-ring-hover);
+}
+
+body.tss-theme-rueckenwind .tss-card-header,
+body.tss-theme-rueckenwind .tss-card-footer {
+    background-color: var(--tss-rk-surface-muted);
+    border-color: var(--tss-default-separator-color);
+}
+
+body.tss-theme-rueckenwind .tss-card-header {
+    border-top-left-radius: var(--tss-border-radius-lg);
+    border-top-right-radius: var(--tss-border-radius-lg);
+}
+
+body.tss-theme-rueckenwind .tss-card-footer {
+    border-bottom-left-radius: var(--tss-border-radius-lg);
+    border-bottom-right-radius: var(--tss-border-radius-lg);
+}
+
+body.tss-theme-rueckenwind .tss-card-title {
+    font-weight: var(--tss-font-weight-semibold);
+    font-size: var(--tss-font-size-smallplus);
+    line-height: 24px;
+    color: var(--tss-rk-heading);
+}
+
+body.tss-theme-rueckenwind .tss-card-content {
+    border-color: var(--tss-default-separator-color);
+    background-color: var(--tss-rk-surface);
+    box-shadow: var(--tss-rk-shadow), 0 0 0 1px var(--tss-rk-ring-subtle);
+}

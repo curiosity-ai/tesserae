@@ -1,0 +1,61 @@
+/* ==========================================================================
+   Rückenwind theme - ContextMenu
+   --------------------------------------------------------------------------
+   The dropdown menu: a white rounded-md panel, shadow-lg and a black/5 ring,
+   py-1; items text-sm gray-700, px-4 py-2, gray-100 under the pointer with
+   gray-900 text. Dividers are gray-100.
+   ========================================================================== */
+
+body.tss-theme-rueckenwind .tss-contextmenu-popup {
+    border: 0;
+    border-radius: var(--tss-border-radius-md);
+    box-shadow: var(--tss-rk-shadow-lg), 0 0 0 1px rgba(0, 0, 0, 0.05);
+    background: var(--tss-rk-surface);
+    padding: 4px 0;
+}
+
+body.tss-theme-rueckenwind.tss-dark-mode .tss-contextmenu-popup {
+    box-shadow: var(--tss-rk-shadow-lg), 0 0 0 1px var(--tss-rk-ring-subtle);
+}
+
+body.tss-theme-rueckenwind .tss-contextmenu-item {
+    background: transparent;
+    border: 0;
+    min-height: 36px;
+    padding: 0 16px;
+    box-sizing: border-box;
+    color: var(--tss-rk-nav-fg, #374151);
+}
+
+body.tss-theme-rueckenwind .tss-contextmenu-item:hover,
+body.tss-theme-rueckenwind .tss-contextmenu-item.tss-selected,
+body.tss-theme-rueckenwind .tss-contextmenu-item:focus {
+    border: 0;
+    outline: 0;
+    background-color: var(--tss-default-background-active-color);
+    color: var(--tss-default-foreground-color);
+}
+
+body.tss-theme-rueckenwind .tss-contextmenu-popup.tss-no-focus .tss-contextmenu-item:focus:not(:hover) {
+    background-color: transparent;
+}
+
+body.tss-theme-rueckenwind .tss-contextmenu-item.tss-disabled {
+    opacity: .5;
+}
+
+body.tss-theme-rueckenwind .tss-contextmenu-header {
+    background: transparent;
+    color: var(--tss-secondary-foreground-color);
+    font-size: var(--tss-font-size-xsmall);
+    font-weight: var(--tss-font-weight-semibold);
+}
+
+body.tss-theme-rueckenwind .tss-contextmenu-divider {
+    background-color: var(--tss-default-background-active-color);
+}
+
+body.tss-theme-rueckenwind .tss-contextmenu-item.tss-contextmenu-item-separator:hover,
+body.tss-theme-rueckenwind .tss-contextmenu-item.tss-contextmenu-item-separator:focus {
+    background-color: transparent;
+}

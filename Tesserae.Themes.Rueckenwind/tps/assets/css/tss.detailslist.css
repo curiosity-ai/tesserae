@@ -1,0 +1,52 @@
+/* ==========================================================================
+   Rückenwind theme - DetailsList
+   --------------------------------------------------------------------------
+   The app table: header text-sm font-semibold gray-900 over a gray-300 rule,
+   rows split by gray-200 rules (divide-y), gray-50 under the pointer, the
+   selected row tinted indigo-50.
+   ========================================================================== */
+
+body.tss-theme-rueckenwind {
+    --tss-detailslist-default-padding: 14px 12px;
+    --tss-detailslist-compact-padding: 8px 12px;
+}
+
+body.tss-theme-rueckenwind .tss-detailslist-header {
+    background: transparent;
+    box-shadow: inset 0 -1px 0 0 var(--tss-dark-border-color);
+}
+
+body.tss-theme-rueckenwind .tss-detailslist-column-header {
+    font-weight: var(--tss-font-weight-semibold);
+    color: var(--tss-rk-heading);
+}
+
+body.tss-theme-rueckenwind .tss-detailslist-column-header:hover {
+    background: var(--tss-default-background-hover-color);
+}
+
+body.tss-theme-rueckenwind .tss-detailslist-column-header-sorting-icon {
+    color: var(--tss-rk-muted);
+}
+
+body.tss-theme-rueckenwind .tss-detailslist-list-item-container,
+body.tss-theme-rueckenwind .tss-detailslist-list-item-container:last-of-type {
+    border-top-color: var(--tss-default-border-color);
+    border-bottom-color: var(--tss-default-border-color);
+    transition: background-color var(--tss-rk-ease);
+}
+
+/* The first row sits on the head's gray-300 rule; a second gray-200 line under it would read as a double rule. */
+body.tss-theme-rueckenwind .tss-detailslist-list-item-container:first-of-type {
+    border-top-color: transparent;
+}
+
+body.tss-theme-rueckenwind .tss-detailslist-list-item-container:hover {
+    background-color: var(--tss-default-background-hover-color);
+}
+
+body.tss-theme-rueckenwind .tss-detailslist-list-item-container.tss-selected,
+body.tss-theme-rueckenwind .tss-detailslist-list-item-container[aria-selected="true"] {
+    background-color: var(--tss-rk-accent-soft);
+    box-shadow: none;
+}

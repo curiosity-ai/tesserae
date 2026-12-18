@@ -1,0 +1,51 @@
+{
+    "output": "$(OutDir)/tps/",
+    "outputBy": "Module",
+    "reflection": {
+        "disabled": true,
+        "target": "file"
+    },
+    "resources": [
+        {
+            "name": "tss-theme-rueckenwind.css",
+            "load": false,
+            "files": [
+                "tps/assets/css/tss.fonts.css",
+                "tps/assets/css/tss.common.css",
+                "tps/assets/css/tss.button.css",
+                "tps/assets/css/tss.label.css",
+                "tps/assets/css/tss.textbox.css",
+                "tps/assets/css/tss.textarea.css",
+                "tps/assets/css/tss.card.css",
+                "tps/assets/css/tss.badge.css",
+                "tps/assets/css/tss.checkbox.css",
+                "tps/assets/css/tss.choice.css",
+                "tps/assets/css/tss.dropdown.css",
+                "tps/assets/css/tss.contextmenu.css",
+                "tps/assets/css/tss.layer.css",
+                "tps/assets/css/tss.detailslist.css",
+                "tps/assets/css/tss.panel.css",
+                "tps/assets/css/tss.pivot.css",
+                "tps/assets/css/tss.segmentedpivot.css",
+                "tps/assets/css/tss.progressindicator.css",
+                "tps/assets/css/tss.modal.css",
+                "tps/assets/css/tss.dialog.css",
+                "tps/assets/css/tss.searchbox.css",
+                "tps/assets/css/tss.slider.css",
+                "tps/assets/css/tss.sidebar.css",
+                "tps/assets/css/tss.toast.css",
+                "tps/assets/css/tss.toggle.css",
+                "tps/assets/css/tss.tooltip.css",
+                "tps/assets/css/tss.message.css"
+            ],
+            "output": "assets/css"
+        },
+        {
+            "name": "fonts",
+            "files": [
+                "tps/assets/fonts/*"
+            ],
+            "output": "assets/fonts/rueckenwind/"
+        }
+    ]
+}

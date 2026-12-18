@@ -1,0 +1,86 @@
+/* ==========================================================================
+   Rückenwind theme - Toggle
+   --------------------------------------------------------------------------
+   The switch: a 44 by 24 rounded-full track, gray-200 off and indigo-600 on,
+   with a 20px white knob carrying shadow and a gray-900/5 ring, sliding 20px.
+   ========================================================================== */
+
+body.tss-theme-rueckenwind .tss-toggle-container {
+    align-items: center;
+    height: 24px;
+}
+
+body.tss-theme-rueckenwind {
+    --tss-rk-switch-off: #e5e7eb;        /* gray-200 */
+}
+
+body.tss-theme-rueckenwind.tss-dark-mode {
+    --tss-rk-switch-off: rgba(255, 255, 255, 0.15);
+}
+
+body.tss-theme-rueckenwind .tss-toggle-container .tss-toggle-mark {
+    box-sizing: border-box;
+    width: 44px;
+    height: 24px;
+    border-radius: var(--tss-border-radius-full);
+    background-color: var(--tss-rk-switch-off);
+    border: 2px solid transparent;
+    transition: background-color 200ms ease-in-out;
+}
+
+body.tss-theme-rueckenwind .tss-toggle-container .tss-toggle-text {
+    margin-left: 12px;
+    min-height: 24px;
+    line-height: 24px;
+}
+
+body.tss-theme-rueckenwind .tss-toggle-container .tss-toggle-mark:after {
+    top: 0;
+    left: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background-color: #ffffff;
+    box-shadow: var(--tss-rk-shadow), 0 0 0 1px rgba(17, 24, 39, 0.05);
+    transition: transform 200ms ease-in-out;
+}
+
+body.tss-theme-rueckenwind .tss-toggle-container:not(.tss-disabled):hover .tss-toggle-mark {
+    background-color: var(--tss-rk-switch-off);
+    border-color: transparent;
+}
+
+body.tss-theme-rueckenwind .tss-toggle-container:not(.tss-disabled):hover .tss-toggle-mark:after {
+    background-color: #ffffff;
+}
+
+body.tss-theme-rueckenwind .tss-toggle-container input:checked ~ .tss-toggle-mark,
+body.tss-theme-rueckenwind .tss-toggle-container:hover input:checked ~ .tss-toggle-mark,
+body.tss-theme-rueckenwind .tss-toggle-container.tss-disabled input:checked ~ .tss-toggle-mark {
+    background-color: var(--tss-primary-background-color);
+    border-color: transparent;
+}
+
+body.tss-theme-rueckenwind .tss-toggle-container input:checked ~ .tss-toggle-mark:after,
+body.tss-theme-rueckenwind .tss-toggle-container:hover input:checked ~ .tss-toggle-mark:after {
+    left: 0;
+    background-color: #ffffff;
+    transform: translate(20px, 0);
+}
+
+body.tss-theme-rueckenwind .tss-toggle-container input:focus-visible ~ .tss-toggle-mark {
+    outline: 2px solid var(--tss-rk-focus);
+    outline-offset: 2px;
+}
+
+body.tss-theme-rueckenwind .tss-toggle-container.tss-disabled {
+    opacity: .5;
+    color: var(--tss-default-foreground-color);
+    cursor: not-allowed;
+}
+
+body.tss-theme-rueckenwind .tss-toggle-container.tss-disabled .tss-toggle-mark,
+body.tss-theme-rueckenwind .tss-toggle-container.tss-disabled:hover .tss-toggle-mark {
+    background-color: var(--tss-rk-switch-off);
+    border-color: transparent;
+}

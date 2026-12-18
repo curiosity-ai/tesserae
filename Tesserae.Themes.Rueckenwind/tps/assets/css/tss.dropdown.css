@@ -1,0 +1,201 @@
+/* ==========================================================================
+   Rückenwind theme - Dropdown
+   --------------------------------------------------------------------------
+   The select: the text field's box (white, rounded-md, inset gray-300 ring,
+   shadow-sm, 2px indigo ring on focus) with a gray-400 chevron. The listbox
+   is a rounded-md white panel with shadow-lg and a black/5 ring; the active
+   option is indigo-600 with white text, the chosen one semibold.
+   ========================================================================== */
+
+body.tss-theme-rueckenwind .tss-dropdown-container {
+    font-weight: var(--tss-font-weight-regular);
+    line-height: 24px;
+    border: 0;
+    border-radius: var(--tss-border-radius-md);
+    background: var(--tss-rk-input-bg);
+    box-shadow: inset 0 0 0 1px var(--tss-rk-ring), var(--tss-rk-shadow-sm);
+    transition: box-shadow var(--tss-rk-ease);
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-container > .tss-dropdown {
+    height: 36px;
+    padding: 0 12px;
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-container:hover {
+    border: 0;
+    box-shadow: inset 0 0 0 1px var(--tss-rk-ring), var(--tss-rk-shadow-sm);
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-container:has(> .tss-dropdown:focus-visible),
+body.tss-theme-rueckenwind .tss-dropdown-container:has(input:focus-visible) {
+    border: 0;
+    box-shadow: inset 0 0 0 2px var(--tss-rk-focus), var(--tss-rk-shadow-sm);
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-container :focus-visible {
+    outline: none;
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-container.tss-dropdown-nobg {
+    background: transparent;
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-container.tss-noborder {
+    border: 0;
+    box-shadow: none;
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-container.tss-disabled {
+    border: 0;
+    background: var(--tss-disabled-background-color);
+    color: var(--tss-secondary-foreground-color);
+    box-shadow: inset 0 0 0 1px var(--tss-default-border-color);
+    cursor: not-allowed;
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-container.tss-invalid,
+body.tss-theme-rueckenwind .tss-dropdown-container.tss-invalid:hover {
+    box-shadow: inset 0 0 0 1px var(--tss-rk-red-ring), var(--tss-rk-shadow-sm);
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-container.tss-invalid > .tss-dropdown {
+    border: 0;
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-container.tss-invalid:has(> .tss-dropdown:focus-visible) {
+    box-shadow: inset 0 0 0 2px var(--tss-invalid-border-color), var(--tss-rk-shadow-sm);
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-container > .tss-dropdown-icon {
+    color: var(--tss-rk-placeholder);
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-error {
+    color: var(--tss-rk-red);
+    font-size: var(--tss-font-size-small);
+    margin-top: 4px;
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-popup {
+    border: 0;
+    border-radius: var(--tss-border-radius-md);
+    background: var(--tss-rk-surface);
+    box-shadow: var(--tss-rk-shadow-lg), 0 0 0 1px rgba(0, 0, 0, 0.05);
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+body.tss-theme-rueckenwind.tss-dark-mode .tss-dropdown-popup {
+    box-shadow: var(--tss-rk-shadow-lg), 0 0 0 1px var(--tss-rk-ring-subtle);
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-item,
+body.tss-theme-rueckenwind .tss-dropdown-header {
+    background: transparent;
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-popup .tss-dropdown-item {
+    border-radius: 0;
+    margin: 0;
+    padding: 8px 12px;
+    min-height: 36px;
+    width: 100%;
+    border-width: 0;
+    color: var(--tss-default-foreground-color);
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-item.tss-selected,
+body.tss-theme-rueckenwind .tss-dropdown-item.tss-selected:hover {
+    font-weight: var(--tss-font-weight-semibold);
+    color: var(--tss-default-foreground-color);
+    background-color: transparent;
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-item:hover,
+body.tss-theme-rueckenwind .tss-dropdown-item:focus,
+body.tss-theme-rueckenwind .tss-dropdown-item.tss-dropdown-item-focus,
+body.tss-theme-rueckenwind .tss-dropdown-item.tss-selected:focus,
+body.tss-theme-rueckenwind .tss-dropdown-item.tss-selected.tss-dropdown-item-focus {
+    border-color: transparent;
+    background-color: var(--tss-primary-background-color);
+    color: var(--tss-primary-foreground-color);
+    box-shadow: none;
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-popup.tss-no-focus > .tss-dropdown-item.tss-dropdown-item-focus:not(:hover) {
+    box-shadow: none;
+    background-color: transparent;
+    color: var(--tss-default-foreground-color);
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-item:focus-visible {
+    outline: none;
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-header {
+    color: var(--tss-secondary-foreground-color);
+    font-size: var(--tss-font-size-xsmall);
+    font-weight: var(--tss-font-weight-semibold);
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-divider {
+    background-color: var(--tss-default-separator-color);
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-item.tss-disabled {
+    opacity: .5;
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-multi > .tss-dropdown-item:before {
+    border-radius: var(--tss-border-radius-sm);
+    border-color: var(--tss-dark-border-color);
+    background-color: var(--tss-rk-input-bg);
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-multi > .tss-dropdown-item.tss-selected:before {
+    background-color: var(--tss-primary-background-color);
+    border-color: var(--tss-primary-background-color);
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-multi > .tss-dropdown-item:hover:before,
+body.tss-theme-rueckenwind .tss-dropdown-multi > .tss-dropdown-item.tss-dropdown-item-focus:before {
+    border-color: #ffffff;
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-multi > .tss-dropdown-item.tss-selected:after {
+    border-color: #ffffff;
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-popup .tss-dropdown-searchbox {
+    background: var(--tss-rk-input-bg);
+    border: 0;
+    border-radius: var(--tss-border-radius-md);
+    margin: 4px 8px;
+    box-shadow: inset 0 0 0 1px var(--tss-rk-ring);
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-popup .tss-dropdown-searchbox:focus-within {
+    border: 0;
+    box-shadow: inset 0 0 0 2px var(--tss-rk-focus);
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-item-on-box .tss-btn,
+body.tss-theme-rueckenwind .tss-dropdown-item .tss-btn {
+    border: 0 !important;
+    background: transparent !important;
+    color: inherit !important;
+    font-weight: inherit !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    min-height: 0 !important;
+    min-width: 0 !important;
+}
+
+body.tss-theme-rueckenwind .tss-dropdown-item-on-box .tss-btn .tss-fontcolor-default,
+body.tss-theme-rueckenwind .tss-dropdown-item .tss-btn .tss-fontcolor-default,
+body.tss-theme-rueckenwind .tss-dropdown-item:hover .tss-fontcolor-secondary,
+body.tss-theme-rueckenwind .tss-dropdown-item.tss-dropdown-item-focus .tss-fontcolor-secondary {
+    color: inherit !important;
+}

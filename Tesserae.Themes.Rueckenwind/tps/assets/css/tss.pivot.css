@@ -1,0 +1,58 @@
+/* ==========================================================================
+   Rückenwind theme - Pivot (tabs)
+   --------------------------------------------------------------------------
+   Underline tabs: text-sm font-medium in gray-500 above a gray-200 rule; the
+   pointer darkens the label to gray-700, the current tab is indigo-600 with a
+   2px indigo underline.
+   ========================================================================== */
+
+body.tss-theme-rueckenwind .tss-pivot-titlebar-wrapper {
+    background: transparent;
+    box-shadow: inset 0 -1px 0 0 var(--tss-default-border-color);
+}
+
+body.tss-theme-rueckenwind .tss-pivot-titlebar > * {
+    background: transparent;
+}
+
+body.tss-theme-rueckenwind .tss-pivot-titlebar:not(#_) .tss-btn.tss-pivot-tab {
+    border: 0;
+    border-radius: 0;
+    min-width: 0;
+    min-height: 44px;
+    padding: 12px 4px;
+    margin: 0 16px 0 0;
+    line-height: 20px;
+    font-weight: 500;
+    color: var(--tss-rk-muted);
+    background: transparent;
+    box-shadow: none;
+}
+
+body.tss-theme-rueckenwind .tss-pivot-titlebar:not(#_) .tss-btn.tss-pivot-tab .tss-fontcolor-default {
+    color: inherit;
+}
+
+body.tss-theme-rueckenwind .tss-pivot-titlebar:not(#_) .tss-btn.tss-pivot-tab:hover,
+body.tss-theme-rueckenwind .tss-pivot-titlebar:not(#_) .tss-btn.tss-pivot-tab:active {
+    background: transparent;
+    color: var(--tss-default-foreground-color);
+    box-shadow: inset 0 -2px 0 0 var(--tss-dark-border-color);
+}
+
+body.tss-theme-rueckenwind .tss-pivot-titlebar:not(#_) > .tss-btn.tss-pivot-tab.tss-pivot-selected-title,
+body.tss-theme-rueckenwind .tss-pivot-titlebar:not(#_) > .tss-btn.tss-pivot-tab.tss-pivot-selected-title:hover {
+    color: var(--tss-rk-accent-text);
+    box-shadow: none;
+}
+
+body.tss-theme-rueckenwind .tss-pivot-titlebar:not(#_) .tss-btn.tss-pivot-tab:focus-visible {
+    outline: none;
+    box-shadow: var(--tss-btn-focus-shadow) !important;
+}
+
+body.tss-theme-rueckenwind .tss-pivot-line {
+    height: 2px;
+    border-radius: 0;
+    background-color: var(--tss-rk-accent);
+}

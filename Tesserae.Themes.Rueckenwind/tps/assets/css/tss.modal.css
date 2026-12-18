@@ -1,0 +1,65 @@
+/* ==========================================================================
+   Rückenwind theme - Modal
+   --------------------------------------------------------------------------
+   The dialog panel: white rounded-lg with shadow-xl over a gray-500/75 scrim
+   (dark: gray-800 over gray-950/80 with a white/10 ring). The title is
+   text-base font-semibold gray-900; the footer is a gray-50 band whose
+   actions sit on the right.
+   ========================================================================== */
+
+body.tss-theme-rueckenwind .tss-modal-container {
+    backdrop-filter: none;
+}
+
+body.tss-theme-rueckenwind .tss-modal {
+    border-radius: var(--tss-border-radius-lg);
+    box-shadow: var(--tss-rk-shadow-xl), 0 0 0 1px var(--tss-rk-ring-subtle);
+    background-color: var(--tss-rk-surface);
+    outline-color: transparent;
+    overflow: hidden;
+}
+
+body.tss-theme-rueckenwind .tss-modal.tss-embedded {
+    box-shadow: var(--tss-rk-shadow), 0 0 0 1px var(--tss-rk-ring-subtle);
+}
+
+body.tss-theme-rueckenwind .tss-modal-header {
+    background: var(--tss-rk-surface);
+    padding: 20px 24px 0 24px;
+    border-bottom: 0;
+}
+
+body.tss-theme-rueckenwind .tss-modal-content {
+    padding: 12px 24px 20px 24px;
+}
+
+body.tss-theme-rueckenwind .tss-modal-footer {
+    background: var(--tss-rk-surface-muted);
+    padding: 12px 24px;
+    border-top: 0;
+}
+
+body.tss-theme-rueckenwind .tss-modal-footer:not(:has(> :not(:empty))) {
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+body.tss-theme-rueckenwind .tss-modal-header-content,
+body.tss-theme-rueckenwind .tss-modal-header-content > *,
+body.tss-theme-rueckenwind .tss-modal-header-content .tss-textblock {
+    font-weight: var(--tss-font-weight-semibold);
+    font-size: var(--tss-font-size-smallplus);
+    line-height: 24px;
+    color: var(--tss-rk-heading);
+}
+
+body.tss-theme-rueckenwind .tss-modal-header-commands > .tss-btn,
+body.tss-theme-rueckenwind .tss-modal-left-header-commands > .tss-btn {
+    color: var(--tss-rk-placeholder);
+    border-radius: var(--tss-border-radius-md);
+}
+
+body.tss-theme-rueckenwind .tss-modal-header-commands > .tss-btn:hover,
+body.tss-theme-rueckenwind .tss-modal-left-header-commands > .tss-btn:hover {
+    color: var(--tss-rk-muted);
+}

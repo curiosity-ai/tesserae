@@ -21,6 +21,7 @@ using Tesserae.Themes.Memphis;
 using Tesserae.Themes.Washi;
 using Tesserae.Themes.Graustufe;
 using Tesserae.Themes.Kristall;
+using Tesserae.Themes.Rueckenwind;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 
@@ -45,6 +46,7 @@ namespace Tesserae.Tests
         private const string _washiThemeId     = "washi";
         private const string _graustufeThemeId = "graustufe";
         private const string _kristallThemeId = "kristall";
+        private const string _rueckenwindThemeId = "rueckenwind";
 
         // The custom theme a Theme nav entry stands for; null is the default look.
         private static ICustomTheme CustomThemeFor(string themeId)
@@ -65,6 +67,7 @@ namespace Tesserae.Tests
                 case _washiThemeId:     return WashiTheme.Instance;
                 case _graustufeThemeId: return GraustufeTheme.Instance;
                 case _kristallThemeId: return KristallTheme.Instance;
+                case _rueckenwindThemeId: return RueckenwindTheme.Instance;
                 default:                 return null;
             }
         }
@@ -256,6 +259,7 @@ namespace Tesserae.Tests
             var washiThemeButton     = new SidebarButton("THEME_WASHI", UIcons.Stamp, "Washi Theme");
             var graustufeThemeButton = new SidebarButton("THEME_GRAUSTUFE", UIcons.BookAlt, "Graustufe Theme");
             var kristallThemeButton  = new SidebarButton("THEME_KRISTALL", UIcons.Gem, "Kristall Theme");
+            var rueckenwindThemeButton = new SidebarButton("THEME_RUECKENWIND", UIcons.Windsock, "Rückenwind Theme");
 
             void MarkTheme(string themeId)
             {
@@ -274,6 +278,7 @@ namespace Tesserae.Tests
                 washiThemeButton.IsSelected     = themeId == _washiThemeId;
                 graustufeThemeButton.IsSelected = themeId == _graustufeThemeId;
                 kristallThemeButton.IsSelected = themeId == _kristallThemeId;
+                rueckenwindThemeButton.IsSelected = themeId == _rueckenwindThemeId;
             }
 
             void SelectTheme(string themeId)
@@ -298,6 +303,7 @@ namespace Tesserae.Tests
             washiThemeButton.OnClick(() => SelectTheme(_washiThemeId));
             graustufeThemeButton.OnClick(() => SelectTheme(_graustufeThemeId));
             kristallThemeButton.OnClick(() => SelectTheme(_kristallThemeId));
+            rueckenwindThemeButton.OnClick(() => SelectTheme(_rueckenwindThemeId));
 
             themeNav.OnClick(() => themeNav.Toggle());
             themeNav.Add(defaultThemeButton);
@@ -315,6 +321,7 @@ namespace Tesserae.Tests
             themeNav.Add(washiThemeButton);
             themeNav.Add(graustufeThemeButton);
             themeNav.Add(kristallThemeButton);
+            themeNav.Add(rueckenwindThemeButton);
             MarkTheme(initialThemeId);
 
             sidebar.AddFooter(themeNav);

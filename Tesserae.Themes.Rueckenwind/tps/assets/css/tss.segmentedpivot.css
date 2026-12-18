@@ -1,0 +1,64 @@
+/* ==========================================================================
+   Rückenwind theme - SegmentedPivot
+   --------------------------------------------------------------------------
+   Pill tabs: a quiet row where the current tab is an indigo-100 pill with
+   indigo-700 text (dark: white/10 with white text) and the others gray-500,
+   darkening under the pointer.
+   ========================================================================== */
+
+body.tss-theme-rueckenwind .tss-segmentedpivot:not(.tss-ai) .tss-segmentedpivot-titlebar-wrapper,
+body.tss-theme-rueckenwind .tss-segmentedpivot:not(.tss-ai) .tss-segmentedpivot-titlebar {
+    background: transparent;
+    box-shadow: none;
+    border: 0;
+    padding: 0;
+    gap: 4px;
+}
+
+body.tss-theme-rueckenwind .tss-segmentedpivot-tab {
+    border-radius: var(--tss-border-radius-md);
+    padding: 8px 12px;
+    font-size: var(--tss-font-size-small);
+    line-height: 20px;
+    font-weight: 500;
+    background: transparent;
+    box-shadow: none;
+    transition: background-color var(--tss-rk-ease), color var(--tss-rk-ease);
+}
+
+body.tss-theme-rueckenwind .tss-segmentedpivot-tab,
+body.tss-theme-rueckenwind .tss-segmentedpivot-tab *:not(.tss-token):not(.tss-token *) {
+    color: var(--tss-rk-muted);
+}
+
+body.tss-theme-rueckenwind .tss-segmentedpivot-tab:hover,
+body.tss-theme-rueckenwind .tss-segmentedpivot-tab:hover *:not(.tss-token):not(.tss-token *) {
+    background: transparent;
+    color: var(--tss-default-foreground-color);
+}
+
+body.tss-theme-rueckenwind .tss-segmentedpivot-tab.tss-segmentedpivot-selected,
+body.tss-theme-rueckenwind .tss-segmentedpivot-tab.tss-segmentedpivot-selected:hover {
+    background: #e0e7ff;
+    box-shadow: none;
+}
+
+body.tss-theme-rueckenwind .tss-segmentedpivot-tab.tss-segmentedpivot-selected,
+body.tss-theme-rueckenwind .tss-segmentedpivot-tab.tss-segmentedpivot-selected *:not(.tss-token):not(.tss-token *) {
+    color: #4338ca;
+}
+
+body.tss-theme-rueckenwind.tss-dark-mode .tss-segmentedpivot-tab.tss-segmentedpivot-selected,
+body.tss-theme-rueckenwind.tss-dark-mode .tss-segmentedpivot-tab.tss-segmentedpivot-selected:hover {
+    background: rgba(255, 255, 255, 0.10);
+}
+
+body.tss-theme-rueckenwind.tss-dark-mode .tss-segmentedpivot-tab.tss-segmentedpivot-selected,
+body.tss-theme-rueckenwind.tss-dark-mode .tss-segmentedpivot-tab.tss-segmentedpivot-selected *:not(.tss-token):not(.tss-token *) {
+    color: #ffffff;
+}
+
+body.tss-theme-rueckenwind .tss-segmentedpivot-tab:focus-visible {
+    outline: 2px solid var(--tss-rk-focus);
+    outline-offset: -2px;
+}

@@ -1,0 +1,70 @@
+/* ==========================================================================
+   Rückenwind theme - ChoiceGroup
+   --------------------------------------------------------------------------
+   A 16px radio with a gray-300 border; chosen fills indigo-600 around a white
+   dot. Focus is the 2px indigo outline.
+   ========================================================================== */
+
+body.tss-theme-rueckenwind .tss-option-container {
+    --tss-rk-mark: 16px;
+}
+
+body.tss-theme-rueckenwind .tss-option-container .tss-option-mark {
+    box-sizing: border-box;
+    width: var(--tss-rk-mark);
+    height: var(--tss-rk-mark);
+    margin-left: 0;
+    border: 1px solid var(--tss-dark-border-color);
+    background-color: var(--tss-rk-input-bg);
+    transition: background-color var(--tss-rk-ease), border-color var(--tss-rk-ease);
+}
+
+body.tss-theme-rueckenwind .tss-option-container .tss-option-text {
+    margin-left: 12px;
+}
+
+body.tss-theme-rueckenwind .tss-option-container:not(.tss-disabled):hover .tss-option-mark {
+    background-color: var(--tss-rk-input-bg);
+    border-color: var(--tss-rk-ring-hover);
+}
+
+body.tss-theme-rueckenwind .tss-option-container .tss-option-mark:after {
+    box-sizing: border-box;
+    left: 50%;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    border: 0;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background-color: #ffffff;
+}
+
+body.tss-theme-rueckenwind .tss-option-container:hover input:not(:checked) ~ .tss-option-mark:after {
+    display: none;
+}
+
+body.tss-theme-rueckenwind .tss-option-container input:checked ~ .tss-option-mark,
+body.tss-theme-rueckenwind .tss-option-container.tss-disabled input:checked ~ .tss-option-mark,
+body.tss-theme-rueckenwind .tss-option-container:not(.tss-disabled):hover input:checked ~ .tss-option-mark {
+    border-color: var(--tss-primary-background-color);
+    background-color: var(--tss-primary-background-color);
+}
+
+body.tss-theme-rueckenwind .tss-option-container input:checked ~ .tss-option-mark:after,
+body.tss-theme-rueckenwind .tss-option-container:hover input:checked ~ .tss-option-mark:after,
+body.tss-theme-rueckenwind .tss-option-container.tss-disabled input:checked ~ .tss-option-mark:after {
+    border-color: transparent;
+    background-color: #ffffff;
+}
+
+body.tss-theme-rueckenwind .tss-option-container input:focus-visible ~ .tss-option-mark {
+    outline: 2px solid var(--tss-rk-focus);
+    outline-offset: 2px;
+}
+
+body.tss-theme-rueckenwind .tss-option-container.tss-disabled {
+    opacity: .5;
+    color: var(--tss-default-foreground-color);
+    cursor: not-allowed;
+}

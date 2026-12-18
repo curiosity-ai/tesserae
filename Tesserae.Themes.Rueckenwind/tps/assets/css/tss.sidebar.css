@@ -1,0 +1,136 @@
+/* ==========================================================================
+   Rückenwind theme - Sidebar
+   --------------------------------------------------------------------------
+   The app shell's sidebar: white with a gray-200 rule on its right (dark:
+   black/10 with a white/5 rule). Rows are rounded-md, text-sm/6 font-semibold
+   in gray-700 (dark: gray-400); under the pointer and when current they sit
+   on gray-50 in indigo-600 (dark: gray-800 in white). Group headings are the
+   small gray-400 labels above a list.
+   ========================================================================== */
+
+body.tss-theme-rueckenwind {
+    --tss-rk-nav-fg: #374151;            /* gray-700 */
+    --tss-rk-nav-fg-active: #4f46e5;     /* indigo-600 */
+    --tss-rk-nav-bg-active: #f9fafb;     /* gray-50 */
+    --tss-rk-nav-icon: #9ca3af;          /* gray-400 */
+}
+
+body.tss-theme-rueckenwind.tss-dark-mode {
+    --tss-rk-nav-fg: #9ca3af;
+    --tss-rk-nav-fg-active: #ffffff;
+    --tss-rk-nav-bg-active: #1f2937;
+    --tss-rk-nav-icon: #6b7280;
+}
+
+body.tss-theme-rueckenwind .tss-sidebar {
+    border-right: 0;
+    box-shadow: inset -1px 0 0 0 var(--tss-default-border-color);
+}
+
+body.tss-theme-rueckenwind.tss-dark-mode .tss-sidebar {
+    box-shadow: inset -1px 0 0 0 rgba(255, 255, 255, 0.05);
+}
+
+body.tss-theme-rueckenwind .tss-sidebar:not(#_) .tss-btn.tss-btn-default,
+body.tss-theme-rueckenwind .tss-navbar-drawer:not(#_) .tss-btn.tss-btn-default {
+    border-color: transparent;
+    background: transparent;
+    color: var(--tss-rk-nav-fg);
+    font-weight: var(--tss-font-weight-semibold);
+    border-radius: var(--tss-border-radius-md);
+    box-shadow: none;
+}
+
+body.tss-theme-rueckenwind .tss-sidebar:not(#_) .tss-btn.tss-btn-default .tss-fontcolor-default {
+    color: inherit;
+}
+
+body.tss-theme-rueckenwind .tss-sidebar:not(#_) .tss-btn.tss-btn-default:not(.tss-disabled):hover,
+body.tss-theme-rueckenwind .tss-navbar-drawer:not(#_) .tss-btn.tss-btn-default:not(.tss-disabled):hover,
+body.tss-theme-rueckenwind .tss-sidebar:not(#_) .tss-sidebar-has-commands:not(.tss-sidebar-selected):hover > .tss-btn-default.tss-sidebar-btn:not(.tss-disabled),
+body.tss-theme-rueckenwind .tss-sidebar:not(#_) .tss-sidebar-has-commands:not(.tss-sidebar-selected):hover > a > .tss-btn-default.tss-sidebar-btn:not(.tss-disabled) {
+    background-color: var(--tss-rk-nav-bg-active);
+    border-color: transparent;
+    color: var(--tss-rk-nav-fg-active);
+}
+
+body.tss-theme-rueckenwind .tss-sidebar:not(#_) .tss-btn.tss-btn-default:not(.tss-disabled):active {
+    background-color: var(--tss-rk-nav-bg-active);
+    border-color: transparent;
+}
+
+/* The current page. */
+body.tss-theme-rueckenwind .tss-sidebar:not(#_) .tss-sidebar-btn.tss-sidebar-selected:not(.tss-disabled),
+body.tss-theme-rueckenwind .tss-sidebar:not(#_) .tss-sidebar-btn-open.tss-sidebar-selected > .tss-sidebar-btn:not(.tss-disabled),
+body.tss-theme-rueckenwind .tss-sidebar:not(#_) .tss-sidebar-btn-open.tss-sidebar-selected > a > .tss-sidebar-btn:not(.tss-disabled),
+body.tss-theme-rueckenwind .tss-sidebar:not(#_) .tss-sidebar-btn.tss-sidebar-selected:not(.tss-disabled):hover,
+body.tss-theme-rueckenwind .tss-sidebar:not(#_) .tss-sidebar-btn-open.tss-sidebar-selected:hover > .tss-sidebar-btn:not(.tss-disabled),
+body.tss-theme-rueckenwind .tss-sidebar:not(#_) .tss-sidebar-btn-open.tss-sidebar-selected:hover > a > .tss-sidebar-btn:not(.tss-disabled),
+body.tss-theme-rueckenwind.tss-dark-mode .tss-sidebar:not(#_) .tss-sidebar-btn.tss-sidebar-selected:not(.tss-disabled),
+body.tss-theme-rueckenwind.tss-dark-mode .tss-sidebar:not(#_) .tss-sidebar-btn-open.tss-sidebar-selected > .tss-sidebar-btn:not(.tss-disabled),
+body.tss-theme-rueckenwind.tss-dark-mode .tss-sidebar:not(#_) .tss-sidebar-btn-open.tss-sidebar-selected > a > .tss-sidebar-btn:not(.tss-disabled),
+body.tss-theme-rueckenwind.tss-dark-mode .tss-sidebar:not(#_) .tss-sidebar-btn-open.tss-sidebar-selected:hover > .tss-sidebar-btn:not(.tss-disabled),
+body.tss-theme-rueckenwind.tss-dark-mode .tss-sidebar:not(#_) .tss-sidebar-btn-open.tss-sidebar-selected:hover > a > .tss-sidebar-btn:not(.tss-disabled) {
+    background: var(--tss-rk-nav-bg-active);
+    border-color: transparent;
+    color: var(--tss-rk-nav-fg-active);
+    box-shadow: none;
+}
+
+/* A group whose child is current does not light up itself: only the row does. */
+body.tss-theme-rueckenwind .tss-sidebar:not(#_) .tss-sidebar-nav.tss-sidebar-selected > .tss-sidebar-nav-header.tss-sidebar-btn-open > .tss-btn:not(.tss-disabled),
+body.tss-theme-rueckenwind .tss-sidebar:not(#_) .tss-sidebar-nav.tss-sidebar-selected > .tss-sidebar-nav-header.tss-sidebar-btn-open > a > .tss-btn:not(.tss-disabled),
+body.tss-theme-rueckenwind .tss-sidebar:not(#_) .tss-sidebar-nav.tss-sidebar-selected > .tss-btn:not(.tss-disabled),
+body.tss-theme-rueckenwind .tss-sidebar:not(#_) .tss-sidebar-nav.tss-sidebar-selected > a > .tss-btn:not(.tss-disabled) {
+    background: transparent;
+    border-color: transparent;
+    color: var(--tss-rk-nav-fg);
+}
+
+body.tss-theme-rueckenwind .tss-sidebar-nav-arrow.tss-btn:after {
+    border-color: var(--tss-rk-nav-icon);
+}
+
+body.tss-theme-rueckenwind .tss-sidebar-nav:hover .tss-sidebar-nav-arrow.tss-btn:after {
+    border-color: var(--tss-rk-nav-fg-active);
+}
+
+body.tss-theme-rueckenwind .tss-sidebar-separator {
+    border-color: var(--tss-default-border-color);
+}
+
+body.tss-theme-rueckenwind .tss-sidebar:not(#_) .tss-sidebar-footer:not(:empty) {
+    position: relative;
+    padding-top: 8px;
+}
+
+body.tss-theme-rueckenwind .tss-sidebar:not(#_) .tss-sidebar-footer:not(:empty)::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    border-top: 1px solid var(--tss-default-border-color);
+    pointer-events: none;
+}
+
+body.tss-theme-rueckenwind .tss-sidebar-badge,
+body.tss-theme-rueckenwind .tss-sidebar-badges .tss-badge {
+    border-radius: var(--tss-border-radius-full);
+}
+
+body.tss-theme-rueckenwind .tss-navbar {
+    border-bottom: 1px solid var(--tss-default-border-color);
+    box-shadow: var(--tss-rk-shadow-sm);
+}
+
+body.tss-theme-rueckenwind .tss-navbar-drawer,
+body.tss-theme-rueckenwind .tss-sidebar-nav-overlay-panel {
+    box-shadow: var(--tss-rk-shadow-lg), 0 0 0 1px var(--tss-rk-ring-subtle);
+    border-radius: var(--tss-border-radius-lg);
+}
+
+body.tss-theme-rueckenwind .tippy-box[data-theme~='tss-sidebar-tippy'] {
+    border-radius: var(--tss-border-radius-lg);
+    box-shadow: var(--tss-rk-shadow-lg), 0 0 0 1px var(--tss-rk-ring-subtle);
+}

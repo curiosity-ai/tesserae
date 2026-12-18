@@ -1,0 +1,58 @@
+/* ==========================================================================
+   Rückenwind theme - Message
+   --------------------------------------------------------------------------
+   The alert: rounded-md, a 50-tint fill, the icon in the 400 (yellow-400,
+   red-400, ...), the title text-sm font-medium in the 800 and the text in the
+   700. Dark: the 500 at 10% with the 300s for text.
+   ========================================================================== */
+
+body.tss-theme-rueckenwind .tss-message-info,
+body.tss-theme-rueckenwind .tss-message-success,
+body.tss-theme-rueckenwind .tss-message-warning,
+body.tss-theme-rueckenwind .tss-message-error {
+    border: 0;
+    border-radius: var(--tss-border-radius-md);
+}
+
+body.tss-theme-rueckenwind .tss-message-info    { --tss-rk-msg-bg: #eff6ff; --tss-rk-msg-icon: #60a5fa; --tss-rk-msg-title: #1e40af; --tss-rk-msg-text: #1d4ed8; }
+body.tss-theme-rueckenwind .tss-message-success { --tss-rk-msg-bg: #f0fdf4; --tss-rk-msg-icon: #4ade80; --tss-rk-msg-title: #166534; --tss-rk-msg-text: #15803d; }
+body.tss-theme-rueckenwind .tss-message-warning { --tss-rk-msg-bg: #fefce8; --tss-rk-msg-icon: #facc15; --tss-rk-msg-title: #854d0e; --tss-rk-msg-text: #a16207; }
+body.tss-theme-rueckenwind .tss-message-error   { --tss-rk-msg-bg: #fef2f2; --tss-rk-msg-icon: #f87171; --tss-rk-msg-title: #991b1b; --tss-rk-msg-text: #b91c1c; }
+
+body.tss-theme-rueckenwind.tss-dark-mode .tss-message-info    { --tss-rk-msg-bg: rgba(59, 130, 246, 0.10); --tss-rk-msg-icon: #60a5fa; --tss-rk-msg-title: #bfdbfe; --tss-rk-msg-text: #93c5fd; }
+body.tss-theme-rueckenwind.tss-dark-mode .tss-message-success { --tss-rk-msg-bg: rgba(34, 197, 94, 0.10); --tss-rk-msg-icon: #4ade80; --tss-rk-msg-title: #bbf7d0; --tss-rk-msg-text: #86efac; }
+body.tss-theme-rueckenwind.tss-dark-mode .tss-message-warning { --tss-rk-msg-bg: rgba(234, 179, 8, 0.10); --tss-rk-msg-icon: #facc15; --tss-rk-msg-title: #fef08a; --tss-rk-msg-text: #fde047; }
+body.tss-theme-rueckenwind.tss-dark-mode .tss-message-error   { --tss-rk-msg-bg: rgba(239, 68, 68, 0.10); --tss-rk-msg-icon: #f87171; --tss-rk-msg-title: #fecaca; --tss-rk-msg-text: #fca5a5; }
+
+body.tss-theme-rueckenwind .tss-message-info,
+body.tss-theme-rueckenwind .tss-message-success,
+body.tss-theme-rueckenwind .tss-message-warning,
+body.tss-theme-rueckenwind .tss-message-error {
+    background-color: var(--tss-rk-msg-bg);
+}
+
+body.tss-theme-rueckenwind .tss-message-info .tss-message-icon,
+body.tss-theme-rueckenwind .tss-message-success .tss-message-icon,
+body.tss-theme-rueckenwind .tss-message-warning .tss-message-icon,
+body.tss-theme-rueckenwind .tss-message-error .tss-message-icon {
+    background: transparent;
+    color: var(--tss-rk-msg-icon);
+}
+
+body.tss-theme-rueckenwind .tss-message-title {
+    font-weight: 500;
+}
+
+body.tss-theme-rueckenwind .tss-message-info .tss-message-title,
+body.tss-theme-rueckenwind .tss-message-success .tss-message-title,
+body.tss-theme-rueckenwind .tss-message-warning .tss-message-title,
+body.tss-theme-rueckenwind .tss-message-error .tss-message-title {
+    color: var(--tss-rk-msg-title);
+}
+
+body.tss-theme-rueckenwind .tss-message-info .tss-message-text,
+body.tss-theme-rueckenwind .tss-message-success .tss-message-text,
+body.tss-theme-rueckenwind .tss-message-warning .tss-message-text,
+body.tss-theme-rueckenwind .tss-message-error .tss-message-text {
+    color: var(--tss-rk-msg-text);
+}

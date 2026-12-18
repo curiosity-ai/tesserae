@@ -198,7 +198,7 @@ What makes it work, and what to keep when touching it:
   tokens `--tss-wg-*` in its `tss.common.css` (materials, depths, lamps, LCD), Hanken Grotesk / DSEG7 and DSEG14 /
   JetBrains Mono bundled (OFL). Its README lists the design rules every stylesheet follows. Picked in the gallery's
   Theme nav (`localStorage["tss-sample-theme"] = "weniger"`).
-- **Nine more themes, one package each, same mechanics** (root class `tss-theme-<id>`, tokens `--tss-<short>-*` in
+- **Ten more themes, one package each, same mechanics** (root class `tss-theme-<id>`, tokens `--tss-<short>-*` in
   the package's `tss.common.css`, a README with the design rules every stylesheet follows, all fonts OFL and bundled),
   picked in the gallery's Theme nav by id (`localStorage["tss-sample-theme"] = "<id>"`):
   - **`Tesserae.Themes.Zeitung`** (`zeitung`): a broadsheet newspaper; morning edition on newsprint, night edition on
@@ -227,6 +227,12 @@ What makes it work, and what to keep when touching it:
     hidden popup on `transitionend`, which never fires without a transition. Core now covers that for every
     consumer (`tippy.unmount.js`, a default Tippy plugin that unmounts a popup still mounted after its hide
     duration); the theme also keeps a 1ms `visibility` transition on `.tippy-box` so cleanup is immediate.
+  - **`Tesserae.Themes.Rueckenwind`** (`rueckenwind`): a utility-first web application (*Rückenwind* is German for
+    "tailwind"; named after the idea, not the framework). The framework's default scales re-expressed as tokens: Inter
+    (bundled as "Rueckenwind Inter" so it never collides with Stratus's Inter), a cool gray ramp, indigo-600 as the
+    one accent, fields and selects edged with an inset 1px gray-300 ring that turns into 2px indigo inside the box on
+    focus (so nothing changes size), rounded-md controls, cards with shadow plus a gray-900/5 ring, soft tinted badges
+    in every tone. Dark mode is gray-900 with white/5 surfaces and white/10 rings. Tokens `--tss-rk-*`.
 - **The package also carries components**: the website's signature elements rebuilt in C#
   (`Tesserae.Themes.Curiosity/src/Components/`): `PixelIntro`, `FlowField`, `PixelGlyph`, `DashMosaic`, `GeneratingImage` (the "image is being made" placeholder: an aspect ratio, half the parent's width, an optional progress badge). They
   draw with `BrandColors` directly so they work without the theme active, run their animation loops only while
@@ -828,13 +834,14 @@ mode swaps the colour tokens. The matrix today is:
 | Phosphor  | yes   | yes  |
 | Glas      | yes   | yes  |
 | Kristall  | yes   | yes  |
+| Rückenwind | yes  | yes  |
 | Kontrast  | yes   | yes  |
 | Memphis   | yes   | yes  |
 | Washi     | yes   | yes  |
 | Graustufe | yes   | yes  |
 
 - The gallery opens in Curiosity. Pick the theme before load by setting
-  `localStorage["tss-sample-theme"]` to `"default"`, `"curiosity"`, `"stratus"`, `"retroos"`, `"rechenwerk"`, `"weniger"`, `"zeitung"`, `"blaupause"`, `"phosphor"`, `"glas"`, `"kristall"`, `"kontrast"`, `"memphis"`, `"washi"` or `"graustufe"` (`_themeKey` in
+  `localStorage["tss-sample-theme"]` to `"default"`, `"curiosity"`, `"stratus"`, `"retroos"`, `"rechenwerk"`, `"weniger"`, `"zeitung"`, `"blaupause"`, `"phosphor"`, `"glas"`, `"kristall"`, `"kontrast"`, `"memphis"`, `"washi"`, `"graustufe"` or `"rueckenwind"` (`_themeKey` in
   [App.cs](Tesserae.Tests/src/App.cs)), or click the Theme nav at the foot of the sidebar.
 - Dark mode is the sun/moon command in the sidebar (`Theme.Dark()` / `Theme.Light()`); it puts
   `tss-dark-mode` on `body`.

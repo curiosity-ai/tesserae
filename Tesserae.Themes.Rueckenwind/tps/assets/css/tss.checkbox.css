@@ -1,0 +1,71 @@
+/* ==========================================================================
+   Rückenwind theme - CheckBox
+   --------------------------------------------------------------------------
+   A 16px rounded box with a gray-300 border; checked fills indigo-600 with a
+   white tick. Focus is the 2px indigo outline, 2px off the box.
+   ========================================================================== */
+
+body.tss-theme-rueckenwind .tss-checkbox-container {
+    --tss-rk-mark: 16px;
+    align-items: center;
+}
+
+body.tss-theme-rueckenwind .tss-checkbox-container .tss-checkbox-mark {
+    box-sizing: border-box;
+    width: var(--tss-rk-mark);
+    height: var(--tss-rk-mark);
+    border-radius: var(--tss-border-radius-sm);
+    border: 1px solid var(--tss-dark-border-color);
+    background-color: var(--tss-rk-input-bg);
+    transition: background-color var(--tss-rk-ease), border-color var(--tss-rk-ease);
+}
+
+body.tss-theme-rueckenwind .tss-checkbox-container .tss-checkbox-text {
+    margin-left: 12px;
+}
+
+body.tss-theme-rueckenwind .tss-checkbox-container:not(.tss-disabled):hover .tss-checkbox-mark {
+    background-color: var(--tss-rk-input-bg);
+    border-color: var(--tss-rk-ring-hover);
+}
+
+body.tss-theme-rueckenwind .tss-checkbox-container .tss-checkbox-mark:after {
+    left: calc(var(--tss-rk-mark) * 0.31);
+    top: calc(var(--tss-rk-mark) * 0.08);
+    width: calc(var(--tss-rk-mark) * 0.3);
+    height: calc(var(--tss-rk-mark) * 0.58);
+    border-color: transparent;
+    border-width: 0 2px 2px 0;
+}
+
+body.tss-theme-rueckenwind .tss-checkbox-container:hover input:not(:checked) ~ .tss-checkbox-mark:after {
+    display: none;
+}
+
+body.tss-theme-rueckenwind .tss-checkbox-container input:checked ~ .tss-checkbox-mark,
+body.tss-theme-rueckenwind .tss-checkbox-container.tss-disabled input:checked ~ .tss-checkbox-mark,
+body.tss-theme-rueckenwind .tss-checkbox-container:not(.tss-disabled):hover input:checked ~ .tss-checkbox-mark {
+    background-color: var(--tss-primary-background-color);
+    border-color: var(--tss-primary-background-color);
+}
+
+body.tss-theme-rueckenwind .tss-checkbox-container input:checked ~ .tss-checkbox-mark:after {
+    border-color: #ffffff;
+}
+
+body.tss-theme-rueckenwind .tss-checkbox-container input:focus-visible ~ .tss-checkbox-mark {
+    outline: 2px solid var(--tss-rk-focus);
+    outline-offset: 2px;
+}
+
+body.tss-theme-rueckenwind .tss-checkbox-container.tss-disabled {
+    opacity: .5;
+    color: var(--tss-default-foreground-color);
+    cursor: not-allowed;
+}
+
+body.tss-theme-rueckenwind .tss-checkbox-container.tss-disabled .tss-checkbox-mark,
+body.tss-theme-rueckenwind .tss-checkbox-container.tss-disabled:hover .tss-checkbox-mark {
+    background-color: var(--tss-disabled-background-color);
+    border-color: var(--tss-dark-border-color);
+}
