@@ -1,3 +1,5 @@
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
 using static Transpose.Core.dom;
@@ -75,18 +77,22 @@ namespace Tesserae.Tests.Samples
   A[""<img src=x onerror=alert(1)>""] --> B[Diagram text is escaped]
   click B ""https://example.com/tracker"" ""a link""";
 
-            var live       = Mermaid(startingSource);
-            var liveError  = TextBlock("No error.").Secondary();
-            var sanitize   = Toggle("Sanitize").Checked();
+            var source     = new State<string>(startingSource, name: "source");
+            var sanitized  = new State<bool>(true, name: "sanitized");
+            var liveError  = new State<string>("No error.", name: "liveError");
 
-            live.OnError(e => liveError.Text = "Error: " + e);
-            sanitize.OnChange((t, _) => live.Sanitize(t.IsChecked));
+            // Built empty so the source binding draws it once; Sanitize on an empty diagram draws nothing.
+            var live = Mermaid()
+               .OnError(e => liveError.Value = "Error: " + e)
+               .Bind(() => sanitized.Value, (m, on) => m.Sanitize(on))
+               .Bind(() => source.Value, (m, text) =>
+                {
+                    liveError.Value = "No error.";
+                    m.Source        = text;
+                });
 
-            var editor = TextArea(startingSource).WS().H(220).OnInput((ta, _) =>
-            {
-                liveError.Text = "No error.";
-                live.Source    = ta.Text;
-            });
+            var sanitize = Toggle("Sanitize").Bind(sanitized);
+            var editor   = TextArea().Bind(source).WS().H(220);
 
             _content = SectionStack().Secondary()
                .SampleTitle(typeof(MermaidSample), UIcons.ChartTree, "A component that draws Mermaid diagram source as themed SVG")
@@ -117,7 +123,7 @@ namespace Tesserae.Tests.Samples
                         TextBlock("Edit the source: the diagram redraws in place. A source that cannot be drawn is reported through Error and OnError, and the diagram shows the reason."),
                         editor,
                         sanitize,
-                        liveError,
+                        TextBlock(liveError).Secondary(),
                         live)).SetTitle("Source")))
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(

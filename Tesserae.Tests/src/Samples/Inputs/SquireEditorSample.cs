@@ -58,18 +58,18 @@ namespace Tesserae.Tests.Samples
 
             public MarkdownOut()
             {
-                var editor = SquireEditor().H(360);
-                var output = TextArea().H(360).Style(s => s.fontFamily = "var(--tss-monospace-font-family)").Class("sample-squire-markdown");
+                var markdown = new State<string>(SeedMarkdown);
+                var editor   = SquireEditor().H(360);
+                var output   = TextArea().H(360).Style(s => s.fontFamily = "var(--tss-monospace-font-family)").Class("sample-squire-markdown").Bind(markdown);
 
-                editor.Markdown = SeedMarkdown;
-                output.Text     = SeedMarkdown;
+                editor.Markdown   = SeedMarkdown;
                 output.IsReadOnly = true;
 
-                editor.OnInput(e => output.Text = e.Markdown);
+                editor.OnInput(e => markdown.Value = e.Markdown);
 
                 // Setting Markdown turned the mode on; the toggle starts where the editor is.
-                var markdownMode = Toggle("Markdown mode").Class("sample-squire-markdown-mode");
-                markdownMode.IsChecked = editor.IsMarkdownMode;
+                var mode         = new State<bool>(editor.IsMarkdownMode);
+                var markdownMode = Toggle("Markdown mode").Class("sample-squire-markdown-mode").Bind(mode);
 
                 Content = VStack().WS().Gap(8.px()).Children(
                     HStack().WS().Gap(16.px()).Children(editor.W(10).Grow(), output.W(10).Grow()),
@@ -77,13 +77,13 @@ namespace Tesserae.Tests.Samples
                         markdownMode.OnChange((t, _) =>
                         {
                             editor.MarkdownMode(t.IsChecked);
-                            output.Text = editor.Markdown;
+                            markdown.Value = editor.Markdown;
                         }),
                         Button("Reset").SetIcon(UIcons.Refresh).OnClick(() =>
                         {
                             editor.Markdown = SeedMarkdown;
-                            output.Text     = editor.Markdown;
-                            markdownMode.IsChecked = editor.IsMarkdownMode;
+                            markdown.Value  = editor.Markdown;
+                            mode.Value      = editor.IsMarkdownMode;
                         }),
                         Button("Show HTML").SetIcon(UIcons.CodeSimple).OnClick(() => Modal("HTML").Content(TextArea(editor.HTML).H(300).WS()).Show())));
             }
@@ -92,12 +92,11 @@ namespace Tesserae.Tests.Samples
         /// <summary>Two editors on two documents, kept in step through an in-memory network with latency.</summary>
         private sealed class TwoEditors
         {
-            private readonly Peer      _ada;
-            private readonly Peer      _grace;
-            private readonly TextBlock _convergence;
-
-            private int  _latency = 150;
-            private bool _offline;
+            private readonly Peer        _ada;
+            private readonly Peer        _grace;
+            private readonly State<int>  _latency = new State<int>(150);
+            private readonly State<bool> _offline = new State<bool>(false);
+            private readonly State<bool> _same    = new State<bool>(false);
 
             public IComponent Content { get; }
 
@@ -111,15 +110,15 @@ namespace Tesserae.Tests.Samples
 
                 _ada.Doc.transact(_ => _ada.Text.insert(0, SeedMarkdown, null), "seed");
 
-                _convergence = TextBlock().Small().Class("sample-squire-convergence");
+                var convergence = TextBlock(() => _same.Value
+                        ? "Both documents hold the same Markdown."
+                        : _offline.Value ? "The documents differ: they are offline." : "The documents differ: updates are in flight.")
+                   .Small().Class("sample-squire-convergence")
+                   .Bind(() => _same.Value, (t, same) => t.Foreground(same ? Theme.Success.Background : Theme.Secondary.Foreground));
 
-                var latencyLabel = TextBlock($"Latency: {_latency} ms").Small();
+                var latencyLabel = TextBlock(() => $"Latency: {_latency.Value} ms").Small();
 
-                var latency = Slider(val: _latency, min: 0, max: 1500, step: 50).W(200).OnInput((s, e) =>
-                {
-                    _latency          = s.Value;
-                    latencyLabel.Text = $"Latency: {_latency} ms";
-                });
+                var latency = Slider(val: _latency.Peek(), min: 0, max: 1500, step: 50).W(200).Bind(_latency);
 
                 var offline = Toggle("Offline").OnChange((t, e) => SetOfflineAsync(t.IsChecked).FireAndForget());
 
@@ -130,7 +129,7 @@ namespace Tesserae.Tests.Samples
                     TextBlock("Each editor has its own Y.Doc; updates travel through an in-memory network after the latency. Type in either one, format text with the toolbar, or go offline, edit both and come back.").Small().PB(8),
                     HStack().WS().AlignItemsCenter().Wrap().Gap(16.px()).Children(latencyLabel, latency, offline),
                     HStack().WS().Wrap().Gap(16.px()).Children(_ada.Content.Grow().W(10), _grace.Content.Grow().W(10)),
-                    _convergence.PT(8))
+                    convergence.PT(8))
                    .WhenRemoved(() =>
                     {
                         _ada.Dispose();
@@ -141,9 +140,9 @@ namespace Tesserae.Tests.Samples
                 UpdateConvergence();
             }
 
-            internal int Latency => _latency;
+            internal int Latency => _latency.Peek();
 
-            internal bool Offline => _offline;
+            internal bool Offline => _offline.Peek();
 
             private async Task ConnectAsync()
             {
@@ -153,7 +152,7 @@ namespace Tesserae.Tests.Samples
 
             private async Task SetOfflineAsync(bool offline)
             {
-                _offline = offline;
+                _offline.Value = offline;
 
                 if (offline)
                 {
@@ -168,16 +167,7 @@ namespace Tesserae.Tests.Samples
                 UpdateConvergence();
             }
 
-            private void UpdateConvergence()
-            {
-                var same = _ada.Text.asString() == _grace.Text.asString();
-
-                _convergence.Text = same
-                    ? "Both documents hold the same Markdown."
-                    : _offline ? "The documents differ: they are offline." : "The documents differ: updates are in flight.";
-
-                _convergence.Foreground(same ? Theme.Success.Background : Theme.Secondary.Foreground);
-            }
+            private void UpdateConvergence() => _same.Value = _ada.Text.asString() == _grace.Text.asString();
         }
 
         private sealed class Peer : IDisposable

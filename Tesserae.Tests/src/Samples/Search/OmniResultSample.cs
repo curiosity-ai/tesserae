@@ -2,6 +2,8 @@
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.Linq;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -17,14 +19,17 @@ namespace Tesserae.Tests.Samples
         private readonly IComponent _content;
 
         // "Selection" section: the rows own the selection, the sample only reports on it.
-        private readonly List<OmniResult<Hit>> _selectable = new List<OmniResult<Hit>>();
-        private readonly TextBlock             _selectionState;
+        private readonly List<OmniResult<Hit>>    _selectable = new List<OmniResult<Hit>>();
+        private readonly State<OmniResult<Hit>[]> _selected   = new State<OmniResult<Hit>[]>(Array.Empty<OmniResult<Hit>>());
+        private readonly TextBlock                _selectionState;
 
         // "Commands" section.
-        private readonly TextBlock _lastCommand;
+        private readonly State<string> _lastCommandText = new State<string>("No command run yet.");
+        private readonly TextBlock     _lastCommand;
 
         // "Source" section.
-        private readonly TextBlock _sourceState;
+        private readonly State<string> _sourceText = new State<string>("No source clicked yet.");
+        private readonly TextBlock     _sourceState;
 
         // "Modals" section: the rows are kept so stepping and stacking can reach them by index.
         private readonly List<OmniResult<Hit>> _modalRows = new List<OmniResult<Hit>>();
@@ -66,9 +71,9 @@ namespace Tesserae.Tests.Samples
 
         public OmniResultSample()
         {
-            _selectionState = TextBlock("Nothing selected.").Small().Foreground(Theme.Secondary.Foreground);
-            _lastCommand    = TextBlock("No command run yet.").Small().Foreground(Theme.Secondary.Foreground);
-            _sourceState    = TextBlock("No source clicked yet.").Small().Foreground(Theme.Secondary.Foreground);
+            _selectionState = TextBlock(() => SelectionText(_selected.Value)).Small().Foreground(Theme.Secondary.Foreground);
+            _lastCommand    = TextBlock(_lastCommandText).Small().Foreground(Theme.Secondary.Foreground);
+            _sourceState    = TextBlock(_sourceText).Small().Foreground(Theme.Secondary.Foreground);
 
             _content = SectionStack().Secondary()
                 .SampleTitle(typeof(OmniResultSample), UIcons.LayoutFluid, "Search-result rows with highlighted excerpts, a source footer, selection, commands and a page preview")
@@ -442,8 +447,8 @@ namespace Tesserae.Tests.Samples
 
         private void ReportSource(string source, OmniResult<Hit> row)
         {
-            _sourceState.Text = $"Scoping the search to {source}, from \"{row.Result.Title}\".";
-            Toast().Information(_sourceState.Text);
+            _sourceText.Value = $"Scoping the search to {source}, from \"{row.Result.Title}\".";
+            Toast().Information(_sourceText.Value);
         }
 
         // ---------- Contribution bars ----------
@@ -594,9 +599,12 @@ namespace Tesserae.Tests.Samples
 
         private void ReportSelection()
         {
-            var selected = _selectable.Where(r => r.IsSelected).ToArray();
+            _selected.Value = _selectable.Where(r => r.IsSelected).ToArray();
+        }
 
-            _selectionState.Text = selected.Length == 0
+        private static string SelectionText(OmniResult<Hit>[] selected)
+        {
+            return selected.Length == 0
                 ? "Nothing selected."
                 : $"{selected.Length} selected: {string.Join(", ", selected.Select(r => r.Result.Title))}";
         }
@@ -647,7 +655,7 @@ namespace Tesserae.Tests.Samples
 
         private void Report(string what)
         {
-            _lastCommand.Text = what;
+            _lastCommandText.Value = what;
             Toast().Information(what);
         }
 
@@ -720,14 +728,10 @@ namespace Tesserae.Tests.Samples
         {
             //The rows sit in a box whose width the slider sets, so the footer can be watched giving way: first
             //every entry ellipsizes, then the ones at the end go behind the [...] button.
-            var box   = VStack().WS().MaxWidth(720.px());
-            var width = TextBlock("720px").Small().Foreground(Theme.Secondary.Foreground);
-
-            var slider = Slider(val: 720, min: 200, max: 720, step: 10).WS().OnInput((s, _) =>
-            {
-                box.MaxWidth(s.Value.px());
-                width.Text = s.Value + "px";
-            });
+            var maxWidth = new State<int>(720);
+            var box      = VStack().WS().Bind(() => maxWidth.Value, (b, w) => b.MaxWidth(w.px()));
+            var width    = TextBlock(() => maxWidth.Value + "px").Small().Foreground(Theme.Secondary.Foreground);
+            var slider   = Slider(val: 720, min: 200, max: 720, step: 10).WS().Bind(maxWidth);
 
             box.Children(
                 OmniResult(Hits[1], "A handful of plain entries")

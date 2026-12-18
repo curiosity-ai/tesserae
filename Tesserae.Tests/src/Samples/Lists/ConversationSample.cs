@@ -1,4 +1,6 @@
 using System;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 using static Tesserae.UI;
 using static Transpose.Core.dom;
@@ -120,11 +122,11 @@ namespace Tesserae.Tests.Samples
 
             var panel = MetadataPanelSample.BuildPanel();
 
-            var compact = Toggle("Compact").OnChange((t, _) =>
-            {
-                conversation.Compact(t.IsChecked);
-                panel.Compact(t.IsChecked);
-            });
+            var isCompact = new State<bool>(false);
+            var compact   = Toggle("Compact").Bind(isCompact);
+
+            conversation.Bind(() => isCompact.Value, (c, v) => c.Compact(v));
+            panel.Bind(() => isCompact.Value, (p, v) => p.Compact(v));
 
             return VStack().WS().Children(
                 title,

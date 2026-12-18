@@ -65,20 +65,13 @@ namespace Tesserae.Tests.Samples
         private static IComponent Conversations()
         {
             var open   = new State<string>(null);
-            var name   = TextBlock("").Class("tss-hub-crumb-label");
+            var name   = TextBlock(() => open.Value ?? "").Class("tss-hub-crumb-label");
             var crumb  = HStack().AlignItemsCenter().Children(Icon(UIcons.Comment, size: TextSize.XSmall).PL(8).PR(4), name).Collapse();
 
-            crumb.Bind(() => open.Value, (_, v) =>
+            crumb.Bind(() => string.IsNullOrEmpty(open.Value), (c, closed) =>
             {
-                if (string.IsNullOrEmpty(v))
-                {
-                    crumb.Collapse();
-                }
-                else
-                {
-                    name.Text = v;
-                    crumb.Show();
-                }
+                if (closed) c.Collapse();
+                else c.Show();
             });
 
             var hubName = new State<string>("Assistant");

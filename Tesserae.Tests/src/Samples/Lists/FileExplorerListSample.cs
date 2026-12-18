@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Tesserae;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -49,38 +51,38 @@ namespace Tesserae.Tests.Samples
             _folders[".github/workflows"] = new[] { File("build.yml", 1_420) };
 
             // A repository page: the path as a breadcrumb in the header, folders that open in place, ".." below the root
-            var path     = "";
+            var path     = new State<string>("");
+            var opened   = new State<string>("Open a file");
             var location = Breadcrumb().SetChevron(UIcons.AngleSmallRight);
             var repo     = new FileExplorerList().Now(SampleDate.Now).Header(HStack().WS().AlignItemsCenter().Children(Icon(UIcons.Book).PR(8), location));
 
-            void Show(string folder)
+            repo.Bind(() => path.Value, (r, folder) =>
             {
-                path = folder;
-                repo.Entries(_folders.TryGetValue(folder, out var entries) ? entries : Array.Empty<FileExplorerEntry>());
+                r.Entries(_folders.TryGetValue(folder, out var entries) ? entries : Array.Empty<FileExplorerEntry>());
 
-                if (folder == "") repo.NoParentFolder();
-                else repo.ParentFolder(() => Show(folder.Contains("/") ? folder.Substring(0, folder.LastIndexOf('/')) : ""));
+                if (folder == "") r.NoParentFolder();
+                else r.ParentFolder(() => path.Value = folder.Contains("/") ? folder.Substring(0, folder.LastIndexOf('/')) : "");
+            });
 
-                location.Clear();
-                location.Add(Crumb("stage").OnClick((_, __) => Show("")));
+            location.Bind(() => path.Value, (l, folder) =>
+            {
+                l.Clear();
+                l.Add(Crumb("stage").OnClick((_, __) => path.Value = ""));
                 var parts = folder == "" ? new string[0] : folder.Split('/');
 
                 for (var i = 0; i < parts.Length; i++)
                 {
                     var target = string.Join("/", parts.Take(i + 1));
-                    location.Add(i == parts.Length - 1 ? Crumb(parts[i]) : Crumb(parts[i]).OnClick((_, __) => Show(target)));
+                    l.Add(i == parts.Length - 1 ? Crumb(parts[i]) : Crumb(parts[i]).OnClick((_, __) => path.Value = target));
                 }
-            }
-
-            var opened = TextBlock("Open a file").Small().Secondary().PB(8);
+            });
 
             repo.OnOpen(e =>
             {
-                if (e.IsFolder) Show(path == "" ? e.Name : path + "/" + e.Name);
-                else opened.Text("Opened " + (path == "" ? "" : path + "/") + e.Name);
+                var folder = path.Value;
+                if (e.IsFolder) path.Value = folder == "" ? e.Name : folder + "/" + e.Name;
+                else opened.Value = "Opened " + (folder == "" ? "" : folder + "/") + e.Name;
             });
-
-            Show("");
 
             // Thousands of entries: rows are drawn a page at a time as they scroll into view
             var big = new FileExplorerList().Now(SampleDate.Now).ShowSize().Header(TextBlock("5,000 generated files").SemiBold());
@@ -119,7 +121,7 @@ namespace Tesserae.Tests.Samples
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
                         SampleSubTitle("A repository"),
-                        opened,
+                        TextBlock(() => opened.Value).Small().Secondary().PB(8),
                         repo,
                         SampleSubTitle("Listing first, last commits after"),
                         HStack().Wrap().AlignItemsCenter().PB(8).Children(load, fill, reset),

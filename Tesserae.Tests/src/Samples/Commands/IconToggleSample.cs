@@ -168,7 +168,10 @@ namespace Tesserae.Tests.Samples
                 IconToggleItem(UIcons.Apps,   "Grid view", ViewMode.Grid),
                 IconToggleItem(UIcons.Marker, "Map view",  ViewMode.Table).Hidden());
 
-            var showMap = Toggle("Show the map item").OnChange((t, _) => toggle.SetItemHidden(ViewMode.Table, !t.IsChecked));
+            var mapShown = new State<bool>(false, name: "mapShown");
+            var showMap  = Toggle("Show the map item").Bind(mapShown);
+
+            toggle.Bind(() => mapShown.Value, (t, shown) => t.SetItemHidden(ViewMode.Table, !shown));
 
             return VStack().Children(LabelledRow("Item hidden until shown", toggle), showMap);
         }

@@ -1,4 +1,7 @@
 ﻿using System;
+using System.Linq;
+using Tesserae.Signals;
+using Transpose.Signals;
 using Transpose.Core;
 using Tesserae;
 using static Transpose.Core.dom;
@@ -16,7 +19,12 @@ namespace Tesserae.Tests.Samples
         public StackSample()
         {
             var mainButton = Button("Hover me").TextLeft().MinWidth(200.px());
-            var otherButton = Button().SetIcon(UIcons.ThumbsDown, color: Theme.Danger.Background).Fade();
+            var hovered = new State<bool>(false);
+            var otherButton = Button().SetIcon(UIcons.ThumbsDown, color: Theme.Danger.Background).Fade().Bind(() => hovered.Value, (b, on) =>
+            {
+                if (on) b.Show();
+                else b.Fade();
+            });
             var hoverStack = HStack().MaxWidth(500.px()).Children(mainButton, otherButton);
 
             var sortableStack = new SortableStack(Stack.Orientation.Horizontal).WS().AlignItemsCenter().PB(8).MaxWidth(500.px());
@@ -26,8 +34,16 @@ namespace Tesserae.Tests.Samples
             sortableStack.Add("4", Button().SetIcon(UIcons._4));
             sortableStack.Add("5", Button().SetIcon(UIcons._5));
 
-            var stack = Stack();
-            var countSlider = Slider(5, 0, 10, 1);
+            var count       = new State<int>(5);
+            var orientation = new State<string>("Vertical");
+            var stack = ForEach(() => Enumerable.Range(0, count.Value).ToArray(), i => i, i => Button($"Item {i}"))
+               .Bind(() => orientation.Value, (st, o) =>
+                {
+                    if (o == "Horizontal") st.Horizontal();
+                    else if (o == "Vertical") st.Vertical();
+                    else if (o == "Horizontal Reverse") st.HorizontalReverse();
+                    else if (o == "Vertical Reverse") st.VerticalReverse();
+                });
 
             _content = SectionStack().Secondary()
                .SampleTitle(typeof(StackSample), UIcons.Apps, "A layout container that stacks its children")
@@ -44,13 +60,8 @@ namespace Tesserae.Tests.Samples
                     VStack().Children(
                         HStack().Children(
                             VStack().Children(
-                                Label("Number of items:").SetContent(countSlider.OnInput((s, e) => SetChildren(stack, s.Value))),
-                                ChoiceGroup("Orientation:").Horizontal().Choices(Choice("Vertical").Selected(), Choice("Horizontal"), Choice("Vertical Reverse"), Choice("Horizontal Reverse")).OnChange((s, e) => {
-                                    if (s.SelectedOption.Text == "Horizontal") stack.Horizontal();
-                                    else if (s.SelectedOption.Text == "Vertical") stack.Vertical();
-                                    else if (s.SelectedOption.Text == "Horizontal Reverse") stack.HorizontalReverse();
-                                    else if (s.SelectedOption.Text == "Vertical Reverse") stack.VerticalReverse();
-                                })
+                                Label("Number of items:").SetContent(Slider(5, 0, 10, 1).Bind(count)),
+                                ChoiceGroup("Orientation:").Horizontal().Choices(Choice("Vertical").Selected(), Choice("Horizontal"), Choice("Vertical Reverse"), Choice("Horizontal Reverse")).OnChange((s, e) => orientation.Value = s.SelectedOption.Text)
                             )
                         ).MB(16),
                         Card(stack.HeightAuto())
@@ -60,7 +71,7 @@ namespace Tesserae.Tests.Samples
                     sortableStack.MB(32),
                     SampleSubTitle("Interactive Events"),
                     TextBlock("Stacks can respond to mouse events, allowing for complex hover behaviors."),
-                    hoverStack.OnMouseOver((s, e) => otherButton.Show()).OnMouseOut((s, e) => otherButton.Fade()),
+                    hoverStack.OnMouseOver((s, e) => hovered.Value = true).OnMouseOut((s, e) => hovered.Value = false),
                     SampleSubTitle("Rounded Stacks"),
                     TextBlock("Rounding is visible when the stack has a background or border."),
                     HStack().Children(
@@ -70,10 +81,8 @@ namespace Tesserae.Tests.Samples
                     )
                 )).SetTitle("Usage")))
                .SeeAlso(typeof(GridSample), typeof(SplitViewSample), typeof(MasonrySample), typeof(SectionStackSample), typeof(HorizontalSeparatorSample));
-            SetChildren(stack, 5);
         }
 
-        private void SetChildren(Stack stack, int count) { stack.Clear(); for (int i = 0; i < count; i++) stack.Add(Button($"Item {i}")); }
         public HTMLElement Render() => _content.Render();
     }
 }

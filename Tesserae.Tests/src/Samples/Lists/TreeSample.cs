@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -134,11 +136,12 @@ namespace Tesserae.Tests.Samples
 
         private static IComponent CompactCommandTree(out TextBlock lastActionLabel)
         {
-            var label = TextBlock("No command run yet").Small().Secondary();
+            var lastAction = new State<string>("No command run yet");
+            var label      = TextBlock(() => lastAction.Value).Small().Secondary();
 
             void Ran(string action)
             {
-                label.Text = action;
+                lastAction.Value = action;
             }
 
             var tree = new Tree().Compact().Items(
@@ -231,7 +234,8 @@ namespace Tesserae.Tests.Samples
 
         private static IComponent MultipleSelectionTree(out TextBlock selectionLabel)
         {
-            var label = TextBlock("Nothing selected").Small().Secondary();
+            var selected = new State<string[]>(new string[0]);
+            var label    = TextBlock(() => selected.Value.Length == 0 ? "Nothing selected" : selected.Value.Length + " selected: " + string.Join(", ", selected.Value)).Small().Secondary();
 
             var tree = new Tree().Compact().Selectable(TreeSelectionMode.Multiple).CascadeSelection().Items(
                 new Tree.Item("config", UIcons.Folder).Expanded().Items(
@@ -250,9 +254,7 @@ namespace Tesserae.Tests.Samples
 
             tree.OnSelectionChanged((_, items) =>
             {
-                var files = items.Where(i => !i.HasChildren).Select(i => i.Text).ToArray();
-
-                label.Text = files.Length == 0 ? "Nothing selected" : files.Length + " selected: " + string.Join(", ", files);
+                selected.Value = items.Where(i => !i.HasChildren).Select(i => i.Text).ToArray();
             });
 
             selectionLabel = label;

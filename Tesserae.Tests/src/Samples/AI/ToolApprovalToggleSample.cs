@@ -1,3 +1,4 @@
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -40,7 +41,7 @@ namespace Tesserae.Tests.Samples
 
         private static IComponent ToolList()
         {
-            var status = TextBlock("Pick a mode for a tool.").Secondary().PT(8);
+            var status = new State<string>("Pick a mode for a tool.");
 
             IComponent Row(string tool, string description, ToolApprovalMode mode)
             {
@@ -48,14 +49,14 @@ namespace Tesserae.Tests.Samples
                     VStack().W(10).Grow().Children(
                         TextBlock(tool).SemiBold(),
                         TextBlock(description).XSmall().Secondary()),
-                    ToolApprovalToggle(mode).OnChange((_, m) => status.Text = $"{tool}: {ToolApprovalToggle.DefaultLabel(m)}"));
+                    ToolApprovalToggle(mode).OnChange((_, m) => status.Value = $"{tool}: {ToolApprovalToggle.DefaultLabel(m)}"));
             }
 
             return VStack().WS().MaxWidth(520.px()).Children(
                 Row("List tickets",  "Lists open support tickets.",   ToolApprovalMode.AlwaysAllow),
                 Row("Create ticket", "Opens a new support ticket.",   ToolApprovalMode.NeedsApproval),
                 Row("Delete ticket", "Deletes a ticket permanently.", ToolApprovalMode.Blocked),
-                status);
+                TextBlock(status).Secondary().PT(8));
         }
 
         private static IComponent ReadOnlyExample()

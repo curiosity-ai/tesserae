@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Tesserae;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -42,12 +44,12 @@ namespace Tesserae.Tests.Samples
 
         public CommitListSample()
         {
-            var opened = TextBlock("Open a commit").Small().Secondary().PB(8);
+            var opened = new State<string>("Open a commit");
 
             var history = new CommitList()
                .Now(SampleDate.Now)
-               .OnOpen(c => opened.Text("Opened " + c.ShortSha + ": " + c.Title))
-               .OnBrowse(c => opened.Text("Browsing the files at " + c.ShortSha))
+               .OnOpen(c => opened.Value = "Opened " + c.ShortSha + ": " + c.Title)
+               .OnBrowse(c => opened.Value = "Browsing the files at " + c.ShortSha)
                .Header(HStack().AlignItemsCenter().Children(
                     Button("main").SetIcon(UIcons.CodeBranch).MR(8),
                     TextBlock("History of src/Cluster").Secondary()));
@@ -77,7 +79,7 @@ namespace Tesserae.Tests.Samples
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
                         SampleSubTitle("History, paged"),
-                        opened,
+                        TextBlock(opened).Small().Secondary().PB(8),
                         history,
                         SampleSubTitle("In a narrow pane, with links"),
                         VStack().MaxWidth(360.px()).WS().Children(narrow)

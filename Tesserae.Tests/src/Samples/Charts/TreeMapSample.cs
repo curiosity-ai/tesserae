@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -98,8 +100,9 @@ namespace Tesserae.Tests.Samples
         {
             var bill = BuildBill(new SampleRandom(4711));
 
-            var readout = TextBlock("Click a resource to read about it, or a service's name to zoom into it.").Secondary();
-            var count   = TextBlock("").Secondary();
+            var readout   = new State<string>("Click a resource to read about it, or a service's name to zoom into it.", name: "readout");
+            var count     = new State<string>("", name: "count");
+            var highlight = new State<string>(null, name: "highlight");
 
             var treeMap = TreeMap(bill).FormatValues(v => "$" + v.ToString("N0"), "per month").H(560.px());
 
@@ -109,21 +112,19 @@ namespace Tesserae.Tests.Samples
             {
                 if (node.IsLeaf)
                 {
-                    readout.Text = $"{node.Path} — ${node.Total:N0} per month, {node.Category}";
+                    readout.Value = $"{node.Path} — ${node.Total:N0} per month, {node.Category}";
                 }
                 else
                 {
-                    readout.Text = $"{node.Path}/ — zoomed in";
+                    readout.Value = $"{node.Path}/ — zoomed in";
                     treeMap.ZoomTo(node);
                 }
             });
 
-            var chips = new List<Button>();
-
             void Sync(TreeMap map)
             {
-                count.Text = map.IsHighlighted ? $"{map.HighlightedCount:N0} resources highlighted: {map.HighlightLabel}" : "";
-                foreach (var chip in chips) chip.IsPrimary = map.IsHighlighted && map.HighlightLabel == chip.Title;
+                count.Value     = map.IsHighlighted ? $"{map.HighlightedCount:N0} resources highlighted: {map.HighlightLabel}" : "";
+                highlight.Value = map.IsHighlighted ? map.HighlightLabel : null;
             }
 
             treeMap.OnHighlightChanged(Sync);
@@ -139,13 +140,12 @@ namespace Tesserae.Tests.Samples
             {
                 var finding = f.Finding;
                 var flagged = CountFlagged(bill, finding);
-                var chip    = Button($"{finding} {flagged:N0}").SetTitle(finding);
+                var chip    = Button($"{finding} {flagged:N0}").SetTitle(finding).Bind(() => highlight.Value == finding, (c, on) => c.IsPrimary = on);
                 chip.OnClick(() =>
                 {
                     if (treeMap.HighlightLabel == finding) treeMap.ClearHighlight();
                     else treeMap.Highlight(n => n.Data is string[] found && found.Contains(finding), finding);
                 });
-                chips.Add(chip);
                 return (IComponent)chip.MR(6).MB(6);
             }).ToArray());
 
@@ -183,20 +183,18 @@ namespace Tesserae.Tests.Samples
                .H(320.px());
 
             // Replacing the data animates: projects in both quarters move and resize, new ones grow in, ended ones shrink out.
-            var quarter    = 0;
+            var quarter    = new State<int>(0, name: "quarter");
             var quarterMap = TreeMap(BuildQuarter(0))
                .Category("Build", null)
                .Category("Run", null)
                .Category("Research", null)
                .FormatValues(v => "$" + v.ToString("N0") + "k")
                .H(360.px());
-            var quarterName = TextBlock(Quarters[0]).SemiBold().PL(12);
 
             var nextQuarter = Button("Next quarter").SetIcon(UIcons.AngleRight).Primary().OnClick(() =>
             {
-                quarter = (quarter + 1) % Quarters.Length;
-                quarterMap.Data(BuildQuarter(quarter));
-                quarterName.Text = Quarters[quarter];
+                quarter.Value = (quarter.Value + 1) % Quarters.Length;
+                quarterMap.Data(BuildQuarter(quarter.Value));
             });
 
             _content = SectionStack().Secondary()
@@ -214,15 +212,15 @@ namespace Tesserae.Tests.Samples
                     Card(VStack().WS().Children(
                         SampleSubTitle("A month's cloud bill: about 5,000 resources, grouped by team and service, sized by cost"),
                         treeMap,
-                        readout.PT(8),
-                        HStack().AlignItemsCenter().PT(16).Children(TextBlock("Find resources by name").SemiBold().PR(12), find, count.PL(12)),
+                        TextBlock(readout).Secondary().PT(8),
+                        HStack().AlignItemsCenter().PT(16).Children(TextBlock("Find resources by name").SemiBold().PR(12), find, TextBlock(count).Secondary().PL(12)),
                         SampleSubTitle("Highlight resources flagged by the cost review"),
                         chipRow
                     )).SetTitle("Usage")))
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
                         SampleSubTitle("A roadmap's spend by quarter: replacing the data moves what stays, grows in what starts and shrinks out what ended"),
-                        HStack().AlignItemsCenter().PB(12).Children(nextQuarter, quarterName),
+                        HStack().AlignItemsCenter().PB(12).Children(nextQuarter, TextBlock(() => Quarters[quarter.Value]).SemiBold().PL(12)),
                         quarterMap
                     )).SetTitle("Changing data")))
                .FlatSection(Stack().Children(

@@ -1,6 +1,8 @@
 ﻿using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
+using Tesserae.Signals;
+using Transpose.Signals;
 
 namespace Tesserae.Tests.Samples
 {
@@ -194,20 +196,22 @@ An `interaction_spec` makes a chart interactive - hover the line chart to read e
             var themeItems = new Dropdown.Item[themeOptions.Length];
             for (int i = 0; i < themeOptions.Length; i++)
             {
-                var theme = themeOptions[i].Theme;
-                themeItems[i] = DropdownItem(themeOptions[i].Label).OnSelected(_ => themedChart.Flint(theme));
+                themeItems[i] = DropdownItem(themeOptions[i].Label).SetData(themeOptions[i].Theme);
             }
             themeItems[0].Selected();
 
-            var themePicker = Dropdown().W(280).Items(themeItems);
+            var chartTheme  = new State<Dropdown.Item>(themeItems[0]);
+            var themePicker = Dropdown().W(280).Items(themeItems).Bind(chartTheme);
+            themedChart.Bind(() => chartTheme.Value, (c, item) => { if (item is object) c.Flint(item.GetDataAs<IFlintTheme>()); });
 
             IComponent sourcesRow(string label, MarkdownContentSources sources)
                 => Label(label).SetContent(VStack().WS().Children(
                     MarkdownBlock(sourcesSample, sources: sources),
                     TextBlock(Tesserae.Markdown.ConvertMarkdownSanitized(sourcesSample, sources)).Small().Secondary()));
 
-            var live   = MarkdownBlock(startingMarkdown);
-            var editor = TextArea(startingMarkdown).WS().H(220).OnInput((ta, _) => live.Text = ta.Text);
+            var markdown = new State<string>(startingMarkdown);
+            var live     = MarkdownBlock(startingMarkdown).Bind(() => markdown.Value, (m, text) => m.Text = text);
+            var editor   = TextArea(startingMarkdown).WS().H(220).Bind(markdown);
 
             _content = SectionStack().Secondary()
                .SampleTitle(typeof(MarkdownBlockSample), UIcons.Paragraph, "A component that renders Markdown as sanitized HTML")

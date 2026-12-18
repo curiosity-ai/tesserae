@@ -35,33 +35,19 @@ namespace Tesserae.Tests.Samples
 
             // A message typed while the reply is still arriving is parked here instead of interrupting it,
             // and sent as soon as the reply finishes. Only the latest one is kept.
-            var    queuedStack = VStack().WS().NoDefaultMargin().Style(s => s.opacity = "0.6");
-            string queuedText  = null;
+            var queued = new State<string>(null, name: "queued");
 
-            void RenderQueue()
-            {
-                queuedStack.Clear();
-
-                if (string.IsNullOrEmpty(queuedText))
-                {
-                    queuedStack.Collapse();
-                    return;
-                }
-
-                queuedStack.Show();
-
-                // The (x) drops the queued message; clicking the bubble takes it back into the composer.
-                queuedStack.Add(ChatMessage(TextBlock("Queued: " + queuedText), Avatar(null, "U"))
+            // The (x) drops the queued message; clicking the bubble takes it back into the composer.
+            var queuedStack = Switch(() => queued.Value, text => string.IsNullOrEmpty(text) ? null : VStack().WS().NoDefaultMargin().Style(s => s.opacity = "0.6").Children(
+                ChatMessage(TextBlock("Queued: " + text), Avatar(null, "U"))
                    .RightAligned()
                    .MaxWidth()
-                   .OnRemove(() => { queuedText = null; RenderQueue(); })
+                   .OnRemove(() => queued.Value = null)
                    .OnTapped(() =>
                     {
-                        input.ChatText = queuedText;
-                        queuedText     = null;
-                        RenderQueue();
-                    }));
-            }
+                        input.ChatText = text;
+                        queued.Value   = null;
+                    }))).WS();
 
             void SendUserMessage(string text)
             {
@@ -74,12 +60,10 @@ namespace Tesserae.Tests.Samples
 
             void FlushQueue()
             {
-                if (string.IsNullOrEmpty(queuedText)) return;
+                var next = queued.Value;
+                if (string.IsNullOrEmpty(next)) return;
 
-                var next = queuedText;
-                queuedText = null;
-                RenderQueue();
-
+                queued.Value = null;
                 SendUserMessage(next);
             }
 
@@ -173,8 +157,6 @@ namespace Tesserae.Tests.Samples
                 TextBlock("Greet now takes an optional greeting.")
             ), Avatar(null, "AI")).MaxWidth());
 
-            RenderQueue();
-
             input = OmniBox(new OmniBox.Config(OmniBox.Mode.Chat)
             {
                 PlaceholderChat = "Ask anything...",
@@ -194,8 +176,7 @@ namespace Tesserae.Tests.Samples
 
                 if (sender.IsGenerating)
                 {
-                    queuedText = text;
-                    RenderQueue();
+                    queued.Value = text;
                     return;
                 }
 

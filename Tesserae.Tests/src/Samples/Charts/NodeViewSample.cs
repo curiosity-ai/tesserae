@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Threading.Tasks;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -102,11 +104,12 @@ namespace Tesserae.Tests.Samples
             nodeView.SetState(stateBuilder.Build());
 
 
-            var textArea = TextArea().WS().H(10).Grow();
+            var json     = new State<string>("", name: "json");
+            var textArea = TextArea().Bind(json).WS().H(10).Grow();
 
-            nodeView.OnChange(v => textArea.Text = v.GetJsonState(true));
+            nodeView.OnChange(v => json.Value = v.GetJsonState(true));
 
-            textArea.OnBlur((ta, ev) => nodeView.SetState(ta.Text));
+            textArea.OnBlur((ta, ev) => nodeView.SetState(json.Value));
 
             content = SectionStack().Secondary()
                .SampleTitle(typeof(NodeViewSample), UIcons.Sitemap, "A utility to display nodes")

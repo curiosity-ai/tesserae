@@ -1,4 +1,6 @@
-﻿using static Tesserae.UI;
+﻿using Tesserae.Signals;
+using Transpose.Signals;
+using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
 using static Transpose.Core.dom;
 
@@ -109,12 +111,14 @@ namespace Tesserae.Tests.Samples
             var animations = PixelAvatarSprites.All;
             var next       = 0;
 
-            var avatar = PixelAvatar(42, design, animations[0]).PixelSize(5);
-            var button = Button($"{design}: {animations[0]}").SetIcon(UIcons.Paw).WS();
+            var playing = new State<PixelAvatarAnimation>(animations[0]);
+            var avatar  = PixelAvatar(42, design, animations[0]).PixelSize(5);
+            var button  = Button($"{design}: {animations[0]}").SetIcon(UIcons.Paw).WS()
+               .Bind(() => playing.Value, (b, animation) => b.SetText($"{design}: {animation}"));
 
             // Clicking the button walks through the animation list. The avatar reports back through
             // OnAnimationStarted so the label also follows the automatic hand-overs (Sit -> SitIdle).
-            avatar.OnAnimationStarted((_, animation) => button.SetText($"{design}: {animation}"));
+            avatar.OnAnimationStarted((_, animation) => playing.Value = animation);
             button.OnClick(() =>
             {
                 next = (next + 1) % animations.Length;
@@ -127,10 +131,10 @@ namespace Tesserae.Tests.Samples
         private static IComponent AnimationPicker()
         {
             var avatar  = PixelAvatar(42, PixelAvatarDesign.SpottedOrange).PixelSize(10);
-            var current = TextBlock("Idle").SemiBold();
+            var current = new State<string>("Idle");
             var buttons = HStack().WS().Wrap().Children();
 
-            avatar.OnAnimationStarted((_, animation) => current.Text = avatar.IsAutoIdling ? $"AutoIdle -> {animation}" : $"{animation}");
+            avatar.OnAnimationStarted((_, animation) => current.Value = avatar.IsAutoIdling ? $"AutoIdle -> {animation}" : $"{animation}");
 
             // AutoIdle has no frames of its own, so it is not in PixelAvatarSprites.All.
             buttons.Add(Button("AutoIdle")
@@ -157,16 +161,16 @@ namespace Tesserae.Tests.Samples
             return HStack().WS().AlignItemsCenter().Children(
                 VStack().Width(140.px()).AlignItemsCenter().Children(
                     avatar,
-                    current.PT(12)),
+                    TextBlock(() => current.Value).SemiBold().PT(12)),
                 buttons.Grow());
         }
 
         private static IComponent WorkGallery()
         {
             var avatar  = PixelAvatar(42, PixelAvatarDesign.Orange, PixelAvatarAnimation.Work).PixelSize(12);
-            var current = TextBlock("Work").SemiBold();
+            var current = new State<string>("Work");
 
-            avatar.OnAnimationStarted((_, animation) => current.Text = $"{animation}");
+            avatar.OnAnimationStarted((_, animation) => current.Value = $"{animation}");
 
             var coats = HStack().WS().Wrap().Children();
 
@@ -181,7 +185,7 @@ namespace Tesserae.Tests.Samples
                 HStack().WS().AlignItemsCenter().Children(
                     VStack().Width(180.px()).AlignItemsCenter().Children(
                         avatar,
-                        current.PT(12)),
+                        TextBlock(() => current.Value).SemiBold().PT(12)),
                     Button("Open the laptop again")
                        .SetIcon(UIcons.Laptop)
                        .OnClick(() => avatar.Play(PixelAvatarAnimation.Work))),

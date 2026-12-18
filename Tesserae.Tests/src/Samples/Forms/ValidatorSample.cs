@@ -1,4 +1,6 @@
 ﻿using Tesserae.Tests;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.Tests.Samples.SamplesHelper;
 using static Tesserae.UI;
@@ -11,8 +13,9 @@ namespace Tesserae.Tests.Samples
         private readonly IComponent content;
         public ValidatorSample()
         {
-            var looksValidSoFar = TextBlock("?");
-            var validator       = Validator().OnValidation(validity => looksValidSoFar.Text = validity == ValidationState.Invalid ? "Something is not ok ❌" : "Everything is fine so far ✔");
+            var validity        = new State<ValidationState?>(null);
+            var validator       = Validator().OnValidation(v => validity.Value = v);
+            var looksValidSoFar = TextBlock(() => validity.Value == null ? "?" : validity.Value == ValidationState.Invalid ? "Something is not ok ❌" : "Everything is fine so far ✔");
 
             // Note: The "Required()" calls on these components only marks them visually as being required - if they must have values then that must be accounted for in their Validation(..) logic
             var textBoxThatMustBeNonEmpty        = TextBox("").Required();

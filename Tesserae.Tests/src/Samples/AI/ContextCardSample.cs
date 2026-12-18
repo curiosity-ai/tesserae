@@ -1,4 +1,5 @@
-﻿using static Transpose.Core.dom;
+﻿using Transpose.Signals;
+using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
@@ -9,12 +10,12 @@ namespace Tesserae.Tests.Samples
     {
         private readonly IComponent _content;
 
-        // "Attached context" section: the cards live in this row, and the sample owns the list.
-        private readonly Stack _attached;
-        private          int   _nextAttachment;
+        // "Attached context" section: the sample owns the list, one number per attachment.
+        private readonly StateList<int> _attached = new StateList<int>();
+        private          int            _nextAttachment;
 
         // "Grouped" section.
-        private readonly TextBlock _lastRemoved;
+        private readonly State<string> _lastRemoved = new State<string>("Nothing detached yet.");
 
         // "In a chat composer" section.
         private readonly ContextCards _composerContext;
@@ -65,8 +66,6 @@ namespace Tesserae.Tests.Samples
 
         public ContextCardSample()
         {
-            _attached        = HStack().Wrap().Gap(8.px()).WS();
-            _lastRemoved     = TextBlock("Nothing detached yet.").Small().Foreground(Theme.Secondary.Foreground);
             _composerState   = TextBlock("").Small().Foreground(Theme.Secondary.Foreground);
             _composerContext = ContextCards().Compact().MaxVisible(3);
 
@@ -119,7 +118,7 @@ namespace Tesserae.Tests.Samples
         {
             return FeatureCard("Attached context", "A wrapping row above a composer",
                 "Hover a card to reveal its remove button. OnRemove does not remove the card by itself — the handler owns the list the cards live in, so it can drop the underlying context at the same time.",
-                _attached.PT(8).PB(8),
+                ForEach(_attached, n => n, AttachedCard).Horizontal().Wrap().Gap(8.px()).WS().PT(8).PB(8),
                 HStack().Gap(8.px()).Children(
                     Button("Attach context").SetIcon(UIcons.Clip).Primary().OnClick(() => AttachNext()),
                     Button("Remove all").SetIcon(UIcons.Trash).OnClick(() => _attached.Clear())));
@@ -274,7 +273,7 @@ namespace Tesserae.Tests.Samples
             return FeatureCard("Grouped", "A summary pill that expands into a list",
                 "Clicking the pill toggles the list; the chevron follows. Rows are the same ContextCards, laid out as list rows — full width, one divider between each, the badge and the ✕ at the end. SetSummary replaces the auto-generated \"Added N items to context\" (which keeps itself up to date as cards come and go), SetIcon replaces the layers glyph, and OnToggle reports the state.",
                 expanded,
-                _lastRemoved.MT(4),
+                TextBlock(_lastRemoved).Small().Foreground(Theme.Secondary.Foreground).MT(4),
                 TextBlock("Starting collapsed, with its own summary and icon:").Small().MT(12).MB(8),
                 collapsed);
         }
@@ -392,16 +391,12 @@ namespace Tesserae.Tests.Samples
 
         // ---------- Data helpers ----------
 
-        private void AttachNext()
+        private void AttachNext() => _attached.Add(_nextAttachment++);
+
+        private IComponent AttachedCard(int n)
         {
-            var spec = Attachments[_nextAttachment % Attachments.Length];
-            _nextAttachment++;
-
-            var card = ContextCard(spec.Label, spec.Icon).SetSubLabel(spec.Kind).IconBackground(spec.Color);
-
-            card.OnRemove(c => _attached.Remove(c));
-
-            _attached.Add(card);
+            var spec = Attachments[n % Attachments.Length];
+            return ContextCard(spec.Label, spec.Icon).SetSubLabel(spec.Kind).IconBackground(spec.Color).OnRemove(c => _attached.Remove(n));
         }
 
         // A group of the five items above, each a row with a mono second line and a badge.
@@ -418,7 +413,7 @@ namespace Tesserae.Tests.Samples
                     .MonospaceSubLabel()
                     .SetBadge(item[2])
                     .IconTint(item[3])
-                    .OnRemove(c => _lastRemoved.Text = $"Detached {c.Label}.");
+                    .OnRemove(c => _lastRemoved.Value = $"Detached {c.Label}.");
 
                 group.Add(card);
             }

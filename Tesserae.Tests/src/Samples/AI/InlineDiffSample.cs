@@ -1,3 +1,5 @@
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -66,19 +68,12 @@ new file mode 100644
 
         public InlineDiffSample()
         {
-            var beforeBox = TextArea(BEFORE).WS().H(190);
-            var afterBox  = TextArea(AFTER).WS().H(190);
-            var live      = VStack().WS();
-
-            void Refresh()
-            {
-                live.Clear();
-                live.Add(InlineDiff(beforeBox.Text, afterBox.Text, "Greeter.cs").WS());
-            }
-
-            beforeBox.OnInput((_, __) => Refresh());
-            afterBox.OnInput((_, __) => Refresh());
-            Refresh();
+            var before    = new State<string>(BEFORE, name: "before");
+            var after     = new State<string>(AFTER, name: "after");
+            var beforeBox = TextArea().Bind(before).WS().H(190);
+            var afterBox  = TextArea().Bind(after).WS().H(190);
+            var live      = InlineDiff(BEFORE, AFTER, "Greeter.cs").WS()
+               .Bind(() => InlineDiff.Compare(before.Value, after.Value, "Greeter.cs"), (d, diff) => d.DiffText = diff);
 
             _content = SectionStack().Secondary()
                 .SampleTitle(typeof(InlineDiffSample), UIcons.CodeMerge, "A compact diff for the middle of a conversation")

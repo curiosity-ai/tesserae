@@ -1,3 +1,5 @@
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
 using static Transpose.Core.dom;
@@ -13,14 +15,14 @@ namespace Tesserae.Tests.Samples
         {
             const string video = "assets/media/sample-video.webm";
 
-            var position = TextBlock("0.0 s").Small().Secondary();
-            var state    = TextBlock("paused").Small().Secondary();
+            var position = new State<double>(0);
+            var playback = new State<string>("paused");
 
             var player = VideoPlayer(video, "video/webm")
-               .OnTimeUpdate(t => position.Text = t.ToString("0.0") + " s")
-               .OnPlay(() => state.Text = "playing")
-               .OnPause(() => state.Text = "paused")
-               .OnEnded(() => state.Text = "ended")
+               .OnTimeUpdate(t => position.Value = t)
+               .OnPlay(() => playback.Value = "playing")
+               .OnPause(() => playback.Value = "paused")
+               .OnEnded(() => playback.Value = "ended")
                .W(480);
 
             _content = SectionStack().Secondary()
@@ -38,7 +40,8 @@ namespace Tesserae.Tests.Samples
                         Button("Pause").SetIcon(UIcons.Pause).OnClick(() => player.Pause()),
                         Button("Jump to 3 s").SetIcon(UIcons.ArrowRight).OnClick(() => player.CurrentTime = 3),
                         Button("Mute").SetIcon(UIcons.VolumeMute).OnClick(() => player.IsMuted = !player.IsMuted),
-                        position, state)
+                        TextBlock(() => position.Value.ToString("0.0") + " s").Small().Secondary(),
+                        TextBlock(() => playback.Value).Small().Secondary())
                 )).SetTitle("Usage")))
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
