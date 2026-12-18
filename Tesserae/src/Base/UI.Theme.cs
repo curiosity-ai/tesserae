@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Text;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 
 namespace Tesserae
@@ -27,6 +28,7 @@ namespace Tesserae
                 if (!IsDark)
                 {
                     document.body.classList.add("tss-dark-mode");
+                    if (_isDarkSignal is object) _isDarkSignal.Value = true;
                     OnThemeChanged?.Invoke();
                 }
             }
@@ -39,9 +41,19 @@ namespace Tesserae
                 if (IsDark)
                 {
                     document.body.classList.remove("tss-dark-mode");
+                    if (_isDarkSignal is object) _isDarkSignal.Value = false;
                     OnThemeChanged?.Invoke();
                 }
             }
+
+            private static State<bool> _isDarkSignal;
+
+            /// <summary>
+            /// Whether dark mode is on, as a signal. It changes in the same call as <see cref="Dark"/> / <see cref="Light"/>
+            /// (and so <see cref="IsDark"/> / <see cref="IsLight"/>), before <see cref="OnThemeChanged"/> is raised.
+            /// Read it in a binding to follow the mode: <c>button.Bind(() => Theme.IsDarkSignal.Value, (b, dark) => b.SetIcon(...))</c>.
+            /// </summary>
+            public static IReadable<bool> IsDarkSignal => _isDarkSignal ?? (_isDarkSignal = new State<bool>(IsDark, name: "Theme.IsDark"));
 
             /// <summary>
             /// Gets or sets a value indicating whether the theme is dark.

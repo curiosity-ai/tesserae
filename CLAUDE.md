@@ -379,6 +379,10 @@ which keep their behaviour. The factories are in [UI.Signals.cs](Tesserae/src/Ba
   `Activator.CreateInstanceAsync<T>()` and carries `[LoadsTypeArguments]`, so in module output it fetches
   the module of `T` and does not pin `T` into the caller's chunk. The chunker can still coalesce `T` with
   its caller (the gallery's `LazyPanel` lands in the Signals sample's chunk); that is expected.
+- **Toolkit state a binding follows is a signal too**: `Theme.IsDarkSignal`, `Theme.CustomThemeSignal`,
+  `sidebar.IsClosedSignal`. Each is a `State` written in the same call as the change it reports (not from the
+  debounced observable or the event), so a binding never lags behind the property. Expose the next one the same way
+  rather than making a consumer keep a copy of the toolkit's state.
 - **No server rendering, by decision.** Components are C# objects built in the browser; there is no SSR,
   no streaming HTML and no hydration, and none is planned. Do not add server copies of signal state.
 - Inside a `Tesserae.*` namespace, `Signals` names the namespace `Tesserae.Signals`; the code here calls the

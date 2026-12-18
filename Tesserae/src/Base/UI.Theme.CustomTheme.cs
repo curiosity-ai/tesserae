@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Threading.Tasks;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 
 namespace Tesserae
@@ -27,6 +28,15 @@ namespace Tesserae
             /// default Tesserae look is in use.
             /// </summary>
             public static ICustomTheme CustomTheme => _customTheme;
+
+            private static readonly State<ICustomTheme> _customThemeSignal = new State<ICustomTheme>(null, name: "Theme.CustomTheme");
+
+            /// <summary>
+            /// The active custom theme as a signal, or null for the default look. Unlike <see cref="CustomTheme"/>, which names a
+            /// theme as soon as <see cref="SetCustomTheme"/> is called, it changes once the theme is applied, in the same step that
+            /// raises <see cref="OnThemeChanged"/>, and does not change when the theme fails to load.
+            /// </summary>
+            public static IReadable<ICustomTheme> CustomThemeSignal => _customThemeSignal;
 
             /// <summary>
             /// Makes <paramref name="theme"/> the one active custom theme, or goes back to the default look
@@ -84,7 +94,11 @@ namespace Tesserae
             /// <summary>Deactivates the current custom theme and goes back to the default Tesserae look.</summary>
             public static Task ClearCustomTheme() => SetCustomTheme(null);
 
-            private static void RaiseOnThemeChanged() => OnThemeChanged?.Invoke();
+            private static void RaiseOnThemeChanged()
+            {
+                _customThemeSignal.Value = _customTheme;
+                OnThemeChanged?.Invoke();
+            }
 
             /// <summary>
             /// Appends to <paramref name="css"/> (a set of <c>:root</c> / <c>.tss-dark-mode</c> variable blocks) the same
