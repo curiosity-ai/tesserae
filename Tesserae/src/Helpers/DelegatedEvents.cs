@@ -9,8 +9,9 @@ namespace Tesserae
     /// listener instead of hundreds, and an element that leaves the page takes its handlers with it.
     ///
     /// <para>
-    /// The document listener walks from the event's target up to the document and runs the handlers it
-    /// finds, child first, the way the event bubbles. <c>event.currentTarget</c> is the element whose handler
+    /// The document listener walks the event's path (<c>composedPath()</c>, fixed when the event was
+    /// dispatched) from the target up to the document and runs the handlers it finds, child first, the way
+    /// the event bubbles. A handler that removes an element from the page does not cut the walk short. <c>event.currentTarget</c> is the element whose handler
     /// runs. <c>stopPropagation()</c> stops the walk and keeps the event from the other document listeners, as
     /// it did before the event reached the document; <c>stopImmediatePropagation()</c> also stops the other
     /// handlers of the same element. A disabled element is skipped.
@@ -76,6 +77,10 @@ namespace Tesserae
             Transpose.Script.Write(@"(function (e) {
                 var key = '$$tss' + e.type;
                 var path = typeof e.composedPath === 'function' ? e.composedPath() : null;
+                // The path the event took when it was dispatched. It does not change when a handler removes
+                // an element from the page, so the ancestors of a removed element still get the event, as
+                // they do with native bubbling. Without composedPath, parentNode is the fallback.
+                var at = 0;
                 var node = (path && path.length ? path[0] : null) || e.target;
                 var immediate = false;
                 var stopImmediate = e.stopImmediatePropagation;
@@ -95,7 +100,7 @@ namespace Tesserae
                             // it listened on its element: the other document listeners must not see it either.
                             if (e.cancelBubble) { if (!immediate) stopImmediate.call(e); break; }
                         }
-                        node = node.parentNode || node.host || null;
+                        node = path && path.length ? (++at < path.length ? path[at] : null) : (node.parentNode || node.host || null);
                     }
                 } finally {
                     node = null;

@@ -483,7 +483,7 @@ which is what lets a library published once work in a site built either way.
 ([DelegatedEvents.cs](Tesserae/src/Helpers/DelegatedEvents.cs)), as SolidJS does it: one bubble listener
 per type on the document (all registered at the first call, so they come before the document keydown
 listeners popups add while open), the handlers in a non-enumerable `$$tss<type>` array on the element, and
-a walk from `composedPath()[0]` up through `parentNode || host` that honours `stopPropagation`,
+a walk along `composedPath()` (the path fixed at dispatch, so a handler that removes an element does not cut it short) that honours `stopPropagation`,
 `stopImmediatePropagation` and `disabled`, with `currentTarget` set to the node whose handler runs.
 `focus`/`blur` do not bubble, so `OnFocus`/`OnBlur` are a delegated `focusin`/`focusout` that
 `DelegatedEvents.StartedOn` limits to the element itself. A Button page went from 620 element listeners
