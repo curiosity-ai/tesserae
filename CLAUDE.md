@@ -355,9 +355,9 @@ reference is `Tesserae/skills/references/yjs.md`; the gallery sample is **Yjs** 
 ## Signals (`Tesserae.Signals`)
 
 `Tesserae/src/Signals/` binds components to the fine-grained reactive values of the **Transpose.Signals**
-package (`State`, `Computed`, `AsyncState`, `StateList`, from the transpose repo), beside the observables,
+package (`State`, `Computed`, `LinkedState`, `AsyncState`, `StateList`, `Selector`, `Projection`, from the transpose repo), beside the observables,
 which keep their behaviour. The factories are in [UI.Signals.cs](Tesserae/src/Base/UI.Signals.cs)
-(`ForEach`, `Loading`, `Errored`, `Lazy`, `TextBlock(Func<string>)`, `TextBlock(IReadable<T>)`), the extensions in
+(`ForEach`, `ForIndex`, `Loading`, `Errored`, `Lazy`, `TextBlock(Func<string>)`, `TextBlock(IReadable<T>)`), the extensions in
 `SignalExtensions` (`Bind`, `BindList`, `KeepAlive`, `RestartOnMount`, `Scoped`), the bridges in
 `ObservableAdapters`. The skill reference is `Tesserae/skills/references/signals.md`; the gallery sample is
 **Signals** (Utilities).
@@ -508,8 +508,10 @@ The other direction matters as much: **a listener that stops an event to keep it
 direct.** A direct child that stops the event keeps it from the document, so it still blocks a delegated
 parent; a delegated child that stops it runs after a direct parent, too late. So `ToolCall`'s and the chat
 remove button's `pointerdown`, the DockPanel drag handles and the TimeHistogramPicker thumbs stay direct.
-So do listeners that are added and removed again (`DelegatedEvents` has no "off": Modal's overlay and
-header, the Dropdown layer) and capture listeners (NodeView's, which must run before Baklava's own).
+So do capture listeners (NodeView's, which must run before Baklava's own). A listener that is added
+and removed again uses `DelegatedEvents.Off` with the same delegate (Modal's overlay and draggable
+header, the Dropdown layer). Unlike `addEventListener`, `On` does not ignore a handler that is already
+there, so a setter that adds one checks its current state first (`Modal.CanLightDismiss`).
 
 ### Blocking the page behind an overlay
 

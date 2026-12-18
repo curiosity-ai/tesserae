@@ -65,6 +65,23 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Removes <paramref name="handler"/> (the same delegate instance given to <see cref="On"/>) from
+        /// <paramref name="element"/>, like <c>removeEventListener</c>. Removing a handler that is not there does
+        /// nothing. A handler removed while an event is being handled still runs for that event if it was
+        /// reached before, and does not run if it was not.
+        /// </summary>
+        internal static void Off(Element element, string type, Action<Event> handler)
+        {
+            if (element is null || handler is null) return;
+            Transpose.Script.Write(@"(function (el, type, h) {
+                var list = el['$$tss' + type];
+                if (!list) return;
+                var i = list.indexOf(h);
+                if (i >= 0) list.splice(i, 1);
+            })({0}, {1}, {2})", element, type, handler);
+        }
+
+        /// <summary>
         /// Whether <paramref name="e"/> started on <paramref name="element"/> itself rather than on a descendant.
         /// A delegated <c>focusin</c> / <c>focusout</c> checked with this is the element's own <c>focus</c> /
         /// <c>blur</c>: those do not bubble, so they cannot be delegated as they are.
@@ -90,9 +107,13 @@ namespace Tesserae
                     while (node) {
                         var list = node[key];
                         if (list && !node.disabled) {
-                            for (var i = 0; i < list.length; i++) {
+                            // A copy: a handler may add or remove handlers (Off) while the event runs.
+                            var run = list.slice();
+                            for (var i = 0; i < run.length; i++) {
+                                // A handler removed by an earlier one in this event does not run.
+                                if (list.indexOf(run[i]) < 0) continue;
                                 // As with listeners on the element, one that throws is reported and the rest still run.
-                                try { list[i](e); }
+                                try { run[i](e); }
                                 catch (err) { if (typeof reportError === 'function') reportError(err); else setTimeout(function () { throw err; }); }
                                 if (immediate) break;
                             }

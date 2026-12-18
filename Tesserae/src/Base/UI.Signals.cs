@@ -45,6 +45,35 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// A vertical <see cref="Tesserae.Stack"/> with one component per position of <paramref name="items"/>,
+        /// like SolidJS's <c>Index</c>. <paramref name="render"/> runs once per position and gets the item there as
+        /// a reactive value: when the item at a position changes, the row stays and only what reads the value
+        /// updates. Rows are added and removed at the end only.
+        ///
+        /// <para>
+        /// Use it for items without an identity of their own (strings, numbers, values that are replaced rather
+        /// than edited): a list of text inputs keeps its inputs, and their focus and caret, while the values
+        /// change. Where items have keys, <see cref="ForEach{T, TKey}(Func{IReadOnlyList{T}}, Func{T, TKey}, Func{T, IComponent}, string)"/>
+        /// keeps each row with its item instead.
+        /// </para>
+        /// </summary>
+        /// <example><code>ForIndex(() => tags, (tag, i) => TextBlock(() => (i + 1) + ". " + tag.Value))</code></example>
+        public static Stack ForIndex<T>(Func<IReadOnlyList<T>> items, Func<IReadable<T>, int, IComponent> render,
+            [CallerArgumentExpression("items")] string expression = null)
+            => KeyedList.FillIndexed(VStack(), items, render, "ForIndex(" + expression + ")");
+
+        /// <summary>
+        /// <see cref="ForIndex{T}(Func{IReadOnlyList{T}}, Func{IReadable{T}, int, IComponent}, string)"/> over a
+        /// <see cref="StateList{T}"/>.
+        /// </summary>
+        public static Stack ForIndex<T>(StateList<T> list, Func<IReadable<T>, int, IComponent> render,
+            [CallerArgumentExpression("list")] string expression = null)
+        {
+            if (list is null) throw new ArgumentNullException(nameof(list));
+            return KeyedList.FillIndexed(VStack(), () => list, render, "ForIndex(" + expression + ")");
+        }
+
+        /// <summary>
         /// Shows <paramref name="fallback"/> (by default one skeleton the size of the content) while an
         /// <see cref="AsyncState{T}"/> read inside <paramref name="content"/> loads for the first time, and the
         /// content once every first load has finished. Later reloads keep the content and its last values on

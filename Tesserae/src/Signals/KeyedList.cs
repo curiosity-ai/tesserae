@@ -43,6 +43,24 @@ namespace Tesserae.Signals
             });
         }
 
+        internal static Stack FillIndexed<T>(Stack stack, Func<IReadOnlyList<T>> items, Func<IReadable<T>, int, IComponent> render, string name)
+        {
+            if (items is null) throw new ArgumentNullException(nameof(items));
+            if (render is null) throw new ArgumentNullException(nameof(render));
+
+            stack.Scoped(s =>
+            {
+                var rows = Sig.MapIndexed<T, HTMLElement>(items, (item, index) => Stack.GetItem(render(item, index), forceAdd: true), name: name);
+                new Watch(() =>
+                {
+                    var elements = rows.Value;
+                    Sig.Untrack(() => Reconcile(s.InnerElement, elements));
+                }, name + ".Reconcile");
+            });
+
+            return stack;
+        }
+
         /// <summary>
         /// Makes the children of <paramref name="container"/> exactly <paramref name="desired"/>, in that order.
         /// The elements that already are in the right relative order (the longest increasing run of their

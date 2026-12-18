@@ -189,8 +189,9 @@ references. Open the reference for whatever you are working with. The full set:
   the one element in place; `DeferSync(obs, v => TextBlock(...))` rebuilds it and
   flickers (`references/text-block.md`).
 - `references/signals.md` — fine-grained reactive state (`Tesserae.Signals`, from the
-  Transpose.Signals package): `State`, `Computed`, `AsyncState`, `StateList` bound with
-  `Bind`, `ForEach`, `Loading` and `Errored`, which update one element in place and stop
+  Transpose.Signals package): `State`, `Computed`, `LinkedState`, `AsyncState`, `StateList`,
+  `Selector`, `Projection` bound with `Bind`, `ForEach`, `ForIndex`, `Loading`, `Errored` and
+  `Lazy`, which update one element in place and stop
   with the component. Lives beside the observables; the two meet only through
   `ToSignal()` / `ToObservable()`.
 - `references/no-slop-ui.md` — design and review rules: reuse the component that
