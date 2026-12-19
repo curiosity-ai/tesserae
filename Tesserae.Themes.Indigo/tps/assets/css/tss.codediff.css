@@ -1,0 +1,66 @@
+/* ==========================================================================
+   Indigo theme - Code Diff
+   --------------------------------------------------------------------------
+   Each file of a diff is a card: rounded-lg, a gray-900/5 ring and shadow-sm
+   in place of diff2html's 3px gray border, its header gray-50 with a gray-200
+   rule. The CHANGED / NEW / DELETED / RENAMED tags are the theme's soft
+   badges (yellow, green, red, blue). The line washes come from the tokens.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-codediff .d2h-file-wrapper {
+    border: 0;
+    border-radius: var(--tss-border-radius-lg);
+    overflow: hidden;
+    box-shadow: var(--tss-ig-shadow-sm), 0 0 0 1px var(--tss-ig-ring-subtle);
+}
+
+body.tss-theme-indigo .tss-codediff .d2h-file-header {
+    padding: 8px 12px;
+    background: var(--tss-ig-surface-muted);
+    border-bottom: 1px solid var(--tss-default-border-color);
+    font-family: inherit;
+}
+
+body.tss-theme-indigo .tss-codediff .d2h-file-name {
+    color: var(--tss-ig-heading);
+    font-weight: 500;
+}
+
+body.tss-theme-indigo .tss-codediff .d2h-tag {
+    margin-left: 8px;
+    padding: 2px 6px;
+    border: 0;
+    border-radius: var(--tss-border-radius-md);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 16px;
+    text-transform: none;
+    background: var(--tss-ig-yellow-soft);
+    color: var(--tss-ig-yellow-soft-text);
+    box-shadow: inset 0 0 0 1px var(--tss-ig-yellow-soft-ring);
+}
+
+body.tss-theme-indigo .tss-codediff .d2h-tag.d2h-added-tag {
+    background: var(--tss-ig-green-soft);
+    color: var(--tss-ig-green-soft-text);
+    box-shadow: inset 0 0 0 1px var(--tss-ig-green-soft-ring);
+}
+
+body.tss-theme-indigo .tss-codediff .d2h-tag.d2h-deleted-tag {
+    background: var(--tss-ig-red-soft);
+    color: var(--tss-ig-red-soft-text);
+    box-shadow: inset 0 0 0 1px var(--tss-ig-red-soft-ring);
+}
+
+body.tss-theme-indigo .tss-codediff .d2h-tag.d2h-moved-tag {
+    background: var(--tss-ig-blue-soft);
+    color: var(--tss-ig-blue-soft-text);
+    box-shadow: inset 0 0 0 1px var(--tss-ig-blue-soft-ring);
+}
+
+body.tss-theme-indigo .tss-codediff .d2h-file-collapse {
+    border: 0;
+    border-radius: var(--tss-border-radius-md);
+    box-shadow: inset 0 0 0 1px var(--tss-ig-ring);
+    color: var(--tss-ig-muted);
+}

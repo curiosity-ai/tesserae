@@ -1,0 +1,35 @@
+/* ==========================================================================
+   Indigo theme - Toast
+   --------------------------------------------------------------------------
+   The notification: a max-w-sm white rounded-lg card, shadow-lg and a black/5
+   ring, the tone only in its icon; the title text-sm font-medium, the text
+   gray-500.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-toast-container {
+    border-radius: var(--tss-border-radius-lg);
+    box-shadow: var(--tss-ig-shadow-lg), 0 0 0 1px rgba(0, 0, 0, 0.05);
+    background: var(--tss-ig-surface);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-toast-container {
+    box-shadow: var(--tss-ig-shadow-lg), 0 0 0 1px var(--tss-ig-ring-subtle);
+}
+
+body.tss-theme-indigo .tss-toast-container > .tss-banner {
+    --tss-banner-surface: var(--tss-ig-surface);
+    --tss-banner-text-color: var(--tss-ig-muted);
+    --tss-banner-title-color: var(--tss-ig-heading);
+    --tss-banner-accent: var(--tss-banner-tone);
+    border: 0;
+    border-radius: inherit;
+}
+
+body.tss-theme-indigo .tss-toast-container > .tss-banner .tss-banner-title {
+    font-weight: 500;
+}
+
+body.tss-theme-indigo .tss-toast-container > .tss-banner .tss-icontile.tss-banner-icon-tile {
+    color: var(--tss-banner-tone);
+    background: transparent;
+}

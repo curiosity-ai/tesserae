@@ -1,0 +1,58 @@
+/* ==========================================================================
+   Indigo theme - Message
+   --------------------------------------------------------------------------
+   The alert: rounded-md, a 50-tint fill, the icon in the 400 (yellow-400,
+   red-400, ...), the title text-sm font-medium in the 800 and the text in the
+   700. Dark: the 500 at 10% with the 300s for text.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-message-info,
+body.tss-theme-indigo .tss-message-success,
+body.tss-theme-indigo .tss-message-warning,
+body.tss-theme-indigo .tss-message-error {
+    border: 0;
+    border-radius: var(--tss-border-radius-md);
+}
+
+body.tss-theme-indigo .tss-message-info    { --tss-ig-msg-bg: #eff6ff; --tss-ig-msg-icon: #60a5fa; --tss-ig-msg-title: #1e40af; --tss-ig-msg-text: #1d4ed8; }
+body.tss-theme-indigo .tss-message-success { --tss-ig-msg-bg: #f0fdf4; --tss-ig-msg-icon: #4ade80; --tss-ig-msg-title: #166534; --tss-ig-msg-text: #15803d; }
+body.tss-theme-indigo .tss-message-warning { --tss-ig-msg-bg: #fefce8; --tss-ig-msg-icon: #facc15; --tss-ig-msg-title: #854d0e; --tss-ig-msg-text: #a16207; }
+body.tss-theme-indigo .tss-message-error   { --tss-ig-msg-bg: #fef2f2; --tss-ig-msg-icon: #f87171; --tss-ig-msg-title: #991b1b; --tss-ig-msg-text: #b91c1c; }
+
+body.tss-theme-indigo.tss-dark-mode .tss-message-info    { --tss-ig-msg-bg: rgba(59, 130, 246, 0.10); --tss-ig-msg-icon: #60a5fa; --tss-ig-msg-title: #bfdbfe; --tss-ig-msg-text: #93c5fd; }
+body.tss-theme-indigo.tss-dark-mode .tss-message-success { --tss-ig-msg-bg: rgba(34, 197, 94, 0.10); --tss-ig-msg-icon: #4ade80; --tss-ig-msg-title: #bbf7d0; --tss-ig-msg-text: #86efac; }
+body.tss-theme-indigo.tss-dark-mode .tss-message-warning { --tss-ig-msg-bg: rgba(234, 179, 8, 0.10); --tss-ig-msg-icon: #facc15; --tss-ig-msg-title: #fef08a; --tss-ig-msg-text: #fde047; }
+body.tss-theme-indigo.tss-dark-mode .tss-message-error   { --tss-ig-msg-bg: rgba(239, 68, 68, 0.10); --tss-ig-msg-icon: #f87171; --tss-ig-msg-title: #fecaca; --tss-ig-msg-text: #fca5a5; }
+
+body.tss-theme-indigo .tss-message-info,
+body.tss-theme-indigo .tss-message-success,
+body.tss-theme-indigo .tss-message-warning,
+body.tss-theme-indigo .tss-message-error {
+    background-color: var(--tss-ig-msg-bg);
+}
+
+body.tss-theme-indigo .tss-message-info .tss-message-icon,
+body.tss-theme-indigo .tss-message-success .tss-message-icon,
+body.tss-theme-indigo .tss-message-warning .tss-message-icon,
+body.tss-theme-indigo .tss-message-error .tss-message-icon {
+    background: transparent;
+    color: var(--tss-ig-msg-icon);
+}
+
+body.tss-theme-indigo .tss-message-title {
+    font-weight: 500;
+}
+
+body.tss-theme-indigo .tss-message-info .tss-message-title,
+body.tss-theme-indigo .tss-message-success .tss-message-title,
+body.tss-theme-indigo .tss-message-warning .tss-message-title,
+body.tss-theme-indigo .tss-message-error .tss-message-title {
+    color: var(--tss-ig-msg-title);
+}
+
+body.tss-theme-indigo .tss-message-info .tss-message-text,
+body.tss-theme-indigo .tss-message-success .tss-message-text,
+body.tss-theme-indigo .tss-message-warning .tss-message-text,
+body.tss-theme-indigo .tss-message-error .tss-message-text {
+    color: var(--tss-ig-msg-text);
+}

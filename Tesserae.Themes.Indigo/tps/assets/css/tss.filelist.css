@@ -1,0 +1,54 @@
+/* ==========================================================================
+   Indigo theme - FileExplorerList
+   --------------------------------------------------------------------------
+   A stacked list in a card: rounded-lg, shadow-sm over its 1px gray-200
+   edge (kept as a border so a clipping parent cannot cut it), rows split by gray-100 rules (divide-y), the
+   path header on gray-50 with a gray-200 rule, names in gray-900 medium.
+   In dark mode the list sits on the card it is in (no darker well), split
+   by white/5 rules, inside its white/10 edge.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-filelist {
+    border-radius: var(--tss-border-radius-lg);
+    background: var(--tss-ig-surface);
+    box-shadow: var(--tss-ig-shadow-sm);
+}
+
+body.tss-theme-indigo .tss-filelist-header {
+    background: var(--tss-ig-surface-muted);
+    font-weight: var(--tss-font-weight-semibold);
+}
+
+body.tss-theme-indigo .tss-filelist-row {
+    border-top-color: #f3f4f6; /* gray-100 */
+    transition: background-color var(--tss-ig-ease);
+}
+
+body.tss-theme-indigo .tss-filelist-row:hover {
+    background: var(--tss-ig-surface-muted);
+}
+
+body.tss-theme-indigo .tss-filelist-row.tss-selected {
+    background: var(--tss-ig-accent-soft);
+}
+
+body.tss-theme-indigo .tss-filelist-row:has(.tss-filelist-name:focus-visible) {
+    box-shadow: inset 0 0 0 2px var(--tss-ig-focus);
+}
+
+body.tss-theme-indigo .tss-filelist-icon {
+    color: var(--tss-ig-muted);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-filelist {
+    background: transparent;
+    box-shadow: none;
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-filelist-row {
+    border-top-color: rgba(255, 255, 255, 0.05);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-filelist-row:hover {
+    background: rgba(255, 255, 255, 0.05);
+}

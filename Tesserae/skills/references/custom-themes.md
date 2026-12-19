@@ -213,8 +213,8 @@ Nine more follow the same pattern: an `Instance`, a root class `tss-theme-<id>`,
   stamp for what is chosen, brush-stroke rules, a shoji lattice sidebar; dark mode is urushi lacquer.
 - **Tesserae.Themes.Graustufe** — `GraustufeTheme.Instance`, `tss-theme-graustufe`. An e-paper display: greys
   only (every colour, including inline ones, is mapped onto a 16-level ramp), dithered edges, and no motion.
-- **Tesserae.Themes.Rueckenwind** — `RueckenwindTheme.Instance`, `tss-theme-rueckenwind`. A utility-first web app
-  (Rückenwind is German for "tailwind"): Inter, a cool gray ramp, one indigo accent, fields edged with an inset 1px
+- **Tesserae.Themes.Indigo** — `IndigoTheme.Instance`, `tss-theme-indigo`. A utility-first web app in the
+  Tailwind look, named after its one accent: Inter, a cool gray ramp, one indigo accent, fields edged with an inset 1px
   ring that turns 2px indigo on focus, rounded-md corners, soft two-layer shadows, soft tinted badges.
 
 ## Related

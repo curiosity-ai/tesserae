@@ -49,7 +49,7 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Tesserae.Themes.Graustufe",
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Tesserae.Themes.Kristall", "Tesserae.Themes.Kristall\Tesserae.Themes.Kristall.csproj", "{A7B94E62-B1BA-454D-9103-644707568B15}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Tesserae.Themes.Rueckenwind", "Tesserae.Themes.Rueckenwind\Tesserae.Themes.Rueckenwind.csproj", "{15208455-413A-4A33-98DB-6A727386EEA1}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Tesserae.Themes.Indigo", "Tesserae.Themes.Indigo\Tesserae.Themes.Indigo.csproj", "{15208455-413A-4A33-98DB-6A727386EEA1}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

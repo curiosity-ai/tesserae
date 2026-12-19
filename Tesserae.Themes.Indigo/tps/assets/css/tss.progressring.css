@@ -1,0 +1,19 @@
+/* ==========================================================================
+   Indigo theme - ProgressRing
+   --------------------------------------------------------------------------
+   The ring's empty part is the progress track, gray-200 (dark: white/10),
+   not a tint of the accent, so the indigo fill is the only colour; the label
+   in the middle is gray-900 text-xs semibold.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-progressring {
+    --tss-progressring-track-color: var(--tss-progress-background-color);
+}
+
+body.tss-theme-indigo .tss-progressring-fill {
+    stroke: var(--tss-ig-accent);
+}
+
+body.tss-theme-indigo .tss-progressring-label {
+    color: var(--tss-ig-heading);
+}

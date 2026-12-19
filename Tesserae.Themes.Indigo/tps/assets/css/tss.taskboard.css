@@ -1,0 +1,45 @@
+/* ==========================================================================
+   Indigo theme - TaskBoard
+   --------------------------------------------------------------------------
+   The kanban board: columns are rounded-lg gray-50 lanes (white/2.5 in
+   dark) with a text-sm semibold gray-900 title, cards are white, rounded-lg,
+   shadow-sm and a gray-900/5 ring (gray-800 with a white/10 ring in dark).
+   The component writes these as inline styles, hence !important.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-taskboard-column {
+    border-radius: var(--tss-border-radius-lg) !important;
+    background: var(--tss-ig-surface-muted) !important;
+}
+
+body.tss-theme-indigo .tss-taskboard-card {
+    border-radius: var(--tss-border-radius-lg) !important;
+    background: var(--tss-ig-surface) !important;
+    box-shadow: var(--tss-ig-shadow-sm), 0 0 0 1px var(--tss-ig-ring-subtle) !important;
+    transition: box-shadow var(--tss-ig-ease);
+}
+
+body.tss-theme-indigo .tss-taskboard-column:not(.tss-taskboard-column-readonly) .tss-taskboard-card:hover {
+    box-shadow: var(--tss-ig-shadow), 0 0 0 1px var(--tss-ig-ring-subtle) !important;
+}
+
+body.tss-theme-indigo .tss-taskboard-card-footer {
+    border-top-color: #f3f4f6 !important; /* gray-100 */
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-taskboard-card {
+    box-shadow: 0 0 0 1px var(--tss-ig-ring-subtle) !important;
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-taskboard-card-footer {
+    border-top-color: rgba(255, 255, 255, 0.05) !important;
+}
+
+body.tss-theme-indigo .tss-taskboard-tab.tss-taskboard-tab-active {
+    background: var(--tss-ig-accent-soft);
+    color: var(--tss-ig-accent-soft-text);
+}
+
+body.tss-theme-indigo .tss-taskboard-tab:focus-visible {
+    outline-color: var(--tss-ig-focus);
+}

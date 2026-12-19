@@ -1,0 +1,291 @@
+/* ==========================================================================
+   Indigo theme - Markdown
+   --------------------------------------------------------------------------
+   Rendered Markdown reads like the framework's typography plugin at prose-sm:
+   gray-700 body on a 24px line, gray-900 semibold headings with no rules
+   under them, indigo-600 links underlined, inline code gray-100 rounded with
+   px-1, code blocks a gray-900 rounded-md plate with gray-100 text (dark:
+   black/40), tables divided by gray-200 rows with a gray-300 rule under the
+   head, a blockquote in italics behind a 4px gray-200 rule, hr a 1px rule.
+   Dark mode is prose-invert: gray-300 body, white headings, gray-700 rules.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-markdown {
+    --tss-ig-md-body: #374151;          /* gray-700 */
+    --tss-ig-md-rule: #e5e7eb;          /* gray-200 */
+    --tss-ig-md-rule-strong: #d1d5db;   /* gray-300 */
+    --tss-ig-md-bullet: #d1d5db;        /* gray-300 */
+    --tss-ig-md-counter: #6b7280;       /* gray-500 */
+    --tss-ig-md-code-bg: #f3f4f6;       /* gray-100 */
+    --tss-ig-md-pre-bg: #111827;        /* gray-900 */
+    --tss-ig-md-pre-fg: #f3f4f6;        /* gray-100 */
+    color: var(--tss-ig-md-body);
+    font-size: var(--tss-font-size-small);
+    line-height: 24px;
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-markdown {
+    --tss-ig-md-body: #d1d5db;          /* gray-300 */
+    --tss-ig-md-rule: #374151;          /* gray-700 */
+    --tss-ig-md-rule-strong: #4b5563;   /* gray-600 */
+    --tss-ig-md-bullet: #4b5563;        /* gray-600 */
+    --tss-ig-md-counter: #9ca3af;       /* gray-400 */
+    --tss-ig-md-code-bg: rgba(255, 255, 255, 0.10);  /* white/10 */
+    --tss-ig-md-pre-bg: rgba(0, 0, 0, 0.40);         /* black/40 */
+    --tss-ig-md-pre-fg: #e5e7eb;        /* gray-200 */
+}
+
+body.tss-theme-indigo .tss-markdown p,
+body.tss-theme-indigo .tss-markdown ul,
+body.tss-theme-indigo .tss-markdown ol,
+body.tss-theme-indigo .tss-markdown dl,
+body.tss-theme-indigo .tss-markdown table,
+body.tss-theme-indigo .tss-markdown .tss-markdown-table {
+    margin-top: 0;
+    margin-bottom: 16px;
+}
+
+/* Headings: gray-900 (dark: white), tight leading, no bottom rule. */
+body.tss-theme-indigo .tss-markdown h1,
+body.tss-theme-indigo .tss-markdown h2,
+body.tss-theme-indigo .tss-markdown h3,
+body.tss-theme-indigo .tss-markdown h4,
+body.tss-theme-indigo .tss-markdown h5,
+body.tss-theme-indigo .tss-markdown h6 {
+    color: var(--tss-ig-heading);
+    font-weight: var(--tss-font-weight-semibold);
+    padding-bottom: 0;
+    border-bottom: 0;
+    margin-bottom: 12px;
+}
+
+body.tss-theme-indigo .tss-markdown h1 {
+    margin-top: 0;
+    margin-bottom: 24px;
+    font-size: 30px;
+    line-height: 36px;
+    font-weight: var(--tss-font-weight-bold);
+    letter-spacing: -0.025em;
+}
+
+body.tss-theme-indigo .tss-markdown h2 {
+    margin-top: 32px;
+    margin-bottom: 16px;
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: var(--tss-font-weight-bold);
+}
+
+body.tss-theme-indigo .tss-markdown h3 {
+    margin-top: 28px;
+    margin-bottom: 8px;
+    font-size: 18px;
+    line-height: 28px;
+}
+
+body.tss-theme-indigo .tss-markdown h4,
+body.tss-theme-indigo .tss-markdown h5 {
+    margin-top: 20px;
+    margin-bottom: 8px;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+body.tss-theme-indigo .tss-markdown h6 {
+    margin-top: 20px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--tss-ig-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+body.tss-theme-indigo .tss-markdown strong {
+    color: var(--tss-ig-heading);
+    font-weight: var(--tss-font-weight-semibold);
+}
+
+/* Links: indigo-600, font-medium, underlined (hover: indigo-500). */
+body.tss-theme-indigo .tss-markdown a {
+    color: var(--tss-ig-accent-text);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+body.tss-theme-indigo .tss-markdown a:hover {
+    color: var(--tss-ig-accent-hover);
+}
+
+body.tss-theme-indigo .tss-markdown a:focus-visible {
+    outline: 2px solid var(--tss-ig-focus);
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
+/* Lists: gray-300 bullets, gray-500 counters, 4px between items. */
+body.tss-theme-indigo .tss-markdown ul,
+body.tss-theme-indigo .tss-markdown ol {
+    padding-left: 22px;
+}
+
+body.tss-theme-indigo .tss-markdown ul ul,
+body.tss-theme-indigo .tss-markdown ul ol,
+body.tss-theme-indigo .tss-markdown ol ol,
+body.tss-theme-indigo .tss-markdown ol ul {
+    margin-top: 4px;
+    margin-bottom: 4px;
+}
+
+body.tss-theme-indigo .tss-markdown li {
+    margin-top: 4px;
+    margin-bottom: 4px;
+    padding-left: 4px;
+}
+
+body.tss-theme-indigo .tss-markdown ul > li::marker {
+    color: var(--tss-ig-md-bullet);
+}
+
+body.tss-theme-indigo .tss-markdown ol > li::marker {
+    color: var(--tss-ig-md-counter);
+    font-weight: 400;
+}
+
+body.tss-theme-indigo .tss-markdown li > input[type="checkbox"] {
+    accent-color: var(--tss-ig-accent);
+}
+
+/* hr: a 1px gray-200 rule with room round it. */
+body.tss-theme-indigo .tss-markdown hr {
+    height: 0;
+    margin: 32px 0;
+    background: none;
+    border: 0;
+    border-top: 1px solid var(--tss-ig-md-rule);
+}
+
+/* Blockquote: italic, font-medium, gray-900, behind a 4px gray-200 rule. */
+body.tss-theme-indigo .tss-markdown blockquote {
+    margin: 20px 0;
+    padding: 0 0 0 18px;
+    border-left: 4px solid var(--tss-ig-md-rule);
+    color: var(--tss-ig-heading);
+    font-style: italic;
+    font-weight: 500;
+}
+
+/* Inline code: gray-100, rounded, px-1, font-semibold text-xs in gray-900. */
+body.tss-theme-indigo .tss-markdown code {
+    padding: 2px 4px;
+    margin: 0;
+    border: 0;
+    border-radius: var(--tss-border-radius-sm);
+    background-color: var(--tss-ig-md-code-bg);
+    color: var(--tss-ig-heading);
+    font-size: 12px;
+    font-weight: var(--tss-font-weight-semibold);
+}
+
+/* Code blocks: a gray-900 rounded-md plate with gray-100 text (dark: black/40 with a white/10 ring). */
+body.tss-theme-indigo .tss-markdown pre {
+    margin: 20px 0;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: var(--tss-border-radius-md);
+    background-color: var(--tss-ig-md-pre-bg);
+    color: var(--tss-ig-md-pre-fg);
+    font-size: 12px;
+    line-height: 20px;
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-markdown pre {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10); /* ring-1 ring-white/10 */
+}
+
+body.tss-theme-indigo .tss-markdown pre code {
+    padding: 0;
+    border-radius: 0;
+    background-color: transparent;
+    color: inherit;
+    font-size: inherit;
+    font-weight: 400;
+}
+
+body.tss-theme-indigo .tss-markdown pre::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.20);
+}
+
+/* A fence that could not be drawn as a diagram or chart keeps its yellow-400 edge on the plate. */
+body.tss-theme-indigo .tss-markdown pre.tss-mermaid-source,
+body.tss-theme-indigo .tss-markdown pre.tss-flint-source {
+    border-left: 0;
+    box-shadow: inset 3px 0 0 0 #facc15; /* yellow-400 */
+}
+
+/* kbd: the framework's key: font-medium text-xs, a gray-900/10 ring with a 3px ledge underneath. */
+body.tss-theme-indigo .tss-markdown kbd {
+    padding: 2px 6px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 16px;
+    font-family: inherit;
+    color: var(--tss-ig-heading);
+    background-color: var(--tss-ig-surface);
+    border: 0;
+    border-radius: 5px;
+    box-shadow: 0 0 0 1px rgba(17, 24, 39, 0.10), 0 3px 0 rgba(17, 24, 39, 0.10);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-markdown kbd {
+    background-color: rgba(255, 255, 255, 0.05);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.10), 0 3px 0 rgba(255, 255, 255, 0.10);
+}
+
+/* Tables: no grid and no stripes; a gray-300 rule under the head, gray-200 between rows (divide-y). */
+body.tss-theme-indigo .tss-markdown table {
+    font-size: 12px;
+    line-height: 20px;
+}
+
+body.tss-theme-indigo .tss-markdown table tr,
+body.tss-theme-indigo .tss-markdown table tr:nth-child(2n) {
+    background-color: transparent;
+    border-top: 0;
+    border-bottom: 1px solid var(--tss-ig-md-rule);
+}
+
+body.tss-theme-indigo .tss-markdown table tbody tr:last-child {
+    border-bottom: 0;
+}
+
+body.tss-theme-indigo .tss-markdown table thead tr {
+    border-bottom-color: var(--tss-ig-md-rule-strong);
+}
+
+body.tss-theme-indigo .tss-markdown table th,
+body.tss-theme-indigo .tss-markdown table td {
+    padding: 8px 12px;
+    border: 0;
+    text-align: left;
+}
+
+body.tss-theme-indigo .tss-markdown table th:first-child,
+body.tss-theme-indigo .tss-markdown table td:first-child {
+    padding-left: 0;
+}
+
+body.tss-theme-indigo .tss-markdown table th {
+    color: var(--tss-ig-heading);
+    font-weight: var(--tss-font-weight-semibold);
+    vertical-align: bottom;
+}
+
+body.tss-theme-indigo .tss-markdown table td {
+    vertical-align: top;
+}
+
+body.tss-theme-indigo .tss-markdown img {
+    border-radius: var(--tss-border-radius-lg);
+}

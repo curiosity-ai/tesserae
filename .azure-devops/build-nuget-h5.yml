@@ -135,10 +135,10 @@ steps:
 
 
 - task: CmdLine@2
-  displayName: 'restore Rueckenwind theme project'
+  displayName: 'restore Indigo theme project'
   inputs:
-    script: 'dotnet restore $(Build.SourcesDirectory)\Tesserae.Themes.Rueckenwind\Tesserae.Themes.Rueckenwind.csproj'
-    workingDirectory: '$(Build.SourcesDirectory)/Tesserae.Themes.Rueckenwind/'
+    script: 'dotnet restore $(Build.SourcesDirectory)\Tesserae.Themes.Indigo\Tesserae.Themes.Indigo.csproj'
+    workingDirectory: '$(Build.SourcesDirectory)/Tesserae.Themes.Indigo/'
 
 - task: CmdLine@2
   displayName: 'restore tests project'
@@ -410,16 +410,16 @@ steps:
     publishFeedCredentials: 'nuget-curiosity-org'
 
 - task: CmdLine@2
-  displayName: 'Build Tesserae.Themes.Rueckenwind'
+  displayName: 'Build Tesserae.Themes.Indigo'
   inputs:
-    script: 'dotnet build $(Build.SourcesDirectory)\Tesserae.Themes.Rueckenwind\Tesserae.Themes.Rueckenwind.csproj  -c $(buildConfiguration) /p:Version=$(buildVersion) /p:ThemeVersion=$(themePackageVersion)'
-    workingDirectory: '$(Build.SourcesDirectory)/Tesserae.Themes.Rueckenwind/'
+    script: 'dotnet build $(Build.SourcesDirectory)\Tesserae.Themes.Indigo\Tesserae.Themes.Indigo.csproj  -c $(buildConfiguration) /p:Version=$(buildVersion) /p:ThemeVersion=$(themePackageVersion)'
+    workingDirectory: '$(Build.SourcesDirectory)/Tesserae.Themes.Indigo/'
 
 - task: NuGetCommand@2
-  displayName: 'push Tesserae.Themes.Rueckenwind to nuget'
+  displayName: 'push Tesserae.Themes.Indigo to nuget'
   inputs:
     command: 'push'
-    packagesToPush: '**/*/Tesserae.Themes.Rueckenwind.$(themePackageVersion).nupkg'
+    packagesToPush: '**/*/Tesserae.Themes.Indigo.$(themePackageVersion).nupkg'
     nuGetFeedType: 'external'
     publishFeedCredentials: 'nuget-curiosity-org'
 

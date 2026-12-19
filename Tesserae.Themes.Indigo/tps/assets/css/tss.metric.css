@@ -1,0 +1,24 @@
+/* ==========================================================================
+   Indigo theme - Metric
+   --------------------------------------------------------------------------
+   The stats tile: the label is text-sm font-medium gray-500, the number
+   text-3xl font-semibold tracking-tight in gray-900 (white in dark). The tile
+   keeps its own layout; the card around it supplies the white surface, the
+   shadow and the ring.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-metric-title .tss-textblock {
+    font-size: var(--tss-font-size-small);
+    line-height: 20px;
+    font-weight: 500;
+}
+
+body.tss-theme-indigo .tss-metric-value .tss-textblock {
+    font-weight: var(--tss-font-weight-semibold);
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+}
+
+body.tss-theme-indigo .tss-metric-value-first .tss-metric-title .tss-textblock {
+    color: var(--tss-ig-muted);
+}

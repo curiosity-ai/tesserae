@@ -1,0 +1,80 @@
+/* ==========================================================================
+   Indigo theme - Sidenav
+   --------------------------------------------------------------------------
+   The narrow icon rail, drawn like the sidebar: the sidebar's colour with a
+   gray-200 rule on its right (dark: white/5). Items are rounded-md, a gray-400
+   icon over a text-xs font-semibold gray-700 label (dark: gray-400); under
+   the pointer and when current they sit on gray-50 in indigo-600 (dark:
+   gray-800 in white), the icon taking the same colour. Reads the sidebar's
+   --tss-ig-nav-* tokens.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-sidenav {
+    border-right: 0;
+    box-shadow: inset -1px 0 0 0 var(--tss-default-border-color);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-sidenav {
+    box-shadow: inset -1px 0 0 0 rgba(255, 255, 255, 0.05);
+}
+
+body.tss-theme-indigo .tss-sidenav-footer {
+    border-top-color: var(--tss-default-border-color);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-sidenav-footer {
+    border-top-color: rgba(255, 255, 255, 0.05);
+}
+
+body.tss-theme-indigo .tss-sidenav:not(#_) .tss-sidenav-btn-wrap > .tss-btn.tss-sidenav-btn {
+    border-color: transparent;
+    border-radius: var(--tss-border-radius-md);
+    background: transparent;
+    box-shadow: none;
+    color: var(--tss-ig-nav-fg);
+}
+
+body.tss-theme-indigo .tss-sidenav:not(#_) .tss-sidenav-btn-wrap > .tss-btn.tss-sidenav-btn .tss-sidenav-btn-icon {
+    color: var(--tss-ig-nav-icon);
+}
+
+body.tss-theme-indigo .tss-sidenav-btn-label {
+    font-weight: var(--tss-font-weight-semibold);
+}
+
+body.tss-theme-indigo .tss-sidenav:not(#_) .tss-sidenav-btn-wrap > .tss-btn.tss-sidenav-btn:hover,
+body.tss-theme-indigo .tss-sidenav:not(#_) .tss-sidenav-btn-wrap.tss-sidenav-selected > .tss-btn.tss-sidenav-btn,
+body.tss-theme-indigo .tss-sidenav:not(#_) .tss-sidenav-btn-wrap.tss-sidenav-selected > .tss-btn.tss-sidenav-btn:hover {
+    border-color: transparent;
+    background: var(--tss-ig-nav-bg-active);
+    color: var(--tss-ig-nav-fg-active);
+}
+
+body.tss-theme-indigo .tss-sidenav:not(#_) .tss-sidenav-btn-wrap > .tss-btn.tss-sidenav-btn:hover .tss-sidenav-btn-icon,
+body.tss-theme-indigo .tss-sidenav:not(#_) .tss-sidenav-btn-wrap.tss-sidenav-selected > .tss-btn.tss-sidenav-btn .tss-sidenav-btn-icon {
+    color: var(--tss-ig-nav-fg-active);
+}
+
+body.tss-theme-indigo .tss-sidenav:not(#_) .tss-sidenav-btn-wrap > .tss-btn.tss-sidenav-btn:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--tss-ig-focus);
+}
+
+/* The brand mark: the white logo tile with a gray-900/5 ring (dark: white/5 with white/10). */
+body.tss-theme-indigo .tss-sidenav:not(#_) .tss-sidenav-btn-wrap.tss-sidenav-btn-brand > .tss-btn.tss-sidenav-btn {
+    border-color: transparent;
+    background: var(--tss-ig-surface);
+    box-shadow: var(--tss-ig-shadow-sm), 0 0 0 1px var(--tss-ig-ring-subtle);
+    color: var(--tss-ig-accent-text);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-sidenav:not(#_) .tss-sidenav-btn-wrap.tss-sidenav-btn-brand > .tss-btn.tss-sidenav-btn {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+body.tss-theme-indigo .tss-sidenav:not(#_) .tss-sidenav-btn-wrap.tss-sidenav-btn-brand .tss-sidenav-btn-icon {
+    color: inherit;
+}
+
+body.tss-theme-indigo .tss-sidenav-btn-dot.tss-sidenav-btn-dot-danger {
+    background: #ef4444; /* red-500 */
+}

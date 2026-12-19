@@ -1,0 +1,90 @@
+/* ==========================================================================
+   Indigo theme - Chat
+   --------------------------------------------------------------------------
+   A feed on gray-50: the assistant speaks in plain gray-900 text beside its
+   rounded-full avatar; the user's turn is a gray-100 rounded-2xl bubble with
+   a small corner toward the avatar (dark: white/10). Gray rather than indigo
+   because a bubble can hold any component - links, code, badges, a diff are
+   indigo or tinted themselves and would vanish on an indigo fill - and indigo
+   stays the colour of the one action, Send. The scroll-to-bottom button is a
+   white rounded-full button with shadow-md and a gray-900/5 ring.
+   ========================================================================== */
+
+/* The feed has no plate of its own: it sits on whatever surface holds it (a white card, the page), so a
+   gray-100 bubble reads against it and the composer below meets the same ground. */
+body.tss-theme-indigo .tss-chatarea {
+    padding: 24px 16px;
+    background-color: transparent;
+}
+
+body.tss-theme-indigo .tss-chatmessage-container {
+    margin-bottom: 16px;
+}
+
+body.tss-theme-indigo .tss-chatmessage-avatar {
+    margin-top: 0;
+}
+
+body.tss-theme-indigo .tss-chatmessage-bubble {
+    color: var(--tss-default-foreground-color);
+    font-size: var(--tss-font-size-small);
+    line-height: 20px;
+}
+
+body.tss-theme-indigo .tss-chatmessage-content {
+    line-height: 24px;
+}
+
+body.tss-theme-indigo .tss-chat-right .tss-chatmessage-bubble {
+    padding: 8px 16px;
+    border-radius: 16px;
+    border-top-right-radius: var(--tss-border-radius-sm);
+    border-bottom-right-radius: 16px;
+    background-color: var(--tss-default-background-active-color);
+    color: var(--tss-ig-heading);
+}
+
+body.tss-theme-indigo .tss-chatmessage-references,
+body.tss-theme-indigo .tss-chat-right .tss-chatmessage-references {
+    border-top-color: var(--tss-default-border-color);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-chat-right .tss-chatmessage-bubble {
+    background-color: rgba(255, 255, 255, 0.10); /* white/10 */
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-chat-right .tss-chatmessage-references {
+    border-top-color: rgba(255, 255, 255, 0.10);
+}
+
+/* The copy / retry commands: gray-400 icon buttons, gray-600 under the pointer. */
+body.tss-theme-indigo .tss-chatmessage-commands .tss-btn:not(.tss-btn-primary) {
+    color: var(--tss-ig-placeholder);
+}
+
+body.tss-theme-indigo .tss-chatmessage-commands .tss-btn:not(.tss-btn-primary):hover {
+    color: var(--tss-ig-gray-soft-text);
+}
+
+body.tss-theme-indigo .tss-chatmessage-remove {
+    background: var(--tss-ig-surface);
+    color: var(--tss-ig-muted);
+    box-shadow: var(--tss-ig-shadow-sm), 0 0 0 1px var(--tss-ig-ring);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-chatmessage-remove {
+    background: #374151; /* gray-700 */
+    color: #d1d5db;      /* gray-300 */
+}
+
+body.tss-theme-indigo .tss-chatarea-scrollbtn.tss-btn {
+    border-radius: var(--tss-border-radius-full);
+    background: var(--tss-ig-surface);
+    color: var(--tss-ig-gray-soft-text);
+    box-shadow: var(--tss-ig-shadow-md), 0 0 0 1px var(--tss-ig-ring-subtle);
+}
+
+body.tss-theme-indigo .tss-chatarea-scrollbtn.tss-btn:hover {
+    background: var(--tss-default-background-hover-color);
+    box-shadow: var(--tss-ig-shadow-md), 0 0 0 1px var(--tss-ig-ring-subtle);
+}

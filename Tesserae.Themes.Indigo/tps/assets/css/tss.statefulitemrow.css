@@ -1,0 +1,25 @@
+/* ==========================================================================
+   Indigo theme - StatefulItemRow
+   --------------------------------------------------------------------------
+   A row of a stacked list: rounded-md, and a tone is the soft 50 tint the
+   badges and alerts use (indigo, green, yellow, red; the 400s at 10% in
+   dark) rather than a 10% wash of the solid colour. The interactive row is
+   gray-50 under the pointer.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-statefulitemrow {
+    border-radius: var(--tss-border-radius-md);
+}
+
+body.tss-theme-indigo .tss-statefulitemrow-primary { --tss-statefulitemrow-surface: var(--tss-ig-accent-soft); }
+body.tss-theme-indigo .tss-statefulitemrow-success { --tss-statefulitemrow-surface: var(--tss-ig-green-soft); }
+body.tss-theme-indigo .tss-statefulitemrow-warning { --tss-statefulitemrow-surface: var(--tss-ig-yellow-soft); }
+body.tss-theme-indigo .tss-statefulitemrow-danger  { --tss-statefulitemrow-surface: var(--tss-ig-red-soft); }
+
+body.tss-theme-indigo .tss-statefulitemrow-interactive:hover {
+    background: var(--tss-ig-surface-muted);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-statefulitemrow-interactive:hover {
+    background: rgba(255, 255, 255, 0.05);
+}

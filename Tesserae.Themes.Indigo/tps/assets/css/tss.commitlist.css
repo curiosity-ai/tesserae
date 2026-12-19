@@ -1,0 +1,46 @@
+/* ==========================================================================
+   Indigo theme - CommitList
+   --------------------------------------------------------------------------
+   Each day is a stacked list in a card: rounded-lg, shadow-sm over its
+   1px gray-200 edge, rows split by gray-100 rules
+   and gray-50 under the pointer. The day line on the left is the feed's
+   gray-200 connector. In dark mode the card is its white/10 edge alone, on
+   the surface it sits on, rows split by white/5.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-commitlist-rows {
+    border-radius: var(--tss-border-radius-lg);
+    background: var(--tss-ig-surface);
+    box-shadow: var(--tss-ig-shadow-sm);
+}
+
+body.tss-theme-indigo .tss-commitlist-row {
+    border-top-color: #f3f4f6; /* gray-100 */
+    transition: background-color var(--tss-ig-ease);
+}
+
+body.tss-theme-indigo .tss-commitlist-row:hover {
+    background: var(--tss-ig-surface-muted);
+}
+
+body.tss-theme-indigo .tss-commitlist-day-title {
+    color: var(--tss-ig-muted);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-commitlist-rows {
+    background: transparent;
+    box-shadow: none;
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-commitlist-row {
+    border-top-color: rgba(255, 255, 255, 0.05);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-commitlist-row:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+/* The day's mark sits on the connector in the card's colour, not the page's darker one. */
+body.tss-theme-indigo.tss-dark-mode .tss-commitlist-day-icon {
+    background: var(--tss-ig-surface);
+}

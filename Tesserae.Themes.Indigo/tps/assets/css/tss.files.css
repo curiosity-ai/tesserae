@@ -1,0 +1,57 @@
+/* ==========================================================================
+   Indigo theme - FileSelector / FileDropArea
+   --------------------------------------------------------------------------
+   The app's upload area: no fill, a rounded-lg 1px dashed gray-900/25 border
+   (dark: white/25), px-6 py-10, a gray-300 upload glyph (dark: gray-500) and
+   gray-600 text-sm (dark: gray-400). While a file is held over it the area
+   takes a soft indigo tint and its border turns indigo-600.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-filedroparea {
+    border: 1px dashed rgba(17, 24, 39, 0.25); /* gray-900/25 */
+    border-radius: var(--tss-border-radius-lg);
+    background: transparent;
+    padding: 40px 24px;
+    transition: background-color var(--tss-ig-ease), border-color var(--tss-ig-ease);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-filedroparea {
+    border-color: rgba(255, 255, 255, 0.25); /* white/25 */
+}
+
+body.tss-theme-indigo .tss-filedroparea.tss-dropping,
+body.tss-theme-indigo.tss-dark-mode .tss-filedroparea.tss-dropping {
+    background: var(--tss-ig-accent-soft);
+    border-color: var(--tss-ig-accent);
+}
+
+body.tss-theme-indigo .tss-filedroparea-message {
+    color: #4b5563; /* gray-600 */
+    font-size: var(--tss-font-size-small);
+    line-height: 24px;
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-filedroparea-message {
+    color: var(--tss-ig-muted);
+}
+
+body.tss-theme-indigo .tss-filedroparea-icon {
+    color: #d1d5db; /* gray-300 */
+    -webkit-text-stroke: 0;
+    padding-bottom: 16px;
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-filedroparea-icon {
+    color: #6b7280; /* gray-500 */
+}
+
+body.tss-theme-indigo .tss-filedroparea.tss-dropping .tss-filedroparea-icon {
+    -webkit-text-stroke: 0;
+    color: var(--tss-ig-accent);
+}
+
+body.tss-theme-indigo .tss-filedroparea-overlay {
+    border: 1px dashed var(--tss-ig-accent);
+    border-radius: var(--tss-border-radius-lg);
+    background: color-mix(in srgb, var(--tss-ig-accent-soft) 90%, transparent);
+}

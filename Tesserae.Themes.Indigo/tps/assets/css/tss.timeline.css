@@ -1,0 +1,44 @@
+/* ==========================================================================
+   Indigo theme - Timeline
+   --------------------------------------------------------------------------
+   The activity feed: a 2px gray-200 connector, each event marked by a solid
+   dot in its own tone (gray-300 without one) set in a 4px ring of the card's
+   colour so the line stops short of it, and the event itself a white card,
+   rounded-lg, shadow and gray-900/5 ring. In dark mode the cards are gray-800
+   with a white/10 ring, lifted off the card they sit on.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-timeline-container::after {
+    width: 12px;
+    height: 12px;
+    right: -6px;
+    top: 26px;
+    border: 0;
+    background-color: var(--tss-timeline-circle-color, var(--tss-ig-ring));
+    box-shadow: 0 0 0 4px var(--tss-ig-surface);
+}
+
+body.tss-theme-indigo .tss-timeline-container.tss-right::after {
+    left: -6px;
+}
+
+body.tss-theme-indigo .tss-timeline-owner.tss-left > .tss-timeline > .tss-timeline-container.tss-left::after,
+body.tss-theme-indigo .tss-timeline-owner.tss-left > .tss-timeline > .tss-timeline-container.tss-right::after {
+    left: 15px;
+}
+
+body.tss-theme-indigo .tss-timeline-container .tss-timeline-content {
+    padding: 13px 17px;
+    border: 0;
+    border-radius: var(--tss-border-radius-lg);
+    background: var(--tss-ig-surface);
+    box-shadow: var(--tss-ig-shadow), 0 0 0 1px var(--tss-ig-ring-subtle);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-timeline-container::after {
+    background-color: var(--tss-timeline-circle-color, #4b5563); /* gray-600 */
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-timeline-container .tss-timeline-content {
+    box-shadow: 0 0 0 1px var(--tss-ig-ring-subtle);
+}

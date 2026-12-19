@@ -1,0 +1,18 @@
+/* ==========================================================================
+   Indigo theme - ProgressIndicator
+   --------------------------------------------------------------------------
+   A rounded-full 8px gray-200 track with an indigo-600 bar.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-progressindicator {
+    height: 8px;
+    border-radius: var(--tss-border-radius-full);
+    background-color: var(--tss-progress-background-color);
+    overflow: hidden;
+}
+
+body.tss-theme-indigo .tss-progressindicator > .tss-progressindicator-bar,
+body.tss-theme-indigo .tss-progressindicator > .tss-progressindicator-bar-indeterminate {
+    background: var(--tss-ig-accent);
+    border-radius: var(--tss-border-radius-full);
+}

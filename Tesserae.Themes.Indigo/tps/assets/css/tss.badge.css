@@ -1,0 +1,114 @@
+/* ==========================================================================
+   Indigo theme - Badge / Token / Tag / Chip
+   --------------------------------------------------------------------------
+   The app badge: rounded-md, text-xs font-medium, px-2 py-1, a 50-tint fill
+   with 700 text and an inset ring of the 600 at 10-20%. Every tone uses the
+   soft form; a pill (chip, pill token) is the same badge rounded-full. An
+   outline token keeps the ring and drops the fill. In dark mode the tints are
+   the 400s at 10% with a 20-30% ring.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-token:not(.tss-token-ai) {
+    --tss-ig-tk-bg: var(--tss-ig-gray-soft);
+    --tss-ig-tk-fg: var(--tss-ig-gray-soft-text);
+    --tss-ig-tk-ring: var(--tss-ig-gray-soft-ring);
+    gap: 4px;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: var(--tss-border-radius-md);
+    font-size: var(--tss-font-size-xsmall);
+    font-weight: 500;
+    line-height: 16px;
+    background: var(--tss-ig-tk-bg);
+    color: var(--tss-ig-tk-fg);
+    box-shadow: inset 0 0 0 1px var(--tss-ig-tk-ring);
+}
+
+body.tss-theme-indigo .tss-token.tss-token-primary {
+    --tss-ig-tk-bg: var(--tss-ig-accent-soft);
+    --tss-ig-tk-fg: var(--tss-ig-accent-soft-text);
+    --tss-ig-tk-ring: var(--tss-ig-accent-soft-ring);
+}
+
+body.tss-theme-indigo .tss-token.tss-token-success {
+    --tss-ig-tk-bg: var(--tss-ig-green-soft);
+    --tss-ig-tk-fg: var(--tss-ig-green-soft-text);
+    --tss-ig-tk-ring: var(--tss-ig-green-soft-ring);
+}
+
+body.tss-theme-indigo .tss-token.tss-token-warning {
+    --tss-ig-tk-bg: var(--tss-ig-yellow-soft);
+    --tss-ig-tk-fg: var(--tss-ig-yellow-soft-text);
+    --tss-ig-tk-ring: var(--tss-ig-yellow-soft-ring);
+}
+
+body.tss-theme-indigo .tss-token.tss-token-danger {
+    --tss-ig-tk-bg: var(--tss-ig-red-soft);
+    --tss-ig-tk-fg: var(--tss-ig-red-soft-text);
+    --tss-ig-tk-ring: var(--tss-ig-red-soft-ring);
+}
+
+body.tss-theme-indigo .tss-token.tss-token-info {
+    --tss-ig-tk-bg: var(--tss-ig-blue-soft);
+    --tss-ig-tk-fg: var(--tss-ig-blue-soft-text);
+    --tss-ig-tk-ring: var(--tss-ig-blue-soft-ring);
+}
+
+body.tss-theme-indigo .tss-token.tss-token-outline {
+    background: transparent;
+    border: 0;
+}
+
+body.tss-theme-indigo .tss-token.tss-token-outline:not(.tss-token-primary):not(.tss-token-success):not(.tss-token-warning):not(.tss-token-danger):not(.tss-token-info) {
+    --tss-ig-tk-fg: var(--tss-ig-heading);
+    --tss-ig-tk-ring: var(--tss-default-border-color);
+}
+
+/* A tag is the white badge with a gray-200 ring (inline-flex rounded-md ring-1 ring-gray-200). */
+body.tss-theme-indigo .tss-token.tss-tag {
+    --tss-ig-tk-bg: var(--tss-default-background-color);
+    --tss-ig-tk-fg: var(--tss-ig-heading);
+    --tss-ig-tk-ring: var(--tss-default-border-color);
+}
+
+/* A tinted token keeps the colour it was given, drawn as a soft badge. */
+body.tss-theme-indigo .tss-token.tss-token-tinted {
+    --tss-ig-tk-bg: color-mix(in srgb, var(--tss-token-tint) 10%, transparent);
+    --tss-ig-tk-fg: color-mix(in srgb, var(--tss-token-tint) 70%, var(--tss-default-foreground-color));
+    --tss-ig-tk-ring: color-mix(in srgb, var(--tss-token-tint) 25%, transparent);
+}
+
+body.tss-theme-indigo .tss-chip,
+body.tss-theme-indigo .tss-token.tss-token-pill {
+    border-radius: var(--tss-border-radius-full);
+}
+
+body.tss-theme-indigo .tss-token.tss-token-clickable:hover {
+    filter: none;
+    box-shadow: inset 0 0 0 1px var(--tss-ig-ring-hover);
+}
+
+body.tss-theme-indigo .tss-token .tss-token-remove {
+    border-radius: 2px;
+    opacity: .7;
+}
+
+body.tss-theme-indigo .tss-token .tss-token-remove:hover {
+    opacity: 1;
+    background: var(--tss-ig-tk-ring);
+}
+
+/* Dark: the framework's dark badges are not uniform: indigo text is the 400, green tints from the 500,
+   yellow text is the 500. */
+body.tss-theme-indigo.tss-dark-mode .tss-token.tss-token-primary {
+    --tss-ig-tk-fg: #818cf8;
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-token.tss-token-success {
+    --tss-ig-tk-bg: rgba(34, 197, 94, 0.10);
+    --tss-ig-tk-ring: rgba(34, 197, 94, 0.20);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-token.tss-token-warning {
+    --tss-ig-tk-fg: #eab308;
+}

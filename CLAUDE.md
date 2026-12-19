@@ -227,12 +227,12 @@ What makes it work, and what to keep when touching it:
     hidden popup on `transitionend`, which never fires without a transition. Core now covers that for every
     consumer (`tippy.unmount.js`, a default Tippy plugin that unmounts a popup still mounted after its hide
     duration); the theme also keeps a 1ms `visibility` transition on `.tippy-box` so cleanup is immediate.
-  - **`Tesserae.Themes.Rueckenwind`** (`rueckenwind`): a utility-first web application (*Rückenwind* is German for
-    "tailwind"; named after the idea, not the framework). The framework's default scales re-expressed as tokens: Inter
-    (bundled as "Rueckenwind Inter" so it never collides with Stratus's Inter), a cool gray ramp, indigo-600 as the
+  - **`Tesserae.Themes.Indigo`** (`indigo`): a utility-first web application in the Tailwind look (named after its
+    one accent, not the framework). The framework's default scales re-expressed as tokens: Inter
+    (bundled as "Indigo Inter" so it never collides with Stratus's Inter), a cool gray ramp, indigo-600 as the
     one accent, fields and selects edged with an inset 1px gray-300 ring that turns into 2px indigo inside the box on
     focus (so nothing changes size), rounded-md controls, cards with shadow plus a gray-900/5 ring, soft tinted badges
-    in every tone. Dark mode is gray-900 with white/5 surfaces and white/10 rings. Tokens `--tss-rk-*`.
+    in every tone. Dark mode is gray-900 with white/5 surfaces and white/10 rings. Tokens `--tss-ig-*`.
 - **The package also carries components**: the website's signature elements rebuilt in C#
   (`Tesserae.Themes.Curiosity/src/Components/`): `PixelIntro`, `FlowField`, `PixelGlyph`, `DashMosaic`, `GeneratingImage` (the "image is being made" placeholder: an aspect ratio, half the parent's width, an optional progress badge). They
   draw with `BrandColors` directly so they work without the theme active, run their animation loops only while
@@ -834,14 +834,14 @@ mode swaps the colour tokens. The matrix today is:
 | Phosphor  | yes   | yes  |
 | Glas      | yes   | yes  |
 | Kristall  | yes   | yes  |
-| Rückenwind | yes  | yes  |
+| Indigo | yes  | yes  |
 | Kontrast  | yes   | yes  |
 | Memphis   | yes   | yes  |
 | Washi     | yes   | yes  |
 | Graustufe | yes   | yes  |
 
 - The gallery opens in Curiosity. Pick the theme before load by setting
-  `localStorage["tss-sample-theme"]` to `"default"`, `"curiosity"`, `"stratus"`, `"retroos"`, `"rechenwerk"`, `"weniger"`, `"zeitung"`, `"blaupause"`, `"phosphor"`, `"glas"`, `"kristall"`, `"kontrast"`, `"memphis"`, `"washi"`, `"graustufe"` or `"rueckenwind"` (`_themeKey` in
+  `localStorage["tss-sample-theme"]` to `"default"`, `"curiosity"`, `"stratus"`, `"retroos"`, `"rechenwerk"`, `"weniger"`, `"zeitung"`, `"blaupause"`, `"phosphor"`, `"glas"`, `"kristall"`, `"kontrast"`, `"memphis"`, `"washi"`, `"graustufe"` or `"indigo"` (`_themeKey` in
   [App.cs](Tesserae.Tests/src/App.cs)), or click the Theme nav at the foot of the sidebar.
 - Dark mode is the sun/moon command in the sidebar (`Theme.Dark()` / `Theme.Light()`); it puts
   `tss-dark-mode` on `body`.
