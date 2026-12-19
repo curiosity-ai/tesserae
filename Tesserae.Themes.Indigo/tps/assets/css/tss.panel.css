@@ -1,0 +1,33 @@
+/* ==========================================================================
+   Indigo theme - Panel
+   --------------------------------------------------------------------------
+   The slide-over: a white sheet with shadow-xl, its title text-base
+   font-semibold, a gray-400 close button.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-panel {
+    box-shadow: var(--tss-ig-shadow-xl), 0 0 0 1px var(--tss-ig-ring-subtle);
+    background-color: var(--tss-ig-surface);
+}
+
+body.tss-theme-indigo .tss-panel-command {
+    border-bottom: 1px solid var(--tss-default-separator-color);
+}
+
+body.tss-theme-indigo .tss-panel-title,
+body.tss-theme-indigo .tss-panel-title > *,
+body.tss-theme-indigo .tss-panel-title .tss-textblock {
+    font-weight: var(--tss-font-weight-semibold);
+    font-size: var(--tss-font-size-smallplus);
+    color: var(--tss-ig-heading);
+}
+
+body.tss-theme-indigo .tss-panel-command-button {
+    border-radius: var(--tss-border-radius-md);
+    color: var(--tss-ig-placeholder);
+}
+
+body.tss-theme-indigo .tss-panel-command-button:hover {
+    color: var(--tss-ig-muted);
+    outline: none;
+}

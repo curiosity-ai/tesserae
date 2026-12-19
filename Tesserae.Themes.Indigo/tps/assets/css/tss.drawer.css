@@ -1,0 +1,72 @@
+/* ==========================================================================
+   Indigo theme - Drawer
+   --------------------------------------------------------------------------
+   The bottom sheet, drawn like the slide-over panel: white (dark: gray-800)
+   with shadow-xl and a gray-900/5 ring, rounded-xl at the top, over the
+   gray-500/75 scrim (dark: gray-950/80). The title is text-base font-semibold
+   gray-900 beside a gray-400 close button; the grab handle is gray-300 and
+   the footer sits under a gray-200 rule.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-drawer-container.tss-drawer-open {
+    background-color: var(--tss-overlay-light);
+}
+
+body.tss-theme-indigo .tss-drawer {
+    background-color: var(--tss-ig-surface);
+    box-shadow: var(--tss-ig-shadow-xl), 0 0 0 1px var(--tss-ig-ring-subtle);
+}
+
+body.tss-theme-indigo .tss-drawer-handle-bar {
+    background-color: var(--tss-ig-ring);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-drawer-handle-bar {
+    background-color: rgba(255, 255, 255, 0.20);
+}
+
+body.tss-theme-indigo .tss-drawer-header {
+    min-height: 48px;
+    padding: 0 12px 0 24px;
+}
+
+body.tss-theme-indigo .tss-drawer-title,
+body.tss-theme-indigo .tss-drawer-title > *,
+body.tss-theme-indigo .tss-drawer-title .tss-textblock {
+    font-size: var(--tss-font-size-smallplus);
+    font-weight: var(--tss-font-weight-semibold);
+    line-height: 24px;
+    color: var(--tss-ig-heading);
+}
+
+body.tss-theme-indigo .tss-drawer-close {
+    color: var(--tss-ig-placeholder);
+}
+
+body.tss-theme-indigo .tss-drawer-close:hover {
+    background-color: transparent;
+    color: var(--tss-ig-muted);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-drawer-close:hover {
+    color: #ffffff;
+}
+
+body.tss-theme-indigo .tss-drawer-close:focus-visible {
+    outline: 2px solid var(--tss-ig-focus);
+    outline-offset: -2px;
+}
+
+body.tss-theme-indigo .tss-drawer-content {
+    padding-left: 24px;
+    padding-right: 24px;
+}
+
+body.tss-theme-indigo .tss-drawer-footer {
+    padding: 12px 24px 16px;
+    border-top-color: var(--tss-default-border-color);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-drawer-footer {
+    border-top-color: rgba(255, 255, 255, 0.10);
+}

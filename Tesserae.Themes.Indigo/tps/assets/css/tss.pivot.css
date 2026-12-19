@@ -1,0 +1,72 @@
+/* ==========================================================================
+   Indigo theme - Pivot (tabs)
+   --------------------------------------------------------------------------
+   Underline tabs: text-sm font-medium in gray-500 above a gray-200 rule; the
+   pointer darkens the label to gray-700, the current tab is indigo-600 with a
+   2px indigo underline.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-pivot-titlebar-wrapper {
+    background: transparent;
+    box-shadow: inset 0 -1px 0 0 var(--tss-default-border-color);
+}
+
+body.tss-theme-indigo .tss-pivot-titlebar > * {
+    background: transparent;
+}
+
+body.tss-theme-indigo .tss-pivot-titlebar:not(#_) .tss-btn.tss-pivot-tab {
+    border: 0;
+    border-radius: 0;
+    min-width: 0;
+    min-height: 54px;
+    padding: 16px 4px;
+    margin: 0 32px 0 0;
+    line-height: 20px;
+    font-weight: 500;
+    color: var(--tss-ig-muted);
+    background: transparent;
+    box-shadow: none;
+}
+
+body.tss-theme-indigo .tss-pivot-titlebar:not(#_) .tss-btn.tss-pivot-tab .tss-fontcolor-default {
+    color: inherit;
+}
+
+body.tss-theme-indigo .tss-pivot-titlebar:not(#_) .tss-btn.tss-pivot-tab:hover,
+body.tss-theme-indigo .tss-pivot-titlebar:not(#_) .tss-btn.tss-pivot-tab:active {
+    background: transparent;
+    color: #374151;
+    box-shadow: inset 0 -2px 0 0 var(--tss-dark-border-color);
+}
+
+body.tss-theme-indigo .tss-pivot-titlebar:not(#_) > .tss-btn.tss-pivot-tab.tss-pivot-selected-title,
+body.tss-theme-indigo .tss-pivot-titlebar:not(#_) > .tss-btn.tss-pivot-tab.tss-pivot-selected-title:hover {
+    color: var(--tss-ig-accent-text);
+    box-shadow: none;
+}
+
+body.tss-theme-indigo .tss-pivot-titlebar:not(#_) .tss-btn.tss-pivot-tab:focus-visible {
+    outline: none;
+    box-shadow: var(--tss-btn-focus-shadow) !important;
+}
+
+body.tss-theme-indigo .tss-pivot-line {
+    height: 2px;
+    border-radius: 0;
+    background-color: var(--tss-ig-accent);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-pivot-titlebar:not(#_) .tss-btn.tss-pivot-tab:hover,
+body.tss-theme-indigo.tss-dark-mode .tss-pivot-titlebar:not(#_) .tss-btn.tss-pivot-tab:active {
+    color: #ffffff;
+    box-shadow: inset 0 -2px 0 0 rgba(255, 255, 255, 0.2);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-pivot-titlebar:not(#_) > .tss-btn.tss-pivot-tab.tss-pivot-selected-title {
+    color: #818cf8;
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-pivot-line {
+    background-color: #818cf8;
+}

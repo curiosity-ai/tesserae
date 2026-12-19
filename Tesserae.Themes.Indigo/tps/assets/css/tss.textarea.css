@@ -1,0 +1,26 @@
+/* ==========================================================================
+   Indigo theme - TextArea
+   --------------------------------------------------------------------------
+   The text field, grown: same ring, same focus, 6px by 12px of padding.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-textarea.tss-textbox {
+    height: auto;
+    padding: 6px 12px;
+    font-family: inherit;
+    font-size: var(--tss-font-size-small);
+    line-height: 24px;
+    resize: vertical;
+}
+
+body.tss-theme-indigo .tss-textarea.tss-textbox.tss-textarea-autoresize {
+    resize: none;
+}
+
+body.tss-theme-indigo .tss-textarea-container > .tss-textarea {
+    height: 100%;
+}
+
+body.tss-theme-indigo .tss-textarea-container > .tss-textarea.tss-textarea-autoresize {
+    height: auto;
+}

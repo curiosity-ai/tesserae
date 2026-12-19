@@ -1,0 +1,145 @@
+/* ==========================================================================
+   Indigo theme - SearchAskBox
+   --------------------------------------------------------------------------
+   The theme's text field with an input group's add-on buttons at its end:
+   white, rounded-md, an inset 1px gray-300 ring and shadow-sm, 2px indigo
+   inside on focus. The ring is an overlay above the doors, so the doors that
+   fill the box's edge never cover it. Doors are gray-50 with gray-900 text
+   split by gray-300 rules; the door under the pointer lights indigo-600 as in
+   Tesserae. Outside the frame, field and doors each carry the ring.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-searchaskbox {
+    position: relative;
+    border: 0;
+    background: var(--tss-ig-input-bg);
+    box-shadow: var(--tss-ig-shadow-sm);
+}
+
+body.tss-theme-indigo .tss-searchaskbox:not(.tss-searchaskbox-outside)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px var(--tss-ig-ring);
+    pointer-events: none;
+    transition: box-shadow var(--tss-ig-ease);
+}
+
+body.tss-theme-indigo .tss-searchaskbox:not(.tss-searchaskbox-outside):focus-within::after {
+    box-shadow: inset 0 0 0 2px var(--tss-ig-focus);
+}
+
+body.tss-theme-indigo .tss-searchaskbox-input:focus-visible {
+    outline: none;
+}
+
+body.tss-theme-indigo .tss-searchaskbox-input::placeholder {
+    color: var(--tss-ig-placeholder);
+    opacity: 1;
+}
+
+body.tss-theme-indigo .tss-searchaskbox-doors {
+    border-left-color: var(--tss-ig-ring);
+}
+
+body.tss-theme-indigo .tss-searchaskbox-door {
+    background: var(--tss-ig-surface-muted);
+    color: var(--tss-ig-heading);
+}
+
+body.tss-theme-indigo .tss-searchaskbox-door:disabled {
+    background: var(--tss-ig-surface-muted);
+    color: var(--tss-ig-placeholder);
+}
+
+body.tss-theme-indigo .tss-searchaskbox-door:hover:not(:disabled) {
+    background: var(--tss-ig-accent);
+    color: #ffffff;
+}
+
+body.tss-theme-indigo .tss-searchaskbox-door.tss-searchaskbox-primary:not(:disabled) {
+    background: var(--tss-ig-accent);
+    color: #ffffff;
+}
+
+body.tss-theme-indigo .tss-searchaskbox-door.tss-searchaskbox-primary:hover:not(:disabled) {
+    background: var(--tss-ig-accent-hover);
+}
+
+body.tss-theme-indigo .tss-searchaskbox-door:focus-visible {
+    outline: 2px solid var(--tss-ig-focus);
+    outline-offset: -2px;
+}
+
+body.tss-theme-indigo .tss-searchaskbox-stacked .tss-searchaskbox-door + .tss-searchaskbox-door,
+body.tss-theme-indigo .tss-searchaskbox-outside .tss-searchaskbox-door + .tss-searchaskbox-door {
+    border-top-color: var(--tss-ig-ring);
+}
+
+body.tss-theme-indigo .tss-searchaskbox-side-by-side .tss-searchaskbox-door + .tss-searchaskbox-door {
+    border-left-color: var(--tss-ig-ring);
+}
+
+body.tss-theme-indigo .tss-searchaskbox-key {
+    color: var(--tss-ig-muted);
+    font-family: inherit;
+}
+
+/* Tall: the doors float as a small rounded-md group with their own ring. */
+body.tss-theme-indigo .tss-searchaskbox.tss-searchaskbox-tall:not(.tss-searchaskbox-outside) .tss-searchaskbox-doors {
+    border: 0;
+    box-shadow: 0 0 0 1px var(--tss-ig-ring);
+}
+
+/* Outside the frame: the field is the text field, the doors a ringed button group beside it. */
+body.tss-theme-indigo .tss-searchaskbox-outside {
+    background: transparent;
+    box-shadow: none;
+}
+
+body.tss-theme-indigo .tss-searchaskbox-outside .tss-searchaskbox-field,
+body.tss-theme-indigo .tss-searchaskbox-outside .tss-searchaskbox-doors {
+    border: 0;
+    background: var(--tss-ig-input-bg);
+    box-shadow: inset 0 0 0 1px var(--tss-ig-ring), var(--tss-ig-shadow-sm);
+    transition: box-shadow var(--tss-ig-ease);
+}
+
+body.tss-theme-indigo .tss-searchaskbox-outside:focus-within .tss-searchaskbox-field {
+    box-shadow: inset 0 0 0 2px var(--tss-ig-focus), var(--tss-ig-shadow-sm);
+}
+
+/* An @ chip is a gray soft badge; the suggestion list is the theme's menu. */
+body.tss-theme-indigo .tss-searchaskbox-chip {
+    border: 0;
+    border-radius: var(--tss-border-radius-md);
+    background: var(--tss-ig-gray-soft);
+    color: var(--tss-ig-gray-soft-text);
+    box-shadow: inset 0 0 0 1px var(--tss-ig-gray-soft-ring);
+    font-size: var(--tss-font-size-xsmall);
+    font-weight: 500;
+}
+
+body.tss-theme-indigo .tss-searchaskbox-chip-ask {
+    background: var(--tss-ig-accent-soft);
+    color: var(--tss-ig-accent-soft-text);
+    box-shadow: inset 0 0 0 1px var(--tss-ig-accent-soft-ring);
+}
+
+body.tss-theme-indigo .tss-searchaskbox-suggestions {
+    border: 0;
+    border-radius: var(--tss-border-radius-lg);
+    background: var(--tss-ig-surface);
+    box-shadow: var(--tss-ig-shadow-lg), 0 0 0 1px var(--tss-ig-ring-subtle);
+}
+
+body.tss-theme-indigo .tss-searchaskbox-suggestion-highlighted {
+    background: var(--tss-ig-accent);
+    color: #ffffff;
+}
+
+body.tss-theme-indigo .tss-searchaskbox-suggestion-highlighted .tss-searchaskbox-suggestion-description,
+body.tss-theme-indigo .tss-searchaskbox-suggestion-highlighted .tss-searchaskbox-suggestion-icon {
+    color: #e0e7ff; /* indigo-100 */
+}

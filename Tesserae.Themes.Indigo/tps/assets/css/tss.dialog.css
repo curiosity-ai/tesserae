@@ -1,0 +1,50 @@
+/* ==========================================================================
+   Indigo theme - Dialog
+   --------------------------------------------------------------------------
+   The confirm dialog: a max-w-lg panel, title and message in the body, the
+   actions in the gray-50 footer band on the right with 12px between them.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-dialog {
+    min-width: min(448px, calc(100vw - 32px));
+}
+
+body.tss-theme-indigo .tss-dialog .tss-modal-header {
+    padding: 20px 24px 0 24px;
+    border-bottom: 0;
+}
+
+body.tss-theme-indigo .tss-dialog .tss-modal-content {
+    padding: 8px 24px 20px 24px;
+    color: var(--tss-ig-muted);
+}
+
+body.tss-theme-indigo .tss-dialog .tss-modal-content.tss-modal-centered-content {
+    text-align: left;
+    justify-content: flex-start;
+    align-items: flex-start;
+}
+
+body.tss-theme-indigo .tss-dialog .tss-modal-footer {
+    padding: 12px 24px;
+    border-top: 0;
+}
+
+body.tss-theme-indigo .tss-dialog .tss-modal-footer-commands,
+body.tss-theme-indigo .tss-dialog .tss-modal-footer-content,
+body.tss-theme-indigo .tss-dialog .tss-modal-footer-content > .tss-stack {
+    gap: 12px;
+}
+
+body.tss-theme-indigo .tss-dialog .tss-modal-footer-content {
+    justify-content: flex-end;
+}
+
+body.tss-theme-indigo .tss-dialog .tss-modal-footer-content > .tss-stack {
+    justify-content: flex-end !important;
+    width: 100%;
+}
+
+body.tss-theme-indigo .tss-dialog .tss-modal-footer .tss-btn {
+    margin: 0;
+}

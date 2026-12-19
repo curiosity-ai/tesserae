@@ -1,0 +1,35 @@
+/* ==========================================================================
+   Indigo theme - TrendBadge
+   --------------------------------------------------------------------------
+   The change badge of a stats card: rounded-full, text-xs font-medium in the
+   sans face with tabular figures, a 50 tint with 700 text and an inset ring
+   at 10-20%: green for good news, red for bad, the gray badge when neutral.
+   Dark mode uses the 400s at 10% like every other soft badge.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-trendbadge {
+    padding: 2px 8px 2px 6px;
+    font-family: var(--tss-sansserif-font-family);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    line-height: 16px;
+    background: var(--tss-ig-gray-soft);
+    color: var(--tss-ig-gray-soft-text);
+    box-shadow: inset 0 0 0 1px var(--tss-ig-gray-soft-ring);
+}
+
+body.tss-theme-indigo .tss-trendbadge-arrow {
+    font-size: 12px;
+}
+
+body.tss-theme-indigo .tss-trendbadge-good {
+    background: var(--tss-ig-green-soft);
+    color: var(--tss-ig-green-soft-text);
+    box-shadow: inset 0 0 0 1px var(--tss-ig-green-soft-ring);
+}
+
+body.tss-theme-indigo .tss-trendbadge-bad {
+    background: var(--tss-ig-red-soft);
+    color: var(--tss-ig-red-soft-text);
+    box-shadow: inset 0 0 0 1px var(--tss-ig-red-soft-ring);
+}

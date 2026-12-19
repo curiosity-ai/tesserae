@@ -1,0 +1,65 @@
+/* ==========================================================================
+   Indigo theme - Carousel
+   --------------------------------------------------------------------------
+   The slide frame is rounded-lg with a gray-200 edge (dark: white/10). The
+   arrows are white circular buttons with a gray-300 edge and shadow-sm, a
+   gray-500 chevron that turns gray-700 on gray-50 under the pointer (dark:
+   white/10 fill, white chevron). The dots are gray-300 (dark: white/20) with
+   the current one in indigo.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-carousel-viewport {
+    border-radius: var(--tss-border-radius-lg);
+    border-color: var(--tss-default-border-color);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-carousel-viewport {
+    border-color: rgba(255, 255, 255, 0.10);
+}
+
+body.tss-theme-indigo .tss-carousel-nav {
+    border-color: var(--tss-ig-ring);
+    background: var(--tss-ig-surface);
+    color: var(--tss-ig-muted);
+    box-shadow: var(--tss-ig-shadow-sm);
+    transition: background-color var(--tss-ig-ease), color var(--tss-ig-ease);
+}
+
+body.tss-theme-indigo .tss-carousel-nav:not(:disabled):not(.tss-disabled):hover {
+    background: var(--tss-ig-surface-muted);
+    color: #374151; /* gray-700 */
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-carousel-nav {
+    border-color: transparent;
+    background: rgba(255, 255, 255, 0.10);
+    color: #ffffff;
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-carousel-nav:not(:disabled):not(.tss-disabled):hover {
+    background: rgba(255, 255, 255, 0.20);
+    color: #ffffff;
+}
+
+body.tss-theme-indigo .tss-carousel-nav:focus-visible,
+body.tss-theme-indigo .tss-carousel-indicator:focus-visible {
+    outline: 2px solid var(--tss-ig-focus);
+    outline-offset: 2px;
+}
+
+body.tss-theme-indigo .tss-carousel-indicator {
+    width: 8px;
+    height: 8px;
+    border-color: transparent;
+    background: var(--tss-ig-ring);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-carousel-indicator {
+    background: rgba(255, 255, 255, 0.20);
+}
+
+body.tss-theme-indigo .tss-carousel-indicator.tss-active,
+body.tss-theme-indigo.tss-dark-mode .tss-carousel-indicator.tss-active {
+    background: var(--tss-ig-accent);
+    border-color: transparent;
+}

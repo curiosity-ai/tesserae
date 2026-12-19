@@ -1,0 +1,117 @@
+/* ==========================================================================
+   Indigo theme - Menu
+   --------------------------------------------------------------------------
+   The dropdown menu, the same as ContextMenu: a rounded-md panel, shadow-lg
+   and a black/5 ring (dark: gray-800 with a white/10 ring), py-1; items
+   text-sm gray-700, px-4 py-2, gray-100 with gray-900 text under the pointer
+   (dark: gray-300 on white/5). Icons are gray-400, a toned item keeps its
+   colour, headers are text-xs semibold gray-500, dividers gray-100.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-menu {
+    border: 0;
+    border-radius: var(--tss-border-radius-md);
+    background: var(--tss-ig-surface);
+    box-shadow: var(--tss-ig-shadow-lg), 0 0 0 1px rgba(0, 0, 0, 0.05);
+    min-width: 192px; /* w-48 */
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-menu {
+    box-shadow: var(--tss-ig-shadow-lg), 0 0 0 1px var(--tss-ig-ring-subtle);
+}
+
+body.tss-theme-indigo .tss-menu-item {
+    border: 0;
+    padding: 8px 16px;
+    gap: 12px;
+    color: var(--tss-ig-nav-fg, #374151);
+}
+
+body.tss-theme-indigo .tss-menu-item:hover,
+body.tss-theme-indigo .tss-menu-item:focus,
+body.tss-theme-indigo .tss-menu-item.tss-menu-item-open {
+    background-color: var(--tss-default-background-active-color);
+    color: var(--tss-ig-heading);
+}
+
+body.tss-theme-indigo .tss-menu-item-icon,
+body.tss-theme-indigo .tss-menu-item-submenu-icon {
+    color: var(--tss-ig-placeholder);
+    opacity: 1;
+}
+
+body.tss-theme-indigo .tss-menu-item:hover .tss-menu-item-icon,
+body.tss-theme-indigo .tss-menu-item:focus .tss-menu-item-icon,
+body.tss-theme-indigo .tss-menu-item.tss-menu-item-open .tss-menu-item-icon {
+    color: var(--tss-ig-muted);
+}
+
+/* A toned item: the label and icon in the tone, the 50 tint under the pointer. */
+body.tss-theme-indigo .tss-menu-item.tss-menu-item-primary:not(.tss-disabled),
+body.tss-theme-indigo .tss-menu-item.tss-menu-item-primary:not(.tss-disabled) .tss-menu-item-icon {
+    color: var(--tss-ig-accent-text);
+}
+
+body.tss-theme-indigo .tss-menu-item.tss-menu-item-success:not(.tss-disabled),
+body.tss-theme-indigo .tss-menu-item.tss-menu-item-success:not(.tss-disabled) .tss-menu-item-icon {
+    color: var(--tss-ig-green-soft-text);
+}
+
+body.tss-theme-indigo .tss-menu-item.tss-menu-item-warning:not(.tss-disabled),
+body.tss-theme-indigo .tss-menu-item.tss-menu-item-warning:not(.tss-disabled) .tss-menu-item-icon {
+    color: var(--tss-ig-yellow-soft-text);
+}
+
+body.tss-theme-indigo .tss-menu-item.tss-menu-item-danger:not(.tss-disabled),
+body.tss-theme-indigo .tss-menu-item.tss-menu-item-danger:not(.tss-disabled) .tss-menu-item-icon {
+    color: var(--tss-ig-red-soft-text);
+}
+
+body.tss-theme-indigo .tss-menu-item.tss-menu-item-primary:not(.tss-disabled):is(:hover, :focus) {
+    background-color: var(--tss-ig-accent-soft);
+}
+
+body.tss-theme-indigo .tss-menu-item.tss-menu-item-success:not(.tss-disabled):is(:hover, :focus) {
+    background-color: var(--tss-ig-green-soft);
+}
+
+body.tss-theme-indigo .tss-menu-item.tss-menu-item-warning:not(.tss-disabled):is(:hover, :focus) {
+    background-color: var(--tss-ig-yellow-soft);
+}
+
+body.tss-theme-indigo .tss-menu-item.tss-menu-item-danger:not(.tss-disabled):is(:hover, :focus) {
+    background-color: var(--tss-ig-red-soft);
+}
+
+body.tss-theme-indigo .tss-menu-item.tss-disabled {
+    color: var(--tss-disabled-foreground-color);
+    background-color: transparent;
+}
+
+body.tss-theme-indigo .tss-menu-header {
+    padding: 8px 16px 4px;
+    font-size: var(--tss-font-size-xsmall);
+    line-height: 16px;
+    color: var(--tss-ig-muted);
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+body.tss-theme-indigo .tss-menu-divider {
+    background-color: var(--tss-default-background-active-color);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-menu-item {
+    color: #d1d5db; /* gray-300 */
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-menu-item:hover,
+body.tss-theme-indigo.tss-dark-mode .tss-menu-item:focus,
+body.tss-theme-indigo.tss-dark-mode .tss-menu-item.tss-menu-item-open {
+    background-color: rgba(255, 255, 255, 0.05);
+    color: #ffffff;
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-menu-divider {
+    background-color: rgba(255, 255, 255, 0.10);
+}

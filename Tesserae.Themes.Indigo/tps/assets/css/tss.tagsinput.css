@@ -1,0 +1,60 @@
+/* ==========================================================================
+   Indigo theme - TagsInput
+   --------------------------------------------------------------------------
+   The text field's box (white/5 in dark, rounded-md, inset gray-300 ring and
+   shadow-sm, 2px indigo ring inside on focus) holding soft gray badges:
+   rounded-md, text-xs font-medium, a gray-500/10 ring, and a small x that
+   darkens under the pointer. The entry is bare text-sm with gray-400 placeholder.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-tagsinput {
+    gap: 6px;
+    padding: 5px 8px;
+    min-height: 36px;
+    border: 0;
+    border-radius: var(--tss-border-radius-md);
+    background: var(--tss-ig-input-bg);
+    box-shadow: inset 0 0 0 1px var(--tss-ig-ring), var(--tss-ig-shadow-sm);
+    transition: box-shadow var(--tss-ig-ease);
+}
+
+body.tss-theme-indigo .tss-tagsinput:focus-within {
+    box-shadow: inset 0 0 0 2px var(--tss-ig-focus), var(--tss-ig-shadow-sm);
+}
+
+body.tss-theme-indigo .tss-tagsinput-chip {
+    gap: 2px;
+    padding: 2px 4px 2px 8px;
+    border-radius: var(--tss-border-radius-md);
+    background: var(--tss-ig-gray-soft);
+    color: var(--tss-ig-gray-soft-text);
+    box-shadow: inset 0 0 0 1px var(--tss-ig-gray-soft-ring);
+    font-size: var(--tss-font-size-xsmall);
+    font-weight: 500;
+    line-height: 16px;
+}
+
+body.tss-theme-indigo .tss-tagsinput-chip-remove {
+    width: 14px;
+    height: 14px;
+    border-radius: 2px;
+    color: var(--tss-ig-placeholder);
+    font-size: 14px;
+    line-height: 14px;
+}
+
+body.tss-theme-indigo .tss-tagsinput-chip-remove:hover {
+    background: var(--tss-ig-gray-soft-ring);
+    color: var(--tss-ig-gray-soft-text);
+}
+
+body.tss-theme-indigo .tss-tagsinput-entry {
+    padding: 0 4px;
+    line-height: 24px;
+    font-size: var(--tss-font-size-small);
+}
+
+body.tss-theme-indigo .tss-tagsinput-entry::placeholder {
+    color: var(--tss-ig-placeholder);
+    opacity: 1;
+}

@@ -1,0 +1,33 @@
+/* ==========================================================================
+   Indigo theme - Rating
+   --------------------------------------------------------------------------
+   Review stars: yellow-400 filled, gray-200 empty (dark: gray-700), 20px,
+   no growing under the pointer; keyboard focus is the 2px indigo outline.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-rating {
+    --tss-rating-color: #facc15; /* yellow-400 */
+    gap: 2px;
+}
+
+body.tss-theme-indigo .tss-rating-star {
+    font-size: 20px;
+    color: #e5e7eb; /* gray-200 */
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-rating-star {
+    color: #374151; /* gray-700 */
+}
+
+body.tss-theme-indigo .tss-rating-star.tss-rating-star-filled {
+    color: var(--tss-rating-color);
+}
+
+body.tss-theme-indigo .tss-rating-star.tss-rating-star-hover {
+    transform: none;
+}
+
+body.tss-theme-indigo .tss-rating-star:focus-visible {
+    outline: 2px solid var(--tss-ig-focus);
+    outline-offset: 2px;
+}

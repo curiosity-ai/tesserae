@@ -1,0 +1,41 @@
+/* ==========================================================================
+   Indigo theme - Skeleton
+   --------------------------------------------------------------------------
+   The app's animate-pulse placeholder: a gray-200 block (dark: white/10),
+   rounded, with no band crossing it; the whole block fades to half and back
+   every two seconds. Reduced motion keeps the block still.
+   ========================================================================== */
+
+body.tss-theme-indigo {
+    --tss-skeleton-fill: #e5e7eb; /* gray-200 */
+    --tss-skeleton-sweep: none;
+    --tss-skeleton-radius: var(--tss-border-radius-md);
+}
+
+body.tss-theme-indigo.tss-dark-mode {
+    --tss-skeleton-fill: rgba(255, 255, 255, 0.10); /* white/10 */
+    --tss-skeleton-sweep: none;
+}
+
+body.tss-theme-indigo .tss-skeleton-animated,
+body.tss-theme-indigo .tss-skeleton-stack :is(.tss-image, .tss-label label, .tss-icon, .tss-textblock, .tss-btn) {
+    animation: tss-rk-skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+body.tss-theme-indigo .tss-skeleton-animated::after,
+body.tss-theme-indigo .tss-skeleton-stack :is(.tss-image, .tss-label label, .tss-icon, .tss-textblock, .tss-btn)::after {
+    display: none;
+}
+
+@keyframes tss-rk-skeleton-pulse {
+    50% {
+        opacity: 0.5;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.tss-theme-indigo .tss-skeleton-animated,
+    body.tss-theme-indigo .tss-skeleton-stack :is(.tss-image, .tss-label label, .tss-icon, .tss-textblock, .tss-btn) {
+        animation: none;
+    }
+}

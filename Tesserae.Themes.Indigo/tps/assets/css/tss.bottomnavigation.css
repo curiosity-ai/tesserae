@@ -1,0 +1,82 @@
+/* ==========================================================================
+   Indigo theme - BottomNavigation
+   --------------------------------------------------------------------------
+   The mobile tab bar: white (dark: gray-900, translucent so it sits on a
+   card or the page alike) under a gray-200 rule (dark: white/10). Items are
+   gray-400 icons over text-xs font-medium gray-500 labels; the current one
+   is indigo-600 (dark: indigo-400) with no pill behind it. Count badges are
+   rounded-full and ringed in the bar's colour.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-bottomnav {
+    background: var(--tss-ig-surface);
+    border-top-color: var(--tss-default-border-color);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-bottomnav {
+    background: rgba(17, 24, 39, 0.60); /* gray-900/60 */
+    border-top-color: rgba(255, 255, 255, 0.10);
+}
+
+body.tss-theme-indigo .tss-bottomnav-item {
+    color: var(--tss-ig-muted);
+}
+
+body.tss-theme-indigo .tss-bottomnav-icon {
+    color: var(--tss-ig-placeholder);
+    transition: color var(--tss-ig-ease);
+}
+
+body.tss-theme-indigo .tss-bottomnav-item:hover {
+    color: #374151; /* gray-700 */
+}
+
+body.tss-theme-indigo .tss-bottomnav-item:hover .tss-bottomnav-icon {
+    color: var(--tss-ig-muted);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-bottomnav-item:hover,
+body.tss-theme-indigo.tss-dark-mode .tss-bottomnav-item:hover .tss-bottomnav-icon {
+    color: #ffffff;
+}
+
+body.tss-theme-indigo .tss-bottomnav-item:active {
+    background-color: transparent;
+}
+
+body.tss-theme-indigo .tss-bottomnav-item:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--tss-ig-focus);
+}
+
+body.tss-theme-indigo .tss-bottomnav-item.tss-bottomnav-selected,
+body.tss-theme-indigo .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-icon,
+body.tss-theme-indigo.tss-dark-mode .tss-bottomnav-item.tss-bottomnav-selected,
+body.tss-theme-indigo.tss-dark-mode .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-icon {
+    color: var(--tss-ig-accent-text);
+}
+
+body.tss-theme-indigo .tss-bottomnav-item.tss-bottomnav-selected .tss-bottomnav-glyph {
+    background-color: transparent;
+}
+
+body.tss-theme-indigo .tss-bottomnav-badge {
+    border-radius: var(--tss-border-radius-full);
+    background: #ef4444; /* red-500 */
+    color: #ffffff;
+    box-shadow: 0 0 0 2px var(--tss-ig-surface);
+    font-weight: var(--tss-font-weight-semibold);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-bottomnav-badge {
+    box-shadow: 0 0 0 2px #111827; /* gray-900 */
+}
+
+body.tss-theme-indigo .tss-bottomnav-badge.tss-bottomnav-badge-warning {
+    background: var(--tss-ig-yellow);
+    color: #422006; /* yellow-950 */
+}
+
+body.tss-theme-indigo .tss-bottomnav-badge.tss-bottomnav-badge-primary {
+    background: var(--tss-ig-accent);
+    color: #ffffff;
+}

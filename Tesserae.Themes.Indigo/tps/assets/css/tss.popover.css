@@ -1,0 +1,20 @@
+/* ==========================================================================
+   Indigo theme - Popover
+   --------------------------------------------------------------------------
+   The flyout panel: whatever surface a popover holds (usually a Card) floats
+   as one rounded-lg panel, opaque white with shadow-lg and a gray-900/5 ring
+   (dark: gray-800 with a white/10 ring). A dark card is a white/5 tint, which
+   would let the page show through a floating panel, so it is made opaque
+   here. The arrow takes the panel's colour.
+   ========================================================================== */
+
+body.tss-theme-indigo .tippy-box[data-theme~='tss-popover'] .tss-popover > .tss-card-container > .tss-card,
+body.tss-theme-indigo.tss-dark-mode .tippy-box[data-theme~='tss-popover'] .tss-popover > .tss-card-container > .tss-card {
+    background-color: var(--tss-ig-surface);
+    border-radius: var(--tss-border-radius-lg);
+    box-shadow: var(--tss-ig-shadow-lg), 0 0 0 1px var(--tss-ig-ring-subtle);
+}
+
+body.tss-theme-indigo .tippy-box[data-theme~='tss-popover'] > .tippy-arrow {
+    color: var(--tss-ig-surface);
+}

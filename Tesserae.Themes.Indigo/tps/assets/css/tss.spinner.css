@@ -1,0 +1,18 @@
+/* ==========================================================================
+   Indigo theme - Spinner
+   --------------------------------------------------------------------------
+   The app's animate-spin ring: indigo-600, a heavier stroke (4 in a 24 box)
+   over a 25% track of the same colour. Tones keep their own colour. A label
+   beside it is gray-500 text-sm, not accent.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-spinner {
+    --tss-spinner-stroke: 6;
+    --tss-spinner-track-color: color-mix(in srgb, var(--tss-spinner-color) 25%, transparent);
+}
+
+body.tss-theme-indigo .tss-spinner-label {
+    color: var(--tss-ig-muted);
+    font-size: var(--tss-font-size-small);
+    line-height: 20px;
+}

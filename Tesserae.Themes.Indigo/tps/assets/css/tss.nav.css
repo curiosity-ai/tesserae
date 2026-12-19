@@ -1,0 +1,75 @@
+/* ==========================================================================
+   Indigo theme - Nav
+   --------------------------------------------------------------------------
+   The vertical navigation list, drawn like the sidebar: rows are rounded-md,
+   text-sm font-medium gray-700 on no fill; under the pointer and when current
+   they sit on gray-50 in indigo-600 (dark: white/5 in white,
+   since the nav usually sits on a gray-800 card). No accent bar
+   on the edge, no underline. Chevrons are gray-400. Reads the sidebar's
+   --tss-ig-nav-* tokens.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-nav-link > .tss-nav-link-header,
+body.tss-theme-indigo .tss-nav.tss-nav-right .tss-nav-link > .tss-nav-link-header {
+    background: transparent;
+    border-left: 0;
+    border-right: 0;
+    border-radius: var(--tss-border-radius-md);
+    margin: 1px 0;
+    padding-left: 12px;
+    color: var(--tss-ig-nav-fg);
+    font-weight: 500;
+    transition: background-color var(--tss-ig-ease), color var(--tss-ig-ease);
+}
+
+body.tss-theme-indigo .tss-nav-link > .tss-nav-link-header:hover,
+body.tss-theme-indigo .tss-nav-link > .tss-nav-link-header.tss-selected {
+    background: var(--tss-ig-nav-bg-active);
+    color: var(--tss-ig-nav-fg-active);
+    text-decoration: none;
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-nav-link > .tss-nav-link-header:hover,
+body.tss-theme-indigo.tss-dark-mode .tss-nav-link > .tss-nav-link-header.tss-selected {
+    background: rgba(255, 255, 255, 0.05);
+    color: #ffffff;
+}
+
+body.tss-theme-indigo .tss-nav-link > .tss-nav-link-header.tss-selected {
+    font-weight: var(--tss-font-weight-semibold);
+}
+
+body.tss-theme-indigo .tss-nav-link-button {
+    left: 6px;
+}
+
+body.tss-theme-indigo .tss-nav-link-button:after,
+body.tss-theme-indigo .tss-nav-link > .tss-nav-link-header:hover > .tss-nav-link-button:after {
+    border-color: var(--tss-ig-nav-icon);
+    border-style: solid;
+    border-width: 0 1.5px 1.5px 0;
+    width: 6px;
+    height: 6px;
+    left: 7px;
+    top: 7px;
+}
+
+body.tss-theme-indigo .tss-nav-link > .tss-nav-link-header:hover > .tss-nav-link-button:after {
+    border-color: var(--tss-ig-nav-fg-active);
+}
+
+/* Children hang from a gray-200 guide line, like a nested list. */
+body.tss-theme-indigo .tss-nav-link > .tss-nav-link-container {
+    margin-left: 20px;
+    padding-left: 4px;
+    box-shadow: inset 1px 0 0 0 var(--tss-default-border-color);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-nav-link > .tss-nav-link-container {
+    box-shadow: inset 1px 0 0 0 rgba(255, 255, 255, 0.10);
+}
+
+body.tss-theme-indigo .tss-nav-link > .tss-nav-link-header:focus-visible {
+    outline: 2px solid var(--tss-ig-focus);
+    outline-offset: -2px;
+}
