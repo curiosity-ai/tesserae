@@ -35,7 +35,7 @@ namespace Tesserae.Tests.Samples
                     ),
                     SampleSubTitle("States"),
                     VStack().Children(
-                        Label("Disabled Slider").Disabled().SetContent(Slider(val: 30).Disabled()),
+                        Label("Disabled Slider").Disabled().SetContent(Slider(val: 35).Disabled()),
                         Label("Required Slider").Required().SetContent(Slider(val: 10))
                     ),
                     SampleSubTitle("Vertical Sliders"),

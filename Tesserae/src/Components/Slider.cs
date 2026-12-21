@@ -23,7 +23,7 @@ namespace Tesserae
         /// <param name="min">The minimum value.</param>
         /// <param name="max">The maximum value.</param>
         /// <param name="step">The step size.</param>
-        public Slider(int val = 0, int min = 0, int max = 100, int step = 10)
+        public Slider(int val = 0, int min = 0, int max = 100, int step = 1)
         {
             InnerElement           = document.createElement("input") as HTMLInputElement;
             InnerElement.className = "tss-slider";

@@ -1188,7 +1188,7 @@ namespace Tesserae
         /// <summary>
         /// Creates a <see cref="Tesserae.Slider"/> component.
         /// </summary>
-        public static Slider Slider(int val = 0, int min = 0, int max = 100, int step = 10) => new Slider(val, min, max, step);
+        public static Slider Slider(int val = 0, int min = 0, int max = 100, int step = 1) => new Slider(val, min, max, step);
 
         /// <summary>
         /// Creates a <see cref="Tesserae.TimeHistogramPicker"/> component.
