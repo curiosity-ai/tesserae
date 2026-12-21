@@ -23,10 +23,10 @@
 
 .tss-trendbadge-good {
     background: color-mix(in srgb, var(--tss-success-background-color) 24%, transparent);
-    color: color-mix(in srgb, var(--tss-success-background-color) 66%, var(--tss-default-foreground-color));
+    color: color-mix(in srgb, var(--tss-success-background-color) 55%, var(--tss-default-foreground-color));
 }
 
 .tss-trendbadge-bad {
     background: color-mix(in srgb, var(--tss-danger-background-color) 24%, transparent);
-    color: color-mix(in srgb, var(--tss-danger-background-color) 66%, var(--tss-default-foreground-color));
+    color: color-mix(in srgb, var(--tss-danger-background-color) 55%, var(--tss-default-foreground-color));
 }
