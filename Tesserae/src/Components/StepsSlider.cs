@@ -10,8 +10,14 @@ namespace Tesserae
     /// </summary>
     /// <typeparam name="T">The type of the steps.</typeparam>
     [Transpose.Name("tss.StepsSlider")]
-    public sealed class StepsSlider<T> : IComponent, IBindableComponent<T>, ICanValidate<StepsSlider<T>> where T : IEquatable<T>
+    public sealed class StepsSlider<T> : IComponent, IBindableComponent<T>, ICanValidate<StepsSlider<T>>, IAccessibility where T : IEquatable<T>
     {
+        // A name set from outside goes on the slider itself, which is what gets the focus, and not on the element around it.
+        string IAccessibility.AriaRole        { set => _slider.InnerElement.setAttribute("role",             value); }
+        string IAccessibility.AriaLabel       { set => _slider.InnerElement.setAttribute("aria-label",       value); }
+        string IAccessibility.AriaLabelledBy  { set => _slider.InnerElement.setAttribute("aria-labelledby",  value); }
+        string IAccessibility.AriaDescribedBy { set => _slider.InnerElement.setAttribute("aria-describedby", value); }
+
         private readonly T[]                   _steps;
         private readonly Slider                _slider;
         private readonly SettableObservable<T> _observable;

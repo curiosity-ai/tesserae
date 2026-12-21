@@ -11,8 +11,14 @@ namespace Tesserae
     /// A multi-line text editor that supports inline annotations / highlights over user-entered prose.
     /// </summary>
     [Transpose.Name("tss.AnnotatedTextEditor")]
-    public class AnnotatedTextEditor : IComponent, IHasBackgroundColor, ITabIndex, ICanValidate<AnnotatedTextEditor>
+    public class AnnotatedTextEditor : IComponent, IHasBackgroundColor, ITabIndex, ICanValidate<AnnotatedTextEditor>, IAccessibility
     {
+        // A name set from outside goes on the text area, which is what gets the focus, and not on the element around it.
+        string IAccessibility.AriaRole        { set => _textarea.setAttribute("role",             value); }
+        string IAccessibility.AriaLabel       { set => _textarea.setAttribute("aria-label",       value); }
+        string IAccessibility.AriaLabelledBy  { set => _textarea.setAttribute("aria-labelledby",  value); }
+        string IAccessibility.AriaDescribedBy { set => _textarea.setAttribute("aria-describedby", value); }
+
         public class Entity
         {
             /// <summary>

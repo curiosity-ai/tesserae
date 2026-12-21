@@ -7,8 +7,14 @@ namespace Tesserae
     /// A form control that lets the user pick one or more files from disk, with optional drag-and-drop support.
     /// </summary>
     [Transpose.Name("tss.FileSelector")]
-    public sealed class FileSelector : IComponent, ICanValidate<FileSelector>, IObservableComponent<File>
+    public sealed class FileSelector : IComponent, ICanValidate<FileSelector>, IAccessibility, IObservableComponent<File>
     {
+        // A name set from outside goes on the box that shows the file, which is what gets the focus, and not on the element around it.
+        string IAccessibility.AriaRole        { set => _textBox.InnerElement.setAttribute("role",             value); }
+        string IAccessibility.AriaLabel       { set => _textBox.InnerElement.setAttribute("aria-label",       value); }
+        string IAccessibility.AriaLabelledBy  { set => _textBox.InnerElement.setAttribute("aria-labelledby",  value); }
+        string IAccessibility.AriaDescribedBy { set => _textBox.InnerElement.setAttribute("aria-describedby", value); }
+
         public delegate void              FileSelectedHandler(FileSelector sender, File file);
         private event FileSelectedHandler FileSelected;
 

@@ -11,8 +11,14 @@ namespace Tesserae
     /// loading and free-text entry.
     /// </summary>
     [Transpose.Name("tss.Picker")]
-    public sealed class Picker<TPickerItem> : IComponent, ITabIndex, IObservableListComponent<TPickerItem>, IRoundedStyle, ICanValidate<Picker<TPickerItem>> where TPickerItem : class, IPickerItem
+    public sealed class Picker<TPickerItem> : IComponent, ITabIndex, IObservableListComponent<TPickerItem>, IRoundedStyle, ICanValidate<Picker<TPickerItem>>, IAccessibility where TPickerItem : class, IPickerItem
     {
+        // A name set from outside goes on the search box, which is what gets the focus, and not on the element around it.
+        string IAccessibility.AriaRole        { set => _textBox.InnerElement.setAttribute("role",             value); }
+        string IAccessibility.AriaLabel       { set => _textBox.InnerElement.setAttribute("aria-label",       value); }
+        string IAccessibility.AriaLabelledBy  { set => _textBox.InnerElement.setAttribute("aria-labelledby",  value); }
+        string IAccessibility.AriaDescribedBy { set => _textBox.InnerElement.setAttribute("aria-describedby", value); }
+
         private event ComponentEventHandler<Picker<TPickerItem>, ItemPickedEvent> SelectedItem;
 
         private readonly ObservableList<TPickerItem> _pickerItems = new ObservableList<TPickerItem>();

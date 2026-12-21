@@ -23,8 +23,14 @@ namespace Tesserae
     /// removed as well: an email's stylesheet would otherwise apply to the whole page.</para>
     /// </remarks>
     [Transpose.Name("tss.SquireEditor")]
-    public sealed class SquireEditor : IComponent, ICanValidate<SquireEditor>
+    public sealed class SquireEditor : IComponent, ICanValidate<SquireEditor>, IAccessibility
     {
+        // A name set from outside goes on the editable area, which is what gets the focus, and not on the element around it.
+        string IAccessibility.AriaRole        { set => _root.setAttribute("role",             value); }
+        string IAccessibility.AriaLabel       { set => _root.setAttribute("aria-label",       value); }
+        string IAccessibility.AriaLabelledBy  { set => _root.setAttribute("aria-labelledby",  value); }
+        string IAccessibility.AriaDescribedBy { set => _root.setAttribute("aria-describedby", value); }
+
         private readonly HTMLElement _root;
         private readonly HTMLElement _scroller;
         private readonly HTMLElement _cursorLayer;

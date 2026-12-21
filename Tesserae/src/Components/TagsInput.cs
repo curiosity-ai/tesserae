@@ -24,8 +24,14 @@ namespace Tesserae
     /// </para>
     /// </remarks>
     [Transpose.Name("tss.TagsInput")]
-    public sealed class TagsInput : IComponent, IHasMarginPadding, IBindableListComponent<string>, ICanValidate<TagsInput>
+    public sealed class TagsInput : IComponent, IHasMarginPadding, IBindableListComponent<string>, ICanValidate<TagsInput>, IAccessibility
     {
+        // A name set from outside goes on the box tags are typed into, which is what gets the focus, and not on the element around it.
+        string IAccessibility.AriaRole        { set => _input.setAttribute("role",             value); }
+        string IAccessibility.AriaLabel       { set => _input.setAttribute("aria-label",       value); }
+        string IAccessibility.AriaLabelledBy  { set => _input.setAttribute("aria-labelledby",  value); }
+        string IAccessibility.AriaDescribedBy { set => _input.setAttribute("aria-describedby", value); }
+
         private readonly HTMLDivElement                            _container;
         private readonly HTMLInputElement                          _input;
         private readonly List<string>                              _tags = new List<string>();
