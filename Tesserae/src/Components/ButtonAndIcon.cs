@@ -1,6 +1,7 @@
 ﻿using System;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -28,6 +29,7 @@ namespace Tesserae
                 StopEvent(e);
                 onIconClick(this, b, e);
             });
+            IComponentExtensions.NameUntilTooltip(_arrowButton.Render(), "More options".t());
             _parent.appendChild(InnerElement);
             _parent.appendChild(_arrowButton.Render());
         }

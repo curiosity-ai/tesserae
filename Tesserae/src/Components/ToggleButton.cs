@@ -35,6 +35,7 @@ namespace Tesserae
                 {
                     _button.Render().classList.add("tss-toggle-btn-unchecked");
                 }
+                _button.Render().setAttribute("aria-pressed", value ? "true" : "false");
                 _observable.Value = value;
             }
         }

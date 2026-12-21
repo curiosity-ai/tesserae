@@ -41,12 +41,17 @@ namespace Tesserae
 
             foreach (var item in items)
             {
-                var b = Button().Class("tss-icon-toggle-item").SetIcon(item.Icon).Tooltip(item.Tooltip).OnClick(() => Select(item.Data));
+                var b = Button().Class("tss-icon-toggle-item").SetIcon(item.Icon).OnClick(() => Select(item.Data));
 
+                // The text before the tooltip: a tooltip names a button that has no text, and one added first would
+                // name an item "Align left" whose visible label says "Left".
                 if (!string.IsNullOrEmpty(item.Text))
                 {
                     b.SetText(item.Text);
                 }
+
+                b.Tooltip(item.Tooltip);
+                b.Render().setAttribute("role", "radio");
 
                 if (item.IsDisabled)
                 {
@@ -61,6 +66,10 @@ namespace Tesserae
                 _items[item] = b;
                 _stack.Add(b);
             }
+
+            // One choice among a few is a radio group: one Tab stop, the arrow keys move the selection.
+            _stack.Render().setAttribute("role", "radiogroup");
+            KeyboardNavigation.AttachRoving(_stack.Render(), "radio", bothAxes: true);
 
             // The initial value is already in the observable, so paint it too — otherwise the control
             // renders with no visible selection until something calls Select.
@@ -250,6 +259,8 @@ namespace Tesserae
         {
             foreach (var kv in _items)
             {
+                KeyboardNavigation.MarkSelected(kv.Value.Render(), EqualityComparer<T>.Default.Equals(kv.Key.Data, item), "aria-checked");
+
                 if (EqualityComparer<T>.Default.Equals(kv.Key.Data, item))
                 {
                     kv.Value.Class("tss-icon-toggle-item-selected");

@@ -21,7 +21,6 @@ body.tss-theme-weniger .tss-actionbutton-container > .tss-actionbutton-displaybu
 
 body.tss-theme-weniger .tss-actionbutton-container > .tss-actionbutton-actionbtn {
     border-radius: 0 7px 7px 0;
-    color: inherit;
     transition: transform var(--tss-wg-quick) var(--tss-wg-ease);
 }
 

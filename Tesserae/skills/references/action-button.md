@@ -21,6 +21,7 @@ as the display content. Bring factories into scope with `using static Tesserae.U
 - `.OnClickAction((button, evt) => ...)` — handler for the action icon.
 - `.Primary()` / `.Warning()` / `.Danger()` — tone (default is neutral); `IsPrimary` / `IsWarning` / `IsDanger` read and set it.
 - `.Disabled(bool = true)` — disable interaction.
+- Each half is a Tab stop. The icon half is named `More options` until it is given a tooltip, which then names it.
 - `.ModifyActionButton(Action<IComponent>)` — tweak the action icon (e.g. add a tooltip via `Raw(c).Tooltip(...)`).
 - `.Background` — CSS background of both regions.
 

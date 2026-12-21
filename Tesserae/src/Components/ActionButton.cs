@@ -2,6 +2,7 @@
 using System.Threading.Tasks;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -116,6 +117,10 @@ namespace Tesserae
 
             ActionBtn          = Button(Att("tss-btn-remove-padding tss-actionbutton-actionbtn"), _iconSpan);
             ActionBtnComponent = Raw(ActionBtn);
+
+            // Two controls side by side, so two Tab stops: the label half works as a button, the icon half is one and needs a name.
+            KeyboardNavigation.ActAsButton(DisplayButton);
+            IComponentExtensions.NameUntilTooltip(ActionBtn, "More options".t());
 
             Container = Div(Att("tss-actionbutton-container tss-default-component-margin"), DisplayButton, ActionBtnComponent.Render());
 
@@ -313,7 +318,13 @@ namespace Tesserae
         public bool IsEnabled
         {
             get => !Container.classList.contains("tss-disabled");
-            set => Container.UpdateClassIfNot(value, "tss-disabled");
+            set
+            {
+                Container.UpdateClassIfNot(value, "tss-disabled");
+                DisplayButton.tabIndex = value ? 0 : -1;
+                DisplayButton.setAttribute("aria-disabled", value ? "false" : "true");
+                ActionBtn.disabled = !value;
+            }
         }
     }
 }
