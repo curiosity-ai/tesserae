@@ -22,6 +22,12 @@ namespace Tesserae
         private          Action<IComponent>       _tooltipClosed;
         private readonly ISidebarIcon             _image;
         private          Action<IComponent>       _tooltipOpen;
+        //A tooltip from a string or a component is applied to its button once and kept: the button element is kept
+        //across rail changes, and Tooltip(...) re-arms itself when the button leaves the page. Only a tooltip from a
+        //Func is applied again on each render, so the function runs again as it always did.
+        private          bool                     _closedTooltipApplied;
+        private          bool                     _closedTooltipPerRender;
+        private          bool                     _openTooltipPerRender;
         private readonly SettableObservable<bool> _selected;
         private readonly string                   _text;
         private          HTMLElement              _shortcutChip;
@@ -620,7 +626,7 @@ namespace Tesserae
         public SidebarButton Tooltip(string text)
         {
             _tooltipClosed = (b) => b.Tooltip(text, placement: TooltipPlacement.Right);
-            _tooltipClosed(_closedButton);
+            ApplyClosedTooltip(perRender: false);
             return this;
         }
 
@@ -632,7 +638,7 @@ namespace Tesserae
         public SidebarButton Tooltip(IComponent tooltip)
         {
             _tooltipClosed = (b) => b.Tooltip(tooltip, placement: TooltipPlacement.Right);
-            _tooltipClosed(_closedButton);
+            ApplyClosedTooltip(perRender: false);
             return this;
         }
 
@@ -644,7 +650,7 @@ namespace Tesserae
         public SidebarButton Tooltip(Func<IComponent> tooltip)
         {
             _tooltipClosed = (b) => b.Tooltip(tooltip(), placement: TooltipPlacement.Right);
-            _tooltipClosed(_closedButton);
+            ApplyClosedTooltip(perRender: true);
             return this;
         }
 
@@ -657,6 +663,7 @@ namespace Tesserae
         {
             _tooltipOpen = (b) => b.Tooltip(text, placement: TooltipPlacement.Right);
             _tooltipOpen(_openButton);
+            _openTooltipPerRender = false;
             return this;
         }
 
@@ -669,6 +676,7 @@ namespace Tesserae
         {
             _tooltipOpen = (b) => b.Tooltip(tooltip, placement: TooltipPlacement.Right);
             _tooltipOpen(_openButton);
+            _openTooltipPerRender = false;
             return this;
         }
 
@@ -681,6 +689,7 @@ namespace Tesserae
         {
             _tooltipOpen = (b) => b.Tooltip(tooltip(), placement: TooltipPlacement.Right);
             _tooltipOpen(_openButton);
+            _openTooltipPerRender = true;
             return this;
         }
 
@@ -805,16 +814,31 @@ namespace Tesserae
             _onRendered += onRendered;
             return this;
         }
+        private void ApplyClosedTooltip(bool perRender)
+        {
+            _closedTooltipPerRender = perRender;
+            _closedTooltipApplied   = true;
+            _tooltipClosed?.Invoke(_closedButton);
+        }
+
         /// <summary>Renders the button for the closed state of the sidebar.</summary>
         public IComponent RenderClosed()
         {
             _onRendered?.Invoke(_closed.Render());
-            _closedButton.RemoveTooltip();
 
-            DomObserver.WhenMounted(_closedButton.Render(), () =>
+            if (_closedTooltipPerRender)
             {
-                window.setTimeout(_ => { _tooltipClosed?.Invoke(_closedButton); }, Sidebar.SIDEBAR_TRANSITION_TIME);
-            });
+                _closedButton.RemoveTooltip();
+
+                DomObserver.WhenMounted(_closedButton.Render(), () =>
+                {
+                    window.setTimeout(_ => { _tooltipClosed?.Invoke(_closedButton); }, Sidebar.SIDEBAR_TRANSITION_TIME);
+                });
+            }
+            else if (!_closedTooltipApplied)
+            {
+                ApplyClosedTooltip(perRender: false);
+            }
             return _closed;
         }
 
@@ -822,7 +846,7 @@ namespace Tesserae
         public IComponent RenderOpen()
         {
             foreach (var c in _commands) c.RefreshTooltip();
-            _tooltipOpen?.Invoke(_openButton);
+            if (_openTooltipPerRender) _tooltipOpen?.Invoke(_openButton);
             _onRendered?.Invoke(_open.Render());
             return _open;
         }
