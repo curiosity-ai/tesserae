@@ -136,7 +136,6 @@ namespace Tesserae.Tests.Samples
             var response = await Dialog(
                     title: TextBlock("Unsaved changes").SemiBold(),
                     content: TextBlock($"\"{name}\" has unsaved changes."))
-               .Dark()
                .YesNoCancelAsync(
                     btnYes: b =>
                     {

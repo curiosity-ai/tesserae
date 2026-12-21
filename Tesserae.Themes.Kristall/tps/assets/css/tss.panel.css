@@ -7,14 +7,6 @@
    under the pointer.
    ========================================================================== */
 
-body.tss-theme-kristall .tss-panel-container {
-    background-color: rgba(0, 0, 0, 0.08);
-}
-
-body.tss-theme-kristall.tss-dark-mode .tss-panel-container {
-    background-color: rgba(0, 0, 0, 0.28);
-}
-
 body.tss-theme-kristall .tss-panel-container.tss-dark {
     background-color: rgba(0, 0, 0, 0.3);
 }

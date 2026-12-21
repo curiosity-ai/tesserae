@@ -7,11 +7,15 @@
     right: 0px;
     margin: 0;
     padding: 0;
-    background-color: var(--tss-overlay-light);
+    background: var(--tss-overlay-veil, var(--tss-overlay-light));
     visibility: visible;
 }
     .tss-panel-container.tss-dark {
-        background-color: var(--tss-overlay-dark);
+        background: var(--tss-overlay-dark);
+    }
+
+    .tss-panel-container.tss-light {
+        background: var(--tss-overlay-light);
     }
 
 

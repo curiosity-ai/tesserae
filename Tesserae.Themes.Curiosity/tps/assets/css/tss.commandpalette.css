@@ -10,10 +10,6 @@
    the mono uppercase label voice; shortcut keys are square plates.
    ========================================================================== */
 
-body.tss-theme-curiosity .tss-commandpalette-overlay {
-    background: var(--tss-overlay-dark);
-}
-
 body.tss-theme-curiosity .tss-commandpalette-animator {
     background: var(--tss-default-background-color);
     border: 1px solid var(--tss-default-foreground-color);

@@ -8,10 +8,6 @@
    the footer sits under a gray-200 rule.
    ========================================================================== */
 
-body.tss-theme-indigo .tss-drawer-container.tss-drawer-open {
-    background-color: var(--tss-overlay-light);
-}
-
 body.tss-theme-indigo .tss-drawer {
     background-color: var(--tss-ig-surface);
     box-shadow: var(--tss-ig-shadow-xl), 0 0 0 1px var(--tss-ig-ring-subtle);

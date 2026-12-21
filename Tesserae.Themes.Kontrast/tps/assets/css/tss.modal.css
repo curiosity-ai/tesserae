@@ -8,12 +8,7 @@
    ========================================================================== */
 
 body.tss-theme-kontrast .tss-modal-container {
-    background-color: var(--tss-overlay-light);
     backdrop-filter: none;
-}
-
-body.tss-theme-kontrast .tss-modal-container.tss-dark {
-    background-color: var(--tss-overlay-dark);
 }
 
 body.tss-theme-kontrast .tss-modal {

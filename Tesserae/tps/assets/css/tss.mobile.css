@@ -86,7 +86,7 @@ body.tss-mobile .tss-navbar .tss-navbar-drawer:not(.tss-collapse) {
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(0, 0, 0, 0.45);
+    background: var(--tss-overlay-veil, var(--tss-overlay-light));
     z-index: 1000;
     opacity: 0;
     pointer-events: none;

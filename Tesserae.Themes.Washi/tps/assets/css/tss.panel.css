@@ -6,14 +6,6 @@
    slides from, the page behind veiled.
    ========================================================================== */
 
-body.tss-theme-washi .tss-panel-container {
-    background-color: var(--tss-overlay-light);
-}
-
-body.tss-theme-washi .tss-panel-container.tss-dark {
-    background-color: var(--tss-overlay-dark);
-}
-
 body.tss-theme-washi .tss-panel {
     background-color: rgb(var(--tss-secondary-background-color-root));
     background-image: var(--tss-wa-grain);

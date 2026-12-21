@@ -15,7 +15,15 @@
 }
 
     .tss-drawer-container.tss-drawer-open {
-        background-color: var(--tss-overlay-dark);
+        background: var(--tss-overlay-veil, var(--tss-overlay-light));
+    }
+
+    .tss-drawer-container.tss-drawer-open.tss-dark {
+        background: var(--tss-overlay-dark);
+    }
+
+    .tss-drawer-container.tss-drawer-open.tss-light {
+        background: var(--tss-overlay-light);
     }
 
 .tss-drawer-overlay {
