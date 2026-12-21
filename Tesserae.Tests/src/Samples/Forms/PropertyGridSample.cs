@@ -1,4 +1,6 @@
 ﻿using System;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -51,7 +53,9 @@ namespace Tesserae.Tests.Samples
                 AccountId     = "usr_8f3a91c2"
             };
 
-            var readout  = TextBlock("").Secondary();
+            string Describe(UserProfile p) => $"{p.Name} · {p.Email} · age {p.Age} · {p.Tier} · active: {p.IsActive} · balance: {p.CreditBalance}";
+
+            var current   = new State<string>(Describe(profile));
             var validator = Validator();
 
             var grid = PropertyGrid(profile)
@@ -70,9 +74,7 @@ namespace Tesserae.Tests.Samples
                    var email = v as string ?? "";
                    return email.Contains("@") && email.Contains(".") ? null : "Enter a valid email address";
                })
-               .OnChange(p => readout.Text = $"{p.Name} · {p.Email} · age {p.Age} · {p.Tier} · active: {p.IsActive} · balance: {p.CreditBalance}");
-
-            readout.Text = $"{profile.Name} · {profile.Email} · age {profile.Age} · {profile.Tier} · active: {profile.IsActive} · balance: {profile.CreditBalance}";
+               .OnChange(p => current.Value = Describe(p));
 
             _content = SectionStack().Secondary()
                .SampleTitle(typeof(PropertyGridSample), UIcons.ListCheck, "Metadata-driven, two-way-bound property editor")
@@ -91,12 +93,12 @@ namespace Tesserae.Tests.Samples
                .Section(Stack().Children(
                     Card(VStack().WS().Children(
                         SampleSubTitle("Live bound value"),
-                        readout)).SetTitle("Two-way binding")))
+                        TextBlock(current).Secondary())).SetTitle("Two-way binding")))
                .Section(Stack().Children(
                     Card(VStack().WS().Children(
                         TextBlock("Calling .ReadOnly() with no arguments renders the whole grid as a non-editable view of the same object — every field shows its value but cannot be changed. Passing property names instead restricts read-only to just those fields."),
                         PropertyGrid(profile).ReadOnly().Ignore("AccountId").WS())).SetTitle("Read-only view")))
-               .SeeAlso(typeof(DetailsListSample), typeof(BindingSample), typeof(EditableLabelSample), typeof(ValidatorSample));
+               .SeeAlso(typeof(DetailsListSample), typeof(EditableLabelSample), typeof(ValidatorSample));
         }
 
         public HTMLElement Render() => _content.Render();

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -78,9 +80,10 @@ namespace Tesserae.Tests.Samples
                 menu.ShowAt((int)e.clientX, (int)e.clientY, 200);
             });
 
-            var changes     = Button("Last week's changes").SetIcon(UIcons.CodeCommit);
-            var openChanges = Button("Open changes").SetIcon(UIcons.FolderOpen).Disabled();
-            var now         = Button("Now").Disabled();
+            var showingChanges = new State<bool>(false, name: "showingChanges");
+            var changes        = Button("Last week's changes").SetIcon(UIcons.CodeCommit).Bind(() => showingChanges.Value, (b, on) => b.IsPrimary = on);
+            var openChanges    = Button("Open changes").SetIcon(UIcons.FolderOpen).Bind(() => showingChanges.Value, (b, on) => b.Disabled(!on));
+            var now            = Button("Now").Bind(() => showingChanges.Value, (b, on) => b.Disabled(!on));
 
             changes.OnClick(() =>
             {
@@ -89,9 +92,7 @@ namespace Tesserae.Tests.Samples
                     BoxMapLink("f:server/jobs/weather-watch.ts", "f:server/pay/refund.ts"),
                     BoxMapLink("f:crew/weather.tsx", "f:server/jobs/weather-watch.ts"),
                 }, new[] { BoxMapLink("f:server/jobs/reminders.ts", "f:lib/dates.ts") });
-                changes.Primary();
-                openChanges.Disabled(false);
-                now.Disabled(false);
+                showingChanges.Value = true;
             });
 
             openChanges.OnClick(() => map.OpenChanges());
@@ -99,28 +100,26 @@ namespace Tesserae.Tests.Samples
             now.OnClick(() =>
             {
                 map.ClearChanges();
-                changes.IsPrimary = false;
-                openChanges.Disabled();
-                now.Disabled();
+                showingChanges.Value = false;
             });
 
             map.Footer(HStack().Gap(8.px()).Children(changes, openChanges, now));
 
             var (bigRoot, bigLinks) = BuildLarge();
 
-            var drawn = TextBlock("").Small().Secondary();
+            var drawn = new State<string>("", name: "drawn");
             var big   = BoxMap(bigRoot, bigLinks).H(620.px());
 
             big.Footer(HStack().Gap(8.px()).AlignItemsCenter().Children(
                 Button("Open everything").SetIcon(UIcons.FolderOpen).OnClick(() => big.Open(Leaves(bigRoot).Select(l => l.Parent.Id).Distinct().ToArray())),
                 Button("Close all").OnClick(() => big.CloseAll()),
-                drawn));
+                TextBlock(drawn).Small().Secondary()));
 
             double counter = 0;
             counter = window.setInterval(_ =>
             {
                 if (!big.Render().isConnected) { window.clearInterval(counter); return; }
-                drawn.Text = big.DrawnBoxes + " of " + bigRoot.Children.Sum(c => Leaves(c).Count() + 1) + "+ boxes have an element";
+                drawn.Value = big.DrawnBoxes + " of " + bigRoot.Children.Sum(c => Leaves(c).Count() + 1) + "+ boxes have an element";
             }, 500);
 
             _content = SectionStack().Secondary()

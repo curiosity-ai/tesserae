@@ -1,6 +1,8 @@
 ﻿using System;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
 namespace Tesserae.Tests.Samples
@@ -12,7 +14,7 @@ namespace Tesserae.Tests.Samples
 
         public RatingSample()
         {
-            var selectedValue = new SettableObservable<int>(0);
+            var selectedValue = new State<int>(0);
             var interactiveRating = Rating(5)
                 .SetValue(3)
                 .OnChange(v =>
@@ -34,7 +36,7 @@ namespace Tesserae.Tests.Samples
                     SampleSubTitle("Interactive Rating"),
                     HStack().AlignItems(ItemAlign.Center).Children(
                         interactiveRating,
-                        DeferSync(selectedValue, v => TextBlock(v == 0 ? "Not rated" : $"{v} / 5").ML(12).Small())
+                        TextBlock(() => selectedValue.Value == 0 ? "Not rated" : $"{selectedValue.Value} / 5").ML(12).Small()
                     ),
                     SampleSubTitle("Read-Only Ratings"),
                     VStack().Children(

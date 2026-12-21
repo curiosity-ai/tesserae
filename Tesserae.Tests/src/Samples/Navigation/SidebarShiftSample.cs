@@ -1,5 +1,7 @@
 ﻿using System;
 using Tesserae;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -15,28 +17,13 @@ namespace Tesserae.Tests.Samples
         {
             var sidebar    = Sidebar();
             var chatBar    = Sidebar();
-            var homePane   = HomePane();
-            var chatPane   = ChatPane();
+            var shifted    = new State<bool>(false);
 
             BuildMainSidebar(sidebar, chatBar);
             BuildChatSidebar(sidebar, chatBar);
 
             // The child sidebar always belongs to a new interface, so the content area follows it
-            chatPane.Collapse();
-
-            sidebar.OnShiftChanged(isShifted =>
-            {
-                if (isShifted)
-                {
-                    homePane.Collapse();
-                    chatPane.Show();
-                }
-                else
-                {
-                    chatPane.Collapse();
-                    homePane.Show();
-                }
-            });
+            sidebar.OnShiftChanged(isShifted => shifted.Value = isShifted);
 
             _content = SectionStack().Secondary()
                .SampleTitle(typeof(SidebarShiftSample), UIcons.AngleRight, "Sliding a sidebar into a nested sidebar")
@@ -47,7 +34,7 @@ namespace Tesserae.Tests.Samples
                     Card(VStack().WS().Children(
                         SplitView().WS().H(800).LeftIsSmaller(280.px())
                                    .Left(sidebar.S())
-                                   .Right(Stack().WS().HS().Children(homePane, chatPane))
+                                   .Right(Stack().WS().HS().Children(Show(() => shifted.Value, ChatPane, HomePane).WS().HS()))
                     )).SetTitle("Usage")))
                .SeeAlso(typeof(SidebarSample), typeof(SidebarCommandsSample), typeof(SidebarSeparatorSample), typeof(SidenavSample), typeof(NavbarSample));
         }

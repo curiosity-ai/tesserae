@@ -1,6 +1,8 @@
 ﻿using System;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
 namespace Tesserae.Tests.Samples
@@ -17,8 +19,8 @@ namespace Tesserae.Tests.Samples
             var revenue = new double[] { 12, 19, 15, 27, 24, 33 };
             var costs   = new double[] { 8, 11, 13, 14, 18, 20 };
 
-            // An observable series so the chart re-renders when the data changes.
-            var liveData = new SettableObservable<double[]>(new double[] { 5, 8, 6, 12, 9, 15 });
+            // A State series, so the chart draws again when the data changes.
+            var liveData = new State<double[]>(new double[] { 5, 8, 6, 12, 9, 15 });
 
             // Seeded, and outside the click handler: every click still shows different numbers, but
             // the Nth click of a given session always shows the same ones.
@@ -125,7 +127,7 @@ namespace Tesserae.Tests.Samples
                     Card(BuildTimeSeriesSection()).SetTitle("Time series: continuous X, zoom, spikelines")))
                .Section(Stack().Children(
                     Card(BuildHeatMapSection()).SetTitle("HeatMap: custom labels, rotated rows, clickable cells")))
-               .SeeAlso(typeof(SparklineSample), typeof(MetricSample), typeof(ContributionBarSample), typeof(DeltaComponentSample), typeof(TimeHistogramPickerSample));
+               .SeeAlso(typeof(SparklineSample), typeof(MetricSample), typeof(ContributionBarSample), typeof(TimeHistogramPickerSample));
         }
 
         // A heat map labelled twice over: plain strings on the first one, components on the second, which is what
@@ -158,7 +160,7 @@ namespace Tesserae.Tests.Samples
                 }
             }
 
-            var readout = TextBlock("Nothing picked yet — click a cell, a month or a segment.").Medium();
+            var readout = new State<string>("Nothing picked yet — click a cell, a month or a segment.");
 
             var heatMap = HeatMap(signups)
                .XAxis(monthsOfYear)
@@ -167,21 +169,21 @@ namespace Tesserae.Tests.Samples
                .ShowValues()
                .FormatValues(v => v.ToString("0"))
                .Legend()
-               .OnCellClick(cell => readout.Text        = $"Cell: {cell.RowLabel} in {cell.ColumnLabel} — {cell.Value.ToString("0")} signups")
-               .OnXLabelClick((i, label) => readout.Text = $"Month {i + 1}: {label}")
-               .OnYLabelClick((i, label) => readout.Text = $"Segment {i + 1}: {label}");
+               .OnCellClick(cell => readout.Value        = $"Cell: {cell.RowLabel} in {cell.ColumnLabel} — {cell.Value.ToString("0")} signups")
+               .OnXLabelClick((i, label) => readout.Value = $"Month {i + 1}: {label}")
+               .OnYLabelClick((i, label) => readout.Value = $"Segment {i + 1}: {label}");
 
             //The same matrix with components for labels: a link button per month along the bottom, an icon and a
             //caption per segment down the side. Each one carries its own click handler, so the chart needs no
             //OnXLabelClick / OnYLabelClick here.
-            var componentReadout = TextBlock("Nothing picked yet — the labels on this one are components.").Medium();
+            var componentReadout = new State<string>("Nothing picked yet — the labels on this one are components.");
 
             var monthLabels = new IComponent[monthsOfYear.Length];
 
             for (var m = 0; m < monthsOfYear.Length; m++)
             {
                 var month = monthsOfYear[m];
-                monthLabels[m] = Button().SetText(month).Link().Compact().OnClick(() => componentReadout.Text = $"Month label clicked: {month}");
+                monthLabels[m] = Button().SetText(month).Link().Compact().OnClick(() => componentReadout.Value = $"Month label clicked: {month}");
             }
 
             var segmentIcons  = new[] { UIcons.Building, UIcons.Shop, UIcons.Rocket, UIcons.GraduationCap };
@@ -204,15 +206,15 @@ namespace Tesserae.Tests.Samples
                .ScaleColor(Theme.Colors.Teal600)
                .FormatValues(v => v.ToString("0"))
                .Legend(ChartLegendPosition.Bottom)
-               .OnCellClick(cell => componentReadout.Text = $"Cell: {cell.RowLabel} in {cell.ColumnLabel} — {cell.Value.ToString("0")} signups");
+               .OnCellClick(cell => componentReadout.Value = $"Cell: {cell.RowLabel} in {cell.ColumnLabel} — {cell.Value.ToString("0")} signups");
 
             return VStack().WS().Children(
                 SampleSubTitle("String labels: the rows are drawn rotated 90°, so a segment name costs one line of text rather than its length"),
                 heatMap.H(320).WS(),
-                readout.PT(8),
+                TextBlock(readout).Medium().PT(8),
                 SampleSubTitle("Component labels: the same matrix, with a link per month and an icon + caption per segment — each rotated as a whole").PT(16),
                 componentHeatMap.H(440).WS(),
-                componentReadout.PT(8));
+                TextBlock(componentReadout).Medium().PT(8));
         }
 
         // Two charts sharing one timeline: zooming or panning either one pushes its range onto the other,

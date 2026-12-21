@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -13,11 +15,10 @@ namespace Tesserae.Tests.Samples
     {
         private readonly IComponent _content;
 
-        private readonly List<MarkedMatch> _matches = new List<MarkedMatch>();
-        private          int         _currentMatch;
-        private          string      _currentTerm = "";
-        private          TextBlock   _matchSummary;
-        private          HTMLElement _searchRoot;
+        private readonly State<IReadOnlyList<MarkedMatch>> _matches      = new State<IReadOnlyList<MarkedMatch>>(Array.Empty<MarkedMatch>());
+        private readonly State<int>                         _currentMatch = new State<int>(0);
+        private          string                             _currentTerm  = "";
+        private          HTMLElement                        _searchRoot;
 
         private CheckBox _wholeWord;
         private CheckBox _separateWords;
@@ -37,11 +38,12 @@ namespace Tesserae.Tests.Samples
                 TextBlock("Justified documents carry soft hyphens: this docu­ment only matches 'document' when joiners are ignored.").PT(8),
                 TextBlock("Repeated words are all found: toolkit, toolkit, toolkit.").PT(8));
 
-            _searchRoot   = document.Render();
-            _matchSummary = TextBlock("no matches").TextCenter().NoWrap().W(80);
+            _searchRoot = document.Render();
 
-            var previous = Button().SetIcon(UIcons.AngleLeft).Id("mark-highlighter-previous").OnClick(() => FocusMatch(_currentMatch - 1));
-            var next     = Button().SetIcon(UIcons.AngleRight).Id("mark-highlighter-next").OnClick(() => FocusMatch(_currentMatch + 1));
+            var matchSummary = TextBlock(() => MatchSummary()).TextCenter().NoWrap().W(80);
+
+            var previous = Button().SetIcon(UIcons.AngleLeft).Id("mark-highlighter-previous").OnClick(() => FocusMatch(_currentMatch.Value - 1));
+            var next     = Button().SetIcon(UIcons.AngleRight).Id("mark-highlighter-next").OnClick(() => FocusMatch(_currentMatch.Value + 1));
 
             var searchBox = SearchBox("Find in document...").SearchAsYouType().OnSearch((sb, term) =>
             {
@@ -69,7 +71,7 @@ namespace Tesserae.Tests.Samples
                     Card(VStack().WS().Children(
                     SampleSubTitle("Find in document"),
                     TextBlock("Type in the box below to mark matches in the text; use the arrows to move the focused match. The soft-hyphen paragraph is matched with IgnoreJoiners, which this demo always enables; try 'web applications' with and without 'Across elements', or 'tool*' with wildcards."),
-                    HStack().AlignItemsCenter().PT(8).Children(searchBox.W(250), previous.PL(8), _matchSummary, next),
+                    HStack().AlignItemsCenter().PT(8).Children(searchBox.W(250), previous.PL(8), matchSummary, next),
                     HStack().AlignItemsCenter().PT(8).Children(_wholeWord, _separateWords.PL(12), _acrossElements.PL(12), _wildcards.PL(12), _useElements.PL(12)),
                     backendNote.PT(8),
                     Raw(_searchRoot).PT(16)
@@ -99,38 +101,40 @@ namespace Tesserae.Tests.Samples
             _searchCTS?.Cancel();
             _searchCTS = new CancellationTokenSource();
 
-            _matches.Clear();
-            _currentMatch = 0;
+            var found = new List<MarkedMatch>();
+
+            _matches.Value      = Array.Empty<MarkedMatch>();
+            _currentMatch.Value = 0;
             await MarkHighlighter.UnmarkAsync(_searchRoot, cancellationToken: _searchCTS.Token);
 
             if (!string.IsNullOrWhiteSpace(_currentTerm))
             {
-                await MarkHighlighter.MarkAsync(_searchRoot, _currentTerm, BuildOptions(), match => _matches.Add(match), _searchCTS.Token);
+                await MarkHighlighter.MarkAsync(_searchRoot, _currentTerm, BuildOptions(), match => found.Add(match), _searchCTS.Token);
             }
 
-            if (_matches.Count > 0)
+            if (found.Count > 0)
             {
-                MarkHighlighter.FocusResult(_searchRoot, _matches[0], scrollIntoViewIfNeeded: false);
+                MarkHighlighter.FocusResult(_searchRoot, found[0], scrollIntoViewIfNeeded: false);
             }
-            RefreshMatchSummary();
+            _matches.Value = found;
         }
 
         private void FocusMatch(int index)
         {
-            if (_matches.Count == 0) return;
+            var matches = _matches.Value;
+            if (matches.Count == 0) return;
 
-            _currentMatch = Math.Max(0, Math.Min(index, _matches.Count - 1));
-            MarkHighlighter.FocusResult(_searchRoot, _matches[_currentMatch], scrollIntoViewIfNeeded: true);
-            RefreshMatchSummary();
+            _currentMatch.Value = Math.Max(0, Math.Min(index, matches.Count - 1));
+            MarkHighlighter.FocusResult(_searchRoot, matches[_currentMatch.Value], scrollIntoViewIfNeeded: true);
         }
 
-        private void RefreshMatchSummary()
+        private string MatchSummary()
         {
-            switch (_matches.Count)
+            switch (_matches.Value.Count)
             {
-                case 0: _matchSummary.Text  = "no matches"; break;
-                case 1: _matchSummary.Text  = "1 match"; break;
-                default: _matchSummary.Text = (_currentMatch + 1) + " / " + _matches.Count; break;
+                case 0:  return "no matches";
+                case 1:  return "1 match";
+                default: return (_currentMatch.Value + 1) + " / " + _matches.Value.Count;
             }
         }
 

@@ -1,4 +1,5 @@
-﻿using static Transpose.Core.dom;
+﻿using Transpose.Signals;
+using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
@@ -72,21 +73,21 @@ namespace Tesserae.Tests.Samples
 
         private IComponent ActionsAndDismiss()
         {
-            var log = TextBlock("Nothing pressed yet.").Small().Foreground(Theme.Secondary.Foreground);
+            var log = new State<string>("Nothing pressed yet.");
 
             return FeatureCard("Actions and dismissing", UIcons.CursorFingerClick, "A button, or anything you like",
                 "Action(text, handler) puts a button at the far end drawn in the banner's own tone; Action(component) takes whatever you build instead — a pair of buttons, a link, a dropdown. OnDismiss(handler) adds the [x] after it: pressing it runs your handler and takes the banner out of the page.",
                 Banner("Your session expires in 5 minutes", "Save what you are working on, or extend the session now.")
                    .Warning()
-                   .Action("Extend session", () => log.Text = "Extend session pressed.")
-                   .OnDismiss(() => log.Text = "Session banner dismissed."),
+                   .Action("Extend session", () => log.Value = "Extend session pressed.")
+                   .OnDismiss(() => log.Value = "Session banner dismissed."),
                 Banner("Three documents failed to index", "They are still searchable by name — the text of them isn't.")
                    .Danger()
                    .Action(HStack().Gap(8.px()).AlignItemsCenter().Children(
-                        Button("Retry").Danger().OnClick(() => log.Text = "Retry pressed."),
-                        Button("Details").OnClick(() => log.Text = "Details pressed.")))
-                   .OnDismiss(() => log.Text = "Indexing banner dismissed."),
-                log);
+                        Button("Retry").Danger().OnClick(() => log.Value = "Retry pressed."),
+                        Button("Details").OnClick(() => log.Value = "Details pressed.")))
+                   .OnDismiss(() => log.Value = "Indexing banner dismissed."),
+                TextBlock(log).Small().Foreground(Theme.Secondary.Foreground));
         }
 
         private IComponent Shapes()

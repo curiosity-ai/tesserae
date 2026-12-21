@@ -4,6 +4,8 @@ using System.Threading.Tasks;
 using Tesserae;
 using static Tesserae.Tests.Samples.SamplesHelper;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 
 namespace Tesserae.Tests.Samples
@@ -17,9 +19,9 @@ namespace Tesserae.Tests.Samples
         {
             //Records that arrive in batches, grouped as they land. Determinate when the total is known up front,
             //a sweep while the loading task runs when it is not.
-            var determinateItems   = new ObservableList<SearchableGroupedListItem>();
+            var determinateItems   = new StateList<SearchableGroupedListItem>();
             var determinateList    = new SearchableGroupedList<SearchableGroupedListItem>(determinateItems, s => HorizontalSeparator(TextBlock(s).Primary().SemiBold()).Left());
-            var indeterminateItems = new ObservableList<SearchableGroupedListItem>();
+            var indeterminateItems = new StateList<SearchableGroupedListItem>();
             var indeterminateList  = new SearchableGroupedList<SearchableGroupedListItem>(indeterminateItems, s => HorizontalSeparator(TextBlock(s).Primary().SemiBold()).Left());
 
             _content = SectionStack().Secondary().WidthStretch()
@@ -77,7 +79,7 @@ namespace Tesserae.Tests.Samples
         private bool _loadingDeterminate;
         private bool _loadingIndeterminate;
 
-        private async Task LoadDeterminateAsync(ObservableList<SearchableGroupedListItem> items, SearchableGroupedList<SearchableGroupedListItem> list)
+        private async Task LoadDeterminateAsync(StateList<SearchableGroupedListItem> items, SearchableGroupedList<SearchableGroupedListItem> list)
         {
             if (_loadingDeterminate) return;
             _loadingDeterminate = true;
@@ -96,14 +98,14 @@ namespace Tesserae.Tests.Samples
             _loadingDeterminate = false;
         }
 
-        private void LoadIndeterminate(ObservableList<SearchableGroupedListItem> items, SearchableGroupedList<SearchableGroupedListItem> list)
+        private void LoadIndeterminate(StateList<SearchableGroupedListItem> items, SearchableGroupedList<SearchableGroupedListItem> list)
         {
             if (_loadingIndeterminate) return;
 
             list.ShowProgressWhile(LoadIndeterminateAsync(items));
         }
 
-        private async Task LoadIndeterminateAsync(ObservableList<SearchableGroupedListItem> items)
+        private async Task LoadIndeterminateAsync(StateList<SearchableGroupedListItem> items)
         {
             _loadingIndeterminate = true;
 

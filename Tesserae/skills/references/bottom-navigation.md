@@ -36,8 +36,8 @@ BottomNavigation:
   pages reached from elsewhere.
 - `.OnSelect(Action<BottomNavigationItem>)` — the user picked an item (also when
   re-tapping the selected one).
-- `.Bind(SettableObservable<string>)` — two-way binding of the selected id
-  (`IBindableComponent<string>`); `.AsObservable()`, `.SelectedId`.
+- `.Bind(State<string>)` — two-way binding of the selected id
+  (`IBindableComponent<string>`, `Tesserae.Signals`); `.SelectedId`.
 - `.FixedToViewport()` — `position: fixed` at the bottom of the screen.
 - `.FixedToContainer()` — `position: absolute` at the bottom of the nearest
   positioned ancestor (e.g. a `Stack` with `.Relative()`).
@@ -49,8 +49,8 @@ BottomNavigation:
 BottomNavigationItem:
 
 - `.Badge(int count)` — hidden at 0, `99+` above 99.
-- `.Badge(IObservable<int> count)` — follows the observable while the item is on
-  the page (subscribes on mount, drops it on removal).
+- `.Badge(IReadable<int> count)` — follows the value while the item is on
+  the page (binds on mount, stops on removal).
 - `.Dot(bool = true)` — a dot with no number (a count wins).
 - `.BadgeWarning()` / `.BadgePrimary()` — badge colour (default: danger).
 - `.SetText(text)`, `.SetIcon(icon)`, `.OnClick(action)`.
@@ -61,7 +61,7 @@ BottomNavigationItem:
 ```csharp
 using static Tesserae.UI;
 
-var inboxCount = new SettableObservable<int>(0);
+var inboxCount = new State<int>(0);
 
 var tabs = BottomNavigation(
         BottomNavigationItem("board",   UIcons.TableColumns, "Board",  "#/board"),

@@ -2,6 +2,8 @@
 using System.Linq;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
 namespace Tesserae.Tests.Samples
@@ -53,42 +55,35 @@ namespace Tesserae.Tests.Samples
 
         private static IComponent PickerDemo(DateTime[] values, int maxBuckets, Func<DateTime, string> renderTime = null, bool showBucketTooltipOnHover = true)
         {
-            var selection = new SettableObservable<string>();
             var picker = TimeHistogramPicker(values, maxBuckets)
                .WithCustomTimeRender(renderTime)
-               .ShowBucketTooltipOnHover(showBucketTooltipOnHover)
-               .OnRangeChanged((from, to, count) => selection.Value = FormatSelection(from, to, count, renderTime));
-
-            selection.Value = FormatSelection(picker.SelectedFrom, picker.SelectedTo, picker.SelectedCount, renderTime);
+               .ShowBucketTooltipOnHover(showBucketTooltipOnHover);
 
             return VStack().WS().Children(
                 picker,
                 HStack().AlignItemsCenter().Children(
                     TextBlock("Selected: ").SemiBold(),
-                    DeferSync(selection, value => TextBlock(value))
+                    TextBlock(() => FormatSelection(picker.RangeSignal.Value, picker.SelectedCount, renderTime))
                 )
             ).MB(24);
         }
 
         private static IComponent BucketPickerDemo(TimeHistogramBucket[] buckets)
         {
-            var selection = new SettableObservable<string>();
-            var picker = TimeHistogramPicker(buckets)
-               .OnRangeChanged((from, to, count) => selection.Value = FormatSelection(from, to, count));
-
-            selection.Value = FormatSelection(picker.SelectedFrom, picker.SelectedTo, picker.SelectedCount);
+            var picker = TimeHistogramPicker(buckets);
 
             return VStack().WS().Children(
                 picker,
                 HStack().AlignItemsCenter().Children(
                     TextBlock("Selected: ").SemiBold(),
-                    DeferSync(selection, value => TextBlock(value))
+                    TextBlock(() => FormatSelection(picker.RangeSignal.Value, picker.SelectedCount))
                 )
             ).MB(24);
         }
 
-        private static string FormatSelection(DateTime from, DateTime to, int count, Func<DateTime, string> renderTime = null)
+        private static string FormatSelection((DateTime from, DateTime to) range, int count, Func<DateTime, string> renderTime = null)
         {
+            var (from, to) = range;
             if (count == 0)
             {
                 return "No values";

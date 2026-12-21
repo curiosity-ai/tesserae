@@ -6,19 +6,19 @@ description: A simple, non-virtualised list of arbitrary components, laid out as
 # ItemsList
 
 Renders a small set of `IComponent`s. One column width (or none) → wrapping scroll
-stack; two or more → grid. Items are stored in an `ObservableList<IComponent>`, so
+stack; two or more → grid. Items are stored in a `StateList<IComponent>` (Transpose.Signals), so
 mutating that list updates the view. For large datasets use `VirtualizedList`/`DetailsList`.
 
 ## Create
 
 `ItemsList(IComponent[] items, params UnitSize[] columns)` — returns an `ItemsList`.
-An overload takes an `ObservableList<IComponent>` directly.
+An overload takes a `StateList<IComponent>` directly.
 Bring factories into scope with `using static Tesserae.UI;`.
 
 ## Key configuration
 
 - `columns` (params `UnitSize[]`) — 2+ widths → grid layout; otherwise a wrapping stack.
-- `.Items` — the backing `ObservableList<IComponent>`; `.Add(...)` / `.Clear()` / `.ReplaceAll(...)` to mutate live.
+- `.Items` — the backing `StateList<IComponent>`; `.Add(...)` / `.Clear()` / `.ReplaceAll(...)` to mutate live.
 - `.WithEmptyMessage(Func<IComponent>)` — placeholder rendered when the list is empty.
 - `.Height(unitSize)` — fixes height; the container scrolls past it.
 

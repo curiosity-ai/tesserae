@@ -1,5 +1,7 @@
 ﻿using Tesserae;
 using Tesserae.Tests;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.Tests.Samples.SamplesHelper;
 using static Tesserae.UI;
@@ -14,6 +16,7 @@ namespace Tesserae.Tests.Samples
         public ModalSample()
         {
             var container = Raw();
+            var answer    = new State<string>("Open a dialog from here");
 
             Modal("Sample Modal")
                .Var(out var modal)
@@ -28,7 +31,7 @@ namespace Tesserae.Tests.Samples
                     Label("Is dark overlay").Inline().AutoWidth().SetContent(Toggle().OnChange((s,          e) => modal.IsDark              = s.IsChecked).Checked(modal.IsDark)),
                     Label("Is non-blocking").Inline().AutoWidth().SetContent(Toggle().OnChange((s,          e) => modal.IsNonBlocking       = s.IsChecked).Checked(modal.IsNonBlocking)),
                     Label("Hide close button").Inline().AutoWidth().SetContent(Toggle().OnChange((s,        e) => modal.WillShowCloseButton = !s.IsChecked).Checked(!modal.WillShowCloseButton)),
-                    Label("Open a dialog from here").Var(out var lbl).SetContent(Button("Open").OnClick((s, e) => Dialog("Dialog over Modal").Content(TextBlock("Hello World!")).YesNo(() => lbl.Text = "Yes", () => lbl.Text = "No")))));
+                    Label("Open a dialog from here").Bind(() => answer.Value, (l, t) => l.Text = t).KeepAlive().SetContent(Button("Open").OnClick((s, e) => Dialog("Dialog over Modal").Content(TextBlock("Hello World!")).YesNo(() => answer.Value = "Yes", () => answer.Value = "No")))));
 
             _content = SectionStack().Secondary()
                .SampleTitle(typeof(ModalSample), UIcons.WindowMaximize, "A modal dialog component")

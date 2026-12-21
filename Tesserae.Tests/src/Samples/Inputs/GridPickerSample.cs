@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Linq;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.Tests.Samples.SamplesHelper;
 using static Tesserae.UI;
@@ -90,9 +92,9 @@ namespace Tesserae.Tests.Samples
 
         private static Stack GetGameOfLifeSample()
         {
-            int  height   = 32;
-            int  width    = 32;
-            bool isPaused = false;
+            int height   = 32;
+            int width    = 32;
+            var isPaused = new State<bool>(false);
 
             var grid = GridPicker(
                 rowNames: Enumerable.Range(0,    height).Select(n => $"{n:00}").ToArray(),
@@ -120,17 +122,13 @@ namespace Tesserae.Tests.Samples
                 grid.SetState(state);
             });
 
-            var btnPause = Button("Pause").SetIcon(UIcons.Pause);
-            btnPause.OnClick(() =>
-            {
-                isPaused = !isPaused;
-                btnPause.SetIcon(isPaused ? UIcons.Play : UIcons.Pause);
-                btnPause.SetText(isPaused ? "Resume" : "Pause");
-            });
+            var btnPause = Button("Pause").SetIcon(UIcons.Pause)
+               .OnClick(() => isPaused.Value = !isPaused.Value)
+               .Bind(() => isPaused.Value, (b, paused) => b.SetIcon(paused ? UIcons.Play : UIcons.Pause).SetText(paused ? "Resume" : "Pause"));
 
             void Grow()
             {
-                if (grid.IsDragging || isPaused) return;
+                if (grid.IsDragging || isPaused.Value) return;
                 var previous = grid.GetState();
                 var cells    = grid.GetState();
                 for (int i = 0; i < height; i++)

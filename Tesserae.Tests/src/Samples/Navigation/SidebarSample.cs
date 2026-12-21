@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Tesserae;
+using Tesserae.Signals;
 using Transpose.Core;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
@@ -102,21 +103,15 @@ namespace Tesserae.Tests.Samples
 
             // --- Moved from App.cs ---
 
-            var lightDark = new SidebarCommand(UIcons.Sun).Tooltip("Light Mode");
-
-            lightDark.OnClick(() =>
-            {
-                if (Theme.IsDark)
+            // The sidebar moves its commands between the open and the closed rail, so the binding restarts on each mount.
+            var lightDark = new SidebarCommand(UIcons.Sun)
+               .OnClick(() =>
                 {
-                    Theme.Light();
-                    lightDark.SetIcon(UIcons.Sun).Tooltip("Light Mode");
-                }
-                else
-                {
-                    Theme.Dark();
-                    lightDark.SetIcon(UIcons.Moon).Tooltip("Dark Mode");
-                }
-            });
+                    if (Theme.IsDark) Theme.Light();
+                    else Theme.Dark();
+                })
+               .Bind(() => Theme.IsDarkSignal.Value, (c, dark) => c.SetIcon(dark ? UIcons.Moon : UIcons.Sun).Tooltip(dark ? "Dark Mode" : "Light Mode"))
+               .RestartOnMount();
 
             var toast  = new SidebarCommand(Emoji.Bread).Tooltip("Toast !").OnClick(() => Toast().Success("Here is your toast 🍞"));
             var pizza  = new SidebarCommand(Emoji.Pizza).Tooltip("Pizza!").OnClick(() => Toast().Success("Here is your pizza 🍕"));

@@ -1,4 +1,6 @@
-﻿using static Tesserae.UI;
+﻿using Tesserae.Signals;
+using Transpose.Signals;
+using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
 using static Transpose.Core.dom;
 
@@ -109,12 +111,14 @@ namespace Tesserae.Tests.Samples
             var animations = PixelAvatarSprites.All;
             var next       = 0;
 
-            var avatar = PixelAvatar(42, design, animations[0]).PixelSize(5);
-            var button = Button($"{design}: {animations[0]}").SetIcon(UIcons.Paw).WS();
+            var playing = new State<PixelAvatarAnimation>(animations[0]);
+            var avatar  = PixelAvatar(42, design, animations[0]).PixelSize(5);
+            var button  = Button($"{design}: {animations[0]}").SetIcon(UIcons.Paw).WS()
+               .Bind(() => playing.Value, (b, animation) => b.SetText($"{design}: {animation}"));
 
             // Clicking the button walks through the animation list. The avatar reports back through
             // OnAnimationStarted so the label also follows the automatic hand-overs (Sit -> SitIdle).
-            avatar.OnAnimationStarted((_, animation) => button.SetText($"{design}: {animation}"));
+            avatar.OnAnimationStarted((_, animation) => playing.Value = animation);
             button.OnClick(() =>
             {
                 next = (next + 1) % animations.Length;
@@ -127,10 +131,10 @@ namespace Tesserae.Tests.Samples
         private static IComponent AnimationPicker()
         {
             var avatar  = PixelAvatar(42, PixelAvatarDesign.SpottedOrange).PixelSize(10);
-            var current = TextBlock("Idle").SemiBold();
+            var current = new State<string>("Idle");
             var buttons = HStack().WS().Wrap().Children();
 
-            avatar.OnAnimationStarted((_, animation) => current.Text = avatar.IsAutoIdling ? $"AutoIdle -> {animation}" : $"{animation}");
+            avatar.OnAnimationStarted((_, animation) => current.Value = avatar.IsAutoIdling ? $"AutoIdle -> {animation}" : $"{animation}");
 
             // AutoIdle has no frames of its own, so it is not in PixelAvatarSprites.All.
             buttons.Add(Button("AutoIdle")
@@ -157,16 +161,16 @@ namespace Tesserae.Tests.Samples
             return HStack().WS().AlignItemsCenter().Children(
                 VStack().Width(140.px()).AlignItemsCenter().Children(
                     avatar,
-                    current.PT(12)),
+                    TextBlock(() => current.Value).SemiBold().PT(12)),
                 buttons.Grow());
         }
 
         private static IComponent WorkGallery()
         {
             var avatar  = PixelAvatar(42, PixelAvatarDesign.Orange, PixelAvatarAnimation.Work).PixelSize(12);
-            var current = TextBlock("Work").SemiBold();
+            var current = new State<string>("Work");
 
-            avatar.OnAnimationStarted((_, animation) => current.Text = $"{animation}");
+            avatar.OnAnimationStarted((_, animation) => current.Value = $"{animation}");
 
             var coats = HStack().WS().Wrap().Children();
 
@@ -181,7 +185,7 @@ namespace Tesserae.Tests.Samples
                 HStack().WS().AlignItemsCenter().Children(
                     VStack().Width(180.px()).AlignItemsCenter().Children(
                         avatar,
-                        current.PT(12)),
+                        TextBlock(() => current.Value).SemiBold().PT(12)),
                     Button("Open the laptop again")
                        .SetIcon(UIcons.Laptop)
                        .OnClick(() => avatar.Play(PixelAvatarAnimation.Work))),
@@ -286,14 +290,13 @@ namespace Tesserae.Tests.Samples
             var reacting = PixelAvatar(42, PixelAvatarDesign.Beige, PixelAvatarAnimation.AutoIdle).PixelSize(8);
             var sleepy   = PixelAvatar(42, PixelAvatarDesign.Grey, PixelAvatarAnimation.AutoIdle).PixelSize(8).SleepAfter(2000);
             var handled  = PixelAvatar(42, PixelAvatarDesign.Cobalt, PixelAvatarAnimation.AutoIdle).PixelSize(8);
-            var counter  = TextBlock("Clicked 0 times").Tiny().Secondary();
-            var clicks   = 0;
+            var clicks   = new State<int>(0, name: "clicks");
+            var counter  = TextBlock(() => $"Clicked {clicks.Value} time{(clicks.Value == 1 ? "" : "s")}").Tiny().Secondary();
 
             // A handler of its own means the cat does what the application says instead of reacting.
             handled.OnClick((_, __) =>
             {
-                clicks++;
-                counter.Text = $"Clicked {clicks} time{(clicks == 1 ? "" : "s")}";
+                clicks.Value++;
             });
 
             return HStack().AlignItems(ItemAlign.End).Children(
@@ -385,20 +388,17 @@ namespace Tesserae.Tests.Samples
                .WS();
 
             var companion = perched.Companion;
-            var status    = TextBlock("Idle").Tiny().Secondary();
+            var animation = new State<string>("Idle", name: "animation");
+            var status    = TextBlock(animation).Tiny().Secondary();
 
-            companion.Avatar.OnAnimationStarted((_, animation) => status.Text = $"{animation}");
+            companion.Avatar.OnAnimationStarted((_, started) => animation.Value = $"{started}");
 
             // Working() is what an application reaches for when it has something of its own running:
             // the cat holds the pose until it is turned back off, and the roaming stands down so
             // nothing pulls it off the laptop half way through.
-            var work = Button("Put to work").Compact();
-
-            work.OnClick(() =>
-            {
-                companion.Working(!companion.IsWorking);
-                work.SetText(companion.IsWorking ? "Back to roaming" : "Put to work");
-            });
+            var work = Button("Put to work").Compact()
+               .OnClick(() => companion.Working(!companion.IsWorking))
+               .Bind(companion.IsWorkingSignal, (b, on) => b.SetText(on ? "Back to roaming" : "Put to work"));
 
             return VStack().WS().Children(
                 perched,
@@ -507,7 +507,13 @@ namespace Tesserae.Tests.Samples
         private static IComponent PaletteEditor()
         {
             var start   = PixelAvatarDesign.SpottedOrange;
-            var palette = PixelAvatarPalettes.Get(start);
+            // The loaded palette and three deltas on top of it: dragging a slider back to 0 restores exactly what was
+            // loaded rather than accumulating rounding drift. Everything on screen follows the shifted palette.
+            var palette    = new State<PixelAvatarPalette>(PixelAvatarPalettes.Get(start), name: "palette");
+            var hueShift   = new State<int>(0, name: "hueShift");
+            var satShift   = new State<int>(0, name: "satShift");
+            var lightShift = new State<int>(0, name: "lightShift");
+            var shifted    = new Computed<PixelAvatarPalette>(() => Adjust(palette.Value, hueShift.Value, satShift.Value, lightShift.Value), name: "shifted");
 
             var previews = new[]
             {
@@ -523,62 +529,35 @@ namespace Tesserae.Tests.Samples
                 PixelAvatarBadge(new PixelAvatar(42, start), AvatarSize.Small)
             };
 
+            foreach (var preview in previews) preview.Bind(() => shifted.Value, (p, shown) => p.SetPalette(shown));
+            foreach (var badge in badges) badge.Bind(() => shifted.Value, (bd, shown) => bd.SetPalette(shown));
+
             var badgePreviews = HStack().AlignItems(ItemAlign.Center).Children(
                 badges[0].PR(12), badges[1].PR(12), badges[2]);
 
-            var pickers    = new ColorPicker[PixelAvatarSprites.PaletteSize];
-            var background = ColorPicker(palette.Background).Width(52.px());
-            var colors     = TextBox(palette.ToString()).WS().ReadOnly();
-            var import  = TextBox().WS().SetPlaceholder("Paste 11 colors, or 3 for highlight / base / shadow");
-
-            // The sliders are a non-destructive layer on top of `palette`: they hold a delta that
-            // is re-applied from the unshifted colors on every move, so dragging back to 0 restores
-            // exactly what was loaded rather than accumulating rounding drift.
-            var hue        = Slider(0, -180, 180, 5).W(220.px());
-            var saturation = Slider(0, -100, 100, 5).W(220.px());
-            var lightness  = Slider(0, -100, 100, 5).W(220.px());
-            var hueValue   = TextBlock("0°").Tiny().Secondary().Width(46.px());
-            var satValue   = TextBlock("0").Tiny().Secondary().Width(46.px());
-            var lightValue = TextBlock("0").Tiny().Secondary().Width(46.px());
-
-            // Writing ColorPicker.Text raises its input event, so pushing a whole palette into the
-            // pickers would otherwise bounce straight back in as eleven separate edits.
+            // Writing ColorPicker.Text raises its input event, so a value pushed in by a binding would otherwise
+            // bounce straight back in as an edit.
             var syncing = false;
 
-            PixelAvatarPalette Shifted() => Adjust(palette, hue.Value, saturation.Value, lightness.Value);
-
-            void Show(PixelAvatarPalette shown)
+            void Sync(ColorPicker picker, string css)
             {
-                syncing = true;
-
-                for (byte index = 1; index <= PixelAvatarSprites.PaletteSize; index++)
-                {
-                    pickers[index - 1].Text = shown.CssAt(index);
-                }
-
-                background.Text = shown.Background.ToHex();
-                syncing         = false;
-                colors.Text     = shown.ToString();
-
-                foreach (var preview in previews)
-                {
-                    preview.SetPalette(shown);
-                }
-
-                foreach (var badge in badges)
-                {
-                    badge.SetPalette(shown);
-                }
+                syncing     = true;
+                picker.Text = css;
+                syncing     = false;
             }
 
             void ResetShift()
             {
-                hue.Value        = 0;
-                saturation.Value = 0;
-                lightness.Value  = 0;
-                hueValue.Text    = "0°";
-                satValue.Text    = "0";
-                lightValue.Text  = "0";
+                hueShift.Value   = 0;
+                satShift.Value   = 0;
+                lightShift.Value = 0;
+            }
+
+            // An edit while a shift is active would be ambiguous, so the shift is baked into the palette first.
+            void Commit(PixelAvatarPalette next)
+            {
+                ResetShift();
+                palette.Value = next;
             }
 
             void Load(PixelAvatarPalette loaded)
@@ -589,62 +568,37 @@ namespace Tesserae.Tests.Samples
                     return;
                 }
 
-                palette = loaded;
-                ResetShift();
-                Show(palette);
+                Commit(loaded);
             }
 
-            void ShiftChanged()
-            {
-                hueValue.Text   = $"{hue.Value:+#;-#;0}°";
-                satValue.Text   = $"{saturation.Value:+#;-#;0}";
-                lightValue.Text = $"{lightness.Value:+#;-#;0}";
-                Show(Shifted());
-            }
-
+            var background = ColorPicker(palette.Peek().Background).Width(52.px())
+               .Bind(() => shifted.Value.Background.ToHex(), Sync);
             background.OnInput((_, __) =>
             {
-                if (syncing) return;
-
-                palette = Shifted().WithBackground(background.Color);
-                ResetShift();
-                Show(palette);
+                if (!syncing) Commit(shifted.Peek().WithBackground(background.Color));
             });
 
-            hue.OnInput((_, __) => ShiftChanged());
-            saturation.OnInput((_, __) => ShiftChanged());
-            lightness.OnInput((_, __) => ShiftChanged());
+            var colors = TextBox().WS().ReadOnly().Bind(() => shifted.Value.ToString(), (t, text) => t.Text = text);
+            var import = TextBox().WS().SetPlaceholder("Paste 11 colors, or 3 for highlight / base / shadow");
+
+            var hue        = Slider(0, -180, 180, 5).W(220.px()).Bind(hueShift);
+            var saturation = Slider(0, -100, 100, 5).W(220.px()).Bind(satShift);
+            var lightness  = Slider(0, -100, 100, 5).W(220.px()).Bind(lightShift);
+            var hueValue   = TextBlock(() => $"{hueShift.Value:+#;-#;0}°").Tiny().Secondary().Width(46.px());
+            var satValue   = TextBlock(() => $"{satShift.Value:+#;-#;0}").Tiny().Secondary().Width(46.px());
+            var lightValue = TextBlock(() => $"{lightShift.Value:+#;-#;0}").Tiny().Secondary().Width(46.px());
 
             var grid = Grid(1.fr(), 1.fr(), 1.fr(), 1.fr(), 1.fr(), 1.fr()).Gap(12.px()).RowGap(16.px());
 
             for (byte index = 1; index <= PixelAvatarSprites.PaletteSize; index++)
             {
                 var i      = index;
-                var picker = ColorPicker(palette.ColorAt(i)).Width(52.px());
-
-                pickers[i - 1] = picker;
+                var picker = ColorPicker(palette.Peek().ColorAt(i)).Width(52.px())
+                   .Bind(() => shifted.Value.CssAt(i), Sync);
 
                 picker.OnInput((_, __) =>
                 {
-                    if (syncing) return;
-
-                    // Recoloring one index while a shift is active would be ambiguous, so the shift
-                    // is baked into the palette first. Nothing changes on screen; the sliders just
-                    // go back to 0 and the shifted colors become the new starting point.
-                    palette = Shifted().WithColor(i, picker.Color);
-                    ResetShift();
-
-                    foreach (var preview in previews)
-                    {
-                        preview.SetColor(i, picker.Color);
-                    }
-
-                    foreach (var badge in badges)
-                    {
-                        badge.SetPalette(palette);
-                    }
-
-                    colors.Text = palette.ToString();
+                    if (!syncing) Commit(shifted.Peek().WithColor(i, picker.Color));
                 });
 
                 grid.Add(VStack().AlignItemsCenter().Children(
@@ -685,11 +639,7 @@ namespace Tesserae.Tests.Samples
                     grid.PT(16),
                     HStack().WS().AlignItemsCenter().PT(20).PB(4).Children(
                         TextBlock("Shift every color").SemiBold().Grow(),
-                        Button("Reset shift").Compact().NoShrink().OnClick(() =>
-                        {
-                            ResetShift();
-                            Show(palette);
-                        })),
+                        Button("Reset shift").Compact().NoShrink().OnClick(ResetShift)),
                     TextBlock("Hue, saturation and lightness deltas applied to all eleven colors at once, so the shading relationships survive. Editing a color below commits the current shift.").Tiny().Secondary().PB(8),
                     ShiftRow("Hue", hue, hueValue),
                     ShiftRow("Saturation", saturation, satValue),
@@ -702,8 +652,8 @@ namespace Tesserae.Tests.Samples
                     TextBlock("Current palette").SemiBold().PT(20).PB(4),
                     HStack().WS().AlignItemsCenter().Children(
                         colors.Grow(),
-                        Button("Copy colors").SetIcon(UIcons.Copy).Compact().NoShrink().ML(8).OnClick(() => Copy(Shifted().ToString(), "Colors")),
-                        Button("Copy C#").SetIcon(UIcons.BracketsCurly).Compact().NoShrink().ML(8).OnClick(() => Copy(Shifted().ToCode(), "C# snippet"))),
+                        Button("Copy colors").SetIcon(UIcons.Copy).Compact().NoShrink().ML(8).OnClick(() => Copy(shifted.Peek().ToString(), "Colors")),
+                        Button("Copy C#").SetIcon(UIcons.BracketsCurly).Compact().NoShrink().ML(8).OnClick(() => Copy(shifted.Peek().ToCode(), "C# snippet"))),
                     TextBlock("Import").SemiBold().PT(20).PB(4),
                     HStack().WS().AlignItemsCenter().Children(
                         import.Grow(),

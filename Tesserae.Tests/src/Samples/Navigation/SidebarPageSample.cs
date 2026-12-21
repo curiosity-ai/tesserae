@@ -1,5 +1,7 @@
 using System;
 using Tesserae;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -13,16 +15,19 @@ namespace Tesserae.Tests.Samples
 
         public SidebarPageSample()
         {
-            var sidebar = Sidebar().AsPage();
-            var pageBar = SidebarPageBar(sidebar).Brand(Icon(UIcons.Rocket)).SetTitle("Inbox");
-            var body    = TextBlock("Pick something in the sidebar, then use the back button to return to it.").Wrap();
+            var asPage  = new State<bool>(true);
+            var current = new State<string>("Inbox");
+            var text    = new State<string>("Pick something in the sidebar, then use the back button to return to it.");
+            var sidebar = Sidebar().AsPage().Bind(() => asPage.Value, (s, on) => s.AsPage(on));
+            var pageBar = SidebarPageBar(sidebar).Brand(Icon(UIcons.Rocket)).Bind(() => current.Value, (b, title) => b.SetTitle(title));
+            var body    = TextBlock(() => text.Value).Wrap();
 
             void Page(string identifier, UIcons icon, string title)
             {
                 sidebar.AddContent(new SidebarButton(identifier, icon, title).OnClick(() =>
                 {
-                    pageBar.SetTitle(title);
-                    body.Text = "This is the " + title + " page. The sidebar stepped aside when it was picked.";
+                    current.Value = title;
+                    text.Value    = "This is the " + title + " page. The sidebar stepped aside when it was picked.";
                 }));
             }
 
@@ -39,8 +44,8 @@ namespace Tesserae.Tests.Samples
             {
                 group.Add(new SidebarButton("project-" + project, UIcons.Document, project).OnClick(() =>
                 {
-                    pageBar.SetTitle(project);
-                    body.Text = "This is the " + project + " project. Picking it closed every panel and the sidebar.";
+                    current.Value = project;
+                    text.Value    = "This is the " + project + " project. Picking it closed every panel and the sidebar.";
                 }));
             }
 
@@ -68,7 +73,7 @@ namespace Tesserae.Tests.Samples
                 s.overflow     = "hidden";
             }).Children(sidebar.HS(), content.W(1).Grow());
 
-            var mode = Toggle("Render as a page").Checked().OnChange((t, _) => sidebar.AsPage(t.IsChecked));
+            var mode = Toggle("Render as a page").Bind(asPage);
 
             _content = SectionStack().Secondary()
                .SampleTitle(typeof(SidebarPageSample), UIcons.Smartphone, "A sidebar that is a page of its own")

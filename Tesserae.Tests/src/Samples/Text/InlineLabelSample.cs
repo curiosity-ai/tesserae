@@ -1,6 +1,8 @@
 ﻿using System.Threading.Tasks;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
 namespace Tesserae.Tests.Samples
@@ -148,11 +150,12 @@ namespace Tesserae.Tests.Samples
 
         private IComponent LookedUp()
         {
-            // The whole area is deferred so the Reload button can rebuild it: Refresh() re-runs the
-            // generator, which builds a fresh set of labels that look themselves up all over again.
-            var lookups = DeferSync(BuildLookups);
+            // Each load round is a fresh set of labels that look themselves up again. The round number is
+            // the Switch key, so Reload starts a new round and nothing else builds the area again.
+            var round   = new State<int>(0);
+            var lookups = Switch(() => round.Value, _ => BuildLookups());
 
-            var reload = Button("Reload").SetIcon(UIcons.Refresh).OnClick(() => lookups.Refresh());
+            var reload = Button("Reload").SetIcon(UIcons.Refresh).OnClick(() => round.Value++);
 
             return FeatureCard("Facts it has to look up", "InlineLabel(async label => ...)",
                 "Built from a task, a label draws as a skeleton rectangle while the task runs. If the task ends without giving it anything to say, the label takes itself out of the document - and the slot it was standing in with it, so the line it belonged to closes up rather than keeping a gap for something that turned out not to exist.",

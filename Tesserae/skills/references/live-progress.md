@@ -21,9 +21,9 @@ same element back.
 
 - `.SetText(string)` — write the current progress. Call as often as it arrives.
 - `.Clear()` — hide the line, keeping the element for the next update.
-- `.Stream(IObservable<string>)` — follow an observable; every value published is written into the
-  line. The subscription is released when the component leaves the DOM.
-- `.StopStreaming()` — stop following the observable, keeping the last text.
+- `.Stream(IReadable<string>)` — follow a `State` / `Computed`; every new value is written into the
+  line. The binding stops when the component leaves the DOM.
+- `.StopStreaming()` — stop following the value, keeping the last text.
 - `.WithTooltip(bool = true)` / `.NoTooltip()` — the hover tooltip with the untruncated text is on by
   default (the line is ellipsized to whatever width it is given). It is a tippy popover attached to
   the line itself on the first hover, then updated in place, so it stays correct even while open.
@@ -78,8 +78,8 @@ var progress = LiveProgress();
 // Imperative: write each update into the line already on screen.
 progress.SetText("Reading documents · 12 of 40");
 
-// Or stream it from an observable.
-var status = new SettableObservable<string>("Starting");
+// Or stream it from a State.
+var status = new State<string>("Starting");
 var line   = LiveProgress().Stream(status);
 
 status.Value = "Encoding 57%";   // rewrites the text, nothing re-renders
@@ -105,5 +105,5 @@ still opens full width underneath.
 - ToolCall / ToolsUsed — `tool-call.md`
 - Chat — `chat.md`
 - ProgressIndicator (determinate bar) — `progress-indicator.md`
-- Observables — `observables.md`
+- Signals — `signals.md`
 - Full docs & API: `/tesserae/feedback/live-progress`

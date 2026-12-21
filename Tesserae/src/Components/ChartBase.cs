@@ -4,6 +4,8 @@ using System.Linq;
 using Transpose;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 
 namespace Tesserae
 {
@@ -279,38 +281,38 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Binds a single series to an observable sequence of values: the chart re-renders whenever the
-        /// observable changes. The subscription is released when the chart leaves the DOM.
+        /// Binds a single series to reactive values: the chart draws again whenever they change. The binding
+        /// stops when the chart leaves the page and starts again when it comes back.
         /// </summary>
-        public T Series(IObservable<double[]> values, string name = null, string color = null)
+        public T Series(IReadable<double[]> values, string name = null, string color = null)
         {
-            var series = new ChartSeries(name, values?.Value ?? new double[0], color);
+            var series = new ChartSeries(name, values?.Peek() ?? new double[0], color);
             _series.Add(series);
 
             if (values != null)
             {
-                _subscriptions.Add(values.Subscribe(v =>
+                Self.RestartOnMount().Bind(values, (_, v) =>
                 {
                     series.Values = v ?? new double[0];
                     QueueRender();
-                }, fireImmediately: false));
+                });
             }
 
             QueueRender();
             return Self;
         }
 
-        /// <summary>Binds the chart to an observable list of series, re-rendering on every change.</summary>
-        public T Series(IObservable<ChartSeries[]> series)
+        /// <summary>Binds the chart to a reactive list of series, drawing again on every change.</summary>
+        public T Series(IReadable<ChartSeries[]> series)
         {
             if (series != null)
             {
-                _subscriptions.Add(series.Subscribe(s =>
+                Self.RestartOnMount().Bind(series, (_, s) =>
                 {
                     _series.Clear();
                     if (s != null) _series.AddRange(s);
                     QueueRender();
-                }, fireImmediately: true));
+                });
             }
             return Self;
         }

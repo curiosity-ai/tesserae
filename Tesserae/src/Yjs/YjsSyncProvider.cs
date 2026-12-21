@@ -1,7 +1,8 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Transpose;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Transpose.Core.es5;
 
@@ -48,7 +49,8 @@ namespace Tesserae
 
         private readonly Y.Doc                    _doc;
         private readonly Awareness                _awareness;
-        private readonly SettableObservable<bool> _synced = new SettableObservable<bool>(false);
+        private readonly State<bool> _synced = new State<bool>(false, name: "YjsSyncProvider.Synced");
+        private readonly List<TaskCompletionSource<int>> _syncWaiters = new List<TaskCompletionSource<int>>();
         private readonly List<Uint8Array>         _pendingUpdates = new List<Uint8Array>();
 
         private readonly Action<Uint8Array, object, Y.Doc, Y.Transaction> _onDocUpdate;
@@ -106,7 +108,7 @@ namespace Tesserae
         public Awareness Awareness => _awareness;
 
         /// <summary>True once the peer has answered sync step 1 since the last <see cref="ConnectAsync"/>.</summary>
-        public IObservable<bool> Synced => _synced;
+        public IReadable<bool> Synced => _synced;
 
         /// <summary>Whether the peer has answered sync step 1 since the last <see cref="ConnectAsync"/>.</summary>
         public bool IsSynced => _synced.Value;
@@ -166,22 +168,21 @@ namespace Tesserae
             await _lastSend;
         }
 
+        private void MarkSynced()
+        {
+            _synced.Value = true;
+            var waiters = _syncWaiters.ToArray();
+            _syncWaiters.Clear();
+            foreach (var w in waiters) w.TrySetResult(0);
+        }
+
         /// <summary>Completes once the provider is synced (at once, if it already is).</summary>
         public Task WhenSyncedAsync()
         {
-            if (_synced.Value) return Task.FromResult(0);
+            if (_synced.Peek()) return Task.FromResult(0);
 
             var tcs = new TaskCompletionSource<int>();
-            ObservableEvent.ValueChanged<bool> handler = null;
-
-            handler = synced =>
-            {
-                if (!synced) return;
-                _synced.StopObserving(handler);
-                tcs.TrySetResult(0);
-            };
-
-            _synced.ObserveFutureChanges(handler);
+            _syncWaiters.Add(tcs);
             return tcs.Task;
         }
 
@@ -232,7 +233,7 @@ namespace Tesserae
                     var syncType = YProtocols.sync.readSyncMessage(decoder, encoder, _doc, this);
 
                     if (YProtocols.encoding.length(encoder) > 1) Send(YProtocols.encoding.toUint8Array(encoder));
-                    if (syncType == YProtocols.sync.messageYjsSyncStep2 && _connected && !_synced.Value) _synced.Value = true;
+                    if (syncType == YProtocols.sync.messageYjsSyncStep2 && _connected && !_synced.Peek()) MarkSynced();
                     break;
                 }
 

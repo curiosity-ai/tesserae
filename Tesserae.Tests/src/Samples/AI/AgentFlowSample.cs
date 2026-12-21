@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -27,14 +29,13 @@ namespace Tesserae.Tests.Samples
         private const string SESSION_TYPE          = "Session";
         private const string DOCUMENT_TYPE         = "Document";
 
-        private readonly IComponent _content;
-        private readonly NodeView   _flow;
-        private readonly TextBlock  _status;
-        private readonly Button     _pauseButton;
-        private readonly List<string> _nodeIds = new List<string>();
-        private          Run        _run;
-        private          double     _timer;
-        private          bool       _paused;
+        private readonly IComponent    _content;
+        private readonly NodeView      _flow;
+        private readonly State<string> _status  = new State<string>("Click a box to open its conversation");
+        private readonly State<bool>   _paused  = new State<bool>(false);
+        private readonly List<string>  _nodeIds = new List<string>();
+        private          Run           _run;
+        private          double        _timer;
 
         public AgentFlowSample()
         {
@@ -50,18 +51,15 @@ namespace Tesserae.Tests.Samples
                .Width((int)DOCUMENT_WIDTH)
                .AddInput("in", () => NodeView.Interfaces.PortInterface("in")));
 
-            _status = TextBlock("Click a box to open its conversation").Small().Secondary();
-
             _flow.OnNodeClick((_, id) => Opened(id));
 
-            _pauseButton = Button("Pause").SetIcon(UIcons.Pause).OnClick(() => TogglePause());
-
             var controls = HStack().WS().Wrap().AlignItemsCenter().Children(
-                _pauseButton,
+                Button("Pause").OnClick(() => TogglePause())
+                   .Bind(() => _paused.Value, (b, paused) => b.SetText(paused ? "Resume" : "Pause").SetIcon(paused ? UIcons.Play : UIcons.Pause)),
                 Button("Run to end").SetIcon(UIcons.Forward).OnClick(() => RunToEnd()),
                 Button("Restart").SetIcon(UIcons.Refresh).OnClick(() => Restart()),
                 Button("Zoom to fit").SetIcon(UIcons.ExpandArrowsAlt).OnClick(() => _flow.ZoomToFit()),
-                _status.PL(8));
+                TextBlock(_status).Small().Secondary().PL(8));
 
             _content = SectionStack().Secondary()
                .SampleTitle(typeof(AgentFlowSample), UIcons.DiagramSubtask, "A live map of an agent run, a box per session")
@@ -100,17 +98,13 @@ namespace Tesserae.Tests.Samples
                     return;
                 }
 
-                if (_paused) return;
+                if (_paused.Value) return;
 
                 if (!_run.Tick()) window.clearInterval(_timer);
             }, TICK_MS);
         }
 
-        private void TogglePause()
-        {
-            _paused = !_paused;
-            _pauseButton.SetText(_paused ? "Resume" : "Pause").SetIcon(_paused ? UIcons.Play : UIcons.Pause);
-        }
+        private void TogglePause() => _paused.Value = !_paused.Value;
 
         private void RunToEnd()
         {
@@ -125,8 +119,7 @@ namespace Tesserae.Tests.Samples
             _nodeIds.Clear();
             _run = new Run(this);
             _run.Start();
-            _paused = false;
-            _pauseButton.SetText("Pause").SetIcon(UIcons.Pause);
+            _paused.Value = false;
             StartTimer();
         }
 
@@ -134,7 +127,7 @@ namespace Tesserae.Tests.Samples
         {
             var session = _run.Sessions.FirstOrDefault(s => s.Id == id);
             var doc     = _run.Documents.FirstOrDefault(d => d.Id == id);
-            _status.Text = session is object ? $"Opened the conversation of {session.Title}"
+            _status.Value = session is object ? $"Opened the conversation of {session.Title}"
                          : doc is object     ? $"Opened {doc.Path}"
                          :                     "";
         }
@@ -161,35 +154,29 @@ namespace Tesserae.Tests.Samples
             public Session       NextStage;
             public List<Step>    Plan     = new List<Step>();
             public List<Session> Agents   = new List<Session>();
-            public int           NextStep;
-            public bool          Started;
-            public bool          Done;
-            public int           Calls;
-            public int           Failed;
-            public CallRow       Running;
-            public Stack         Rows;
-            public List<CallRow> RowList  = new List<CallRow>();
-            public Stack         HeaderSlot;
-            public IComponent    HeaderIcon;
-            public TextBlock     Summary;
+            public int                NextStep;
+            public State<bool>        Started  = new State<bool>(false);
+            public State<bool>        Done     = new State<bool>(false);
+            public bool               FailedRun;
+            public State<int>         Calls    = new State<int>(0);
+            public State<int>         Failed   = new State<int>(0);
+            public CallRow            Running;
+            public StateList<CallRow> Rows     = new StateList<CallRow>();
         }
 
         private sealed class Document
         {
-            public string    Id;
-            public string    Path;
-            public string    Kind;
-            public int       Citations;
-            public TextBlock CitationText;
+            public string     Id;
+            public string     Path;
+            public string     Kind;
+            public State<int> Citations = new State<int>(0);
         }
 
         private sealed class CallRow
         {
-            public Stack      Row;
-            public Stack      StateSlot;
-            public IComponent StateIcon;
-            public TextBlock  Duration;
-            public Step       Step;
+            public int         Id;
+            public Step        Step;
+            public State<bool> Finished = new State<bool>(false);
         }
 
         // The run's script is drawn up front from a seeded generator, and the timer only plays it, so every load of
@@ -200,6 +187,7 @@ namespace Tesserae.Tests.Samples
             private readonly SampleRandom    _random = new SampleRandom(8_190);
             private readonly SampleRandom    _turns  = new SampleRandom(4_242);
             private          int             _ids;
+            private          int             _rows;
 
             public readonly List<Session>  Sessions  = new List<Session>();
             public readonly List<Document> Documents = new List<Document>();
@@ -255,7 +243,7 @@ namespace Tesserae.Tests.Samples
 
                 var ready = Sessions.Where(IsReady).ToList();
 
-                if (ready.Count == 0) return Sessions.Any(s => s.Started && !s.Done);
+                if (ready.Count == 0) return Sessions.Any(s => s.Started.Value && !s.Done.Value);
 
                 // Sessions work side by side, each at its own pace.
                 foreach (var session in ready)
@@ -268,11 +256,11 @@ namespace Tesserae.Tests.Samples
 
             private bool IsReady(Session s)
             {
-                if (!s.Started || s.Done) return false;
+                if (!s.Started.Value || s.Done.Value) return false;
                 if (s.Running is object) return true;
                 if (s.NextStep >= s.Plan.Count) return false;
                 var next = s.Plan[s.NextStep];
-                return next.Kind != StepKind.Finish || s.Agents.All(a => a.Done);
+                return next.Kind != StepKind.Finish || s.Agents.All(a => a.Done.Value);
             }
 
             private Session Lead(string stage)
@@ -376,7 +364,7 @@ namespace Tesserae.Tests.Samples
 
                 if (!s.IsLead) s.Plan.Insert(0, new Step { Kind = StepKind.Call, Command = $"brief --topic \"{s.Title}\"", Seconds = 0.4 });
 
-                s.Started = true;
+                s.Started.Value = true;
                 AddBox(s, at);
 
                 var source = parent ?? Sessions.FirstOrDefault(l => l.NextStage == s);
@@ -385,71 +373,58 @@ namespace Tesserae.Tests.Samples
 
             private void AddBox(Session s, NodeView.PositionState at)
             {
-                s.Summary    = TextBlock(s.Role).Tiny().Secondary().Ellipsis();
-                s.Rows       = VStack().WS().MinHeight((LATEST_CALLS * CALL_ROW_HEIGHT).px());
-                s.HeaderIcon = SmallSpinner();
-                s.HeaderSlot = HStack().AlignItemsCenter().Children(s.HeaderIcon);
+                var header = HStack().AlignItemsCenter().Children(
+                    Show(() => s.Done.Value,
+                         () => s.FailedRun ? Icon(UIcons.CrossCircle, color: Theme.Danger.Background) : Icon(UIcons.CheckCircle, color: Theme.Success.Background),
+                         () => SmallSpinner()));
 
                 _sample._flow
                    .AddNode(SESSION_TYPE, s.Id, s.Title, at.x, at.y, SESSION_WIDTH, SESSION_HEIGHT)
-                   .SetNodeHeader(s.Id, s.HeaderSlot)
-                   .SetNodeContent(s.Id, VStack().WS().Children(s.Summary.PB(4), s.Rows))
+                   .SetNodeHeader(s.Id, header)
+                   .SetNodeContent(s.Id, VStack().WS().Children(
+                        TextBlock(() => Summary(s)).Tiny().Secondary().Ellipsis().PB(4),
+                        ForEach(s.Rows, row => row.Id, CallRowView).WS().MinHeight((LATEST_CALLS * CALL_ROW_HEIGHT).px())))
                    .SetNodeAccent(s.Id, NodeView.NodeAccent.Primary);
 
                 _sample._nodeIds.Add(s.Id);
             }
 
+            private static string Summary(Session s)
+            {
+                var parts   = new List<string> { s.Role, s.Calls.Value + (s.Calls.Value == 1 ? " call" : " calls") };
+                var started = s.Agents.Count(a => a.Started.Value);
+                if (started > 0) parts.Add(started + (started == 1 ? " agent" : " agents"));
+                if (s.Failed.Value > 0) parts.Add(s.Failed.Value + " failed");
+                return string.Join(" · ", parts);
+            }
+
+            private static IComponent CallRowView(CallRow row)
+            {
+                return HStack().WS().AlignItemsCenter().H(CALL_ROW_HEIGHT.px()).Children(
+                    HStack().W(16.px()).NoShrink().AlignItemsCenter().JustifyContent(ItemJustify.Center).Children(
+                        Show(() => row.Finished.Value,
+                             () => row.Step.Fails ? Icon(UIcons.CrossSmall, color: Theme.Danger.Background) : Icon(UIcons.Check, color: Theme.Success.Background),
+                             () => SmallSpinner())),
+                    TextBlock(row.Step.Command).XSmall().Ellipsis().Tooltip(row.Step.Command).Style(st => st.fontFamily = MONOSPACE_FONT_FAMILY).PL(6).Grow(),
+                    TextBlock(() => row.Finished.Value ? row.Step.Seconds.ToString("0.0") + "s" : "").Tiny().Secondary().NoWrap().PL(6).NoShrink());
+            }
+
             private void StartCall(Session s, Step step)
             {
-                var row = new CallRow
-                {
-                    Step      = step,
-                    StateIcon = SmallSpinner(),
-                    Duration  = TextBlock("").Tiny().Secondary().NoWrap()
-                };
+                var row = new CallRow { Id = ++_rows, Step = step };
 
-                row.StateSlot = HStack().W(16.px()).NoShrink().AlignItemsCenter().JustifyContent(ItemJustify.Center).Children(row.StateIcon);
-
-                row.Row = HStack().WS().AlignItemsCenter().H(CALL_ROW_HEIGHT.px()).Children(
-                    row.StateSlot,
-                    TextBlock(step.Command).XSmall().Ellipsis().Tooltip(step.Command).Style(st => st.fontFamily = MONOSPACE_FONT_FAMILY).PL(6).Grow(),
-                    row.Duration.PL(6).NoShrink());
-
-                s.Rows.Add(row.Row);
-                s.RowList.Add(row);
+                s.Rows.Add(row);
                 s.Running = row;
-                s.Calls++;
+                s.Calls.Value++;
 
-                if (s.RowList.Count > LATEST_CALLS)
-                {
-                    s.Rows.Remove(s.RowList[0].Row);
-                    s.RowList.RemoveAt(0);
-                }
-
-                UpdateSummary(s);
+                if (s.Rows.Count > LATEST_CALLS) s.Rows.RemoveAt(0);
             }
 
             private void FinishCall(Session s)
             {
-                var row  = s.Running;
-                var icon = row.Step.Fails ? (IComponent)Icon(UIcons.CrossSmall, color: Theme.Danger.Background) : Icon(UIcons.Check, color: Theme.Success.Background);
-
-                row.StateSlot.Replace(icon, row.StateIcon);
-                row.StateIcon     = icon;
-                row.Duration.Text = row.Step.Seconds.ToString("0.0") + "s";
-                s.Running         = null;
-
-                if (row.Step.Fails) s.Failed++;
-                UpdateSummary(s);
-            }
-
-            private void UpdateSummary(Session s)
-            {
-                var parts = new List<string> { s.Role, s.Calls + (s.Calls == 1 ? " call" : " calls") };
-                var started = s.Agents.Count(a => a.Started);
-                if (started > 0) parts.Add(started + (started == 1 ? " agent" : " agents"));
-                if (s.Failed > 0) parts.Add(s.Failed + " failed");
-                s.Summary.Text = string.Join(" · ", parts);
+                s.Running.Finished.Value = true;
+                if (s.Running.Step.Fails) s.Failed.Value++;
+                s.Running = null;
             }
 
             private void Write(Session s, Document doc)
@@ -458,39 +433,30 @@ namespace Tesserae.Tests.Samples
                 var writer = flow.GetNodeBounds(s.Id);
                 var at     = flow.FindFreePosition(writer.X + SESSION_WIDTH + COLUMN_GAP, writer.Y + (s.IsLead ? LEAD_DROP : 0), DOCUMENT_WIDTH, DOCUMENT_HEIGHT, ROW_GAP);
 
-                doc.CitationText = TextBlock("No citations yet").Tiny().Secondary();
-
                 flow.AddNode(DOCUMENT_TYPE, doc.Id, doc.Path.Split('/').Last(), at.x, at.y, DOCUMENT_WIDTH, DOCUMENT_HEIGHT)
                     .SetNodeHeader(doc.Id, Icon(UIcons.Document))
                     .SetNodeContent(doc.Id, VStack().WS().Children(
                         TextBlock(doc.Path).XSmall().Ellipsis().Tooltip(doc.Path).Style(st => st.fontFamily = MONOSPACE_FONT_FAMILY),
                         TextBlock(doc.Kind).Tiny().SemiBold().PT(4),
-                        doc.CitationText))
+                        TextBlock(() => doc.Citations.Value == 0 ? "No citations yet"
+                                      : doc.Citations.Value + (doc.Citations.Value == 1 ? " code citation" : " code citations")).Tiny().Secondary()))
                     .SetNodeAccent(doc.Id, NodeView.NodeAccent.Neutral)
                     .Connect(s.Id, "out", doc.Id, "in");
 
                 _sample._nodeIds.Add(doc.Id);
                 Documents.Add(doc);
-                if (s.Parent is object) UpdateSummary(s.Parent);
             }
 
-            private void Cite(Document doc)
-            {
-                doc.Citations++;
-                doc.CitationText.Text = doc.Citations + (doc.Citations == 1 ? " code citation" : " code citations");
-            }
+            private void Cite(Document doc) => doc.Citations.Value++;
 
             private void Finish(Session s)
             {
-                if (s.Done) return;
-                s.Done = true;
+                if (s.Done.Value) return;
 
-                var failed = s.Failed > 0 && !s.IsLead && s.Failed * 3 >= s.Calls;
-                var icon   = failed ? Icon(UIcons.CrossCircle, color: Theme.Danger.Background) : Icon(UIcons.CheckCircle, color: Theme.Success.Background);
+                s.FailedRun  = s.Failed.Value > 0 && !s.IsLead && s.Failed.Value * 3 >= s.Calls.Value;
+                s.Done.Value = true;
 
-                s.HeaderSlot.Replace(icon, s.HeaderIcon);
-                s.HeaderIcon = icon;
-                _sample._flow.SetNodeAccent(s.Id, failed ? NodeView.NodeAccent.Danger : NodeView.NodeAccent.Success);
+                _sample._flow.SetNodeAccent(s.Id, s.FailedRun ? NodeView.NodeAccent.Danger : NodeView.NodeAccent.Success);
 
                 if (s.IsLead && s.NextStage is object) Activate(s.NextStage, null);
             }

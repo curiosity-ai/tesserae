@@ -1,6 +1,8 @@
 ﻿using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
+using Tesserae.Signals;
+using Transpose.Signals;
 
 namespace Tesserae.Tests.Samples
 {
@@ -85,49 +87,50 @@ index 5555555..6666666 100644
 
         public CodeDiffSample()
         {
-            var diff = CodeDiff(SampleDiff).WS();
+            var lineByLine = Choice("Line by line");
+            var sideBySide = Choice("Side by side");
+            var noMatching = Choice("None");
+            var byLines    = Choice("Lines");
+            var byWords    = Choice("Words");
 
-            var editor = TextArea(SampleDiff).WS().H(220)
-                .OnInput((ta, _) => diff.DiffText = ta.Text);
+            var diffText = new State<string>(SampleDiff);
+            var format   = new State<ChoiceGroup.Choice>(lineByLine);
+            var matching = new State<ChoiceGroup.Choice>(byLines);
+            var fileList = new State<bool>(false);
+            var wrap     = new State<bool>(true);
+
+            var diff = CodeDiff(SampleDiff).WS()
+                .Bind(() => diffText.Value, (d, text) => d.DiffText = text)
+                .Bind(() => format.Value == sideBySide ? CodeDiff.Format.SideBySide : CodeDiff.Format.LineByLine, (d, f) => d.OutputFormat = f)
+                .Bind(() => matching.Value == noMatching ? CodeDiff.Matching.None : matching.Value == byWords ? CodeDiff.Matching.Words : CodeDiff.Matching.Lines, (d, m) => d.LineMatching = m)
+                .Bind(() => fileList.Value, (d, show) => d.DrawFileList = show);
+
+            var editor = TextArea(SampleDiff).WS().H(220).Bind(diffText);
 
             var formatChoice = ChoiceGroup("Output format").Horizontal()
                 .Choices(
-                    Choice("Line by line").Selected(),
-                    Choice("Side by side"))
-                .OnChange((s, _) =>
-                {
-                    diff.OutputFormat = s.SelectedOption.Text == "Side by side"
-                        ? CodeDiff.Format.SideBySide
-                        : CodeDiff.Format.LineByLine;
-                });
+                    lineByLine.Selected(),
+                    sideBySide)
+                .Bind(format);
 
             var matchingChoice = ChoiceGroup("Line matching").Horizontal()
                 .Choices(
-                    Choice("None"),
-                    Choice("Lines").Selected(),
-                    Choice("Words"))
-                .OnChange((s, _) =>
-                {
-                    switch (s.SelectedOption.Text)
-                    {
-                        case "None":  diff.LineMatching = CodeDiff.Matching.None;  break;
-                        case "Words": diff.LineMatching = CodeDiff.Matching.Words; break;
-                        default:      diff.LineMatching = CodeDiff.Matching.Lines; break;
-                    }
-                });
+                    noMatching,
+                    byLines.Selected(),
+                    byWords)
+                .Bind(matching);
 
-            var fileListToggle = Toggle("Show file list").Checked(false)
-                .OnChange((s, _) => diff.DrawFileList = s.IsChecked);
+            var fileListToggle = Toggle("Show file list").Bind(fileList);
 
             var longProseDiff = CodeDiff(LongProseDiff, CodeDiff.Format.SideBySide).WS().MT(8);
-            longProseDiff.Id("code-diff-long-prose").Class("tss-codediff-wrap");
-
-            var wrapToggle = Toggle("Wrap long lines (triggers the bug)").Checked(true)
-                .OnChange((s, _) =>
+            longProseDiff.Id("code-diff-long-prose")
+                .Bind(() => wrap.Value, (d, on) =>
                 {
-                    if (s.IsChecked) longProseDiff.Class("tss-codediff-wrap");
-                    else longProseDiff.RemoveClass("tss-codediff-wrap");
+                    if (on) d.Class("tss-codediff-wrap");
+                    else d.RemoveClass("tss-codediff-wrap");
                 });
+
+            var wrapToggle = Toggle("Wrap long lines (triggers the bug)").Bind(wrap);
 
             // Several CodeDiff instances on one page, including two rendering the *same*
             // diff text: diff2html derives element ids from the file names, so multiple

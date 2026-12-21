@@ -1,9 +1,11 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using static Transpose.Core.dom;
 using static Transpose.Core.es5;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 
 namespace Tesserae.Tests.Samples
@@ -30,11 +32,11 @@ namespace Tesserae.Tests.Samples
                         SampleDont("Load a second copy of Yjs on the page: its type checks fail between the two copies.")
                     )).SetTitle("Best Practices")))
                .FlatSection(Stack().Children(
-                    Card(Defer(async () =>
+                    Card(Lazy(async () =>
                     {
                         await Yjs.LoadAsync();
                         return new TwoPeers().Content;
-                    }, TextBlock("Loading Yjs…"))).SetTitle("Two documents, one page")));
+                    }, () => TextBlock("Loading Yjs…"))).SetTitle("Two documents, one page")));
         }
 
         public HTMLElement Render() => _content.Render();
@@ -42,13 +44,12 @@ namespace Tesserae.Tests.Samples
         /// <summary>Two documents on one page, each with its own provider, connected through an in-memory transport.</summary>
         private sealed class TwoPeers
         {
-            private readonly Peer        _ada;
-            private readonly Peer        _grace;
-            private readonly SampleRandom _random = new SampleRandom(1307);
-            private readonly TextBlock   _convergence;
-
-            private int  _latency = 200;
-            private bool _offline;
+            private readonly Peer         _ada;
+            private readonly Peer         _grace;
+            private readonly SampleRandom _random  = new SampleRandom(1307);
+            private readonly State<int>   _latency = new State<int>(200);
+            private readonly State<bool>  _offline = new State<bool>(false);
+            private readonly State<bool>  _same    = new State<bool>(true);
 
             public IComponent Content { get; }
 
@@ -60,15 +61,15 @@ namespace Tesserae.Tests.Samples
                 _ada.Connect(_grace);
                 _grace.Connect(_ada);
 
-                _convergence = TextBlock().Small();
+                var convergence = TextBlock(() => _same.Value
+                        ? "Both documents hold the same text."
+                        : _offline.Value ? "The documents differ: they are offline." : "The documents differ: updates are in flight.")
+                   .Small()
+                   .Bind(() => _same.Value, (t, same) => t.Foreground(same ? Theme.Success.Background : Theme.Secondary.Foreground));
 
-                var latencyLabel = TextBlock($"Latency: {_latency} ms").Small();
+                var latencyLabel = TextBlock(() => $"Latency: {_latency.Value} ms").Small();
 
-                var latency = Slider(val: _latency, min: 0, max: 1500, step: 50).W(200).OnInput((s, e) =>
-                {
-                    _latency = s.Value;
-                    latencyLabel.Text = $"Latency: {_latency} ms";
-                });
+                var latency = Slider(val: _latency.Value, min: 0, max: 1500, step: 50).W(200).Bind(_latency);
 
                 var offline = Toggle("Offline").OnChange((t, e) => SetOfflineAsync(t.IsChecked).FireAndForget());
 
@@ -87,7 +88,7 @@ namespace Tesserae.Tests.Samples
                 Content = VStack().WS().Children(
                     HStack().WS().AlignItemsCenter().Wrap().Gap(16.px()).Children(latencyLabel, latency, offline, concurrent),
                     HStack().WS().Wrap().Gap(16.px()).Children(_ada.Content.Grow().W(10), _grace.Content.Grow().W(10)),
-                    _convergence.PT(8))
+                    convergence.PT(8))
                    .WhenRemoved(() =>
                     {
                         _ada.Dispose();
@@ -97,9 +98,9 @@ namespace Tesserae.Tests.Samples
                 ConnectAsync().FireAndForget();
             }
 
-            internal int Latency => _latency;
+            internal int Latency => _latency.Value;
 
-            internal bool Offline => _offline;
+            internal bool Offline => _offline.Value;
 
             private async Task ConnectAsync()
             {
@@ -109,7 +110,7 @@ namespace Tesserae.Tests.Samples
 
             private async Task SetOfflineAsync(bool offline)
             {
-                _offline = offline;
+                _offline.Value = offline;
 
                 if (offline)
                 {
@@ -126,13 +127,7 @@ namespace Tesserae.Tests.Samples
 
             private void UpdateConvergence()
             {
-                var same = _ada.Text.asString() == _grace.Text.asString();
-
-                _convergence.Text = same
-                    ? "Both documents hold the same text."
-                    : _offline ? "The documents differ: they are offline." : "The documents differ: updates are in flight.";
-
-                _convergence.Foreground(same ? Theme.Success.Background : Theme.Secondary.Foreground);
+                _same.Value = _ada.Text.asString() == _grace.Text.asString();
             }
         }
 
@@ -141,8 +136,8 @@ namespace Tesserae.Tests.Samples
         {
             private readonly TwoPeers        _owner;
             private readonly YjsInputBinding _binding;
-            private readonly Stack           _presence;
             private readonly Badge           _synced;
+            private readonly StateList<(int client, YjsUser user)> _people = new StateList<(int client, YjsUser user)>();
             private readonly Action<AwarenessChanges, object> _onPresence;
 
             public Y.Doc            Doc       { get; }
@@ -161,7 +156,6 @@ namespace Tesserae.Tests.Samples
 
                 var field = TextArea().WS().H(140);
                 _binding  = field.BindYjs(Text);
-                _presence = HStack().Wrap().Gap(8.px()).AlignItemsCenter();
                 _synced   = Badge("Connecting");
 
                 _onPresence = (changes, origin) => RenderPresence();
@@ -173,7 +167,12 @@ namespace Tesserae.Tests.Samples
                         TextBlock(name + "'s document").SemiBold(),
                         _synced),
                     field,
-                    _presence);
+                    HStack().Wrap().Gap(8.px()).AlignItemsCenter().Children(
+                        TextBlock("Here:").Small().Secondary(),
+                        ForEach(_people, p => p.client, p => HStack().AlignItemsCenter().Gap(4.px()).Children(
+                            Raw(Swatch(p.user.color)),
+                            TextBlock(p.client == Doc.clientID ? p.user.name + " (you)" : p.user.name).Small()))
+                           .Horizontal().Wrap().Gap(8.px()).AlignItemsCenter()));
 
                 RenderPresence();
             }
@@ -191,7 +190,7 @@ namespace Tesserae.Tests.Samples
                     return Task.FromResult(0);
                 });
 
-                Provider.Synced.Observe(synced => _synced.SetText(synced ? "Synced" : (_owner.Offline ? "Offline" : "Connecting")));
+                _synced.Bind(() => Provider.Synced.Value ? "Synced" : (_owner.Offline ? "Offline" : "Connecting"), (b, text) => b.SetText(text));
             }
 
             public void RandomEdit(SampleRandom random)
@@ -203,9 +202,6 @@ namespace Tesserae.Tests.Samples
 
             private void RenderPresence()
             {
-                _presence.Clear();
-                _presence.Add(TextBlock("Here:").Small().Secondary());
-
                 var states = new List<(int client, YjsUser user)>();
 
                 Awareness.getStates().forEach((state, client, map) =>
@@ -213,11 +209,7 @@ namespace Tesserae.Tests.Samples
                     if (state.user != null) states.Add((client, state.user));
                 });
 
-                foreach (var (client, user) in states)
-                {
-                    var label = client == Doc.clientID ? user.name + " (you)" : user.name;
-                    _presence.Add(HStack().AlignItemsCenter().Gap(4.px()).Children(Raw(Swatch(user.color)), TextBlock(label).Small()));
-                }
+                _people.ReplaceAll(states);
             }
 
             private static HTMLElement Swatch(string color)

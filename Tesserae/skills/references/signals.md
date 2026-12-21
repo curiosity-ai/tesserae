@@ -1,6 +1,6 @@
 ---
 name: signals
-description: Fine-grained reactive state for Tesserae from Transpose.Signals (State, Computed, LinkedState, AsyncState, StateList, Selector, Projection) bound to components with Bind, ForEach, ForIndex, Loading, Errored and Lazy, so a change updates one element in place. Use for state that changes on screen in a Tesserae (C#/Transpose) app.
+description: Fine-grained reactive state for Tesserae from Transpose.Signals (State, Computed, LinkedState, AsyncState, StateList, Selector, Projection) bound to components with Bind, ForEach, ForIndex, Show, Switch, Loading, Errored and Lazy, so a change updates one element in place. Use for state that changes on screen in a Tesserae (C#/Transpose) app.
 ---
 
 # Signals (`Tesserae.Signals`)
@@ -45,7 +45,14 @@ Button("Add").OnClick(() => count.Value++)
 
 // Any component, any property: only the first lambda is tracked.
 Badge().Bind(() => count.Value, (b, n) => b.SetText(n.ToString()))
+
+// apply runs only when the result changes: here once at 0 -> 1, not on each later increment.
+panel.Bind(() => count.Value > 0, (p, any) => { if (any) p.Show(); else p.Collapse(); })
 ```
+
+`Bind` compares each result with the last one (`EqualityComparer<T>.Default`, or the comparer
+you pass as the third argument) and skips `apply` when they are equal. To run `apply` on every
+change of several inputs, return them all: `() => (query.Value, page.Value)`.
 
 Two-way, for every input that implements `IBindableComponent<T>` (`TextBox`, `TextArea`,
 `SearchBox`, `Toggle`, `CheckBox`, `Slider`, `NumberPicker`, `Rating`, the date pickers, ...):
@@ -190,13 +197,41 @@ Errored(() =>
   `AsyncState` inside `content` and a retry loads again. Default view: a `Message` with Retry.
 - Both draw content and placeholder in one grid cell: the boundary keeps the larger size and
   nothing around it moves. The hidden layer stays on the page (`inert`), its bindings keep running.
+- A one-shot load (a script, a module, a component built after an `await`) is `Lazy`, below.
+
+## Structure changes: `Show` and `Switch`
+
+`Bind` updates an element in place. When a value decides **which** components are on screen, use
+`Switch` or `Show`. Only the key (or condition) is tracked. The content is built without tracking,
+so it is built again only when the key changes, and the previous content's bindings stop with it.
+
+```csharp
+var mode = new State<ViewMode>(ViewMode.Grid);
+
+Switch(() => mode.Value, m => m == ViewMode.Grid ? GridView() : ListView())
+
+Show(() => user.Value != null, () => Profile(user), () => Button("Sign in"))
+```
+
+- `Switch(key, build, comparer)` compares keys with `comparer` (default: `Equals`). `build` may
+  return `null` for nothing.
+- `Show(when, content, fallback)` is a `Switch` over a `bool`. With no fallback it shows nothing
+  while the condition is false.
+- A value read inside `build` does not build it again. Bind that value inside the content.
+- A switch that leaves the page and comes back as the same object (a dropdown item drawn in the
+  list and in the closed box) builds its content again on the next mount.
+- To start over on purpose (a Reload button), make the round a key:
+  `Switch(() => round.Value, _ => Content())` and `round.Value++`.
+- A text, a colour or a count is a `Bind` or `TextBlock(() => ...)`, not a `Switch`: a rebuild loses
+  focus, caret and scroll inside the region.
 
 ## Load a component on demand: `Lazy`
 
 ```csharp
 Lazy<ReportView>()                                   // construct the type when the region mounts
 Lazy<ReportView>(v => v.ForYear(2026))               // configure it after construction
-Lazy(async () => await BuildChartAsync(),            // any async factory
+Lazy(async () => { await Yjs.LoadAsync(); return Editor(); })   // any async factory
+Lazy(async () => await BuildChartAsync(),
      () => Skeleton(SkeletonType.Rect).Height(320.px()))
 ```
 

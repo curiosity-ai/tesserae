@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Threading.Tasks;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -13,21 +15,23 @@ namespace Tesserae.Tests.Samples
 
         public SearchBoxSample()
         {
-            var searchAsYouType = TextBlock("Start typing in the 'Search as you type' box below...");
+            var typed = new State<string>(null);
 
             //A search that takes a moment says so in the box itself: .Busy() while the query is out, and
             //.Failed() when it did not answer - which takes itself down again after five seconds. .OnCancel
             //is what puts the cancel button under the pointer while it is busy; what cancelling does is
             //decided here, not by the box.
-            var slowSearchStatus = TextBlock("Type to start a search that takes two seconds. A query of 'fail' comes back with an error.");
-            var slowSearch       = SearchBox("Type something slow...").SearchAsYouType();
+            var slowSearchStatus = new State<string>("Type to start a search that takes two seconds. A query of 'fail' comes back with an error.");
+            var slowSearchBusy   = new State<bool>(false);
+            var query            = new State<string>("", name: "query");
+            var slowSearch       = SearchBox("Type something slow...").SearchAsYouType().Bind(() => slowSearchBusy.Value, (s, busy) => s.Busy(busy));
             var slowSearchToken  = 0d;
 
             slowSearch.OnCancel((s, e) =>
             {
                 window.clearTimeout(slowSearchToken);
-                s.Busy(false);
-                slowSearchStatus.Text = $"Called off the search for: {e}";
+                slowSearchBusy.Value   = false;
+                slowSearchStatus.Value = $"Called off the search for: {e}";
             });
 
             slowSearch.OnSearch((s, e) =>
@@ -37,26 +41,26 @@ namespace Tesserae.Tests.Samples
 
                 if (string.IsNullOrEmpty(e))
                 {
-                    s.Busy(false);
-                    slowSearchStatus.Text = "Waiting for input...";
+                    slowSearchBusy.Value   = false;
+                    slowSearchStatus.Value = "Waiting for input...";
                     return;
                 }
 
-                s.Busy();
-                slowSearchStatus.Text = $"Searching for: {e}";
+                slowSearchBusy.Value   = true;
+                slowSearchStatus.Value = $"Searching for: {e}";
 
                 slowSearchToken = window.setTimeout(_ =>
                 {
-                    s.Busy(false);
+                    slowSearchBusy.Value = false;
 
                     if (e == "fail")
                     {
                         s.Failed();
-                        slowSearchStatus.Text = $"Could not search for '{e}'. Check your connection and try again.";
+                        slowSearchStatus.Value = $"Could not search for '{e}'. Check your connection and try again.";
                         return;
                     }
 
-                    slowSearchStatus.Text = $"Found results for: {e}";
+                    slowSearchStatus.Value = $"Found results for: {e}";
                 }, 2000);
             });
 
@@ -107,11 +111,17 @@ namespace Tesserae.Tests.Samples
                         Label("Search as you type").SetContent(
                             SearchBox("Type something...")
                                 .SearchAsYouType()
-                                .OnSearch((s, e) => searchAsYouType.Text = string.IsNullOrEmpty(e) ? "Waiting for input..." : $"Current search: {e}")
+                                .OnSearch((s, e) => typed.Value = e ?? "")
                         ),
-                        searchAsYouType,
+                        TextBlock(() => typed.Value is null ? "Start typing in the 'Search as you type' box below..." : typed.Value.Length == 0 ? "Waiting for input..." : $"Current search: {typed.Value}"),
+                        Label("Bound to a State").SetContent(
+                            HStack().WS().AlignItemsCenter().Gap(8.px()).Children(
+                                SearchBox("Type or pick...").Bind(query).Grow(),
+                                Button("invoice").OnClick(() => query.Value = "invoice"),
+                                Button("Clear").OnClick(() => query.Value = ""))),
+                        TextBlock(() => $"State: \"{query.Value}\"").Small().Secondary(),
                         Label("Waiting on a slow search (hover it to cancel)").SetContent(slowSearch),
-                        slowSearchStatus
+                        TextBlock(slowSearchStatus)
                     ),
                     SampleSubTitle("Loading Data"),
                     VStack().Children(

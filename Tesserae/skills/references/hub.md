@@ -23,18 +23,18 @@ using static Tesserae.UI;
 Hub(string title, string href = null)          // root crumb links to href (Router.Navigate on a plain click,
                                                // a real <a> for middle-click / new tab)
 Hub(string title, Action onClick)
-Hub(IObservable<string> title, string href = null)
+Hub(IReadable<string> title, string href = null)
 Hub(HubHeader header)
 
 HubHeader(string title, string href = null)    // the header row on its own
 HubHeader(string title, Action onClick)
-HubHeader(IObservable<string> title, string href = null)
+HubHeader(IReadable<string> title, string href = null)
 ```
 
 ## Key configuration (on `Hub` and `HubHeader`, both fluent)
 
 - `.Crumb(string text, string href = null)` — a text crumb; without a link it is the page you are on.
-- `.Crumb(string text, Action onClick)` / `.Crumb(IObservable<string> text, string href = null)`.
+- `.Crumb(string text, Action onClick)` / `.Crumb(IReadable<string> text, string href = null)`.
 - `.Crumb(IComponent component)` / `.Crumbs(params IComponent[])` — any component as a crumb (a title with
   an avatar, a picker, a name that comes and goes). Give a text in it the class `tss-hub-crumb-label` to
   draw it like the text crumbs.

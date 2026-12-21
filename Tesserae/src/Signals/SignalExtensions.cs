@@ -26,25 +26,44 @@ namespace Tesserae.Signals
     public static class SignalExtensions
     {
         /// <summary>
-        /// Runs <paramref name="apply"/> now and every time a reactive value read by <paramref name="value"/>
-        /// changes, with the component and the new value. Only <paramref name="value"/> is tracked:
+        /// Runs <paramref name="apply"/> now and every time the result of <paramref name="value"/> changes, with
+        /// the component and the new result. A reactive value read by <paramref name="value"/> that changes runs
+        /// <paramref name="value"/> again; <paramref name="apply"/> runs only when the result is not equal to the
+        /// last one (by <see cref="EqualityComparer{T}.Default"/>). Only <paramref name="value"/> is tracked:
         /// <paramref name="apply"/> may read other values without subscribing to them. Changes are batched,
         /// so several writes in a row cause one update. Works on any <see cref="IComponent"/>.
         /// </summary>
         /// <example><code>label.Bind(() => user.Value.Name, (l, name) => l.Text = name);</code></example>
         public static TComponent Bind<TComponent, TValue>(this TComponent component, Func<TValue> value, Action<TComponent, TValue> apply,
             [CallerArgumentExpression("value")] string expression = null) where TComponent : IComponent
+            => component.Bind(value, apply, null, expression);
+
+        /// <summary>
+        /// <see cref="Bind{TComponent, TValue}(TComponent, Func{TValue}, Action{TComponent, TValue}, string)"/>
+        /// with the comparer that decides when the result changed. A null comparer is
+        /// <see cref="EqualityComparer{T}.Default"/>.
+        /// </summary>
+        /// <example><code>label.Bind(() => query.Value, (l, q) => l.Text = q, StringComparer.OrdinalIgnoreCase);</code></example>
+        public static TComponent Bind<TComponent, TValue>(this TComponent component, Func<TValue> value, Action<TComponent, TValue> apply,
+            IEqualityComparer<TValue> comparer, [CallerArgumentExpression("value")] string expression = null) where TComponent : IComponent
         {
             if (component == null) throw new ArgumentNullException(nameof(component));
             if (value is null) throw new ArgumentNullException(nameof(value));
             if (apply is null) throw new ArgumentNullException(nameof(apply));
 
-            var name = "Bind(" + expression + ")";
+            var name   = "Bind(" + expression + ")";
+            var equals = comparer ?? EqualityComparer<TValue>.Default;
             ComponentLifetime.For(component).Add(() =>
             {
+                // Declared per run of the binder, so a restart on mount applies its first result again.
+                var hasLast = false;
+                var last    = default(TValue);
                 new Watch(() =>
                 {
                     var v = value();
+                    if (hasLast && equals.Equals(last, v)) return;
+                    hasLast = true;
+                    last    = v;
                     Sig.Untrack(() => apply(component, v));
                 }, name);
             });
@@ -59,7 +78,7 @@ namespace Tesserae.Signals
             [CallerArgumentExpression("source")] string expression = null) where TComponent : IComponent
         {
             if (source is null) throw new ArgumentNullException(nameof(source));
-            return component.Bind(() => source.Value, apply, expression);
+            return component.Bind(() => source.Value, apply, null, expression);
         }
 
         /// <summary>

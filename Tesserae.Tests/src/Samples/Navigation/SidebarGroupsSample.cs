@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using Tesserae;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -14,25 +16,17 @@ namespace Tesserae.Tests.Samples
         public SidebarGroupsSample()
         {
             var sidebar = Sidebar();
-            var title   = TextBlock("Home").Large().SemiBold();
-            var body    = TextBlock("Pick a page in the sidebar. The row you picked carries the current marker; close the group over it and the marker climbs to the group's header.").Wrap();
+            var picked  = new State<string>(null);
+            var title   = TextBlock(() => picked.Value ?? "Home").Large().SemiBold();
+            var body    = TextBlock(() => picked.Value == null ? "Pick a page in the sidebar. The row you picked carries the current marker; close the group over it and the marker climbs to the group's header." : "This is the " + picked.Value + " page.").Wrap();
 
             // One current page at a time, whichever row was picked last
-            var pages = new List<SidebarButton>();
+            var pages = new List<(SidebarButton Button, string Name)>();
 
             SidebarButton Page(string identifier, UIcons icon, string name)
             {
-                var page = new SidebarButton(identifier, icon, name);
-
-                page.OnClick(() =>
-                {
-                    foreach (var p in pages) p.IsSelected = ReferenceEquals(p, page);
-
-                    title.Text = name;
-                    body.Text  = "This is the " + name + " page.";
-                });
-
-                pages.Add(page);
+                var page = new SidebarButton(identifier, icon, name).OnClick(() => picked.Value = name);
+                pages.Add((page, name));
                 return page;
             }
 
@@ -84,6 +78,12 @@ namespace Tesserae.Tests.Samples
             sidebar.AddContent(Page("analytics", UIcons.ChartHistogram, "Analytics"));
 
             sidebar.AddFooter(Page("settings", UIcons.Settings, "Settings"));
+
+            // Sidebar items are not components, so the marker is bound through the sidebar that holds them.
+            sidebar.Bind(() => picked.Value ?? "Home", (_, name) =>
+            {
+                foreach (var page in pages) page.Button.IsSelected = page.Name == name;
+            });
 
             var content = VStack().S().P(24).Children(title.PB(8), body);
 

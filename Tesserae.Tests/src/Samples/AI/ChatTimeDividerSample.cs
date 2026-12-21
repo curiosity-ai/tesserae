@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -15,6 +18,13 @@ namespace Tesserae.Tests.Samples
             public DateTimeOffset Time;
             public bool           FromUser;
             public string         Text;
+        }
+
+        // One line of the transcript: a message, or the divider before message Index. A record, so the line
+        // for a key is equal from one run to the next and keeps its bubble.
+        private sealed record Line(int Index, bool IsDivider)
+        {
+            public string Key => (IsDivider ? "d" : "m") + Index;
         }
 
         public ChatTimeDividerSample()
@@ -38,35 +48,40 @@ namespace Tesserae.Tests.Samples
             var transcript = ChatArea().DefaultScrollPosition(ChatArea.StartPosition.Start);
             transcript.Render().classList.add("tss-sample-chat-time-divider");
 
-            void Render(TimeSpan? gap)
-            {
-                transcript.Clear();
+            var gap = new State<TimeSpan?>(ChatTimeDivider.DefaultGap, name: "gap");
 
+            // The lines follow the gap; a message keeps its bubble when the dividers around it change.
+            IReadOnlyList<Line> Lines()
+            {
+                var lines = new List<Line>();
                 for (int i = 0; i < messages.Length; i++)
                 {
-                    var message = messages[i];
-
                     //The first message gets one too: a transcript opening on its first day says which day that was.
-                    if (gap.HasValue && (i == 0 || ChatTimeDivider.IsGap(messages[i - 1].Time, message.Time, gap.Value)))
+                    if (gap.Value.HasValue && (i == 0 || ChatTimeDivider.IsGap(messages[i - 1].Time, messages[i].Time, gap.Value.Value)))
                     {
-                        transcript.Add(ChatTimeDivider(message.Time));
+                        lines.Add(new Line(i, true));
                     }
-
-                    var bubble = ChatMessage(TextBlock(message.Text), Avatar(null, message.FromUser ? "U" : "AI"));
-
-                    transcript.Add(message.FromUser ? bubble.RightAligned() : bubble);
+                    lines.Add(new Line(i, false));
                 }
+                return lines;
             }
+
+            transcript.ForEach(Lines, l => l.Key, l =>
+            {
+                var message = messages[l.Index];
+                if (l.IsDivider) return (IComponentWithID)ChatTimeDivider(message.Time);
+
+                var bubble = ChatMessage(TextBlock(message.Text), Avatar(null, message.FromUser ? "U" : "AI"));
+                return message.FromUser ? bubble.RightAligned() : bubble;
+            });
 
             var gapPicker = ChoiceGroup()
                .Horizontal()
                .Choices(
-                    Choice("30 minutes").OnSelected(_ => Render(TimeSpan.FromMinutes(30))),
-                    Choice("1 hour").Selected().OnSelected(_ => Render(TimeSpan.FromHours(1))),
-                    Choice("3 hours").OnSelected(_ => Render(TimeSpan.FromHours(3))),
-                    Choice("Off").OnSelected(_ => Render(null)));
-
-            Render(ChatTimeDivider.DefaultGap);
+                    Choice("30 minutes").OnSelected(_ => gap.Value = TimeSpan.FromMinutes(30)),
+                    Choice("1 hour").Selected().OnSelected(_ => gap.Value = TimeSpan.FromHours(1)),
+                    Choice("3 hours").OnSelected(_ => gap.Value = TimeSpan.FromHours(3)),
+                    Choice("Off").OnSelected(_ => gap.Value = null));
 
             _content = SectionStack().Secondary()
                .SampleTitle(typeof(ChatTimeDividerSample), UIcons.TimeQuarterPast, "Marks where a chat picks up again after a pause")

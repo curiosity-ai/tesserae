@@ -1,5 +1,7 @@
 using Tesserae;
 using Tesserae.Tests;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.Tests.Samples.SamplesHelper;
 using static Tesserae.UI;
@@ -14,14 +16,14 @@ namespace Tesserae.Tests.Samples
         public ShortcutGuideSample()
         {
             var container = Raw();
-            var lastFired = TextBlock("Nothing pressed yet").Small();
+            var lastFired = new State<string>("Nothing pressed yet");
 
             var guide = SampleGuide()
                .Var(out var self)
                .Section("Try it here")
                    .Shortcut("Open this guide", "Ctrl", "/").OnPressed(() => self.Toggle())
-                   .Shortcut("Say hello",       "Ctrl", "Shift", "H").OnPressed(() => lastFired.Text = "Ctrl+Shift+H — hello!")
-                   .Shortcut("Clear",           "Escape").OnPressed(() => lastFired.Text = "Nothing pressed yet");
+                   .Shortcut("Say hello",       "Ctrl", "Shift", "H").OnPressed(() => lastFired.Value = "Ctrl+Shift+H — hello!")
+                   .Shortcut("Clear",           "Escape").OnPressed(() => lastFired.Value = "Nothing pressed yet");
 
             _content = SectionStack().Secondary()
                .SampleTitle(typeof(ShortcutGuideSample), UIcons.KeyboardFinger, "A modal listing the app's keyboard shortcuts")
@@ -39,7 +41,7 @@ namespace Tesserae.Tests.Samples
                     TextBlock("A guide whose entries carry actions can answer them too: this text box routes its keydown through Handle."),
                     TextBox().SetPlaceholder("Click here, then press Ctrl+/, Ctrl+Shift+H or Escape").WS()
                        .OnKeyDown((s, e) => { if (guide.Handle(e)) StopEvent(e); }),
-                    lastFired)).SetTitle("Handling the shortcuts")))
+                    TextBlock(lastFired).Small())).SetTitle("Handling the shortcuts")))
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
                     Button("Show Guide Below").OnClick((s, e) => container.Content(SampleGuide().ShowEmbedded())),

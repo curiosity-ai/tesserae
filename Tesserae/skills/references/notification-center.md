@@ -14,7 +14,7 @@ A bell icon with an unread badge; clicking it opens a side `Panel` listing notif
 ## Key configuration
 
 - `.LoadItems(Func<Task<NotificationItem[]>>)` — async loader called when the panel opens.
-- `.BadgeCount(IObservable<int>)` — bind the unread badge to an observable.
+- `.BadgeCount(IReadable<int>)` — bind the unread badge to a `State` / `Computed`.
 - `.SetBadgeCount(int)` — set the badge directly.
 - `.OnMarkRead(Action<string>)` — fires with an item `Id` when marked read.
 - `.OnClearAll(Action)` — fires when the user clicks "Clear all"; the panel then shows its empty state. The button only appears once a handler is registered, so the handler is where the store gets emptied (otherwise the items return on the next open).
@@ -26,7 +26,7 @@ A bell icon with an unread badge; clicking it opens a side `Panel` listing notif
 ```csharp
 using static Tesserae.UI;
 
-var unread = new SettableObservable<int>(3);
+var unread = new State<int>(3);
 
 var center = NotificationCenter()
     .LoadItems(async () =>

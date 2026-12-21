@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -12,10 +14,10 @@ namespace Tesserae.Tests.Samples
     {
         private readonly IComponent _content;
 
-        private readonly List<SchedulerAppointment> _appointments = new List<SchedulerAppointment>();
+        private readonly StateList<SchedulerAppointment> _appointments = new StateList<SchedulerAppointment>(name: "appointments");
         private readonly Scheduler                  _scheduler;
         private readonly Scheduler                  _readOnly;
-        private readonly TextBlock                  _log = TextBlock("Drag, resize, double-click or right-click an appointment.").Small().Secondary();
+        private readonly State<string>              _log = new State<string>("Drag, resize, double-click or right-click an appointment.");
         private          int                        _nextId = 100;
 
         private static readonly SchedulerResource[] Technicians =
@@ -74,22 +76,21 @@ namespace Tesserae.Tests.Samples
                         e.Appointment.ResourceIds = MoveResource(e.Appointment.ResourceIds, e.FromResourceId, e.ToResourceId);
                         Log($"Moved “{e.Appointment.Title}” to {Describe(e.NewStart)}" + (e.ChangesResource ? $" ({NameOf(e.ToResourceId)})" : ""));
                     }
-                    Refresh();
+                    Changed();
                 })
                .OnResize(e =>
                 {
                     e.Appointment.Start = e.NewStart;
                     e.Appointment.End = e.NewEnd;
                     Log($"Resized “{e.Appointment.Title}” to {Describe(e.NewStart)} – {e.NewEnd.Hour:00}:{e.NewEnd.Minute:00}");
-                    Refresh();
+                    Changed();
                 })
                .OnCreate(slot => OpenEditor(null, slot))
                .OnEdit(a => OpenEditor(a, null))
                .OnDelete(list =>
                 {
-                    foreach (var a in list) _appointments.Remove(a);
+                    _appointments.RemoveAll(a => list.Contains(a));
                     Log($"Deleted {list.Count} appointment(s)");
-                    Refresh();
                 })
                .OnContextMenu((a, e) => ShowMenu(a, e))
                .OnExternalDrop(drop =>
@@ -100,7 +101,6 @@ namespace Tesserae.Tests.Samples
                         ResourceIds = drop.ResourceId is object ? new List<object> { drop.ResourceId } : new List<object>(),
                     });
                     Log($"Scheduled “{drop.Title}” at {Describe(drop.Start)}");
-                    Refresh();
                 })
                .OnNavigate((view, date) => Log($"Showing {view} around {date.Day}/{date.Month}"));
 
@@ -115,7 +115,9 @@ namespace Tesserae.Tests.Samples
                .Resources(Technicians)
                .ReadOnly();
 
-            Refresh();
+            // Both schedulers draw from the list and draw again when it changes.
+            _scheduler.Appointments(_appointments);
+            _readOnly.Appointments(_appointments);
 
             var queue = VStack().Gap(6.px()).Children(
                 SampleSubTitle("Unscheduled"),
@@ -129,10 +131,17 @@ namespace Tesserae.Tests.Samples
                 Button("By resource").OnClick(() => _scheduler.Grouping(SchedulerGrouping.ByResource)),
                 Button("By date").OnClick(() => _scheduler.Grouping(SchedulerGrouping.ByDate)));
 
+            var twelveHour = new State<bool>(false, name: "twelveHour");
+            var readOnly   = new State<bool>(false, name: "readOnly");
+
+            _scheduler
+               .Bind(() => twelveHour.Value, (s, on) => s.TwelveHourClock(on))
+               .Bind(() => readOnly.Value,   (s, on) => s.ReadOnly(on));
+
             var options = HStack().AlignItemsCenter().Gap(16.px()).Children(
                 grouping,
-                Toggle("12-hour clock").OnChange((s, _) => _scheduler.TwelveHourClock(s.IsChecked)),
-                Toggle("Read-only").OnChange((s, _) => _scheduler.ReadOnly(s.IsChecked)));
+                Toggle("12-hour clock").Bind(twelveHour),
+                Toggle("Read-only").Bind(readOnly));
 
             _content = SectionStack().Secondary()
                .S()
@@ -149,7 +158,7 @@ namespace Tesserae.Tests.Samples
                         HStack().WS().Gap(12.px()).Children(
                             _scheduler.Grow().H(640),
                             queue.W(170).NoShrink()),
-                        _log.MT(8))).SetTitle("Usage"))
+                        TextBlock(_log).Small().Secondary().MT(8))).SetTitle("Usage"))
                .FlatSection(Card(VStack().WS().Children(
                         TextBlock("A read-only timeline of the same week, limited to 07:00 - 20:00, offering only the Timeline and Agenda views.").Small().Secondary().MB(8),
                         _readOnly.WS().H(320))).SetTitle("Read-only timeline"))
@@ -172,13 +181,10 @@ namespace Tesserae.Tests.Samples
             });
         }
 
-        private void Refresh()
-        {
-            _scheduler.Appointments(_appointments.ToList());
-            _readOnly.Appointments(_appointments.ToList());
-        }
+        // An appointment edited in place is not a change of the list, so the list is told that it changed.
+        private void Changed() => _appointments.ReplaceAll(_appointments.Peek().ToArray());
 
-        private void Log(string text) => _log.Text = text;
+        private void Log(string text) => _log.Value = text;
 
         private static List<object> MoveResource(List<object> ids, object from, object to)
         {
@@ -214,19 +220,17 @@ namespace Tesserae.Tests.Samples
                     copy.Start = a.Start.AddDays(1);
                     copy.End = a.End.AddDays(1);
                     _appointments.Add(copy);
-                    Refresh();
                 }),
                 ContextMenuItem(a.IsLocked ? "Unlock" : "Lock").OnClick(() =>
                 {
                     a.IsLocked = !a.IsLocked;
-                    Refresh();
+                    Changed();
                 }),
                 ContextMenuItem().Divider(),
                 ContextMenuItem("Delete").Disabled(a.IsLocked).OnClick(() =>
                 {
                     _appointments.Remove(a);
                     Log($"Deleted “{a.Title}”");
-                    Refresh();
                 })
             ).ShowAt((int)e.clientX, (int)e.clientY, 160);
         }
@@ -251,6 +255,7 @@ namespace Tesserae.Tests.Samples
                     existing.Title = title.Text;
                     existing.Description = notes.Text;
                     Log($"Edited “{existing.Title}”");
+                    Changed();
                 }
                 else
                 {
@@ -261,7 +266,6 @@ namespace Tesserae.Tests.Samples
                     });
                     Log($"Created “{title.Text}” at {Describe(slot.Start)}");
                 }
-                Refresh();
             });
         }
 

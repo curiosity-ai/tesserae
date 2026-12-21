@@ -1,6 +1,8 @@
 ﻿using System.Collections.Generic;
 using System.Text;
+using Tesserae.Signals;
 using Transpose;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -23,6 +25,20 @@ namespace Tesserae.Tests.Samples
                .FlatSection(FlagsAndCspReference())
                .FlatSection(CodeSnippet())
                .SeeAlso(typeof(CodeDiffSample), typeof(MarkdownBlockSample), typeof(SanitizeHTMLSample), typeof(DiagramSample));
+        }
+
+        private sealed class LogLine
+        {
+            public readonly int    Id;
+            public readonly string Text;
+            public readonly bool   Danger;
+
+            public LogLine(int id, string text, bool danger)
+            {
+                Id     = id;
+                Text   = text;
+                Danger = danger;
+            }
         }
 
         // A fully-sandboxed mini-app: no same-origin, strict CSP, scripts allowed. Shows the post-message
@@ -52,13 +68,16 @@ namespace Tesserae.Tests.Samples
 </body>
 </html>";
 
-            var log = VStack().WS().H(160).ScrollY();
+            var log    = new StateList<LogLine>();
+            var nextId = 0;
 
-            void Append(string text, bool danger = false)
+            void Append(string text, bool danger = false) => log.Add(new LogLine(nextId++, text, danger));
+
+            IComponent Line(LogLine line)
             {
-                var line = TextBlock(text).XSmall().WS();
-                if (danger) line.Danger();
-                log.Add(line);
+                var text = TextBlock(line.Text).XSmall().WS();
+                if (line.Danger) text.Danger();
+                return text;
             }
 
             var sandbox = Sandbox(appHtml)
@@ -76,7 +95,7 @@ namespace Tesserae.Tests.Samples
                     sandbox,
                     ping,
                     SampleSubTitle("Error / message log"),
-                    log)).SetTitle("Sandboxed mini-app (post-message, errors, CSP)"));
+                    ForEach(log, l => l.Id, Line).WS().H(160).ScrollY())).SetTitle("Sandboxed mini-app (post-message, errors, CSP)"));
         }
 
         // Demonstrates FitHeightToContent for a same-origin frame whose scripts are DISABLED. The injected

@@ -1,5 +1,7 @@
-using System;
+﻿using System;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 
 namespace Tesserae
@@ -47,7 +49,7 @@ namespace Tesserae
         /// Creates a header whose first crumb follows <paramref name="title"/>, linking to <paramref name="href"/>
         /// when one is given.
         /// </summary>
-        public HubHeader(IObservable<string> title, string href = null) : this()
+        public HubHeader(IReadable<string> title, string href = null) : this()
         {
             AddCrumb(TextCrumb(TextBlock(title), href, null), isRoot: true);
         }
@@ -93,7 +95,7 @@ namespace Tesserae
         /// Adds a text crumb that follows <paramref name="text"/>, linking to <paramref name="href"/> when one is
         /// given.
         /// </summary>
-        public HubHeader Crumb(IObservable<string> text, string href = null)
+        public HubHeader Crumb(IReadable<string> text, string href = null)
         {
             AddCrumb(TextCrumb(TextBlock(text), href, null), isRoot: false);
             return this;

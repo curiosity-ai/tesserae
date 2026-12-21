@@ -62,7 +62,7 @@ namespace Tesserae.Tests.Samples
                         Label("Larger").SetContent(Spinner("Drafting an answer").AI().Medium()).AlignCenter(),
                         Label("With fixed progress").SetContent(Spinner("3 of 4 checks").AI().Progress(75).Large()).AlignCenter()
                     )).SetTitle("Waiting on a model", UIcons.Sparkles, Theme.Colors.Purple600)))
-               .SeeAlso(typeof(SkeletonSample), typeof(ProgressRingSample), typeof(ProgressIndicatorSample), typeof(DeferSample), typeof(AIVariantsSample));
+               .SeeAlso(typeof(SkeletonSample), typeof(ProgressRingSample), typeof(ProgressIndicatorSample), typeof(AIVariantsSample));
         }
 
         public HTMLElement Render()

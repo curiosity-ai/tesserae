@@ -1,5 +1,7 @@
 ﻿using System;
 using Tesserae;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -15,7 +17,7 @@ namespace Tesserae.Tests.Samples
         public DialogSample()
         {
             var dialog   = Dialog("Sample Dialog");
-            var response = TextBlock();
+            var response = new State<string>("");
 
             _content = SectionStack().Secondary()
                .SampleTitle(typeof(DialogSample), UIcons.CommentAlt, "A dialog component")
@@ -29,15 +31,15 @@ namespace Tesserae.Tests.Samples
                     Card(VStack().WS().Children(
                     Button("Open Dialog").OnClick((c, ev) => dialog.Show()),
                     HStack().Children(
-                        Button("Open YesNo").OnClick((c,       ev) => Dialog("Sample Dialog").YesNo(() => response.Text("Clicked Yes"), () => response.Text("Clicked No"))),
-                        Button("Open YesNoCancel").OnClick((c, ev) => Dialog("Sample Dialog").YesNoCancel(() => response.Text("Clicked Yes"), () => response.Text("Clicked No"), () => response.Text("Clicked Cancel"))),
-                        Button("Open Ok").OnClick((c,          ev) => Dialog("Sample Dialog").Ok(() => response.Text("Clicked Ok"))),
-                        Button("Open RetryCancel").OnClick((c, ev) => Dialog("Sample Dialog").RetryCancel(() => response.Text("Clicked Retry"), () => response.Text("Clicked Cancel")))),
-                    Button("Open YesNo with dark overlay").OnClick((c,       ev) => Dialog("Sample Dialog").Dark().YesNo(() => response.Text("Clicked Yes"), () => response.Text("Clicked No"), y => y.Success().SetText("Yes!"), n => n.Danger().SetText("Nope"))),
-                    Button("Open YesNoCancel with dark overlay").OnClick((c, ev) => Dialog("Sample Dialog").Dark().YesNoCancel(() => response.Text("Clicked Yes"), () => response.Text("Clicked No"), () => response.Text("Clicked Cancel"))),
-                    Button("Open Ok with dark overlay").OnClick((c,          ev) => Dialog("Sample Dialog").Dark().Ok(() => response.Text("Clicked Ok"))),
-                    Button("Open RetryCancel with dark overlay").OnClick((c, ev) => Dialog("Sample Dialog").Dark().RetryCancel(() => response.Text("Clicked Retry"), () => response.Text("Clicked Cancel"))),
-                    response)).SetTitle("Usage")))
+                        Button("Open YesNo").OnClick((c,       ev) => Dialog("Sample Dialog").YesNo(() => response.Value = "Clicked Yes", () => response.Value = "Clicked No")),
+                        Button("Open YesNoCancel").OnClick((c, ev) => Dialog("Sample Dialog").YesNoCancel(() => response.Value = "Clicked Yes", () => response.Value = "Clicked No", () => response.Value = "Clicked Cancel")),
+                        Button("Open Ok").OnClick((c,          ev) => Dialog("Sample Dialog").Ok(() => response.Value = "Clicked Ok")),
+                        Button("Open RetryCancel").OnClick((c, ev) => Dialog("Sample Dialog").RetryCancel(() => response.Value = "Clicked Retry", () => response.Value = "Clicked Cancel"))),
+                    Button("Open YesNo with dark overlay").OnClick((c,       ev) => Dialog("Sample Dialog").Dark().YesNo(() => response.Value = "Clicked Yes", () => response.Value = "Clicked No", y => y.Success().SetText("Yes!"), n => n.Danger().SetText("Nope"))),
+                    Button("Open YesNoCancel with dark overlay").OnClick((c, ev) => Dialog("Sample Dialog").Dark().YesNoCancel(() => response.Value = "Clicked Yes", () => response.Value = "Clicked No", () => response.Value = "Clicked Cancel")),
+                    Button("Open Ok with dark overlay").OnClick((c,          ev) => Dialog("Sample Dialog").Dark().Ok(() => response.Value = "Clicked Ok")),
+                    Button("Open RetryCancel with dark overlay").OnClick((c, ev) => Dialog("Sample Dialog").Dark().RetryCancel(() => response.Value = "Clicked Retry", () => response.Value = "Clicked Cancel")),
+                    TextBlock(() => response.Value))).SetTitle("Usage")))
                .SeeAlso(typeof(ModalSample), typeof(PanelSample), typeof(LayerSample), typeof(MessageSample), typeof(TutorialModalSample));
 
             dialog.Content(Stack().Children(TextBlock("Lorem ipsum dolor sit amet, consectetur adipiscing elit."),

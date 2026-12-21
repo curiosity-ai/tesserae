@@ -1,6 +1,8 @@
-using System;
+﻿using System;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 
 namespace Tesserae
 {
@@ -26,7 +28,7 @@ namespace Tesserae
         private          bool              _hasTooltip = true;
         private          bool              _tooltipAttached;
         private          bool              _cleanupRegistered;
-        private          IDisposable       _subscription;
+        private          int               _streamToken;
         private          MutationObserver  _textObserver;
 
         /// <summary>
@@ -82,18 +84,17 @@ namespace Tesserae
         public LiveProgress Clear() => SetText(null);
 
         /// <summary>
-        /// Streams the progress from the given observable: every value it publishes is written into
-        /// the line. The subscription is released when the component leaves the DOM, and a second
+        /// Streams the progress from the given reactive value: every change is written into the line. The
+        /// binding stops when the component leaves the page and starts again when it comes back, and a second
         /// call replaces the source this component follows.
         /// </summary>
-        public LiveProgress Stream(IObservable<string> source)
+        public LiveProgress Stream(IReadable<string> source)
         {
-            _subscription?.Dispose();
-            _subscription = null;
+            var token = ++_streamToken;
 
             if (source is null) return this;
 
-            _subscription = source.Subscribe(v => SetText(v), fireImmediately: true);
+            this.RestartOnMount().Bind(source, (lp, v) => { if (token == _streamToken) lp.SetText(v); });
 
             RegisterCleanup();
 
@@ -101,12 +102,11 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Stops following the observable passed to <see cref="Stream"/>, keeping the text it last wrote.
+        /// Stops following the value passed to <see cref="Stream"/>, keeping the text it last wrote.
         /// </summary>
         public LiveProgress StopStreaming()
         {
-            _subscription?.Dispose();
-            _subscription = null;
+            _streamToken++;
             return this;
         }
 
@@ -179,11 +179,7 @@ namespace Tesserae
 
             _cleanupRegistered = true;
 
-            this.WhenRemoved(() =>
-            {
-                DestroyTooltip();
-                StopStreaming();
-            });
+            this.WhenRemoved(DestroyTooltip);
         }
 
         /// <summary>

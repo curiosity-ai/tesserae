@@ -1,5 +1,7 @@
 ﻿using System;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Tesserae.Tests.Samples.SamplesHelper;
 using static Transpose.Core.dom;
 
@@ -78,14 +80,19 @@ namespace Tesserae.Tests.Samples
                         )
                 );
 
+            var rowMode = new State<bool>(false);
             var toggle = IconToggle(
                 IconToggleItem(UIcons.TableColumns, "Column Mode", false),
                 IconToggleItem(UIcons.TableRows, "Row Mode", true)
-            );
-            toggle.AsObservable().Observe(isRowMode => board.RowMode(isRowMode));
+            ).Bind(rowMode);
+            board.Bind(() => rowMode.Value, (b, isRowMode) => b.RowMode(isRowMode));
 
-            var readOnlyToggle = Toggle("Read Only").OnChange((s, e) => board.ReadOnly(s.IsChecked));
-            var stretchToggle  = Toggle("Stretch Columns").OnChange((s, e) => board.StretchColumns(s.IsChecked));
+            var readOnly       = new State<bool>(false);
+            var stretch        = new State<bool>(false);
+            var readOnlyToggle = Toggle("Read Only").Bind(readOnly);
+            var stretchToggle  = Toggle("Stretch Columns").Bind(stretch);
+            board.Bind(() => readOnly.Value, (b, on) => b.ReadOnly(on));
+            board.Bind(() => stretch.Value, (b, on) => b.StretchColumns(on));
 
             // One card at a time, in place: the other cards keep their elements.
             var added   = 0;

@@ -1,4 +1,6 @@
+using Tesserae.Signals;
 using Tesserae.Themes.Curiosity;
+using Transpose.Signals;
 using static Tesserae.UI;
 using static Transpose.Core.dom;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -20,7 +22,8 @@ namespace Tesserae.Tests.Samples
                     TextBlock(note).Small().Secondary());
 
             // A chat that is making a picture: the message is allowed the whole chat area, and the placeholder takes half of it.
-            var progressing = new GeneratingImage(3, 2).Progress(89);
+            var percent     = new State<int>(89, name: "percent");
+            var progressing = new GeneratingImage(3, 2).Bind(() => percent.Value, (g, p) => g.Progress(p));
             var chat = ChatArea().H(440);
             chat.Add(ChatMessage(TextBlock("I want you to create a high resolution version of the portraits of the original game, keeping the art direction and style"), Avatar(null, "U")).RightAligned().MaxWidth());
             chat.Add(ChatMessage(VStack().WS().Gap(10.px()).Children(
@@ -31,23 +34,21 @@ namespace Tesserae.Tests.Samples
             run.OnClick(() =>
             {
                 window.clearInterval(_timer);
-                var percent = 0;
-                progressing.Progress(percent);
+                percent.Value = 0;
                 _timer = window.setInterval(_ =>
                 {
-                    percent += 1;
-                    if (percent > 100)
+                    if (percent.Value >= 100)
                     {
                         window.clearInterval(_timer);
                         return;
                     }
-                    progressing.Progress(percent);
+                    percent.Value++;
                 }, 80);
             });
             var reset = Button("Back to 89%").OnClick(() =>
             {
                 window.clearInterval(_timer);
-                progressing.Progress(89);
+                percent.Value = 89;
             });
 
             _content = SectionStack().Secondary()

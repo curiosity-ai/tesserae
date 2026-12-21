@@ -3,6 +3,8 @@ using System.Linq;
 using Tesserae;
 using static Tesserae.Tests.Samples.SamplesHelper;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 
 namespace Tesserae.Tests.Samples
@@ -14,7 +16,7 @@ namespace Tesserae.Tests.Samples
 
         public ItemsListSample()
         {
-            var obsList = new ObservableList<IComponent>();
+            var obsList = new StateList<IComponent>();
             var vs = VisibilitySensor((v) =>
             {
                 obsList.Remove(v);
@@ -29,18 +31,18 @@ namespace Tesserae.Tests.Samples
                .SampleTitle(typeof(ItemsListSample), UIcons.List, "A list that displays items")
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
-                    TextBlock("ItemsList is a versatile component for displaying collections of items. It supports static lists, observable lists, and grid layouts."),
+                    TextBlock("ItemsList is a versatile component for displaying collections of items. It supports static lists, StateList lists that change, and grid layouts."),
                     TextBlock("It is ideal for smaller to medium-sized collections. For very large datasets, consider using VirtualizedList for better performance."))).SetTitle("Overview")))
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
-                    TextBlock("Use ItemsList when you want full control over the rendering of each item. Leverage observable lists to automatically update the UI when the underlying data changes. Use columns to create grid layouts that adapt to the container width. Always provide a meaningful empty message if there are no items to display. If you expect a very high number of items, ensure you test the performance or switch to a virtualized approach."))).SetTitle("Best Practices")))
+                    TextBlock("Use ItemsList when you want full control over the rendering of each item. Pass a StateList to automatically update the UI when the underlying data changes. Use columns to create grid layouts that adapt to the container width. Always provide a meaningful empty message if there are no items to display. If you expect a very high number of items, ensure you test the performance or switch to a virtualized approach."))).SetTitle("Best Practices")))
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
                     SampleSubTitle("Simple List"),
                     ItemsList(GetSomeItems(5)).Height(250.px()).MB(32),
                     SampleSubTitle("Multi-column Grid"),
                     ItemsList(GetSomeItems(12), 33.percent(), 33.percent(), 34.percent()).Height(300.px()).MB(32),
-                    SampleSubTitle("Dynamic Observable List"),
+                    SampleSubTitle("Bound to a StateList"),
                     TextBlock("This list uses a VisibilitySensor to append more items as you scroll."),
                     ItemsList(obsList, 50.percent(), 50.percent()).Height(300.px()).MB(32),
                     SampleSubTitle("Empty State"),

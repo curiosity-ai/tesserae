@@ -1,4 +1,6 @@
 ﻿using Tesserae.Tests;
+using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.Tests.Samples.SamplesHelper;
 using static Tesserae.UI;
@@ -9,9 +11,39 @@ namespace Tesserae.Tests.Samples
     public class FileSelectorAndDropAreaSample : IComponent, ISample
     {
         private readonly IComponent _content;
-        private          int        dropReports;
+
+        private sealed class DroppedFile
+        {
+            public readonly int    Id;
+            public readonly string Name;
+
+            public DroppedFile(int id, string name)
+            {
+                Id   = id;
+                Name = name;
+            }
+        }
+
         public FileSelectorAndDropAreaSample()
         {
+            var size         = new State<string>("");
+            var dropReports  = new State<int>(0);
+            var lastDrop     = new State<int>(0);
+            var droppedFiles = new StateList<DroppedFile>();
+            var nextId       = 0;
+
+            void Dropped(File[] files)
+            {
+                //One call for the whole drop, whatever it held: a drop of three files is one report of three, not three of one.
+                dropReports.Value++;
+                lastDrop.Value = files.Length;
+
+                foreach (var file in files)
+                {
+                    droppedFiles.Add(new DroppedFile(nextId++, file.name));
+                }
+            }
+
             _content = SectionStack().Secondary()
                .SampleTitle(typeof(FileSelectorAndDropAreaSample), UIcons.FileUpload, "A control to select and drop files")
                .FlatSection(Stack().Children(
@@ -23,40 +55,21 @@ namespace Tesserae.Tests.Samples
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
                     SampleSubTitle("File Selector"),
-                    Label("Selected file size: ").Inline().SetContent(TextBlock("").Var(out var size)),
-                    FileSelector().OnFileSelected((fs,                                                                            e) => size.Text = fs.SelectedFile.size.ToString() + " bytes"),
-                    FileSelector().SetPlaceholder("You must select a zip file").Required().SetAccepts(".zip").OnFileSelected((fs, e) => size.Text = fs.SelectedFile.size.ToString() + " bytes"),
-                    FileSelector().SetPlaceholder("Please select any image").SetAccepts("image/*").OnFileSelected((fs,            e) => size.Text = fs.SelectedFile.size.ToString() + " bytes"),
+                    Label("Selected file size: ").Inline().SetContent(TextBlock(size)),
+                    FileSelector().OnFileSelected((fs,                                                                            e) => size.Value = fs.SelectedFile.size.ToString() + " bytes"),
+                    FileSelector().SetPlaceholder("You must select a zip file").Required().SetAccepts(".zip").OnFileSelected((fs, e) => size.Value = fs.SelectedFile.size.ToString() + " bytes"),
+                    FileSelector().SetPlaceholder("Please select any image").SetAccepts("image/*").OnFileSelected((fs,            e) => size.Value = fs.SelectedFile.size.ToString() + " bytes"),
                     SampleSubTitle("File Drop Area"),
-                    Label("Dropped Files: ").SetContent(Stack().Var(out var droppedFiles)),
-                    Label("Drops reported: ").Inline().SetContent(TextBlock("0").Id("file-drop-area-reports").Var(out var reports)),
-                    FileDropArea().OnFilesDropped((s, e) =>
-                    {
-                        //One call for the whole drop, whatever it held: a drop of three files is one report of three, not three of one.
-                        dropReports++;
-                        reports.Text = dropReports + " (" + e.Length + " files in the last)";
-
-                        foreach (var file in e)
-                        {
-                            droppedFiles.Add(TextBlock(file.name).Small());
-                        }
-                    }).Multiple(),
+                    Label("Dropped Files: ").SetContent(ForEach(droppedFiles, f => f.Id, f => TextBlock(f.Name).Small())),
+                    Label("Drops reported: ").Inline().SetContent(TextBlock(() => dropReports.Value == 0 ? "0" : dropReports.Value + " (" + lastDrop.Value + " files in the last)").Id("file-drop-area-reports")),
+                    FileDropArea().OnFilesDropped((s, e) => Dropped(e)).Multiple(),
                     SampleSubTitle("File Drop Area wrapping your own content"),
                     TextBlock("Clicking anywhere opens the file dialog, except on the button below, which keeps its own click.").Small(),
                     FileDropArea(VStack().WS().AlignItemsCenter().P(16).Children(
                         TextBlock("Drag and drop a file here").SemiBold().PB(4),
                         TextBlock("or click to browse").Small(),
-                        Button("I have my own click").PT(12).OnClick(() => droppedFiles.Add(TextBlock("button clicked").Small()))
-                    )).OnFilesDropped((s, e) =>
-                    {
-                        dropReports++;
-                        reports.Text = dropReports + " (" + e.Length + " files in the last)";
-
-                        foreach (var file in e)
-                        {
-                            droppedFiles.Add(TextBlock(file.name).Small());
-                        }
-                    }).Multiple().WS()
+                        Button("I have my own click").PT(12).OnClick(() => droppedFiles.Add(new DroppedFile(nextId++, "button clicked")))
+                    )).OnFilesDropped((s, e) => Dropped(e)).Multiple().WS()
                 )).SetTitle("Usage")))
                .SeeAlso(typeof(OmniBoxSample), typeof(ChatSample), typeof(ContextCardSample), typeof(ValidatorSample));
         }
