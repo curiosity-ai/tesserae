@@ -133,6 +133,17 @@
     margin-left:8px;
 }
 
+/* Compact: a 26px row. The list item's own 32px floor goes with it, which used to leave the selected row's fill
+   covering barely more than half of the row. */
+.tss-nav.tss-nav-small .tss-nav-link {
+    min-height: 0;
+}
+
 .tss-nav.tss-nav-small .tss-nav-link-header {
-    padding: 0px 2px 0px 8px;
+    padding: 4px 2px 4px 8px;
+}
+
+.tss-nav-link > .tss-nav-link-header:focus-visible {
+    outline: 2px solid var(--tss-default-foreground-color);
+    outline-offset: -2px;
 }
