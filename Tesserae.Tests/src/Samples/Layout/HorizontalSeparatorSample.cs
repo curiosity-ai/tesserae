@@ -46,7 +46,7 @@ namespace Tesserae.Tests.Samples
                     HStack().Gap(8.px()).AlignItemsCenter().Children(TextBlock("Home"), VerticalSeparator(), TextBlock("Docs"), VerticalSeparator(), TextBlock("Blog")),
                     SampleSubTitle("With a label"),
                     HStack().H(120).Children(
-                        VStack().Grow().Children(TextBlock("Sign in with a password").SemiBold(), TextBox().SetPlaceholder("Email"), TextBox().Password()),
+                        VStack().Grow().Children(TextBlock("Sign in with a password").SemiBold(), TextBox().SetPlaceholder("Email").AriaLabel("Email"), TextBox().SetPlaceholder("Password").Password(canReveal: true).AriaLabel("Password")),
                         VerticalSeparator("or"),
                         VStack().Grow().Children(TextBlock("Sign in with a link").SemiBold(), Button("Email me a link").Primary())),
                     SampleSubTitle("Label position and tone"),
