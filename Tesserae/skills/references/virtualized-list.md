@@ -19,7 +19,7 @@ Configuration is via the constructor params plus the fluent methods below.
 
 - `.WithListItems(IEnumerable<IComponent>)` — replace the items with the full dataset (only visible pages render) and scroll back to the top. Call again to refresh; an empty sequence clears the list and shows the empty message.
 - `.WithEmptyMessage(Func<IComponent>)` — placeholder shown when the collection is empty.
-- `.Height(unitSize)` — sets the scroll viewport height (required for scrolling).
+- `.Height(unitSize)` — sets the scroll viewport height, filled with as many pages as it shows. Without one the list is one page tall.
 - Constructor `rowsPerPage` / `columnsPerRow` — page granularity and grid columns.
 
 ## Example

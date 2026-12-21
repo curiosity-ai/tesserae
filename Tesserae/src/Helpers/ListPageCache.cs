@@ -89,7 +89,6 @@ namespace Tesserae
         {
             if (_pageCache.ContainsKey(pageNumberToRetrieve))
             {
-                console.log($"Retrieved page number {pageNumberToRetrieve} from cache");
                 return _pageCache.GetValueOrDefault(pageNumberToRetrieve);
             }
 
