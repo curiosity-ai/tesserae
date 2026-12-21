@@ -81,7 +81,7 @@ namespace Tesserae
                     var columnIndex = column;
                     var rowIndex    = row;
 
-                    var btn = Button().HS().WS().Class("tss-gridpicker-button").OnClick(() =>
+                    var btn = Button().InField().HS().WS().Class("tss-gridpicker-button").OnClick(() =>
                     {
                         NextState(columnIndex, rowIndex);
                     });
@@ -131,8 +131,15 @@ namespace Tesserae
                 return;
             }
 
-            // The last track is the space below the cells, where the scrollbar goes
-            var scroller = Grid(columns.Skip(1).ToArray()).Class("tss-gridpicker-cells").AlignItemsCenter().Gap(2.px()).FlowColumn().Children(cells);
+            // The last track is the space below the cells, where the scrollbar goes, so each cell says which one it is on
+            for (var i = 0; i < cells.Count; i++)
+            {
+                var style = cells[i].Render().style;
+                style.gridColumn = (i / (_rows + 1) + 1).ToString();
+                style.gridRow    = (i % (_rows + 1) + 1).ToString();
+            }
+
+            var scroller = Grid(columns.Skip(1).ToArray()).Class("tss-gridpicker-cells").AlignItemsCenter().Gap(2.px()).Children(cells);
 
             _stack.Add(Grid(new[] { columns[0], CellsTrack(columns) }, rows.Concat(new[] { 14.px() }).ToArray())
                .Class("tss-gridpicker-grid").AlignItemsCenter()

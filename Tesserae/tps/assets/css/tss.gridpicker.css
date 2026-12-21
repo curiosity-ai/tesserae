@@ -52,6 +52,12 @@
     overscroll-behavior-x: contain;
 }
 
+/* A row height the application gave is the cell's height too. The toolkit's taller buttons on a phone (tss.mobile.css) would
+   run over the row below. */
+.tss-gridpicker:not(.tss-gridpicker-auto-rows) .tss-gridpicker-button.tss-btn.tss-btn {
+    min-height: 0 !important;
+}
+
 /* Without columns of its own the picker shares the width it has. On a phone that leaves a cell a few pixels wide and a
    name cut to a letter, so there the columns are as wide as their names and scroll, and a cell is a finger's size. */
 @media (max-width: 640px) {
@@ -69,7 +75,13 @@
         contain: inline-size;
     }
 
-    .tss-gridpicker-auto-rows .tss-gridpicker-button {
-        min-height: 44px;
+    .tss-gridpicker.tss-gridpicker-auto-rows .tss-gridpicker-button.tss-btn.tss-btn {
+        min-height: 44px !important;
+    }
+
+    .tss-gridpicker-auto-rows .tss-gridpicker-row-title {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
     }
 }
