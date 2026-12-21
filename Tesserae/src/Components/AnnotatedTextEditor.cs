@@ -11,8 +11,14 @@ namespace Tesserae
     /// A multi-line text editor that supports inline annotations / highlights over user-entered prose.
     /// </summary>
     [Transpose.Name("tss.AnnotatedTextEditor")]
-    public class AnnotatedTextEditor : IComponent, IHasBackgroundColor, ITabIndex
+    public class AnnotatedTextEditor : IComponent, IHasBackgroundColor, ITabIndex, ICanValidate<AnnotatedTextEditor>, IAccessibility
     {
+        // A name set from outside goes on the text area, which is what gets the focus, and not on the element around it.
+        string IAccessibility.AriaRole        { set => _textarea.setAttribute("role",             value); }
+        string IAccessibility.AriaLabel       { set => _textarea.setAttribute("aria-label",       value); }
+        string IAccessibility.AriaLabelledBy  { set => _textarea.setAttribute("aria-labelledby",  value); }
+        string IAccessibility.AriaDescribedBy { set => _textarea.setAttribute("aria-describedby", value); }
+
         public class Entity
         {
             /// <summary>
@@ -157,6 +163,7 @@ namespace Tesserae
                 _rawText = _textarea.value;
                 HideHoverTag();
                 TextChanged?.Invoke(this, _textarea.value);
+                _field?.RaiseChanged();
                 RenderHighlights();
                 TriggerAnnotate();
             });
@@ -201,6 +208,7 @@ namespace Tesserae
                 _textarea.value = NormalizeNewlines(value);
                 HideHoverTag();
                 TextChanged?.Invoke(this, _textarea.value);
+                _field?.RaiseChanged();
                 RenderHighlights();
                 TriggerAnnotate();
             }
@@ -363,6 +371,33 @@ namespace Tesserae
         /// Renders the component's root HTML element.
         /// </summary>
         public HTMLElement Render() => _container;
+
+        private FieldValidation _field;
+
+        private FieldValidation Field => _field ?? (_field = new FieldValidation(_container, new HTMLElement[] { _textarea }, inside: true));
+
+        /// <summary>
+        /// Gets or sets the validation error message displayed beneath the component.
+        /// </summary>
+        public string Error
+        {
+            get => Field.Error;
+            set => Field.Error = value;
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is currently in an invalid state.
+        /// </summary>
+        public bool IsInvalid
+        {
+            get => Field.IsInvalid;
+            set => Field.IsInvalid = value;
+        }
+
+        /// <summary>
+        /// Attaches a handler to the component's value-changed event. This is what validation listens to.
+        /// </summary>
+        public void Attach(ComponentEventHandler<AnnotatedTextEditor> handler) => Field.Attach(() => handler(this));
 
         /// <summary>
         /// Configures the trigger annotate on the component.

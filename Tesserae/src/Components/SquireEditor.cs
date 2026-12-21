@@ -23,8 +23,14 @@ namespace Tesserae
     /// removed as well: an email's stylesheet would otherwise apply to the whole page.</para>
     /// </remarks>
     [Transpose.Name("tss.SquireEditor")]
-    public sealed class SquireEditor : IComponent
+    public sealed class SquireEditor : IComponent, ICanValidate<SquireEditor>, IAccessibility
     {
+        // A name set from outside goes on the editable area, which is what gets the focus, and not on the element around it.
+        string IAccessibility.AriaRole        { set => _root.setAttribute("role",             value); }
+        string IAccessibility.AriaLabel       { set => _root.setAttribute("aria-label",       value); }
+        string IAccessibility.AriaLabelledBy  { set => _root.setAttribute("aria-labelledby",  value); }
+        string IAccessibility.AriaDescribedBy { set => _root.setAttribute("aria-describedby", value); }
+
         private readonly HTMLElement _root;
         private readonly HTMLElement _scroller;
         private readonly HTMLElement _cursorLayer;
@@ -125,6 +131,9 @@ namespace Tesserae
             _initialMarkdown = null;
             _initialHtml     = null;
 
+            // Squire makes the content editable when it is created, whatever was asked for before it loaded.
+            ApplyEnabled();
+
             _squire.onInput(_ => OnInput());
             _squire.onPathChange(_ => UpdateToolbarState());
             _squire.onSelectionChange(_ => SelectionChanged?.Invoke(this));
@@ -134,7 +143,7 @@ namespace Tesserae
 
             if (_showToolbar) BuildToolbar();
 
-            _squire.moveCursorToStart();
+            if (_isEnabled) _squire.moveCursorToStart();
             if (_focusOnReady) Focus();
 
             _ready.TrySetResult(true);
@@ -162,6 +171,7 @@ namespace Tesserae
         private void OnInput()
         {
             InputChanged?.Invoke(this);
+            _field?.RaiseChanged();
 
             window.clearTimeout(_changeTimeout);
             _changeTimeout = window.setTimeout(_ => Changed?.Invoke(this), _changeDelay);
@@ -260,6 +270,71 @@ namespace Tesserae
         #endregion
 
         #region Configuration
+
+        private bool _isEnabled = true;
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is interactive (enabled).
+        /// </summary>
+        public bool IsEnabled
+        {
+            get => _isEnabled;
+            set
+            {
+                _isEnabled = value;
+                ApplyEnabled();
+            }
+        }
+
+        /// <summary>
+        /// Disables the editor: the content can be read and selected but not edited, and the toolbar is off. Code can still change it.
+        /// </summary>
+        public SquireEditor Disabled(bool value = true)
+        {
+            IsEnabled = !value;
+            return this;
+        }
+
+        private void ApplyEnabled()
+        {
+            _container.UpdateClassIf(!_isEnabled, "tss-disabled");
+
+            if (_isEnabled) _root.removeAttribute("aria-disabled");
+            else _root.setAttribute("aria-disabled", "true");
+
+            // The whole bar, whatever is put in it: the application's own buttons and the menus too.
+            if (_isEnabled) _toolbar.Render().removeAttribute("inert");
+            else _toolbar.Render().setAttribute("inert", "");
+
+            if (_squire != null) _root.setAttribute("contenteditable", _isEnabled ? "true" : "false");
+        }
+
+        private FieldValidation _field;
+
+        private FieldValidation Field => _field ?? (_field = new FieldValidation(_container, new HTMLElement[] { _root }, inside: true));
+
+        /// <summary>
+        /// Gets or sets the validation error message displayed beneath the component.
+        /// </summary>
+        public string Error
+        {
+            get => Field.Error;
+            set => Field.Error = value;
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is currently in an invalid state.
+        /// </summary>
+        public bool IsInvalid
+        {
+            get => Field.IsInvalid;
+            set => Field.IsInvalid = value;
+        }
+
+        /// <summary>
+        /// Attaches a handler to the component's value-changed event. This is what validation listens to.
+        /// </summary>
+        public void Attach(ComponentEventHandler<SquireEditor> handler) => Field.Attach(() => handler(this));
 
         /// <summary>Sets the texts the toolbar shows, for a host that translates its interface.</summary>
         public SquireEditor Texts(SquireEditorText text)
@@ -575,14 +650,14 @@ namespace Tesserae
 
             Button ToolButton(UIcons icon, string label, Action onClick)
             {
-                var b = Button().SetIcon(icon).NoMinSize().W(32).H(32).Class("tss-squire-button").OnClick(() => onClick());
+                var b = Button().InField().SetIcon(icon).NoMinSize().W(32).H(32).Class("tss-squire-button").OnClick(() => onClick());
                 if (!string.IsNullOrEmpty(label)) b.Tooltip(label).AriaLabel(label);
                 return b;
             }
 
             Button Menu(UIcons icon, string label, IComponent content, int maxWidth)
             {
-                var b = Button().SetIcon(icon).NoMinSize().W(32).H(32).Class("tss-squire-button")
+                var b = Button().InField().SetIcon(icon).NoMinSize().W(32).H(32).Class("tss-squire-button")
                    .Tooltip(content, interactive: true, placement: TooltipPlacement.Top, delayHide: 200, maxWidth: maxWidth, hideOnClick: false);
                 if (!string.IsNullOrEmpty(label)) b.AriaLabel(label);
                 return b;
@@ -593,10 +668,10 @@ namespace Tesserae
             _underline = ToolButton(UIcons.Underline, _text.Underline, () => Toggle("U", RemoveUnderline, Underline));
 
             var heading = Menu(UIcons.Heading, _text.Heading, VStack().AlignItemsCenter().H(200).W(160).ScrollY().Children(
-                Button(_text.Heading1).LessPadding().Large().WS().TextCenter().NoMinSize().MinHeight(32.px()).OnClick(() => { SetHeading(1); CloseMenu(); }),
-                Button(_text.Heading2).LessPadding().MediumPlus().WS().TextCenter().NoMinSize().MinHeight(32.px()).OnClick(() => { SetHeading(2); CloseMenu(); }),
-                Button(_text.Heading3).LessPadding().Medium().WS().TextCenter().NoMinSize().MinHeight(32.px()).OnClick(() => { SetHeading(3); CloseMenu(); }),
-                Button(_text.Normal).LessPadding().WS().TextCenter().NoMinSize().MinHeight(32.px()).OnClick(() => { SetHeading(0); CloseMenu(); })), 220);
+                Button(_text.Heading1).InField().LessPadding().Large().WS().TextCenter().NoMinSize().MinHeight(32.px()).OnClick(() => { SetHeading(1); CloseMenu(); }),
+                Button(_text.Heading2).InField().LessPadding().MediumPlus().WS().TextCenter().NoMinSize().MinHeight(32.px()).OnClick(() => { SetHeading(2); CloseMenu(); }),
+                Button(_text.Heading3).InField().LessPadding().Medium().WS().TextCenter().NoMinSize().MinHeight(32.px()).OnClick(() => { SetHeading(3); CloseMenu(); }),
+                Button(_text.Normal).InField().LessPadding().WS().TextCenter().NoMinSize().MinHeight(32.px()).OnClick(() => { SetHeading(0); CloseMenu(); })), 220);
 
             _link          = ToolButton(UIcons.Link,           _text.InsertLink,   () => { if (HasFormat("A")) RemoveLink(); else AskForLink(); });
             _unorderedList = ToolButton(UIcons.List,           _text.BulletList,   () => Toggle("UL", RemoveList, MakeUnorderedList));
@@ -684,7 +759,7 @@ namespace Tesserae
                 ContextMenuItem(px + " px").OnClick(() => { menu.Hide(); SetFontSize(px); _squire?.focus(); })).ToArray());
 
             var colorMenu = ContextMenu().Items(ContextMenuItem(HStack().Wrap().W(192).Children(
-                colors.Select(c => Button().NoMinSize().W(28).H(28).MinHeight(28.px()).Background(c).AriaLabel(c).Class("tss-squire-swatch").OnClick(() =>
+                colors.Select(c => Button().InField().NoMinSize().W(28).H(28).MinHeight(28.px()).Background(c).AriaLabel(c).Class("tss-squire-swatch").OnClick(() =>
                 {
                     menu.Hide();
                     SetTextColor(c);

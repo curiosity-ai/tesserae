@@ -28,6 +28,8 @@ Bring factories into scope with `using static Tesserae.UI;`.
   = Enter only).
 - `.WithNormalizer(Func<string,string>)` — transform/reject values (default `Trim`).
 - `.OnTagAdded(h)` / `.OnTagRemoved(h)` / `.OnChange(h)` — change callbacks.
+- `.Disabled(bool = true)` / `.IsEnabled` — disable the control. Code can still change it.
+- `.Validation(c => error-or-null, validator)` — a rule, its message on a reserved line below; see `validator.md`.
 
 Keyboard: Enter or a delimiter adds the typed tag, Backspace in the empty entry removes the last one.
 

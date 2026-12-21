@@ -32,6 +32,8 @@ namespace Tesserae.Tests.Samples
                         Label("With default color (Blue)").SetContent(ColorPicker(Color.FromString("#0078d4")).Width(50.px())),
                         Label("Disabled state").Disabled().SetContent(ColorPicker().Disabled().Width(50.px()))
                     ),
+                    SampleSubTitle("Hex Code and Swatches"),
+                    Label("Brand color").SetContent(ColorPicker(Color.FromString("#0029E7")).WithHex().Swatches("#0029E7", "#FF4F1F", "#0E8A5F", "#F2B705", "#7A3FF2", "#1B1D22").Width(260.px())),
                     SampleSubTitle("Validation"),
                     VStack().Children(
                         Label("Light color required").SetContent(ColorPicker().Validation(Validation.LightColor).Width(50.px())),
@@ -39,7 +41,7 @@ namespace Tesserae.Tests.Samples
                     ),
                     SampleSubTitle("Interactive Example"),
                     Label("Badge color").SetContent(ColorPicker(Color.FromString("#ffd166")).Var(out var cp2).Width(50.px())),
-                    Badge("Preview").Var(out var preview).MT(8)
+                    Badge("Preview").Foreground("#1b1d22").Var(out var preview).MT(8)
                 )).SetTitle("Usage")))
                .SeeAlso(typeof(ColorsSample), typeof(ColorPaletteSample), typeof(GradientsSample), typeof(ThemeBuilderSample));
 

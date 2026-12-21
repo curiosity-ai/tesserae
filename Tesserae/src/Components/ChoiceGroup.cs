@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 
@@ -8,11 +9,12 @@ namespace Tesserae
     /// A group of radio-style choices of which exactly one may be selected at a time.
     /// </summary>
     [Transpose.Name("tss.ChoiceGroup")]
-    public sealed class ChoiceGroup : ComponentBase<ChoiceGroup, HTMLDivElement>, IContainer<ChoiceGroup, ChoiceGroup.Choice>, IBindableComponent<ChoiceGroup.Choice>
+    public sealed class ChoiceGroup : ComponentBase<ChoiceGroup, HTMLDivElement>, IContainer<ChoiceGroup, ChoiceGroup.Choice>, IBindableComponent<ChoiceGroup.Choice>, ICanValidate<ChoiceGroup>
     {
         private readonly string                     _name;
         private readonly TextBlock                  _header;
         private readonly SettableObservable<Choice> _selectedOption;
+        private readonly List<Choice>               _choices = new List<Choice>();
         private static   int                        _count = 0;
         /// <summary>
         /// Initializes a new instance of this class.
@@ -85,6 +87,8 @@ namespace Tesserae
         public void Add(Choice component)
         {
             component.Name(_name);
+            component.SetGroupEnabled(IsEnabled);
+            _choices.Add(component);
             InnerElement.appendChild(component.Render());
 
             component.OnSelected(OnChoiceSelected);
@@ -100,7 +104,9 @@ namespace Tesserae
         {
             var container = InnerElement;
             ClearChildren(container);
+            _choices.Clear();
             InnerElement.appendChild(_header.Render());
+            _field?.Restore();
         }
 
         /// <summary>
@@ -109,6 +115,9 @@ namespace Tesserae
         public void Replace(Choice newComponent, Choice oldComponent)
         {
             newComponent.Name(_name);
+            newComponent.SetGroupEnabled(IsEnabled);
+            _choices.Remove(oldComponent);
+            _choices.Add(newComponent);
             InnerElement.replaceChild(newComponent.Render(), oldComponent.Render());
             newComponent.OnSelected(OnChoiceSelected);
 
@@ -152,7 +161,10 @@ namespace Tesserae
 
         private void OnChoiceSelected(Choice sender)
         {
-            if (Select(sender)) RaiseOnChange(ev: null);
+            if (!Select(sender)) return;
+
+            RaiseOnChange(ev: null);
+            _field?.RaiseChanged();
         }
 
         // Makes it the selected one without telling OnChange, which is for what the user picked.
@@ -168,6 +180,59 @@ namespace Tesserae
 
             return true;
         }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is interactive (enabled).
+        /// </summary>
+        public bool IsEnabled
+        {
+            get => !InnerElement.classList.contains("tss-disabled");
+            set
+            {
+                InnerElement.UpdateClassIf(!value, "tss-disabled");
+
+                if (value) InnerElement.removeAttribute("aria-disabled");
+                else InnerElement.setAttribute("aria-disabled", "true");
+
+                foreach (var choice in _choices) choice.SetGroupEnabled(value);
+            }
+        }
+
+        /// <summary>
+        /// Disables every option of the group. An option disabled on its own stays disabled when the group is enabled again.
+        /// </summary>
+        public ChoiceGroup Disabled(bool value = true)
+        {
+            IsEnabled = !value;
+            return this;
+        }
+
+        private FieldValidation _field;
+
+        private FieldValidation Field => _field ?? (_field = new FieldValidation(InnerElement, new HTMLElement[] { InnerElement }));
+
+        /// <summary>
+        /// Gets or sets the validation error message displayed beneath the component.
+        /// </summary>
+        public string Error
+        {
+            get => Field.Error;
+            set => Field.Error = value;
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is currently in an invalid state.
+        /// </summary>
+        public bool IsInvalid
+        {
+            get => Field.IsInvalid;
+            set => Field.IsInvalid = value;
+        }
+
+        /// <summary>
+        /// Attaches a handler to the component's value-changed event. This is what validation listens to.
+        /// </summary>
+        public void Attach(ComponentEventHandler<ChoiceGroup> handler) => Field.Attach(() => handler(this));
 
         /// <summary>
         /// Returns the component's state as a(n) observable.
@@ -187,6 +252,7 @@ namespace Tesserae
             // on real user input. Programmatically toggling @checked doesn't echo, so put the
             // selection into the group here - without OnChange, which would take it for the user's.
             Select(value);
+            _field?.RaiseBound();
         }
 
         public enum ChoiceGroupOrientation
@@ -227,24 +293,29 @@ namespace Tesserae
             /// </summary>
             public bool IsEnabled
             {
-                get { return !_label.classList.contains("tss-disabled"); }
+                get { return _isEnabled && _isGroupEnabled; }
                 set
                 {
-                    if (value != IsEnabled)
-                    {
-                        if (value)
-                        {
-                            _label.classList.remove("tss-disabled");
-                        }
-                        else
-                        {
-                            _label.classList.add("tss-disabled");
-                        }
-
-                        // The class only draws it: without the attribute the arrow keys still picked a disabled option.
-                        InnerElement.disabled = !value;
-                    }
+                    _isEnabled = value;
+                    UpdateEnabled();
                 }
+            }
+
+            private bool _isEnabled      = true;
+            private bool _isGroupEnabled = true;
+
+            internal void SetGroupEnabled(bool value)
+            {
+                _isGroupEnabled = value;
+                UpdateEnabled();
+            }
+
+            private void UpdateEnabled()
+            {
+                _label.UpdateClassIf(!IsEnabled, "tss-disabled");
+
+                // The class only draws it: without the attribute the arrow keys still picked a disabled option.
+                InnerElement.disabled = !IsEnabled;
             }
 
             /// <summary>

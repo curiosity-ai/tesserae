@@ -94,6 +94,7 @@
 
     .tss-toggle-container.tss-disabled,
     .tss-toggle-container.tss-disabled .tss-toggle-text,
+    .tss-toggle-container.tss-disabled .tss-toggle-text > .tss-textblock,
     .tss-toggle-container.tss-disabled .tss-toggle-text > .tss-fontcolor-default {
         color: var(--tss-disabled-foreground-color);
         cursor: default;
@@ -102,6 +103,14 @@
         .tss-toggle-container.tss-disabled .tss-toggle-mark {
             background-color: var(--tss-disabled-background-color);
             border-color: var(--tss-disabled-foreground-color);
+        }
+
+        .tss-toggle-container.tss-disabled .tss-toggle-mark:after {
+            background-color: var(--tss-disabled-foreground-color);
+        }
+
+        .tss-toggle-container.tss-disabled input:checked ~ .tss-toggle-mark:after {
+            background-color: var(--tss-disabled-background-color);
         }
 
         .tss-toggle-container.tss-disabled input:checked ~ .tss-toggle-mark {

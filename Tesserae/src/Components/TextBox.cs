@@ -2,6 +2,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using static Tesserae.UI;
+using static TNT.T;
 using static Transpose.Core.dom;
 
 namespace Tesserae
@@ -58,9 +59,11 @@ namespace Tesserae
         /// <summary>Gets or sets whether the text box is in password mode.</summary>
         public bool IsPassword
         {
-            get => InnerElement.type == "password";
+            get => InnerElement.type == "password" || _isRevealed;
             set
             {
+                _isRevealed = false;
+
                 if (value)
                 {
                     InnerElement.type = "password";
@@ -69,6 +72,8 @@ namespace Tesserae
                 {
                     InnerElement.type = string.Empty;
                 }
+
+                ShowRevealState();
             }
         }
 
@@ -166,6 +171,91 @@ namespace Tesserae
         {
             IsPassword = true;
             return this;
+        }
+
+        /// <summary>
+        /// Configures the input as a password, with a button at the end of the field that shows what was typed and hides it
+        /// again. The text has room for the button from the start, so it does not move. Submitting the form hides the password.
+        /// </summary>
+        /// <param name="canReveal">Whether the field has the button.</param>
+        public TextBox Password(bool canReveal)
+        {
+            if (canReveal) AddReveal();
+            else RemoveReveal();
+
+            return Password();
+        }
+
+        private Button _reveal;
+        private bool   _isRevealed;
+
+        private void AddReveal()
+        {
+            if (_reveal is object) return;
+
+            _reveal = Button().InField().NoBorder().NoBackground().Class("tss-textbox-dictate-btn").Class("tss-textbox-reveal-btn").AriaLabel("Show password".t());
+            _reveal.OnClick((_, e) =>
+            {
+                e.stopPropagation();
+                SetRevealed(!_isRevealed);
+            });
+
+            // The press leaves the focus and the selection where they are: in the field, for whoever is typing
+            _reveal.Render().addEventListener("mousedown", e => e.preventDefault());
+
+            Render().classList.add("tss-textbox-has-reveal");
+            Render().appendChild(_reveal.Render());
+            EnabledChanged = ShowRevealState;
+
+            // Neither is wanted for a password, and both start once the browser sees plain text
+            InnerElement.spellcheck = false;
+            InnerElement.setAttribute("autocapitalize", "off");
+        }
+
+        private void RemoveReveal()
+        {
+            if (_reveal is null) return;
+
+            _reveal.RemoveTooltip();
+            _reveal.Render().remove();
+            _reveal        = null;
+            _isRevealed    = false;
+            EnabledChanged = null;
+
+            Render().classList.remove("tss-textbox-has-reveal");
+        }
+
+        private void SetRevealed(bool revealed)
+        {
+            if (_isRevealed == revealed) return;
+
+            // Changing the type puts the caret at the start
+            var start = InnerElement.selectionStart;
+            var end   = InnerElement.selectionEnd;
+
+            _isRevealed       = revealed;
+            InnerElement.type = revealed ? "text" : "password";
+            InnerElement.setSelectionRange(start ?? 0, end ?? 0);
+            ShowRevealState();
+
+            // A form that is sent with the password showing would leave it on the screen, and have the browser remember it as plain text
+            if (revealed) InnerElement.form?.addEventListener("submit", _ => SetRevealed(false), new AddEventListenerOptions { once = true });
+        }
+
+        private void ShowRevealState()
+        {
+            if (_reveal is null) return;
+
+            var button = _reveal.Render().As<HTMLButtonElement>();
+
+            button.disabled      = !IsEnabled;
+            button.style.display = IsPassword ? "" : "none";
+
+            // aria-pressed carries the state, so the name stays the same in both
+            _reveal.SetIcon(_isRevealed ? UIcons.EyeCrossed : UIcons.Eye);
+            button.setAttribute("aria-pressed", _isRevealed ? "true" : "false");
+            _reveal.RemoveTooltip();
+            _reveal.Tooltip(_isRevealed ? "Hide".t() : "Show".t());
         }
 
         /// <summary>Sets the text box input type to <c>email</c>.</summary>

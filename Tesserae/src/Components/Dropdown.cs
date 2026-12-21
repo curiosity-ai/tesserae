@@ -263,21 +263,33 @@ namespace Tesserae
             get => !_container.classList.contains("tss-disabled");
             set
             {
-                if (value)
-                {
-                    _container.classList.remove("tss-disabled");
-                }
-                else
-                {
-                    _container.classList.add("tss-disabled");
-                }
-
-                // Drawn as disabled is not enough: the box is a div, so what a disabled control says is said here.
-                InnerElement.tabIndex = value ? _tabIndex : -1;
-
-                if (value) InnerElement.removeAttribute("aria-disabled");
-                else InnerElement.setAttribute("aria-disabled", "true");
+                _isDisabled   = !value;
+                _isOutOfItems = false;
+                ApplyEnabled();
             }
+        }
+
+        // Two reasons to be disabled, kept apart so that options arriving ends the one they are about and not the other.
+        private bool _isDisabled;
+        private bool _isOutOfItems;
+
+        private void SetOutOfItems(bool value)
+        {
+            _isOutOfItems = value;
+            ApplyEnabled();
+        }
+
+        private void ApplyEnabled()
+        {
+            var value = !_isDisabled && !_isOutOfItems;
+
+            _container.UpdateClassIf(!value, "tss-disabled");
+
+            // Drawn as disabled is not enough: the box is a div, so what a disabled control says is said here.
+            InnerElement.tabIndex = value ? _tabIndex : -1;
+
+            if (value) InnerElement.removeAttribute("aria-disabled");
+            else InnerElement.setAttribute("aria-disabled", "true");
         }
 
         /// <summary>
@@ -710,7 +722,7 @@ namespace Tesserae
 
             // Options arrive through the search box, so an empty seed list is not "no options available":
             // keep the box enabled (it is how the User reaches the search) and the message hidden.
-            Disabled(false);
+            SetOutOfItems(false);
             _noItemsSpan.style.display = "none";
 
             // With no seed Items() call nothing has drawn the selected-items bar yet, so the placeholder would never show.
@@ -836,13 +848,13 @@ namespace Tesserae
             // so an empty list must not disable it or claim there is nothing to pick.
             if (children.Any() || _asyncSearcher is object)
             {
-                Disabled(false);
+                SetOutOfItems(false);
                 _noItemsSpan.style.display = "none";
             }
             else
             {
                 Hide();
-                Disabled(true);
+                SetOutOfItems(true);
                 _noItemsSpan.style.display = "";
             }
 
@@ -894,7 +906,7 @@ namespace Tesserae
 
             UpdateStateBasedUponCurrentSelections();
 
-            Disabled(false);
+            SetOutOfItems(false);
             _noItemsSpan.style.display = "none";
 
             return this;
@@ -914,7 +926,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Disables the component.
+        /// Disables the component. It stays disabled while its options change, until it is enabled again. A dropdown without
+        /// options is disabled on its own, and enabled again when it gets some.
         /// </summary>
         public Dropdown Disabled(bool value = true)
         {

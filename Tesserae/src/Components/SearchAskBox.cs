@@ -241,9 +241,9 @@ namespace Tesserae
 
             InnerElement = UI.TextArea(Att("tss-searchaskbox-input", placeholder: placeholder ?? string.Empty, ariaLabel: placeholder));
             InnerElement.rows = 1;
-            InnerElement.setAttribute("role", "combobox");
+            // A text area may not be a combobox. It stays the text field it is, and points at the list and at the row it is on.
             InnerElement.setAttribute("aria-autocomplete", "list");
-            InnerElement.setAttribute("aria-expanded", "false");
+            InnerElement.setAttribute("aria-haspopup", "listbox");
             InnerElement.setAttribute("aria-controls", _listId);
 
             var apple = IsApple();
@@ -324,6 +324,34 @@ namespace Tesserae
                 InnerElement.value = value ?? string.Empty;
                 Refresh();
             }
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is interactive (enabled).
+        /// </summary>
+        public bool IsEnabled
+        {
+            get => !InnerElement.disabled;
+            set
+            {
+                InnerElement.disabled = !value;
+                _container.UpdateClassIf(!value, "tss-disabled");
+
+                if (!value) HideSuggestions();
+
+                foreach (var button in _chipsRow.querySelectorAll("button")) button.As<HTMLButtonElement>().disabled = !value;
+
+                Refresh();
+            }
+        }
+
+        /// <summary>
+        /// Disables the box: no typing, no doors, no removing a chip.
+        /// </summary>
+        public SearchAskBox Disabled(bool value = true)
+        {
+            IsEnabled = !value;
+            return this;
         }
 
         /// <summary>Sets the tab index of the field.</summary>
@@ -794,7 +822,6 @@ namespace Tesserae
 
             _suggestionsPanel.hidden = false;
             PlaceSuggestions();
-            InnerElement.setAttribute("aria-expanded", "true");
             Highlight(0);
         }
 
@@ -860,7 +887,6 @@ namespace Tesserae
                 document.removeEventListener("scroll", _reposition, true);
             }
 
-            InnerElement.setAttribute("aria-expanded", "false");
             InnerElement.removeAttribute("aria-activedescendant");
         }
 
@@ -981,8 +1007,8 @@ namespace Tesserae
             _searchDoor.tabIndex = searchOpen ? 0 : -1;
             _askDoor.tabIndex    = askOpen    ? 0 : -1;
 
-            _searchDoor.disabled = !searchOpen || (!hasText && _chips.Count == 0);
-            _askDoor.disabled    = !askOpen || !hasText || !_askAllowed;
+            _searchDoor.disabled = !IsEnabled || !searchOpen || (!hasText && _chips.Count == 0);
+            _askDoor.disabled    = !IsEnabled || !askOpen || !hasText || !_askAllowed;
             _container.classList.toggle("tss-searchaskbox-has-text", hasText);
 
             //A disabled button raises no pointer events, so the reason is said by the element round it: the door

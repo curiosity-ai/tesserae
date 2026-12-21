@@ -11,8 +11,14 @@ namespace Tesserae
     /// loading and free-text entry.
     /// </summary>
     [Transpose.Name("tss.Picker")]
-    public sealed class Picker<TPickerItem> : IComponent, ITabIndex, IObservableListComponent<TPickerItem>, IRoundedStyle where TPickerItem : class, IPickerItem
+    public sealed class Picker<TPickerItem> : IComponent, ITabIndex, IObservableListComponent<TPickerItem>, IRoundedStyle, ICanValidate<Picker<TPickerItem>>, IAccessibility where TPickerItem : class, IPickerItem
     {
+        // A name set from outside goes on the search box, which is what gets the focus, and not on the element around it.
+        string IAccessibility.AriaRole        { set => _textBox.InnerElement.setAttribute("role",             value); }
+        string IAccessibility.AriaLabel       { set => _textBox.InnerElement.setAttribute("aria-label",       value); }
+        string IAccessibility.AriaLabelledBy  { set => _textBox.InnerElement.setAttribute("aria-labelledby",  value); }
+        string IAccessibility.AriaDescribedBy { set => _textBox.InnerElement.setAttribute("aria-describedby", value); }
+
         private event ComponentEventHandler<Picker<TPickerItem>, ItemPickedEvent> SelectedItem;
 
         private readonly ObservableList<TPickerItem> _pickerItems = new ObservableList<TPickerItem>();
@@ -162,6 +168,63 @@ namespace Tesserae
         /// </summary>
         public HTMLElement Render() => _container;
 
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is interactive (enabled).
+        /// </summary>
+        public bool IsEnabled
+        {
+            get => _textBox.IsEnabled;
+            set
+            {
+                _textBox.IsEnabled = value;
+                _container.UpdateClassIf(!value, "tss-disabled");
+
+                foreach (var button in _selectionsElement.querySelectorAll("button")) button.As<HTMLButtonElement>().disabled = !value;
+
+                if (!value) HideSuggestions();
+            }
+        }
+
+        /// <summary>
+        /// Disables the component.
+        /// </summary>
+        public Picker<TPickerItem> Disabled(bool value = true)
+        {
+            IsEnabled = !value;
+            return this;
+        }
+
+        private FieldValidation _field;
+
+        private FieldValidation Field => _field ?? (_field = new FieldValidation(_container, new HTMLElement[] { _textBox.InnerElement }));
+
+        /// <summary>
+        /// Gets or sets the validation error message displayed beneath the component.
+        /// </summary>
+        public string Error
+        {
+            get => Field.Error;
+            set => Field.Error = value;
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is currently in an invalid state.
+        /// </summary>
+        public bool IsInvalid
+        {
+            get => Field.IsInvalid;
+            set
+            {
+                Field.IsInvalid = value;
+                _textBoxElement.UpdateClassIf(value, "tss-invalid"); // Drawn as any invalid text box is
+            }
+        }
+
+        /// <summary>
+        /// Attaches a handler to the component's value-changed event: an item picked or removed. This is what validation listens to.
+        /// </summary>
+        public void Attach(ComponentEventHandler<Picker<TPickerItem>> handler) => Field.Attach(() => handler(this));
+
         private void CreatePicker(HTMLElement pickerContainer)
         {
             _container.appendChild(pickerContainer);
@@ -197,7 +260,7 @@ namespace Tesserae
         {
             window.clearTimeout(_hideSugestionsTimeout);
             window.clearTimeout(_debounce);
-            _debounce = window.setTimeout(_ => ShowSuggestions(), _debounceTimeout);
+            _debounce = window.setTimeout(_ => { if (IsEnabled) ShowSuggestions(); }, _debounceTimeout);
         }
 
         private void OnTextBoxKeyDown(KeyboardEvent e)
@@ -333,6 +396,7 @@ namespace Tesserae
                 {
                     StopEvent(e);
                     CreateSelection(suggestion);
+                    _field?.RaiseChanged();
                 };
 
                 _suggestionsLayer.SuggestionsContent.appendChild(suggestionContainerElement);
@@ -367,14 +431,17 @@ namespace Tesserae
             var selectionContainerElement = Div(Att("tss-picker-selection"));
             var selectionComponent        = selectedItem.Render();
 
-            var removeButton = Button()
+            var removeButton = Button().InField()
                .Link()
                .SetIcon(UIcons.Cross, size: TextSize.Tiny, color: "var(--tss-default-foreground-color)")
                .OnClick((_, __) =>
                 {
                     UpdateSelection(selectedItem, false);
                     selectionContainerElement.remove();
+                    _field?.RaiseChanged();
                 }).Render();
+
+            removeButton.As<HTMLButtonElement>().disabled = !IsEnabled;
 
             removeButton.classList.add("tss-picker-remove");
             removeButton.setAttribute("aria-label", $"Remove {selectedItem.Name}");

@@ -20,6 +20,8 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - `.SetColor(Color)` — set the color (updates the hex text).
 - `.Text` — the current hex value (e.g. `"#ff0000"`), from the base `Input`.
 - `.OnChange((sender, args) => ...)` — react to selection changes.
+- `.WithHex()` — a field beside the color for reading, typing and pasting its code (`#0029E7`, `0029E7`, `#02E`). Anything else is undone when the field is left.
+- `.Swatches("#0029E7", "#FF4F1F")` — a row of ready colors to pick with one click (one Tab stop, arrow keys). Goes with or without `.WithHex()`.
 - Sizing helpers apply: `.W(48)`, `.H(48)`.
 
 ## Example

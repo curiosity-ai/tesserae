@@ -19,6 +19,7 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - `.SetPlaceholder(text)` — text shown when empty.
 - `.SetAccepts(accepts)` — accepted types, e.g. `".zip,.rar"` or `"image/*"`.
 - `.OnFileSelected((fs, e) => …)` — handler; read `fs.SelectedFile` (`.name`, `.size`).
+- `.Disabled(bool = true)` / `.IsEnabled` — disable the box and its button.
 - `.Required()` / `.NoTextBox()` / `.Reset()`. Implements `ICanValidate` (`Error`, `IsInvalid`, `IsRequired`).
 
 ## FileDropArea configuration
@@ -26,6 +27,8 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - `.Multiple()` — accept multiple files.
 - `.SetAccepts(accepts)` — accepted types.
 - `.OnFilesDropped((sender, File[] files) => …)` — handler. It is called **once per drop** (or once per file-dialog selection) with every file in it, in drop order, so a handler that opens a dialog or starts a batch runs once. Dropped folders are read completely, subfolders included. Without `.Multiple()` the handler gets only the first file.
+- `.Disabled(bool = true)` / `.IsEnabled` — takes no click and no file. A file dropped on it does nothing, rather than having the browser open it.
+- `.Validation(...)` — runs after files were taken; the message has a line inside the area.
 - `.SetContent(IComponent)` / `.OpenFileSelection()` / `.Reset()`.
 
 Both overloads open the file dialog on click. With `FileDropArea(component)`, a click that lands on an interactive element of your own content (`a`, `button`, `input`, `select`, `textarea`, `label`, `[role=button]`, `[role=link]`, `[contenteditable=true]`) runs that element's handler instead, so wrapped content can keep its own buttons.

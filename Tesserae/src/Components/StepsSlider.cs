@@ -10,8 +10,14 @@ namespace Tesserae
     /// </summary>
     /// <typeparam name="T">The type of the steps.</typeparam>
     [Transpose.Name("tss.StepsSlider")]
-    public sealed class StepsSlider<T> : IComponent, IBindableComponent<T> where T : IEquatable<T>
+    public sealed class StepsSlider<T> : IComponent, IBindableComponent<T>, ICanValidate<StepsSlider<T>>, IAccessibility where T : IEquatable<T>
     {
+        // A name set from outside goes on the slider itself, which is what gets the focus, and not on the element around it.
+        string IAccessibility.AriaRole        { set => _slider.InnerElement.setAttribute("role",             value); }
+        string IAccessibility.AriaLabel       { set => _slider.InnerElement.setAttribute("aria-label",       value); }
+        string IAccessibility.AriaLabelledBy  { set => _slider.InnerElement.setAttribute("aria-labelledby",  value); }
+        string IAccessibility.AriaDescribedBy { set => _slider.InnerElement.setAttribute("aria-describedby", value); }
+
         private readonly T[]                   _steps;
         private readonly Slider                _slider;
         private readonly SettableObservable<T> _observable;
@@ -79,7 +85,35 @@ namespace Tesserae
         /// Programmatically sets the selected step as part of a two-way binding.
         /// Values not in the configured step list are ignored.
         /// </summary>
-        public void SetBoundValue(T value) => Value = value;
+        public void SetBoundValue(T value)
+        {
+            var idx = Array.FindIndex(_steps, p => _equalityComparer.Equals(p, value));
+            if (idx >= 0) _slider.SetBoundValue(idx);
+        }
+
+        /// <summary>
+        /// Gets or sets the validation error message displayed beneath the component.
+        /// </summary>
+        public string Error
+        {
+            get => _slider.Error;
+            set => _slider.Error = value;
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is currently in an invalid state.
+        /// </summary>
+        public bool IsInvalid
+        {
+            get => _slider.IsInvalid;
+            set => _slider.IsInvalid = value;
+        }
+
+        /// <summary>
+        /// Attaches a handler to the component's value-changed event. This is what validation listens to.
+        /// </summary>
+        public void Attach(ComponentEventHandler<StepsSlider<T>> handler) => _slider.Attach(_ => handler(this));
+
 
         /// <summary>
         /// Gets or sets whether the slider is enabled.

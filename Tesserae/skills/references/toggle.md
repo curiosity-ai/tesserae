@@ -22,6 +22,7 @@ A physical switch for binary settings. The on/off label updates automatically wi
 - `.Disabled(bool = true)` — enable/disable (or `IsEnabled`).
 - `.AsObservable()` — returns `IObservable<bool>` tracking the checked state.
 - `.Small()` / `.SemiBold()` etc. — `ITextFormating` size/weight.
+- `.Validation(c => error-or-null, validator)` — a rule, its message on a reserved line below; see `validator.md`.
 
 Pair with `UI.Label(...).SetContent(toggle)` to give it a leading caption.
 

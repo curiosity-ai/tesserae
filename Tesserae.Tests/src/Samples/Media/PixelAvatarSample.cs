@@ -624,16 +624,16 @@ namespace Tesserae.Tests.Samples
                 badges[0].PR(12), badges[1].PR(12), badges[2]);
 
             var pickers    = new ColorPicker[PixelAvatarSprites.PaletteSize];
-            var background = ColorPicker(palette.Background).Width(52.px());
-            var colors     = TextBox(palette.ToString()).WS().ReadOnly();
-            var import  = TextBox().WS().SetPlaceholder("Paste 11 colors, or 3 for highlight / base / shadow");
+            var background = ColorPicker(palette.Background).Width(52.px()).AriaLabel("Background");
+            var colors     = TextBox(palette.ToString()).WS().ReadOnly().AriaLabel("Palette");
+            var import  = TextBox().WS().AriaLabel("Import colors").SetPlaceholder("Paste 11 colors, or 3 for highlight / base / shadow");
 
             // The sliders are a non-destructive layer on top of `palette`: they hold a delta that
             // is re-applied from the unshifted colors on every move, so dragging back to 0 restores
             // exactly what was loaded rather than accumulating rounding drift.
-            var hue        = Slider(0, -180, 180, 5).W(220.px());
-            var saturation = Slider(0, -100, 100, 5).W(220.px());
-            var lightness  = Slider(0, -100, 100, 5).W(220.px());
+            var hue        = Slider(0, -180, 180, 5).W(220.px()).AriaLabel("Hue");
+            var saturation = Slider(0, -100, 100, 5).W(220.px()).AriaLabel("Saturation");
+            var lightness  = Slider(0, -100, 100, 5).W(220.px()).AriaLabel("Lightness");
             var hueValue   = TextBlock("0°").Tiny().Secondary().Width(46.px());
             var satValue   = TextBlock("0").Tiny().Secondary().Width(46.px());
             var lightValue = TextBlock("0").Tiny().Secondary().Width(46.px());
@@ -717,7 +717,7 @@ namespace Tesserae.Tests.Samples
             for (byte index = 1; index <= PixelAvatarSprites.PaletteSize; index++)
             {
                 var i      = index;
-                var picker = ColorPicker(palette.ColorAt(i)).Width(52.px());
+                var picker = ColorPicker(palette.ColorAt(i)).Width(52.px()).AriaLabel($"Color {i}");
 
                 pickers[i - 1] = picker;
 

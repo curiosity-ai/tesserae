@@ -18,7 +18,9 @@ know that a submission happened, which is what makes a password manager offer to
   cancelled.
 - `.SetAction(string url)` — the submission URL. Never requested; it scopes the saved credential to this host.
 - `.SetMethod(string)` (default `post`), `.SetName(string)`, `.SetAutoComplete(string)`.
-- `.Submit()` — submit from code. Use it from a `Button`, which is not a submit button by itself.
+- A `Button` inside the form submits it, on a click and on Enter: do not also call `.Submit()` from it, which would submit twice. The buttons
+  inside Tesserae's own fields (show password, browse, dictate) do not submit.
+- `.Submit()` — submit from code, for a button outside the form.
 
 ## Example
 
@@ -26,7 +28,7 @@ know that a submission happened, which is what makes a password manager offer to
 using static Tesserae.UI;
 
 var user     = TextBox().AutoComplete("username");
-var password = TextBox().Password().AutoComplete("current-password");
+var password = TextBox().Password(canReveal: true).AutoComplete("current-password");
 var signIn   = Form().SetAction("/api/login");
 
 signIn.OnSubmit((_, __) => SignIn(user.Text, password.Text))
@@ -34,7 +36,7 @@ signIn.OnSubmit((_, __) => SignIn(user.Text, password.Text))
           VStack().Gap(12.px()).Children(
               Label("User name").SetContent(user),
               Label("Password").SetContent(password),
-              Button("Sign in").Primary().OnClick((_, __) => signIn.Submit())));
+              Button("Sign in").Primary()));
 ```
 
 ## Related

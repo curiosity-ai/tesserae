@@ -49,6 +49,7 @@ isn't disabled is selected on render.
 - `IconToggleItem(...).Hidden(bool = true)` — an item that starts hidden.
 - `.SetItemHidden(T data, bool hidden = true)` — show or hide the item carrying that data at
   any time. Hiding the selected item doesn't change the selection.
+- `.Validation(c => error-or-null, validator)` — a rule, its message on a reserved line below; see `validator.md`.
 
 ## Example
 

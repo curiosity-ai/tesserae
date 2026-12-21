@@ -9,7 +9,7 @@ namespace Tesserae
     /// An inline-editable multi-line text surface that toggles between a read-only label and a textarea on click.
     /// </summary>
     [Transpose.Name("tss.EditableArea")]
-    public sealed class EditableArea : ComponentBase<EditableArea, HTMLTextAreaElement>, ITextFormating, IBindableComponent<string>
+    public sealed class EditableArea : ComponentBase<EditableArea, HTMLTextAreaElement>, ITextFormating, IBindableComponent<string>, ICanValidate<EditableArea>
     {
         private event SaveEditHandler Saved;
         public delegate bool          SaveEditHandler(EditableArea sender, string newValue);
@@ -183,6 +183,8 @@ namespace Tesserae
 
         private void BeginEditing()
         {
+            if (!IsEnabled) return;
+
             InnerElement.value = _labelText.textContent;
             IsEditingMode      = true;
             _isCanceling       = false;
@@ -217,6 +219,7 @@ namespace Tesserae
                 {
                     _labelText.textContent = newValue;
                     _observable.Value      = newValue;
+                    _field?.RaiseChanged();
                     IsEditingMode          = false;
                 }
                 else
@@ -239,6 +242,14 @@ namespace Tesserae
         /// </summary>
         public EditableArea SetText(string text)
         {
+            ShowText(text);
+            _field?.RaiseChanged();
+
+            return this;
+        }
+
+        private void ShowText(string text)
+        {
             if (IsEditingMode)
             {
                 InnerElement.value = text;
@@ -249,14 +260,76 @@ namespace Tesserae
             }
 
             _observable.Value = text;
-
-            return this;
         }
 
         /// <summary>
         /// Renders the component's root HTML element.
         /// </summary>
         public override HTMLElement Render() => _container;
+
+        /// <summary>
+        /// Gets or sets the saved text. What is being typed is not in it until it is saved.
+        /// </summary>
+        public string Text
+        {
+            get => _observable.Value;
+            set => SetText(value);
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is interactive (enabled).
+        /// </summary>
+        public bool IsEnabled
+        {
+            get => !_container.classList.contains("tss-disabled");
+            set
+            {
+                if (!value && IsEditingMode) CancelEditing();
+
+                _container.UpdateClassIf(!value, "tss-disabled");
+                InnerElement.disabled = !value;
+                _labelView.tabIndex   = value ? 0 : -1;
+
+                if (value) _labelView.removeAttribute("aria-disabled");
+                else _labelView.setAttribute("aria-disabled", "true");
+            }
+        }
+
+        /// <summary>
+        /// Disables the component.
+        /// </summary>
+        public EditableArea Disabled(bool value = true)
+        {
+            IsEnabled = !value;
+            return this;
+        }
+
+        private FieldValidation _field;
+
+        private FieldValidation Field => _field ?? (_field = new FieldValidation(_container, new HTMLElement[] { InnerElement, _labelView }));
+
+        /// <summary>
+        /// Gets or sets the validation error message displayed beneath the component.
+        /// </summary>
+        public string Error
+        {
+            get => Field.Error;
+            set => Field.Error = value;
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is currently in an invalid state.
+        /// </summary>
+        public bool IsInvalid
+        {
+            get => Field.IsInvalid;
+            set => Field.IsInvalid = value;
+        }
+
+        /// <summary>
+        /// Attaches a handler to the component's value-changed event. This is what validation listens to.
+        /// </summary>
+        public void Attach(ComponentEventHandler<EditableArea> handler) => Field.Attach(() => handler(this));
 
         /// <summary>
         /// Returns the component's state as a(n) observable.
@@ -266,6 +339,10 @@ namespace Tesserae
         /// <summary>
         /// Programmatically updates the text as part of a two-way binding.
         /// </summary>
-        public void SetBoundValue(string value) => SetText(value);
+        public void SetBoundValue(string value)
+        {
+            ShowText(value);
+            _field?.RaiseBound();
+        }
     }
 }
