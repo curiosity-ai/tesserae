@@ -176,7 +176,9 @@ ellipsizes it where it is a line of text, and a `TextBlock` takes the footer's s
 - `.OnSelectionChanged(Action<OmniResult<T>, bool>)` — every change, from the user or from code.
 - `.OnRangeSelectionRequested(Action<OmniResult<T>>)` — shift-click. A row knows nothing about its
   siblings, so the host list decides what "between" means and selects them itself.
-- Ctrl-click toggles the row; Space toggles the focused row; Enter activates it (`OnClick`).
+- Ctrl-click toggles the row; Space toggles the focused row; Enter activates it (`OnClick`). On a control
+  inside the row (a command, the checkbox, a footer link) those keys are that control's.
+- A row under 480px wide drops its pages rail and puts the badge under the title.
 - `IsActive` — styles the row like a hovered one, for a keyboard-driven list.
 - `.MarkAsViewed(bool viewed = true)` / `IsViewed` — the row the user just opened. Its title (with
   the identifier and chevron, when `SetId` gave it one) turns purple and stays that way, and marking it plays one short pulse over the whole card so it is

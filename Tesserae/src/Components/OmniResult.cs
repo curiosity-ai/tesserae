@@ -6,6 +6,7 @@ using Transpose;
 using static Transpose.Core.dom;
 using Transpose.Core;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -223,6 +224,8 @@ namespace Tesserae
             SetContributionBar(null);
 
             HookEvents();
+
+            OmniResultWidth.Watch(InnerElement);
         }
 
         /// <summary>
@@ -324,7 +327,6 @@ namespace Tesserae
                 if (IsSelected == value) return;
 
                 InnerElement.UpdateClassIf(value, "tss-omniresult-selected");
-                InnerElement.setAttribute("aria-selected", value ? "true" : "false");
 
                 if (_checkBox is object) _checkBox.IsChecked = value;
 
@@ -1829,7 +1831,10 @@ namespace Tesserae
         private void HookEvents()
         {
             InnerElement.setAttribute("tabindex", "0");
-            InnerElement.setAttribute("role", "option");
+
+            // A row holds controls of its own - a checkbox, commands, links in its footer - which an option or a
+            // button may not, so it is a named group. Its checkbox is what says whether it is selected.
+            InnerElement.setAttribute("role", "group");
 
             // The contribution bar rebuilds itself when its toggle is pressed, so by the time the click
             // reaches the row the element it started on is detached and walking up from it finds nothing.
@@ -1908,12 +1913,16 @@ namespace Tesserae
             {
                 var keyboardEvent = e.As<KeyboardEvent>();
 
-                if (keyboardEvent.key == "Enter")
+                // Enter and Space on a control inside the row - its checkbox, a command, a footer link - are that
+                // control's own.
+                var isOnRow = keyboardEvent.target == InnerElement;
+
+                if (keyboardEvent.key == "Enter" && isOnRow)
                 {
                     StopEvent(keyboardEvent);
                     InnerElement.click();
                 }
-                else if (keyboardEvent.key == " " && _selectionEnabled)
+                else if (keyboardEvent.key == " " && isOnRow && _selectionEnabled)
                 {
                     StopEvent(keyboardEvent);
                     IsSelected = !IsSelected;
@@ -1988,6 +1997,8 @@ namespace Tesserae
 
             _checkBox = CheckBox().Class("tss-omniresult-checkbox");
 
+            NameCheckBox();
+
             _checkBox.OnChange((cb, _) => IsSelected = cb.IsChecked);
 
             //The checkbox sits in a box of its own so a corner badge drawn on it has the checkbox to hang
@@ -2000,15 +2011,6 @@ namespace Tesserae
         private void ApplySelectionMode()
         {
             InnerElement.UpdateClassIf(_selectionEnabled, "tss-omniresult-selectable");
-
-            if (_selectionEnabled)
-            {
-                InnerElement.setAttribute("aria-selected", IsSelected ? "true" : "false");
-            }
-            else
-            {
-                InnerElement.removeAttribute("aria-selected");
-            }
 
             InnerElement.classList.remove("tss-omniresult-select-hover-before",
                 "tss-omniresult-select-hover-over",
@@ -2109,8 +2111,18 @@ namespace Tesserae
             return this;
         }
 
+        private void NameCheckBox()
+        {
+            _checkBox?.AriaLabel(string.IsNullOrEmpty(_title) ? "Select".t() : "Select".t() + " " + _title);
+        }
+
         private void RenderTitle()
         {
+            if (string.IsNullOrEmpty(_title)) InnerElement.removeAttribute("aria-label");
+            else                              InnerElement.setAttribute("aria-label", _title);
+
+            NameCheckBox();
+
             _titleElement.setAttribute("title", _title ?? string.Empty);
             _titleElement.UpdateClassIf(_titleComponent is object, "tss-omniresult-title-custom");
 

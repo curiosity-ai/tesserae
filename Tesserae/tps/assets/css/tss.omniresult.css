@@ -753,6 +753,29 @@
     color: var(--tss-default-foreground-color);
 }
 
+/* Narrow ------------------------------------------------------------------------------------------ */
+
+/* Too narrow for everything on one line (see OmniResultWidth), the row keeps what says which result it is: the
+   title takes the line and the badge goes under it, and the pages rail, a preview, is dropped. */
+.tss-omniresult-narrow > .tss-omniresult-rail {
+    display: none;
+}
+
+.tss-omniresult-narrow .tss-omniresult-header {
+    flex-wrap: wrap;
+    row-gap: 2px;
+}
+
+.tss-omniresult-narrow .tss-omniresult-title {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.tss-omniresult-narrow .tss-omniresult-badge {
+    order: 2;
+    flex-basis: 100%;
+}
+
 /* As a modal ------------------------------------------------------------------------------------- */
 
 /* The modal header repeats the row's identifier, chevron and title, so opening a result reads as the

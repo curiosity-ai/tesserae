@@ -362,6 +362,9 @@ namespace Tesserae
             {
                 var image = Image(Att("tss-pagesstack-image", src: _urls[index]));
 
+                // The stack illustrates the result beside it, so its thumbnails are not read out one by one.
+                image.alt = "";
+
                 // A thumbnail only knows its own shape once it has loaded, hence measuring on the event
                 // rather than here - and hence the second check, for one served from cache and already
                 // decoded by the time this runs, whose load event has been and gone.
