@@ -91,6 +91,16 @@ namespace Tesserae
                 Scrolled?.Invoke(this, e);
             });
 
+            // Content can grow after the first messages land (a block that draws itself when it is mounted, an
+            // image that loads). Until the start position is locked, place it again, so the transcript does not
+            // open part way up because it was measured a frame too early.
+            new ResizeObserver((entries, obs) =>
+            {
+                if (_hasPositioned || _messages.Value.Count == 0) return;
+                ApplyStartPosition();
+                ArmPositionLock();
+            }).observe(_contentElement);
+
             DelegatedEvents.On(_scrollContainer, "focusin", (e) => ReceivedFocus?.Invoke(this, e));
             DelegatedEvents.On(_scrollContainer, "focusout", (e) => LostFocus?.Invoke(this, e));
         }
