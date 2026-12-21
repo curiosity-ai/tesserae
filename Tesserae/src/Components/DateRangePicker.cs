@@ -19,7 +19,7 @@ namespace Tesserae
     /// </code>
     /// </example>
     [Transpose.Name("tss.DateRangePicker")]
-    public sealed class DateRangePicker : IComponent, IHasMarginPadding, IBindableComponent<(DateTime? from, DateTime? to)>
+    public sealed class DateRangePicker : IComponent, IHasMarginPadding, IBindableComponent<(DateTime? from, DateTime? to)>, ICanValidate<DateRangePicker>
     {
         private readonly DatePicker                                         _from;
         private readonly DatePicker                                         _to;
@@ -75,6 +75,7 @@ namespace Tesserae
         {
             _from.Text = date.ToString("yyyy-MM-dd");
             SyncRange();
+            _field?.RaiseChanged();
             return this;
         }
 
@@ -83,6 +84,7 @@ namespace Tesserae
         {
             _to.Text = date.ToString("yyyy-MM-dd");
             SyncRange();
+            _field?.RaiseChanged();
             return this;
         }
 
@@ -103,6 +105,63 @@ namespace Tesserae
         {
             return OnChange(self => handler(self, null));
         }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is interactive (enabled).
+        /// </summary>
+        public bool IsEnabled
+        {
+            get => _from.IsEnabled || _to.IsEnabled;
+            set
+            {
+                _from.IsEnabled = value;
+                _to.IsEnabled   = value;
+                _container.UpdateClassIf(!value, "tss-disabled");
+            }
+        }
+
+        /// <summary>
+        /// Disables both dates.
+        /// </summary>
+        public DateRangePicker Disabled(bool value = true)
+        {
+            IsEnabled = !value;
+            return this;
+        }
+
+        private FieldValidation _field;
+
+        private FieldValidation Field => _field ?? (_field = new FieldValidation(_container, new HTMLElement[] { _from.InnerElement, _to.InnerElement }));
+
+        /// <summary>
+        /// Gets or sets the validation error message displayed beneath the component.
+        /// </summary>
+        public string Error
+        {
+            get => Field.Error;
+            set => Field.Error = value;
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is currently in an invalid state.
+        /// </summary>
+        public bool IsInvalid
+        {
+            get => Field.IsInvalid;
+            set
+            {
+                Field.IsInvalid = value;
+
+                // The dates are what is drawn, so they carry the edge
+                _from.InnerElement.parentElement.UpdateClassIf(value, "tss-invalid");
+                _to.InnerElement.parentElement.UpdateClassIf(value, "tss-invalid");
+            }
+        }
+
+        /// <summary>
+        /// Attaches a handler to the component's value-changed event. This is what validation listens to.
+        /// </summary>
+        public void Attach(ComponentEventHandler<DateRangePicker> handler) => Field.Attach(() => handler(this));
 
         /// <summary>Renders the picker's container element.</summary>
         public HTMLElement Render() => _container;
@@ -137,6 +196,7 @@ namespace Tesserae
 
                 SyncRange();
                 _onChange?.Invoke(this);
+                _field?.RaiseChanged();
             }
             finally { _syncing = false; }
         }
@@ -155,6 +215,7 @@ namespace Tesserae
 
                 SyncRange();
                 _onChange?.Invoke(this);
+                _field?.RaiseChanged();
             }
             finally { _syncing = false; }
         }
