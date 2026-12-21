@@ -595,7 +595,7 @@ namespace Tesserae
         /// <summary>
         /// Configures the component to skeleton.
         /// </summary>
-        public IComponent Skeleton(bool enabled = true)
+        public KeyedObservableStack Skeleton(bool enabled = true)
         {
             if (enabled)
             {

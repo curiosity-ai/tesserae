@@ -942,7 +942,7 @@ namespace Tesserae
         }
 
         /// <summary>Sets the skeleton state.</summary>
-        public IComponent Skeleton(bool enabled = true)
+        public Stack Skeleton(bool enabled = true)
         {
             if (enabled)
             {
