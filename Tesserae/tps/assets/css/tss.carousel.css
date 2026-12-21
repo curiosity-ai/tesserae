@@ -1,9 +1,16 @@
 .tss-carousel {
     position: relative;
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
     gap: 8px;
     width: 100%;
+}
+
+/* The arrows share the viewport's cell, so they sit at the middle of the slide and not of the slide plus its dots. */
+.tss-carousel-viewport,
+.tss-carousel-controls {
+    grid-area: 1 / 1;
 }
 
 .tss-carousel-viewport {
@@ -24,13 +31,10 @@
 }
 
 .tss-carousel-controls {
-    position: absolute;
-    top: 50%;
-    left: 0;
-    right: 0;
+    position: relative;
+    align-self: center;
     display: flex;
     justify-content: space-between;
-    transform: translateY(-50%);
     padding: 0 8px;
     pointer-events: none;
 }
@@ -73,6 +77,14 @@
     background: var(--tss-default-background-color);
     cursor: pointer;
     padding: 0;
+    position: relative;
+}
+
+/* A dot is 10px to look at and 24px to press. */
+.tss-carousel-indicator::after {
+    content: '';
+    position: absolute;
+    inset: -8px -4px;
 }
 
 .tss-carousel-indicator.tss-active {
@@ -84,4 +96,10 @@
     padding-left: 32px;
     padding-right: 32px;
     width: calc(100% - 32px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tss-carousel-track {
+        transition: none;
+    }
 }
