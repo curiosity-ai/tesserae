@@ -33,7 +33,7 @@ var list = VirtualizedList()
 
 // Empty state instead:
 // VirtualizedList()
-//     .WithEmptyMessage(() => TextBlock("No data to display"))
+//     .WithEmptyMessage(() => EmptyState("No results", UIcons.Search))
 //     .WithListItems(Enumerable.Empty<IComponent>());
 
 return list.Render();

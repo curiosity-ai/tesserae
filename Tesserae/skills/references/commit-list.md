@@ -57,7 +57,7 @@ Set the row options **before** adding commits; they are read when a row is drawn
 - `.LoadMore(Func<Task<IEnumerable<CommitListEntry>>> next, bool onScroll = false)` / `.NoMore()`.
 - `.Header(IComponent)` — a branch picker or a path filter above the list.
 - `.Now(DateTime)`, `.TimeFormatter(Func<DateTime, string>)`, `.GroupTitle(Func<DateTime, string>)` — the clock and the wording.
-- `.EmptyMessage(text)`; `.Items` — the commits in display order.
+- `.EmptyMessage(text)` / `.WithEmptyMessage(Func<IComponent>)` (an `EmptyState`); `.Items` — the commits in display order.
 
 ## Example: paged history
 

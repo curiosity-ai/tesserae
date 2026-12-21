@@ -32,14 +32,14 @@ var items = Enumerable.Range(1, 12).Select(n =>
 
 var list = ItemsList(items, 100.percent())   // single column → stack
     .Height(320.px())
-    .WithEmptyMessage(() =>
-        BackgroundArea(Card(TextBlock("Empty list").Padding(16.px()))).WS().HS().MinHeight(100.px()));
+    .WithEmptyMessage(() => EmptyState("No contacts", UIcons.Users).Action("Add contact", () => Add()));
 
 // Grid: ItemsList(items, 25.percent(), 50.percent(), 25.percent())
 ```
 
 ## Related
 
+- EmptyState — `empty-state.md`
 - VirtualizedList — `virtualized-list.md` (large datasets)
 - SearchableList — `searchable-list.md`
 - ListItemText — the title + subtitle block a row is usually made of — `list-item-text.md`

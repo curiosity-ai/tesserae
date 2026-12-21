@@ -48,6 +48,7 @@ var emptyList = Message().Text("Sessions you start will show up here")
 
 ## Related
 
+- EmptyState — what a list shows with nothing in it — `empty-state.md`
 - Toast — `/tesserae/feedback/toast`
 - Components overview — `/tesserae/components/`
 - Full docs & API: `/tesserae/feedback/message`

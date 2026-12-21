@@ -20,7 +20,7 @@ The `getNextPage` delegate returns the next batch; return an empty array to stop
 ## Key configuration
 
 - `columns` (params `UnitSize[]`) — pass 2+ widths to lay out as a grid; otherwise a wrapping stack.
-- `.WithEmptyMessage(Func<IComponent>)` — placeholder when there are no items, shown once the last page has come back empty.
+- `.WithEmptyMessage(Func<IComponent>)` — placeholder (an `EmptyState`) when there are no items, shown once the last page has come back empty.
 - `.Height(unitSize)` — required so the scroll container can size and trigger loading.
 
 ## Example

@@ -107,6 +107,9 @@ a picker), `IsLoaded`, `Stylesheets`, and `OnActivated()` / `OnDeactivated()` ho
    The old `--tss-ring-*` variables are still defined but no component reads them.
    A surface filled with a quiet neutral (an empty rating star, an empty calendar day,
    a drawer handle, a hovered icon button) reads `--tss-subtle-fill-color`, not the border colour.
+   A selected row (`DetailsList`, `DataTable`) reads `--tss-row-selected-background` and
+   `--tss-row-selected-bar-color` (the bar on its leading edge); the mixed select-all box reads `--tss-selection-mark`
+   (fill), `--tss-selection-mark-border` and `--tss-selection-dash`: match them to the theme's ticked checkbox.
    `AI(strongEffect: true)` adds `tss-ai-strong` beside `tss-ai`: redefine the `--tss-ai-*`
    variables under it for a louder AI form (the default theme has no rule for it).
    Corners nest: a part that sits inside a rounded box takes the box's radius less the gap
