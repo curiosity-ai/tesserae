@@ -13,7 +13,8 @@
 .tss-uptime-bars {
   display: grid;
   grid-template-columns: repeat(90, 1fr);
-  gap: 3px;
+  /* A share of the width, so ninety bars are still bars and not slivers between gaps on a phone. */
+  gap: 0 clamp(1px, 0.3%, 3px);
   align-items: center;
 }
 
@@ -28,12 +29,16 @@
 .tss-uptime-bars span:hover,
 .tss-uptime-bars span:focus-visible {
   transform: translateY(-2px);
-  outline: none;
+}
+
+.tss-uptime-bars span:focus-visible,
+.tss-uptime-month-day:focus-visible {
+  outline: 2px solid var(--tss-default-foreground-color);
+  outline-offset: 2px;
 }
 
 .tss-uptime-bars-compact {
-  grid-template-columns: repeat(90, 1fr);
-  gap: 2px;
+  column-gap: clamp(1px, 0.3%, 2px);
 }
 
 .tss-uptime-bars-compact span {
