@@ -268,6 +268,10 @@ namespace Tesserae
             var legend = Div(Att("tss-contribution-legend"));
             RenderLegendInto(legend);
 
+            // The box is on the tooltip's colours in some themes and on the page's in others; this class is how each of
+            // them says which colour text in it takes.
+            foreach (HTMLElement text in legend.querySelectorAll(".tss-contribution-legend-label, .tss-contribution-legend-value")) text.classList.add("tss-fontcolor-default");
+
             return Div(Att("tss-contribution tss-contribution-popover"), bar, legend);
         }
 
