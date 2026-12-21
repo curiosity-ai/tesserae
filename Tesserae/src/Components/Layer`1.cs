@@ -10,7 +10,7 @@ namespace Tesserae
     /// method is called on a ContextMenu then you expect a ContextMenu to be returned and not simply a Layer instance).
     /// </summary>
     [Transpose.Name("tss.LayerT")]
-    public abstract class Layer<T> : ComponentBase<T, HTMLDivElement> where T : Layer<T>
+    public abstract class Layer<T> : ComponentBase<T, HTMLDivElement>, IRoutableLayer where T : Layer<T>
     {
         protected IComponent     _content;
         protected HTMLDivElement _contentHtml;
@@ -130,6 +130,89 @@ namespace Tesserae
             }
         }
 
+        private string _routeKey;
+        private string _routeValue;
+        private bool?  _closeOnNavigation;
+
+        /// <summary>
+        /// Names this layer in the URL, so it behaves like a page: showing it adds
+        /// <paramref name="key"/> to the hash's query segment, the browser's Back button closes it and leaves
+        /// the page under it alone, Forward or a refresh opens it again, and a link carrying the parameter opens
+        /// the page with it. It also closes when the user navigates to another page.
+        /// </summary>
+        /// <remarks>
+        /// For a layer the page builds once. One that shows a different thing each time (a preview, a record) is
+        /// registered with <see cref="Router.RegisterLayer(string, Func{string, IRoutableLayer})"/> instead,
+        /// which is given the value to build it for. A name is one per application: registering it again replaces
+        /// the layer it opens.
+        /// </remarks>
+        public T RouteAs(string key)
+        {
+            Router.RegisterLayer(key, _ => this);
+            ((IRoutableLayer)this).AssignRoute(key, "");
+            return (T)this;
+        }
+
+        /// <summary>
+        /// Closes this layer when the user navigates to another page (another path; a change of the query segment
+        /// alone keeps it), or keeps it open when <see cref="Layers.CloseOnNavigation"/> would close it.
+        /// </summary>
+        public T CloseOnNavigation(bool closeOnNavigation = true)
+        {
+            _closeOnNavigation = closeOnNavigation;
+
+            if (((IRoutableLayer)this).IsShown)
+            {
+                if (closeOnNavigation) NotifyShown();
+                else if (_routeKey is null) LayerRoutes.Hidden(this);
+            }
+
+            return (T)this;
+        }
+
+        /// <summary>
+        /// Whether this layer closes when the user navigates to another page without <see cref="CloseOnNavigation"/>
+        /// having been called on it. <c>false</c> by default; the surfaces that belong to the page they were
+        /// opened from (<see cref="Modal"/>, <see cref="Panel"/>, <see cref="Drawer"/>) answer
+        /// <see cref="Layers.CloseOnNavigation"/>.
+        /// </summary>
+        protected virtual bool ClosesOnNavigationByDefault => false;
+
+        /// <summary>
+        /// Whether the layer is on screen, for one that can be shown some other way than by the base class.
+        /// </summary>
+        protected virtual bool IsOnScreen => _isVisible;
+
+        /// <summary>
+        /// Tells the router the layer is on screen. The base class does; a layer that shows itself some other way calls it.
+        /// </summary>
+        protected void NotifyShown()
+        {
+            if (_routeKey is null && !(_closeOnNavigation ?? ClosesOnNavigationByDefault)) return;
+
+            LayerRoutes.Shown(this, _routeKey, _routeValue);
+        }
+
+        /// <summary>
+        /// Tells the router the layer has gone - see <see cref="NotifyShown"/>.
+        /// </summary>
+        protected void NotifyHidden() => LayerRoutes.Hidden(this);
+
+        bool IRoutableLayer.IsShown => IsOnScreen;
+
+        void IRoutableLayer.AssignRoute(string key, string value)
+        {
+            _routeKey   = key;
+            _routeValue = value;
+        }
+
+        void IRoutableLayer.OpenFromRoute()
+        {
+            if (!IsOnScreen) Show();
+        }
+
+        void IRoutableLayer.CloseFromRoute() => Hide();
+
         private HTMLElement _focusBeforeShow;
 
         /// <summary>
@@ -215,6 +298,8 @@ namespace Tesserae
 
                 if (LocksPageScroll) Layers.LockPageScroll(_renderedContent);
 
+                NotifyShown();
+
                 // _contentHtml is only set for a layer built from an element (a toast is one); a layer built from a
                 // component (Layer().Content(...)) has none, and is never a toast.
                 if (_contentHtml is null || !_contentHtml.classList.contains("tss-toast"))
@@ -254,6 +339,8 @@ namespace Tesserae
                 }
                 _renderedContent = null;
                 _isVisible       = false;
+
+                NotifyHidden();
             }
         }
 

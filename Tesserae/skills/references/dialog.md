@@ -24,6 +24,8 @@ into scope with `using static Tesserae.UI;`.
 - `.Show()` / `.Hide(Action onHidden = null)` — show / hide manually.
 - `.Draggable()` / `.Dark()` — drag handle / dark theme.
 - `.Height(UnitSize)` / `.MinHeight(UnitSize)` — sizing.
+- `.RouteAs(key)` — part of the URL: Back closes it, a refresh or a link reopens it; `Router.RegisterLayer(key, value => ...)` for one built from a value. See `routing.md`.
+- `.CloseOnNavigation(bool = true)` — close when the user goes to another page; `Layers.CloseOnNavigation = true` at startup does it for every modal, dialog, panel and drawer (a dialog closed that way answers as if dismissed: Cancel, or No).
 
 ## Example
 

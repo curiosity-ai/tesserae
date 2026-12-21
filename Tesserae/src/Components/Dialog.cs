@@ -8,7 +8,7 @@ namespace Tesserae
     /// A modal dialog with a title, body and configurable action buttons (OK / Cancel / custom).
     /// </summary>
     [Transpose.Name("tss.Dialog")]
-    public sealed class Dialog
+    public sealed class Dialog : IRoutableLayer
     {
         private static readonly Random RNG = new Random();
 
@@ -134,7 +134,7 @@ namespace Tesserae
                 ))
                .OnHide((_) =>
                {
-                   if (!acted) { onOk(); }
+                   if (!acted) { onOk?.Invoke(); }
                })
                .Show();
         }
@@ -153,7 +153,7 @@ namespace Tesserae
                 ))
                .OnHide((_) =>
                 {
-                    if (!acted) { onCancel(); }
+                    if (!acted) { onCancel?.Invoke(); }
                 })
                .Show();
         }
@@ -172,7 +172,7 @@ namespace Tesserae
                 ))
                .OnHide((_) =>
                 {
-                    if (!acted) { onNo(); }
+                    if (!acted) { onNo?.Invoke(); }
                 })
                .Show();
         }
@@ -192,7 +192,7 @@ namespace Tesserae
                 ))
                .OnHide((_) =>
                 {
-                    if (!acted) { onCancel(); }
+                    if (!acted) { onCancel?.Invoke(); }
                 })
                .Show();
         }
@@ -211,7 +211,7 @@ namespace Tesserae
                 ))
                .OnHide((_) =>
                 {
-                    if (!acted) { onCancel(); }
+                    if (!acted) { onCancel?.Invoke(); }
                 })
                .Show();
         }
@@ -225,6 +225,30 @@ namespace Tesserae
         /// Hides the component.
         /// </summary>
         public void Hide(Action onHidden = null) => _modal.Hide(onHidden);
+
+        /// <summary>
+        /// Names this dialog in the URL - see <see cref="Layer{T}.RouteAs"/>.
+        /// </summary>
+        public Dialog RouteAs(string key)
+        {
+            _modal.RouteAs(key);
+            return this;
+        }
+
+        /// <summary>
+        /// Closes this dialog when the user navigates to another page - see <see cref="Layer{T}.CloseOnNavigation"/>.
+        /// Closing it that way is answering it the way dismissing it does: Cancel, or No.
+        /// </summary>
+        public Dialog CloseOnNavigation(bool closeOnNavigation = true)
+        {
+            _modal.CloseOnNavigation(closeOnNavigation);
+            return this;
+        }
+
+        bool IRoutableLayer.IsShown                               => ((IRoutableLayer)_modal).IsShown;
+        void IRoutableLayer.AssignRoute(string key, string value) => ((IRoutableLayer)_modal).AssignRoute(key, value);
+        void IRoutableLayer.OpenFromRoute()                       => ((IRoutableLayer)_modal).OpenFromRoute();
+        void IRoutableLayer.CloseFromRoute()                      => ((IRoutableLayer)_modal).CloseFromRoute();
 
         /// <summary>
         /// Makes the surface draggable.

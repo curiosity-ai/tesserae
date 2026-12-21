@@ -32,6 +32,8 @@ into scope with `using static Tesserae.UI;`.
   the bound value fire as usual, `.IsShowingInDrawer` says which one is up (`IsVisible`
   is only ever the dialog). See `drawer.md`.
 - `.WithPixelAvatar(avatar | key + design, anchor)` — perch an animated pixel cat on one of the modal's own edges and get the modal back to go on configuring. See `pixel-avatar.md`.
+- `.RouteAs(key)` — part of the URL: Back closes it, a refresh or a link reopens it; `Router.RegisterLayer(key, value => ...)` for one built from a value. See `routing.md`.
+- `.CloseOnNavigation(bool = true)` — close when the user goes to another page; `Layers.CloseOnNavigation = true` at startup does it for every modal, dialog, panel and drawer.
 
 ## Keyboard and focus
 

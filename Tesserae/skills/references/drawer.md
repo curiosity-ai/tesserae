@@ -26,6 +26,8 @@ scope with `using static Tesserae.UI;`.
 - `.HideCloseButton()`, `.NoHeader()` (handle only), `.NoContentPadding()`.
 - `.Show()` / `.Hide(Action onHidden = null)` / `.OnHide(...)`; two-way bindable
   (`IBindableComponent<bool>`), like `Panel`.
+- `.RouteAs(key)` — part of the URL: Back closes it, a refresh or a link reopens it; `Router.RegisterLayer(key, value => ...)` for one built from a value. See `routing.md`.
+- `.CloseOnNavigation(bool = true)` — close when the user goes to another page; `Layers.CloseOnNavigation = true` at startup does it for every modal, dialog, panel and drawer.
 
 ## A Modal that becomes a drawer on mobile
 

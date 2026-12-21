@@ -11,6 +11,15 @@ namespace Tesserae
     {
         private const int BaseZIndex = 1000;
 
+        /// <summary>
+        /// Gets or sets whether every <see cref="Modal"/>, <see cref="Dialog"/>, <see cref="Panel"/> and
+        /// <see cref="Drawer"/> closes when the user navigates to another page through the <see cref="Router"/>
+        /// (another path; a change of the query segment alone keeps them). Off by default; an application sets it
+        /// once at startup, and a layer that has to survive navigation says so with
+        /// <see cref="Layer{T}.CloseOnNavigation"/>.
+        /// </summary>
+        public static bool CloseOnNavigation { get; set; }
+
         // Elements pinned above the whole layer stack. A full-width banner is page chrome: it shrinks the
         // body and stays fixed to a viewport edge, so a modal opened after it must not cover it. Pushing a
         // layer lifts them again, and AboveCurrent() counts them so a popover opened from inside one still

@@ -385,6 +385,11 @@ namespace Tesserae
         /// </summary>
         protected override bool LocksPageScroll => !IsNonBlocking;
 
+        protected override bool ClosesOnNavigationByDefault => Layers.CloseOnNavigation;
+
+        // On screen in any of three ways: as the dialog, in a drawer on a phone, or as a sheet of the ModalStack
+        protected override bool IsOnScreen => IsVisible || _shownInDrawer || ModalStack.IsStacked(this);
+
         /// <summary>
         /// Shows the embedded.
         /// </summary>
@@ -601,7 +606,7 @@ namespace Tesserae
             if (_drawer is null)
             {
                 //The modal brings its own header, close button and padding, so the sheet draws none of them
-                _drawer = new Drawer().NoHeader().NoContentPadding();
+                _drawer = new Drawer().NoHeader().NoContentPadding().CloseOnNavigation(false); //the modal answers for both
 
                 _drawer.OnHide(_ =>
                 {
@@ -679,6 +684,7 @@ namespace Tesserae
         public void RaiseOnHide()
         {
             Hidden?.Invoke(this);
+            NotifyHidden();
         }
 
         /// <summary>
@@ -686,6 +692,7 @@ namespace Tesserae
         /// </summary>
         public void RaiseOnShow()
         {
+            NotifyShown();
             Shown?.Invoke(this);
         }
 

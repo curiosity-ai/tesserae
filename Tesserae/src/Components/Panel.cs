@@ -193,6 +193,8 @@ namespace Tesserae
         /// </summary>
         protected override bool LocksPageScroll => !IsNonBlocking;
 
+        protected override bool ClosesOnNavigationByDefault => Layers.CloseOnNavigation;
+
         /// <summary>
         /// Gets or sets a value indicating whether the close button is shown.
         /// </summary>

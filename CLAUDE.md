@@ -472,6 +472,22 @@ Two things that has to get right, and both were bugs before it existed:
   `Layers.CurrentZIndex` reads z-indices, so there is no counter to get out of step: an element
   removed without releasing simply stops being found.
 
+### Layers and the URL
+
+`LayerRoutes` (`Tesserae/src/Helpers/Routing/LayerRoutes.cs`) keeps the layers on screen and the hash's query
+segment in step: `Layer<T>` tells it when a layer is shown or hidden, `Router` when the URL changed, and neither
+references the other's types beyond `IRoutableLayer`. Three things to keep:
+
+- **A change of layers alone never activates the route** (`Router.OnlyLayersDiffer`): Back closes a panel and the
+  page under it is not rebuilt. The before-navigate guard is not asked either.
+- **What a layer closed by hand leaves in the history is skipped.** Its entry says the same as the one below it, so
+  `history.state` remembers the URL it was added over; Back passes through it and the next layer reuses it. Closing
+  writes the URL synchronously instead of calling `history.back()`, which would race a `Navigate` that follows it.
+- **Only layers open before a route activated are closed by it** (`LayerRoutes.Snapshot`), so a page can open one
+  while it activates.
+
+`Layers.CloseOnNavigation` is off by default because an application may navigate under a blocking sign-in modal.
+
 ### One spinner
 
 A component that shows it is waiting draws the toolkit's spinner: `UI.Spinner()` where it wants the

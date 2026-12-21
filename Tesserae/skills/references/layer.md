@@ -22,6 +22,13 @@ host to confine layers to a sub-tree. Bring factories into scope with
 - `.IsVisible` — get/set visibility.
 - `.Host` — assign a `LayerHost` to control where content projects.
 
+- `.RouteAs(key)` — part of the URL: Back closes it, a refresh or a link reopens it — see `routing.md`.
+- `.CloseOnNavigation(bool = true)` — close when the user goes to another page.
+
+A layer that shows itself some other way than through the base class overrides `IsOnScreen` and calls
+`NotifyShown()` / `NotifyHidden()`, which is how the router learns of it; one that belongs to the page it was
+opened from overrides `ClosesOnNavigationByDefault` with `Layers.CloseOnNavigation`.
+
 ## Stacking
 
 `Layers` hands out the z-indices. A custom overlay appended to the body yourself takes one with
