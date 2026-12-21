@@ -67,6 +67,11 @@ namespace Tesserae
         private Item   _pendingItem;
         private double _switchTimeout;
 
+        private HTMLElement _anchor;
+        private HTMLElement _returnFocusTo;
+
+        private readonly KeyboardNavigation.TypeAhead _typeAhead = new KeyboardNavigation.TypeAhead();
+
         private readonly Action<Event> _onKeyDown;
         private readonly Action<Event> _onMouseMove;
 
@@ -160,6 +165,17 @@ namespace Tesserae
                 _popover.HideOnClickOutside(false);
             }
 
+            var fromKeyboard = _parent is null && ContextMenu.IsOpeningFromKeyboard();
+
+            if (_parent is null)
+            {
+                if (!IsVisible) _returnFocusTo = document.activeElement.As<HTMLElement>();
+
+                _anchor = anchor;
+                _anchor.setAttribute("aria-haspopup", "menu");
+                _anchor.setAttribute("aria-expanded", "true");
+            }
+
             _popover.Content(BuildContent());
             _popover.ShowFor(anchor);
 
@@ -172,6 +188,10 @@ namespace Tesserae
             // One keyboard handler for the whole tree, on the root: it always acts on the deepest open level.
             if (_parent is null) document.addEventListener("keydown", _onKeyDown);
 
+            // Opened with Enter or Space, the focus goes to the first row, as in a ContextMenu. On the next frame:
+            // the popup is placed, and visible, only after this call.
+            if (fromKeyboard) window.requestAnimationFrame(_ => { if (IsVisible) FocusEdge(first: true); });
+
             return this;
         }
 
@@ -179,10 +199,20 @@ namespace Tesserae
         public void Hide()
         {
             CancelPendingSwitch();
+
+            // The focus goes back to where the menu was opened from, unless what was chosen has already taken it
+            // somewhere (a dialog, a field).
+            var active  = document.activeElement.As<HTMLElement>();
+            var restore = _parent is null && (active is null || active == document.body || active.closest(".tss-menu") is object) ? _returnFocusTo : null;
+
+            _returnFocusTo = null;
+
             _openChild?.Hide();
             _openChild     = null;
             _openChildItem = null;
             _popover.Hide();
+
+            if (restore is object && restore != document.body && restore.IsMounted()) restore.focus();
         }
 
         // Called from the leaf level when an item is activated — closes the entire menu stack.
@@ -206,6 +236,9 @@ namespace Tesserae
             _container = null;
 
             if (_parent is null) document.removeEventListener("keydown", _onKeyDown);
+
+            _anchor?.setAttribute("aria-expanded", "false");
+            _anchor = null;
 
             foreach (var item in _items) item.SetOpen(false);
 
@@ -385,7 +418,17 @@ namespace Tesserae
                     else Hide();
                     break;
                 default:
-                    return;
+                {
+                    if (KeyboardNavigation.IsTyping()) return;
+
+                    var rows  = menu.FocusableRows();
+                    var found = menu._typeAhead.Find(rows.Select(r => r.Label).ToList(), e.key, rows.IndexOf(menu.FocusedRow()));
+
+                    if (found < 0) return;
+
+                    rows[found].Focus();
+                    break;
+                }
             }
 
             e.preventDefault();
@@ -526,6 +569,7 @@ namespace Tesserae
                 return this;
             }
 
+            internal string Label     => _text;
             internal bool HasSubMenu  => _subMenu is object;
             internal bool IsFocusable => _type == ItemType.Item && !_disabled && _rendered is object;
             internal bool IsFocused   => _rendered is object && document.activeElement == _rendered;
