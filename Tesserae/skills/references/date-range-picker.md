@@ -18,6 +18,7 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - `.From` / `.To` — currently selected dates as `DateTime?` (null when unset).
 - `.SetFrom(DateTime)` / `.SetTo(DateTime)` — set programmatically.
 - `.OnChange(Action<DateRangePicker>)` — fires when either date changes (a `(self, Event)` overload also exists).
+- `.Calendar(c => ...)` — one themed popup for the whole range (`calendar.md`), two months wide. `OnChange` fires once, when both dates are picked; closing it earlier changes nothing.
 - `.FromPicker` / `.ToPicker` — the inner `DatePicker`s for advanced config (min/max bounds, validation).
 
 Each side limits the other: the end cannot precede the start, and clearing one side lifts the limit it set.
@@ -38,6 +39,7 @@ range.OnChange(r =>
 
 ## Related
 
+- Calendar — `calendar.md`
 - DatePicker — `date-picker.md`
 - DateTimePicker — `date-time-picker.md`
 - Full docs & API: `/tesserae/date-time/date-range-picker`

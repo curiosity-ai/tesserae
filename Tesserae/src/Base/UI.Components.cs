@@ -1124,6 +1124,12 @@ namespace Tesserae
         public static DateTimePicker DateTimePicker(DateTime? dateTime = null) => new DateTimePicker(dateTime);
 
         /// <summary>
+        /// Creates a <see cref="Tesserae.Calendar"/>: a month grid for picking a date or, with <c>.Range()</c>, a range of dates.
+        /// </summary>
+        /// <param name="date">Optional date already picked.</param>
+        public static Calendar Calendar(DateTime? date = null) => new Calendar(date);
+
+        /// <summary>
         /// Creates a <see cref="Tesserae.DatePicker"/> component.
         /// </summary>
         public static DatePicker DatePicker(DateTime? dateTime = null) => new DatePicker(dateTime);

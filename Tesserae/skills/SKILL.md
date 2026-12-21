@@ -227,7 +227,7 @@ number-picker · option · picker · rating · slider · squire-editor · steps-
 · text-area · text-box · toggle
 
 **Date & Time** — calendar, clock and schedule pickers
-cron-editor · date-picker · date-range-picker · date-time-picker ·
+calendar · cron-editor · date-picker · date-range-picker · date-time-picker ·
 month-picker · scheduler · time-histogram-picker · time-picker · week-picker
 
 **Forms & Validation** — binding a form to data, validating and saving it

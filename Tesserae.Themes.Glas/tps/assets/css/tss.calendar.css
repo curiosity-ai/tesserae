@@ -1,0 +1,14 @@
+/* ==========================================================================
+   Glas theme - Calendar
+   --------------------------------------------------------------------------
+   A field's calendar floats over the page's text, which a card's thin pane
+   lets through between the numbers. Its card takes the menu's thick, blurred
+   pane.
+   ========================================================================== */
+
+body.tss-theme-glas .tss-popover > .tss-card-container > .tss-card:has(.tss-calendar-popup) {
+    background: var(--tss-gl-pane-thick);
+    box-shadow: var(--tss-gl-surface-float);
+    -webkit-backdrop-filter: var(--tss-gl-blur-thick);
+    backdrop-filter: var(--tss-gl-blur-thick);
+}
