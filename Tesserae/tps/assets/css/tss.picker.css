@@ -53,6 +53,11 @@
             color: var(--tss-primary-foreground-hover-color)
         }
 
+        .tss-picker-suggestions > .tss-picker-suggestion.tss-picker-suggestion-current {
+            background: var(--tss-default-background-hover-color);
+            box-shadow: inset 2px 0 0 var(--tss-primary-border-color);
+        }
+
 .tss-picker-selections-inline {
     align-items: center;
     display: inline-flex;
