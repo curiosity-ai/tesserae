@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Transpose;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -76,7 +77,7 @@ namespace Tesserae
 
             _bellButton = Div(Att("tss-notif-bell"), I(UIcons.Bell), _badgeSpan);
             _bellButton.setAttribute("role",       "button");
-            _bellButton.setAttribute("aria-label", "Notifications");
+            _bellButton.setAttribute("aria-label", "Notifications".t());
             _bellButton.setAttribute("tabindex",   "0");
             _bellButton.addEventListener("click",   _ => OpenPanel());
             _bellButton.addEventListener("keydown", e =>
@@ -140,7 +141,7 @@ namespace Tesserae
             else
             {
                 _badgeSpan.style.display = "none";
-                _bellButton.setAttribute("aria-label", "Notifications");
+                _bellButton.setAttribute("aria-label", "Notifications".t());
             }
         }
 
@@ -156,7 +157,7 @@ namespace Tesserae
             var rootStack = VStack().WS().HS().Gap(8.px())
                .Children(VStack().S().AlignItems(ItemAlign.Center).JustifyContent(ItemJustify.Center).Children(Spinner()));
 
-            _panel = Panel("Notifications")
+            _panel = Panel("Notifications".t())
                .Near()
                .Small()
                .LightDismiss()
@@ -183,8 +184,8 @@ namespace Tesserae
                         RenderItems(items, listContainer);
 
                         var toolbar = HStack().WS().AlignItems(ItemAlign.Center).Gap(8.px()).Children(
-                            TextBlock($"{items.Length} notification{(items.Length == 1 ? "" : "s")}").Small().Foreground(Theme.Secondary.Foreground).Grow(),
-                            Button("Mark all read").Link().Small().OnClick(() =>
+                            TextBlock($"{items.Length} notification{(items.Length == 1 ? "" : "s")}").Small().Foreground(Theme.Secondary.Foreground).NoWrap().Grow(),
+                            Button("Mark all read".t()).Link().Small().NoWrap().OnClick(() =>
                             {
                                 foreach (var item in items) _onMarkRead?.Invoke(item.Id);
                                 _panel?.Hide();
@@ -194,7 +195,7 @@ namespace Tesserae
                         // Only offered when someone handles it, otherwise the items would reappear on the next open.
                         if (_onClearAll != null)
                         {
-                            toolbar.Add(Button("Clear all").Link().Small().OnClick(() =>
+                            toolbar.Add(Button("Clear all".t()).Link().Small().NoWrap().OnClick(() =>
                             {
                                 _onClearAll?.Invoke();
                                 ClearChildren(rootStack.Render());
@@ -213,7 +214,7 @@ namespace Tesserae
         {
             return VStack().S().AlignItems(ItemAlign.Center).JustifyContent(ItemJustify.Center).Children(
                 Icon(UIcons.Bell, size: TextSize.XLarge).Foreground(Theme.Secondary.Foreground),
-                TextBlock("No notifications").Medium().MT(16));
+                TextBlock("No notifications".t()).Medium().MT(16));
         }
 
         private void RenderItems(NotificationItem[] items, Stack container)
