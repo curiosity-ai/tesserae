@@ -42,6 +42,8 @@ namespace Tesserae
                 Div(Att("tss-toolbox-item-icon"), I(icon)),
                 Div(Att("tss-toolbox-item-text"), _label, _description));
 
+            _description.parentElement.insertBefore(Text(" "), _description); // apart as words, not only on screen
+
             if (string.IsNullOrEmpty(Description)) _description.style.display = "none";
 
             _root.setAttribute("role",       "button");

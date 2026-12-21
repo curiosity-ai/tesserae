@@ -255,6 +255,8 @@ namespace Tesserae
                 _root = Button(Att("tss-bottomnav-item", type: "button"), _label, glyph);
             }
 
+            _root.insertBefore(Text(" "), glyph); // apart as words, not only on screen
+
             _root.setAttribute("data-id", id);
             _root.onclick = e =>
             {
