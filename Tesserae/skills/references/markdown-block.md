@@ -16,7 +16,7 @@ display. Setting `Text` re-renders.
 
 ## Key configuration
 
-- `.Text` — get/set the Markdown source; assigning re-renders the sanitized HTML.
+- `.Text` / `.SetText(string)` — get/set the Markdown source; assigning re-renders the sanitized HTML.
 - `.HTML` — read the rendered, sanitized HTML.
 - `.CanWrap` — whether the rendered text may wrap (false adds `tss-text-nowrap`).
 - `.Sanitization(MarkdownSanitization)` — change how strictly the HTML is sanitized
@@ -29,7 +29,7 @@ display. Setting `Text` re-renders.
   adding controls of your own, …).
 - `.CodeCopyButtons(bool show = true)` — on by default: a code block shows a **Copy code**
   button over its corner while hovered or focused (`div.tss-markdown-code` wraps the
-  `pre`). Pass `false` when you attach your own. Diagrams and charts get none.
+  `pre`). The button shows a check when the copy worked, or a cross, with no toast. Pass `false` when you attach your own. Diagrams and charts get none.
 - `.TableCopyButtons(bool show = true)` — on by default: every rendered table is
   wrapped in a `div.tss-markdown-table` with two buttons beside it, **Copy Table**
   (puts it on the clipboard as HTML plus tab-separated text, so it pastes as a table

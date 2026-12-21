@@ -44,7 +44,7 @@ Passing no `subtitle` leaves the row a single line rather than an empty one.
 - `.OnClick(...)` — what the row itself opens, usually Home.
 - `.Separated()` — a divider on the row's outer edge, run out to the sidebar's own
   edges rather than stopping at its padding. In the header that is the bottom edge.
-- `.SetBadge(string text, BadgeTone tone = BadgeTone.Neutral)` — a badge after the
+- `.SetBadge(string text, BadgeTone tone = BadgeTone.Neutral)` (a `ComponentTone` works too) — a badge after the
   name, such as the environment a build runs in. See below.
 - `.SetTitle(...)` / `.SetSubtitle(...)` — update the row in place.
 - `.Selected(bool = true)` / `.IsSelected` / `.SelectedStatus`, `.CommandsOnHover()`,

@@ -31,7 +31,7 @@ Choice:
 
 - `.Selected()` / `.SelectedIf(bool)` — initial selection.
 - `.Disabled(bool = true)` — disable a single option.
-- `.OnSelected(Action<Choice>)` — per-option callback.
+- `.OnSelect(choice => ...)` (or `.OnSelected`, the same) — per-option callback, when the user picks it.
 - Text formatting — `.Tiny()` … `.Mega()`, `.SemiBold()` / `.Bold()`: a `Choice` is an
   `ITextFormating`, and the radio scales with the label.
 

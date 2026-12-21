@@ -40,7 +40,7 @@ Dropdown:
 - `.SearchAsync(Func<string, Task<Item[]>> searcher, string placeholder = "Search", int debounceMilliseconds = 250)` — lazy loading for lists too large to load up front; see below.
 - `.Required()` / `.Disabled()` / `.NoBorder()` / `.NoBackground()` / `.FitContent()`.
 - `.Disabled()` lasts until `.Disabled(false)`: setting or loading items does not end it. A dropdown without options is disabled on its own, and enabled again when it gets some.
-- `.Placeholder(string|IComponent)` — empty-state text; a string also names the dropdown for assistive technology until a `Label` does.
+- `.SetPlaceholder(string|IComponent)` (or `.Placeholder(...)`, the same) — empty-state text; a string also names the dropdown for assistive technology until a `Label` does.
 - `.NoItemsText(string)` — the message shown on the box when there are no options (default "There are no options available"; same as `UI.Dropdown(string noItemsText)`). Never shown with `.SearchAsync(...)`.
 - `.Attach(handler)` — fires on every selection change, including each toggle inside a multi-select popup (use for validation: set `.IsInvalid` and `.Error`).
 - `.Validation(rule, validator)` — reserves a one-line band under the box for the error message from the start, so validating never moves the fields below; a long message is ellipsized there with the full text as its tooltip.
@@ -61,7 +61,7 @@ Dropdown.Item:
 
 - `.Selected()` / `.SelectedIf(bool)` / `.IsSelected` — selection state.
 - `.Header()` / `.Divider()` — non-option rows.
-- `.Disabled()`, `.SetData<T>(T)` / `.GetDataAs<T>()`, `.OnSelected(...)`.
+- `.Disabled()`, `.SetData<T>(T)` / `.GetDataAs<T>()`, `.SetText(string)`, `.OnSelect(whenSelected, whenDeselected)` (or `.OnSelected`, the same).
 - `.SetKey(string)` / `.Key` — stable identity, used to dedupe when appending. Defaults to the item's text, so set it whenever the text is not unique. `""` is kept as the key, for an "Any" or "None" option.
 
 ## Example

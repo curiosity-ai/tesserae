@@ -17,7 +17,8 @@ CommandPalette:
 - `.AddAction(action)` / `.SetActions(actions)` — manage the action list.
 - `.Open()` / `.Close()` / `.Toggle()` — control visibility.
 - `.Placeholder` — search box hint text.
-- `.EmptyText` — what is said when there is nothing to show (default `"No results"`).
+- `.SetPlaceholder(string)` — the search box's text while it is empty (also `.Placeholder`).
+- `.SetEmptyText(string)` / `.EmptyText` — what is said when there is nothing to show (default `"No results"`).
 - `.IsSearching` / `.SetSearching(bool)` — the searching mode, below.
 - `.GlobalShortcutKey` (default `"k"`), `.EnableGlobalShortcut`, `.EnableGlobalActionShortcuts`, `.HideOnAction`.
 - `.ActionExecuted` event — fires after an action runs.

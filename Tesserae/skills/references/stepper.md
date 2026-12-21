@@ -24,7 +24,7 @@ Stepper:
   append steps.
 - `.Next()` / `.Previous()` / `.SetStep(int index)` — navigate programmatically.
 - `.CurrentStepIndex` / `.CurrentStep` — current position / `StepperStep`.
-- `.OnStepChange(s => ...)` — callback when the active step changes; `s` is the
+- `.OnChange(s => ...)` (or `.OnStepChange`, the same) — callback when the active step changes; `s` is the
   `Stepper` (read `s.CurrentStepIndex`, `s.CurrentStep.Title`).
 
 Each step is a Tab stop; Enter or Space goes to it.
