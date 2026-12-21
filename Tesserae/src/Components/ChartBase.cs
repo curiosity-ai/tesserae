@@ -117,6 +117,24 @@ namespace Tesserae
         }
     }
 
+    /// <summary>The colours of data that has none of its own, shared by everything that draws series.</summary>
+    internal static class ChartPalette
+    {
+        internal static string[] Series() => new[]
+        {
+            Entry(1, Theme.Colors.Blue600),
+            Entry(2, Theme.Colors.Green600),
+            Entry(3, Theme.Colors.Orange600),
+            Entry(4, Theme.Colors.Purple600),
+            Entry(5, Theme.Colors.Red600),
+            Entry(6, Theme.Colors.Teal600),
+            Entry(7, Theme.Colors.Yellow600),
+            Entry(8, Theme.Colors.Neutral600)
+        };
+
+        private static string Entry(int index, string fallback) => "var(--tss-chart-series-" + index + ", " + fallback + ")";
+    }
+
     /// <summary>
     /// Shared base for Tesserae's lightweight, dependency-free SVG charts. Handles the responsive SVG surface
     /// (sized 1:1 to its container via a <see cref="ResizeObserver"/>), the series/palette model, observable-driven
@@ -142,19 +160,7 @@ namespace Tesserae
         /// toolkit colour it always was, so a custom theme (see <see cref="ICustomTheme"/>) can recolour every
         /// chart's default series without touching a series an app coloured itself.
         /// </remarks>
-        protected static readonly string[] DefaultPalette =
-        {
-            SeriesColor(1, Theme.Colors.Blue600),
-            SeriesColor(2, Theme.Colors.Green600),
-            SeriesColor(3, Theme.Colors.Orange600),
-            SeriesColor(4, Theme.Colors.Purple600),
-            SeriesColor(5, Theme.Colors.Red600),
-            SeriesColor(6, Theme.Colors.Teal600),
-            SeriesColor(7, Theme.Colors.Yellow600),
-            SeriesColor(8, Theme.Colors.Neutral600)
-        };
-
-        private static string SeriesColor(int index, string fallback) => "var(--tss-chart-series-" + index + ", " + fallback + ")";
+        protected static readonly string[] DefaultPalette = ChartPalette.Series();
 
         /// <summary>The root container element.</summary>
         protected readonly HTMLElement _container;
