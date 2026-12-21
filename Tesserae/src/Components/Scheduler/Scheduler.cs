@@ -966,12 +966,39 @@ namespace Tesserae
             return ShortDate(from) + " – " + last.Day + ", " + last.Year;
         }
 
-        private string AccessibleNameOf(SchedulerAppointment a)
+        private string AccessibleNameOf(SchedulerAppointment a, HTMLElement element)
         {
-            var name = (a.Title ?? "") + ", " + ShortDate(a.Start) + ", " + FormatRange(a);
+            // What is drawn comes first and in one piece, so asking for an appointment by what it shows finds it (WCAG 2.5.3)
+            var parts = new List<string>();
+            CollectText(element, parts);
+            var drawn = string.Join(" ", parts);
+
+            var range = FormatRange(a);
+            var name  = drawn;
+            if (!string.IsNullOrEmpty(a.Title) && !drawn.Contains(a.Title)) name = Joined(name, a.Title);
+            name = Joined(name, ShortDate(a.Start));
+            if (!drawn.Contains(range)) name = Joined(name, range);
+
             if (a.IsLocked) name += ", locked";
             if (a.IsRecurring) name += ", recurring";
             return name;
+        }
+
+        private static string Joined(string name, string part) => string.IsNullOrEmpty(name) ? part : name + ", " + part;
+
+        private static void CollectText(Node node, List<string> parts)
+        {
+            for (var child = node.firstChild; child != null; child = child.nextSibling)
+            {
+                if (child.nodeType == 3) // Text
+                {
+                    if (!string.IsNullOrWhiteSpace(child.textContent)) parts.Add(child.textContent.Trim());
+                }
+                else
+                {
+                    CollectText(child, parts);
+                }
+            }
         }
 
         private Item AddItem(SchedulerAppointment a, HTMLElement element, object resourceId, Surface surface, SchedulerResource resource = null)
@@ -982,7 +1009,7 @@ namespace Tesserae
 
             element.classList.add("tss-scheduler-item");
             element.setAttribute("role", "button");
-            element.setAttribute("aria-label", AccessibleNameOf(a));
+            element.setAttribute("aria-label", AccessibleNameOf(a, element));
             element.tabIndex = 0;
 
             var color = ColorOf(a, resource);

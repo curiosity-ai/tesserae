@@ -3,13 +3,16 @@
    --------------------------------------------------------------------------
    Square blocks with the hairline edge every surface has here, the toolbar
    title in the display face, and the day names, hour labels and captions in
-   the mono uppercase label voice. Today and the now line are Signal; the
+   the mono uppercase label voice. The now line is Signal; today's number and
+   name are text, which Signal is too light for (4.1:1), so they take the
+   call blue and, as text on the canvas, the link colour. The
    selection is an ink ring (paper in dark), as the focus ring is elsewhere.
    ========================================================================== */
 
 body.tss-theme-curiosity .tss-scheduler {
     --tss-scheduler-radius: 0px;
-    --tss-scheduler-today-color: var(--tss-cur-signal);
+    --tss-scheduler-today-color: var(--tss-primary-background-color);
+    --tss-scheduler-today-text-color: var(--tss-link-color);
     --tss-scheduler-now-color: var(--tss-cur-signal);
     --tss-scheduler-selection-color: var(--tss-default-foreground-color);
     border-radius: 0;
@@ -43,7 +46,7 @@ body.tss-theme-curiosity .tss-scheduler-agenda-dayname {
     font-size: var(--tss-font-size-tiny);
 }
 
-/* Today's number is a Signal square, the brand's data mark, not a pill. */
+/* Today's number is a square, the brand's data mark, not a pill. */
 body.tss-theme-curiosity .tss-scheduler-tg-daynum,
 body.tss-theme-curiosity .tss-scheduler-month-date,
 body.tss-theme-curiosity .tss-scheduler-now::before,
@@ -55,7 +58,7 @@ body.tss-theme-curiosity .tss-scheduler-chip-dot {
 body.tss-theme-curiosity .tss-scheduler-today > .tss-scheduler-tg-daynum,
 body.tss-theme-curiosity .tss-scheduler-today > .tss-scheduler-tl-daylabel > .tss-scheduler-tg-daynum,
 body.tss-theme-curiosity .tss-scheduler-month-cell.tss-scheduler-today > .tss-scheduler-month-date {
-    color: #fff;
+    color: var(--tss-primary-foreground-color);
 }
 
 body.tss-theme-curiosity .tss-scheduler-ghost {
