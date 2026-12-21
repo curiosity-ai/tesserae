@@ -27,14 +27,13 @@ namespace Tesserae
 
         private string           _previousColumnSortingKey;
         private UIcons           _currentSortingIcon;
-        private HTMLElement      _columnSortingIcon;
         private Func<IComponent> _emptyListMessageGenerator;
 
         private Func<Task<TDetailsListItem[]>> _getNextItemPage = null;
 
-        // The sortable column headers, by sorting key, for aria-sort; and the key SortedBy pre-sorted on.
+        // The sortable column headers, by sorting key: each carries its own arrow, which the stylesheet shows
+        // from the header's aria-sort, so sorting never changes a header's width.
         private readonly Dictionary<string, HTMLElement> _sortableHeaders = new Dictionary<string, HTMLElement>();
-        private string _sortedByKey;
 
         // The one row in the tab order (roving tabindex): the list is a single Tab stop, and the arrow keys
         // move between its rows.
@@ -180,7 +179,9 @@ namespace Tesserae
             }
 
             SortListItems(columnSortingKey);
-            _sortedByKey = columnSortingKey;
+
+            // The list is sorted on this column already, so the first click on its header reverses it.
+            _previousColumnSortingKey = columnSortingKey;
 
             return this;
         }
@@ -298,7 +299,9 @@ namespace Tesserae
                     emptyMessage.style.height = Math.Max(64, rect.height) + "px";
                     emptyMessage.style.width  = "100%";
                 });
-                _listItemsContainer.appendChild(emptyMessage);
+
+                // A grid's body holds rows, so the message is one row with one cell rather than a stray child.
+                _listItemsContainer.appendChild(Div(Att("tss-detailslist-empty").WithRole("row"), Div(Att().WithRole("gridcell"), emptyMessage)));
             }
         }
 
@@ -331,12 +334,12 @@ namespace Tesserae
 
             if (column.EnableColumnSorting)
             {
-                columnHeader.addEventListener("click", () => SortList(column.SortingKey, columnHtmlElement));
+                columnHeader.addEventListener("click", () => SortList(column.SortingKey));
 
                 if (!string.IsNullOrWhiteSpace(column.SortingKey))
                 {
                     _sortableHeaders[column.SortingKey] = columnHeader;
-                    columnHeader.setAttribute("aria-sort", column.SortingKey == _sortedByKey ? "ascending" : "none");
+                    columnHeader.setAttribute("aria-sort", column.SortingKey == _previousColumnSortingKey ? "ascending" : "none");
                 }
             }
 
@@ -365,23 +368,15 @@ namespace Tesserae
 
             columnHeader.appendChild(columnHtmlElement);
 
-            if (column.IsRowHeader)
+            if (column.EnableColumnSorting)
             {
-                CreateColumnSortingIcon();
-
-                columnHeader.appendChild(_columnSortingIcon);
+                columnHeader.appendChild(CreateSortingIcon(UIcons.ArrowUp));
             }
 
             detailsListHeader.appendChild(columnHeader);
         }
 
-        private void CreateColumnSortingIcon()
-        {
-            if(_columnSortingIcon is null)
-            {
-                _columnSortingIcon = I(_currentSortingIcon, cssClass: "tss-detailslist-column-header-sorting-icon");
-            }
-        }
+        private static HTMLElement CreateSortingIcon(UIcons icon) => I(icon, cssClass: "tss-detailslist-column-header-sorting-icon");
 
         private HTMLElement CreateListItem((int Key, TDetailsListItem DetailsListItem) detailsListItemAndKey)
         {
@@ -405,7 +400,7 @@ namespace Tesserae
             return detailsListItemContainer;
         }
 
-        private void SortList(string columnSortingKey, Interface columnHtmlElement)
+        private void SortList(string columnSortingKey)
         {
             _listItemsContainer.classList.add("tss-fade");
 
@@ -414,19 +409,12 @@ namespace Tesserae
                 if (_previousColumnSortingKey.Equals(columnSortingKey))
                 {
                     _componentCache.ReverseComponentOrder();
-                    UpdateColumnSortingIcon(columnHtmlElement, InvertSortingIcon);
+                    _currentSortingIcon = _currentSortingIcon == UIcons.ArrowUp ? UIcons.ArrowDown : UIcons.ArrowUp;
                 }
                 else
                 {
                     SortListItems(columnSortingKey);
-
-                    if (!string.IsNullOrWhiteSpace(columnSortingKey))
-                    {
-                        UpdateColumnSortingIcon(columnHtmlElement, () =>
-                        {
-                            _currentSortingIcon = UIcons.ArrowUp;
-                        });
-                    }
+                    _currentSortingIcon = UIcons.ArrowUp;
                 }
 
                 RefreshListItems();
@@ -434,7 +422,7 @@ namespace Tesserae
                 _listItemsContainer.classList.remove("tss-fade");
                 _previousColumnSortingKey = columnSortingKey;
 
-                UpdateAriaSort(columnSortingKey);
+                UpdateSortedHeader(columnSortingKey);
             }, 0100);
 
             /* The above magic number is the length of the fade out transition added to the _detailsListItemContainer
@@ -443,12 +431,16 @@ namespace Tesserae
              * list items smoother. - MB 16/02/2020 */
         }
 
-        private void UpdateAriaSort(string columnSortingKey)
+        private void UpdateSortedHeader(string columnSortingKey)
         {
             foreach (var header in _sortableHeaders)
             {
-                var direction = header.Key == columnSortingKey ? (_currentSortingIcon == UIcons.ArrowUp ? "ascending" : "descending") : "none";
+                var isSorted  = header.Key == columnSortingKey;
+                var direction = isSorted ? (_currentSortingIcon == UIcons.ArrowUp ? "ascending" : "descending") : "none";
                 header.Value.setAttribute("aria-sort", direction);
+
+                header.Value.querySelector(".tss-detailslist-column-header-sorting-icon")?.As<HTMLElement>().remove();
+                header.Value.appendChild(CreateSortingIcon(isSorted ? _currentSortingIcon : UIcons.ArrowUp));
             }
         }
 
@@ -543,23 +535,6 @@ namespace Tesserae
 
                 if (_currentSortingIcon == UIcons.ArrowDown) _componentCache.ReverseComponentOrder();
             }
-            else if (!string.IsNullOrWhiteSpace(_sortedByKey))
-            {
-                SortListItems(_sortedByKey);
-            }
-        }
-
-        private void InvertSortingIcon()
-        {
-            _currentSortingIcon = _currentSortingIcon == UIcons.ArrowUp ? UIcons.ArrowDown : UIcons.ArrowUp;
-        }
-
-        private void UpdateColumnSortingIcon(Interface htmlElement, Action setIconExpression)
-        {
-            if(_columnSortingIcon is object) _columnSortingIcon.remove();
-            setIconExpression();
-            CreateColumnSortingIcon();
-            htmlElement.parentElement.appendChild(_columnSortingIcon);
         }
     }
 }

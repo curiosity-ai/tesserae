@@ -20,7 +20,7 @@ Bring factories into scope with `using static Tesserae.UI;`.
 ## Key configuration
 
 - `DetailsListColumn(title, width, isRowHeader:, enableColumnSorting:, sortingKey:)` — text column.
-- `IconColumn(Icon, width:, enableColumnSorting:, sortingKey:)` — single-icon column.
+- `IconColumn(Icon, width:, enableColumnSorting:, sortingKey:, title:)` — single-icon column. `title` names it for screen readers and as the header's tooltip.
 - `.WithListItems(params T[])` — replace the rows (call again to refresh; an empty array clears the list). The column sort the list shows is kept.
 - `.SortedBy(string sortingKey)` — initial sort (before headers exist).
 - `.WithPaginatedItems(Func<Task<T[]>>)` — append more rows when scrolled to the bottom.

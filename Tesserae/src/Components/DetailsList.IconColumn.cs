@@ -14,9 +14,10 @@ namespace Tesserae
         private readonly HTMLElement InnerElement;
 
         /// <summary>
-        /// Initializes a new instance of this class.
+        /// Initializes a new instance of this class. <paramref name="title"/> names the column for screen readers and
+        /// as the header icon's tooltip.
         /// </summary>
-        public DetailsListIconColumn(Icon icon, UnitSize width, UnitSize maxWidth, bool enableColumnSorting = false, string sortingKey = null, Action onColumnClick = null)
+        public DetailsListIconColumn(Icon icon, UnitSize width, UnitSize maxWidth, bool enableColumnSorting = false, string sortingKey = null, Action onColumnClick = null, string title = null)
         {
             if (enableColumnSorting && string.IsNullOrWhiteSpace(sortingKey))
             {
@@ -36,6 +37,14 @@ namespace Tesserae
             }
 
             InnerElement = Div(Att()).appendChild(Icon.Render());
+
+            // The header shows a glyph only, so its name is read out and shown as a tooltip.
+            if (!string.IsNullOrWhiteSpace(title))
+            {
+                InnerElement.title = title;
+                InnerElement.setAttribute("role", "img");
+                InnerElement.setAttribute("aria-label", title);
+            }
         }
 
         /// <summary>
