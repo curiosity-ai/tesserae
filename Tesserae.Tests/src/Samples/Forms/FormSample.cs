@@ -15,18 +15,18 @@ namespace Tesserae.Tests.Samples
             var email     = TextBox().Email().AutoComplete("username").Required().Validation(tb => tb.Text.Contains("@") ? null : "Enter your email", validator);
             var password  = TextBox().Password(canReveal: true).AutoComplete("current-password").Required().Validation(tb => tb.Text.Length == 0 ? "Enter your password" : null, validator);
             var terms     = CheckBox("I accept the terms").Validation(cb => cb.IsChecked ? null : "Accept the terms to continue", validator);
-            var form      = Form();
 
-            form.OnSubmit((_, __) =>
-                 {
-                     if (validator.Revalidate()) Toast().Success("Signed in");
-                 })
-                .Children(
-                     VStack().WS().Gap(8.px()).Children(
-                         Label("Email").SetContent(email),
-                         Label("Password").SetContent(password),
-                         terms,
-                         Button("Sign in").Primary().OnClick(() => form.Submit())));
+            var form = Form()
+               .OnSubmit((_, __) =>
+                {
+                    if (validator.Revalidate()) Toast().Success("Signed in");
+                })
+               .Children(
+                    VStack().WS().Gap(8.px()).Children(
+                        Label("Email").SetContent(email),
+                        Label("Password").SetContent(password),
+                        terms,
+                        Button("Sign in").Primary()));
 
             _content = SectionStack().Secondary()
                .SampleTitle(typeof(FormSample), UIcons.SignInAlt, "A real form element around inputs")

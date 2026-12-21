@@ -425,7 +425,7 @@ namespace Tesserae
             var selectionContainerElement = Div(Att("tss-picker-selection"));
             var selectionComponent        = selectedItem.Render();
 
-            var removeButton = Button()
+            var removeButton = Button().InField()
                .Link()
                .SetIcon(UIcons.Cross, size: TextSize.Tiny, color: "var(--tss-default-foreground-color)")
                .OnClick((_, __) =>

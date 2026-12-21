@@ -95,7 +95,7 @@ namespace Tesserae
             _fileInput = FileInput(Att("tss-file-input"));
             _textBox   = TextBox().ReadOnly().Grow(1).AlignCenter().Class("tss-file-input-text");
 
-            _browse    = Button().SetTitle("Click to select file...").NoWrap().SetIcon(UIcons.Folder).OnClick((s, e) => _fileInput.click()).NoBorder().NoBackground();
+            _browse    = Button().InField().SetTitle("Click to select file...").NoWrap().SetIcon(UIcons.Folder).OnClick((s, e) => _fileInput.click()).NoBorder().NoBackground();
 
             _stack = HStack().WS()
                .Children(_textBox,

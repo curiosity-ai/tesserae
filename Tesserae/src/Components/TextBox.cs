@@ -193,7 +193,7 @@ namespace Tesserae
         {
             if (_reveal is object) return;
 
-            _reveal = Button().NoBorder().NoBackground().Class("tss-textbox-dictate-btn").Class("tss-textbox-reveal-btn").AriaLabel("Show password".t());
+            _reveal = Button().InField().NoBorder().NoBackground().Class("tss-textbox-dictate-btn").Class("tss-textbox-reveal-btn").AriaLabel("Show password".t());
             _reveal.OnClick((_, e) =>
             {
                 e.stopPropagation();

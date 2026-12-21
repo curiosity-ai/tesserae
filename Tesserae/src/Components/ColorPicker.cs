@@ -109,7 +109,7 @@ namespace Tesserae
             KeyboardNavigation.AttachRoving(_swatches, "radio", bothAxes: true);
 
             Compose();
-            InnerElement.insertAdjacentElement(InsertPosition.afterend, _hex);
+            Render().insertBefore(_swatches, Render().querySelector(".tss-textbox-error").As<HTMLElement>());
             ShowEnabled();
             ShowColor();
 

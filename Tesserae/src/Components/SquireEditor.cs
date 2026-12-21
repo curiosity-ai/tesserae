@@ -644,14 +644,14 @@ namespace Tesserae
 
             Button ToolButton(UIcons icon, string label, Action onClick)
             {
-                var b = Button().SetIcon(icon).NoMinSize().W(32).H(32).Class("tss-squire-button").OnClick(() => onClick());
+                var b = Button().InField().SetIcon(icon).NoMinSize().W(32).H(32).Class("tss-squire-button").OnClick(() => onClick());
                 if (!string.IsNullOrEmpty(label)) b.Tooltip(label).AriaLabel(label);
                 return b;
             }
 
             Button Menu(UIcons icon, string label, IComponent content, int maxWidth)
             {
-                var b = Button().SetIcon(icon).NoMinSize().W(32).H(32).Class("tss-squire-button")
+                var b = Button().InField().SetIcon(icon).NoMinSize().W(32).H(32).Class("tss-squire-button")
                    .Tooltip(content, interactive: true, placement: TooltipPlacement.Top, delayHide: 200, maxWidth: maxWidth, hideOnClick: false);
                 if (!string.IsNullOrEmpty(label)) b.AriaLabel(label);
                 return b;
@@ -662,10 +662,10 @@ namespace Tesserae
             _underline = ToolButton(UIcons.Underline, _text.Underline, () => Toggle("U", RemoveUnderline, Underline));
 
             var heading = Menu(UIcons.Heading, _text.Heading, VStack().AlignItemsCenter().H(200).W(160).ScrollY().Children(
-                Button(_text.Heading1).LessPadding().Large().WS().TextCenter().NoMinSize().MinHeight(32.px()).OnClick(() => { SetHeading(1); CloseMenu(); }),
-                Button(_text.Heading2).LessPadding().MediumPlus().WS().TextCenter().NoMinSize().MinHeight(32.px()).OnClick(() => { SetHeading(2); CloseMenu(); }),
-                Button(_text.Heading3).LessPadding().Medium().WS().TextCenter().NoMinSize().MinHeight(32.px()).OnClick(() => { SetHeading(3); CloseMenu(); }),
-                Button(_text.Normal).LessPadding().WS().TextCenter().NoMinSize().MinHeight(32.px()).OnClick(() => { SetHeading(0); CloseMenu(); })), 220);
+                Button(_text.Heading1).InField().LessPadding().Large().WS().TextCenter().NoMinSize().MinHeight(32.px()).OnClick(() => { SetHeading(1); CloseMenu(); }),
+                Button(_text.Heading2).InField().LessPadding().MediumPlus().WS().TextCenter().NoMinSize().MinHeight(32.px()).OnClick(() => { SetHeading(2); CloseMenu(); }),
+                Button(_text.Heading3).InField().LessPadding().Medium().WS().TextCenter().NoMinSize().MinHeight(32.px()).OnClick(() => { SetHeading(3); CloseMenu(); }),
+                Button(_text.Normal).InField().LessPadding().WS().TextCenter().NoMinSize().MinHeight(32.px()).OnClick(() => { SetHeading(0); CloseMenu(); })), 220);
 
             _link          = ToolButton(UIcons.Link,           _text.InsertLink,   () => { if (HasFormat("A")) RemoveLink(); else AskForLink(); });
             _unorderedList = ToolButton(UIcons.List,           _text.BulletList,   () => Toggle("UL", RemoveList, MakeUnorderedList));
@@ -753,7 +753,7 @@ namespace Tesserae
                 ContextMenuItem(px + " px").OnClick(() => { menu.Hide(); SetFontSize(px); _squire?.focus(); })).ToArray());
 
             var colorMenu = ContextMenu().Items(ContextMenuItem(HStack().Wrap().W(192).Children(
-                colors.Select(c => Button().NoMinSize().W(28).H(28).MinHeight(28.px()).Background(c).AriaLabel(c).Class("tss-squire-swatch").OnClick(() =>
+                colors.Select(c => Button().InField().NoMinSize().W(28).H(28).MinHeight(28.px()).Background(c).AriaLabel(c).Class("tss-squire-swatch").OnClick(() =>
                 {
                     menu.Hide();
                     SetTextColor(c);

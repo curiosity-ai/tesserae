@@ -41,7 +41,7 @@ namespace Tesserae
 
             foreach (var item in items)
             {
-                var b = Button().Class("tss-icon-toggle-item").SetIcon(item.Icon).OnClick(() => Select(item.Data));
+                var b = Button().InField().Class("tss-icon-toggle-item").SetIcon(item.Icon).OnClick(() => Select(item.Data));
 
                 // The text before the tooltip: a tooltip names a button that has no text, and one added first would
                 // name an item "Align left" whose visible label says "Left".

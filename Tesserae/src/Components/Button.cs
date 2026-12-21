@@ -60,6 +60,16 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// For a button that is part of an input. A button in a form element submits it unless it says otherwise, and the first
+        /// one is what Enter presses, so without this a press on a field's own button would send the form.
+        /// </summary>
+        internal Button InField()
+        {
+            if (InnerElement.tagName == "BUTTON") InnerElement.setAttribute("type", "button");
+            return this;
+        }
+
+        /// <summary>
         /// Gets or sets the CSS background of the component.
         /// </summary>
         public string Background

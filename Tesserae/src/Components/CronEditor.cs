@@ -90,7 +90,7 @@ namespace Tesserae
             _editorContainer = Div(Att("tss-cron-open"));
             _editorContainer.style.display = "none";
 
-            _enableCheckBox = Button().Tooltip(_enabled ? "Enabled, click to disable" : "Disabled, click to enable").SetIcon(_enabled ? UIcons.ToggleOn : UIcons.ToggleOff).OnClick(() => EnabledChanged());
+            _enableCheckBox = Button().InField().Tooltip(_enabled ? "Enabled, click to disable" : "Disabled, click to enable").SetIcon(_enabled ? UIcons.ToggleOn : UIcons.ToggleOff).OnClick(() => EnabledChanged());
 
             InitializeSimpleEditor();
             InitializeCustomEditor();
@@ -257,7 +257,7 @@ namespace Tesserae
             _daysStack = HStack().Children(_dayCheckBoxes.Cast<IComponent>().ToArray()).Class("tss-cron-days");
             if (!_daysEnabled) _daysStack.Collapse();
 
-            _switchToCustomButton = Button().SetIcon(UIcons.Pencil).Class("tss-cron-btn-icon").NoBorder().NoBackground()
+            _switchToCustomButton = Button().InField().SetIcon(UIcons.Pencil).Class("tss-cron-btn-icon").NoBorder().NoBackground()
                                     .OnClick((s, e) => SwitchToCustom());
         }
 
@@ -286,7 +286,7 @@ namespace Tesserae
                 RenderDescription();
             });
 
-            _switchToSimpleButton = Button("Back to simple schedule editor").SetIcon(UIcons.AngleRight).OnClick((s, e) => SwitchToSimple());
+            _switchToSimpleButton = Button("Back to simple schedule editor").InField().SetIcon(UIcons.AngleRight).OnClick((s, e) => SwitchToSimple());
         }
 
         private void Open()
@@ -380,7 +380,7 @@ namespace Tesserae
                 row.appendChild(_timeDropdown.Render());
                 row.appendChild(Span(Att("tss-cron-label"), TextBlock(" UTC").Render()));
 
-                var wrappedRow = Button().ReplaceContent(HStack().AlignItemsCenter().NoDefaultMargin().Children(Icon(UIcons.AngleUp).PR(16), Icon(UIcons.Clock).PR(8), Raw(row)));
+                var wrappedRow = Button().InField().ReplaceContent(HStack().AlignItemsCenter().NoDefaultMargin().Children(Icon(UIcons.AngleUp).PR(16), Icon(UIcons.Clock).PR(8), Raw(row)));
                 
                 wrappedRow.OnClick(() => Close());
 
@@ -509,7 +509,7 @@ namespace Tesserae
             stack.Add(TextBlock(text));
             stack.Add(Icon(UIcons.AngleDown).PL(16));
 
-            var wrappedRow = Button().ReplaceContent(stack).Disabled(!_isControlEnabled);
+            var wrappedRow = Button().InField().ReplaceContent(stack).Disabled(!_isControlEnabled);
             _enableCheckBox.Disabled(!_isControlEnabled);
                 
             _descContainer.RemoveChildElements();
