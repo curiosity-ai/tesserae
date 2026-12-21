@@ -62,7 +62,7 @@ namespace Tesserae.Tests.Samples
                         TextBlock("A TextArea with Grow() stretches to fill whatever height is left over in its parent stack."),
                         VStack().WS().H(220).Children(
                             TextBlock("Fixed header"),
-                            TextArea("This text area fills the rest of the 220px stack.").Grow().WS()
+                            TextArea("This text area fills the rest of the 220px stack.").AriaLabel("Notes").Grow().WS()
                         )
                     ),
                     SampleSubTitle("Validation"),

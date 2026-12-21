@@ -38,10 +38,13 @@ namespace Tesserae.Tests.Samples
                         Label("Dark color required").SetContent(ColorPicker().Validation(Validation.DarkColor).Width(50.px()))
                     ),
                     SampleSubTitle("Interactive Example"),
-                    TextBlock("Changing the color picker below will update the button's background.")
+                    Label("Badge color").SetContent(ColorPicker(Color.FromString("#ffd166")).Var(out var cp2).Width(50.px())),
+                    Badge("Preview").Var(out var preview).MT(8)
                 )).SetTitle("Usage")))
                .SeeAlso(typeof(ColorsSample), typeof(ColorPaletteSample), typeof(GradientsSample), typeof(ThemeBuilderSample));
 
+            preview.Background(cp2.Text);
+            cp2.OnChange((_, __) => preview.Background(cp2.Text));
             cp1.OnChange((_, __) => btn1.Background = cp1.Text);
             btn1.OnClick((_, __) => Toast().Information($"Selected Color: {cp1.Text} (Hex: {cp1.Color.ToHex()})"));
         }

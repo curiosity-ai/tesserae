@@ -12,7 +12,7 @@ namespace Tesserae.Tests.Samples
 
         public RatingSample()
         {
-            var selectedValue = new SettableObservable<int>(0);
+            var selectedValue = new SettableObservable<int>(3);
             var interactiveRating = Rating(5)
                 .SetValue(3)
                 .OnChange(v =>

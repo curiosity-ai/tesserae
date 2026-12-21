@@ -45,7 +45,7 @@ namespace Tesserae.Tests.Samples
                         Label("Custom validation (within 2 months)").SetContent(DatePicker().Validation(dp => dp.Date <= DateTime.Now.AddMonths(2) ? null : "Please choose a date less than 2 months in the future"))
                     ),
                     SampleSubTitle("Event Handling"),
-                    DatePicker().OnChange((s, e) => Toast().Information($"Selected date: {s.Date:d}"))
+                    Label("Date").SetContent(DatePicker().OnChange((s, e) => Toast().Information($"Selected date: {s.Date:d}")))
                 )).SetTitle("Usage")))
                .SeeAlso(typeof(DateTimePickerSample), typeof(DateRangePickerSample), typeof(MonthPickerSample), typeof(WeekPickerSample), typeof(TimePickerSample));
         }

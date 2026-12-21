@@ -41,19 +41,19 @@ namespace Tesserae.Tests.Samples
                     SampleSubTitle("Vertical Sliders"),
                     HStack().H(150.px()).AlignItems(ItemAlign.Center).Children(
                         VStack().AlignItems(ItemAlign.Center).WS().H(150.px()).Children(
-                            Slider(val: 50).Vertical().HS(),
+                            Slider(val: 50).Vertical().HS().AriaLabel("Level"),
                             TextBlock("50%").Small().MT(4)
                         ),
                         VStack().AlignItems(ItemAlign.Center).WS().H(150.px()).Children(
-                            Slider(val: 20).Vertical().HS(),
+                            Slider(val: 20).Vertical().HS().AriaLabel("Level"),
                             TextBlock("20%").Small().MT(4)
                         ),
                         VStack().AlignItems(ItemAlign.Center).WS().H(150.px()).Children(
-                            Slider(val: 80).Vertical().HS(),
+                            Slider(val: 80).Vertical().HS().AriaLabel("Level"),
                             TextBlock("80%").Small().MT(4)
                         ),
                         VStack().AlignItems(ItemAlign.Center).WS().H(150.px()).Children(
-                            Slider(val: 50).Vertical().HS().Disabled(),
+                            Slider(val: 50).Vertical().HS().AriaLabel("Level").Disabled(),
                             TextBlock("Disabled").Small().MT(4)
                         )
                     )

@@ -44,7 +44,7 @@ namespace Tesserae.Tests.Samples
                         Label("Within next 48 hours").SetContent(DateTimePicker().Validation(dtp => dtp.DateTime <= DateTime.Now.AddHours(48) ? null : "Must be within 48 hours"))
                     ),
                     SampleSubTitle("Event Handling"),
-                    DateTimePicker().OnChange((s, e) => Toast().Information($"Selected: {s.DateTime:g}"))
+                    Label("Date and time").SetContent(DateTimePicker().OnChange((s, e) => Toast().Information($"Selected: {s.DateTime:g}")))
                 )).SetTitle("Usage")))
                .SeeAlso(typeof(DatePickerSample), typeof(TimePickerSample), typeof(DateRangePickerSample), typeof(WeekPickerSample));
         }
