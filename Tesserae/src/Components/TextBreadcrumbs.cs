@@ -61,7 +61,9 @@ namespace Tesserae
         /// <param name="oldComponent">The old breadcrumb.</param>
         public void Replace(TextBreadcrumb newComponent, TextBreadcrumb oldComponent)
         {
-            InnerElement.replaceChild(newComponent.Render(), oldComponent.Render());
+            // Each breadcrumb sits in a wrapper of its own, beside its separator (see Add).
+            var old = oldComponent.Render();
+            old.parentElement.replaceChild(newComponent.Render(), old);
         }
 
         /// <summary>
@@ -133,7 +135,15 @@ namespace Tesserae
         }
 
         /// <summary>Gets or sets the text alignment.</summary>
-        public TextAlign TextAlign { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
+        public TextAlign TextAlign
+        {
+            get => ITextFormatingExtensions.FromClassList(InnerElement, TextAlign.Left);
+            set
+            {
+                InnerElement.classList.remove(TextAlign.ToString());
+                InnerElement.classList.add(value.ToString());
+            }
+        }
 
         /// <summary>Gets or sets the foreground color.</summary>
         public string Foreground { get => InnerElement.style.color; set => InnerElement.style.color = value; }

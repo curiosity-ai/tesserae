@@ -507,6 +507,12 @@ namespace Tesserae
             public void Replace(NavLink newComponent, NavLink oldComponent)
             {
                 _childContainer.replaceChild(newComponent.Render(), oldComponent.Render());
+
+                // The list is what selection walks: a link missing from it could be selected and never deselected.
+                var index = _childLinks.IndexOf(oldComponent);
+                if (index >= 0) _childLinks[index] = newComponent;
+
+                newComponent.Level                =  Level + 1;
                 newComponent.InternalSelectedLink += OnChildSelected;
 
                 if (newComponent.IsSelected)
@@ -519,6 +525,7 @@ namespace Tesserae
             public void Remove(NavLink oldComponent)
             {
                 _childContainer.removeChild(oldComponent.Render());
+                _childLinks.Remove(oldComponent);
             }
             /// <summary>
             /// Sets a piece of content shown inline next to the navigation item.

@@ -171,7 +171,9 @@ namespace Tesserae
         /// <param name="oldComponent">The old component to be replaced.</param>
         public void Replace(IComponent newComponent, IComponent oldComponent)
         {
-            _timeline.replaceChild(Wrap(newComponent), Wrap(oldComponent));
+            // The item is the container Wrap built around the old component. Only its content changes, so it keeps its color.
+            var old = oldComponent.Render();
+            old.parentElement.replaceChild(newComponent.Render(), old);
             Rebase(true);
         }
     }
