@@ -465,8 +465,8 @@ namespace Tesserae
         {
             _labels = labels ?? new SchedulerLabels();
             _todayButton.SetText(_labels.Today);
-            _previousButton.RemoveTooltip().Tooltip(_labels.Previous);
-            _nextButton.RemoveTooltip().Tooltip(_labels.Next);
+            _previousButton.Tooltip(_labels.Previous);
+            _nextButton.Tooltip(_labels.Next);
             BuildViewButtons();
             return Invalidate();
         }
