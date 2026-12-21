@@ -194,6 +194,9 @@ body.tss-theme-kristall .tss-dropdown-popup .tss-dropdown-item:hover {
 }
 
 body.tss-theme-kristall .tss-dropdown-item:hover .tss-fontcolor-default,
+body.tss-theme-kristall .tss-dropdown-item:focus .tss-fontcolor-default,
+body.tss-theme-kristall .tss-dropdown-item:focus .tss-fontcolor-secondary,
+body.tss-theme-kristall .tss-dropdown-item:focus .tss-btn,
 body.tss-theme-kristall .tss-dropdown-item:hover .tss-fontcolor-secondary,
 body.tss-theme-kristall .tss-dropdown-item.tss-dropdown-item-focus .tss-fontcolor-default,
 body.tss-theme-kristall .tss-dropdown-item.tss-dropdown-item-focus .tss-fontcolor-secondary,
@@ -209,6 +212,8 @@ body.tss-theme-kristall .tss-dropdown-popup.tss-no-focus .tss-dropdown-item:focu
 }
 
 body.tss-theme-kristall .tss-dropdown-popup.tss-no-focus .tss-dropdown-item.tss-dropdown-item-focus:not(:hover) .tss-fontcolor-default,
+body.tss-theme-kristall .tss-dropdown-popup.tss-no-focus .tss-dropdown-item:focus:not(:hover) .tss-fontcolor-default,
+body.tss-theme-kristall .tss-dropdown-popup.tss-no-focus .tss-dropdown-item:focus:not(:hover) .tss-btn,
 body.tss-theme-kristall .tss-dropdown-popup.tss-no-focus .tss-dropdown-item.tss-dropdown-item-focus:not(:hover) .tss-btn {
     color: rgb(var(--tss-default-foreground-color-root));
 }
