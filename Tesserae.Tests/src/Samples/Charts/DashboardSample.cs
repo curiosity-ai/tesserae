@@ -70,7 +70,7 @@ namespace Tesserae.Tests.Samples
                 Chip("Export").Pill().Outline().Dot(Theme.Colors.Green600));
 
             return VStack().Gap(6.px()).Children(
-                TextBlock("WEEKLY BUSINESS REVIEW").XSmall().SemiBold().Foreground(Theme.Colors.Magenta600).Style(s => s.letterSpacing = "0.12em"),
+                TextBlock("WEEKLY BUSINESS REVIEW").XSmall().SemiBold().Foreground("color-mix(in oklab, var(--tss-colors-magenta-600) 75%, var(--tss-default-foreground-color))").Style(s => s.letterSpacing = "0.12em"),
                 TextBlock("Northwind \u2014 Overview").XLarge().Bold(),
                 tabs.PT(6));
         }

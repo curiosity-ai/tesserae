@@ -101,6 +101,7 @@ body.tss-mobile .tss-bottomnav.tss-bottomnav-mobile-only {
 }
 
 .tss-bottomnav-label {
+    order: 1;
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;

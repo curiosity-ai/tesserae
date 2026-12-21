@@ -461,15 +461,14 @@ namespace Tesserae
             if (!InnerElement.classList.contains("tss-contextcard-clickable"))
             {
                 InnerElement.classList.add("tss-contextcard-clickable");
-                InnerElement.setAttribute("role",     "button");
-                InnerElement.setAttribute("tabindex", "0");
 
-                InnerElement.addEventListener("keydown", e =>
+                // The text is the button rather than the card, which can hold a button of its own: the one that removes it
+                _textContainer.setAttribute("role",     "button");
+                _textContainer.setAttribute("tabindex", "0");
+
+                _textContainer.addEventListener("keydown", e =>
                 {
                     var ev = e.As<KeyboardEvent>();
-
-                    // Enter on the remove button removes: it must not reach the card and open it instead.
-                    if (ev.target.As<HTMLElement>() != InnerElement) return;
 
                     if (ev.key == "Enter" || ev.key == " ")
                     {
@@ -581,7 +580,7 @@ namespace Tesserae
 
             _menuKeyHooked = true;
 
-            if (!InnerElement.hasAttribute("tabindex")) InnerElement.setAttribute("tabindex", "0");
+            _textContainer.setAttribute("tabindex", "0");
 
             InnerElement.addEventListener("keydown", e =>
             {

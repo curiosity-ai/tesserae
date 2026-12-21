@@ -21,7 +21,7 @@ scope with `using static Tesserae.UI;`.
 - Side: `.Far()` / `.Near()` (or `.Side` with `PanelSide`).
 - `.LightDismiss()` / `.NoLightDismiss()` — click-outside to close.
 - `.Blocking()` / `.NonBlocking()` — block or allow page interaction.
-- `.Dark()` / `.HideCloseButton()`.
+- `.HideCloseButton()`. `.Dark()` / `.Light()` — the veil over the page, see `modal.md`.
 - `.Show()` / `.Hide(Action onHidden = null)` / `.OnHide(...)`.
 
 ## Keyboard and focus

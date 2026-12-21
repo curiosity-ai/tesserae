@@ -6,14 +6,6 @@
    off with 2px, the close button a 44px ghost that takes an edge.
    ========================================================================== */
 
-body.tss-theme-kontrast .tss-panel-container {
-    background-color: var(--tss-overlay-light);
-}
-
-body.tss-theme-kontrast .tss-panel-container.tss-dark {
-    background-color: var(--tss-overlay-dark);
-}
-
 body.tss-theme-kontrast .tss-panel {
     background: var(--tss-kt-paper);
     box-shadow: none;

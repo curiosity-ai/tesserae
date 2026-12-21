@@ -360,6 +360,8 @@ namespace Tesserae
 
             base.Show();
 
+            MarkAnchor(element);
+
             if (!_popup.classList.contains("tss-no-focus")) _popup.classList.add("tss-no-focus");
 
             ClientRect parentRect = (ClientRect)element.getBoundingClientRect();
@@ -423,6 +425,60 @@ namespace Tesserae
             }
 
             AfterShown(fromKeyboard);
+        }
+
+        // The control the menu was opened from, while it is this menu that says there is one open.
+        private HTMLElement _markedAnchor;
+
+        // Says on the control that opened the menu that it has one, and that it is open. Only a control says so: a menu
+        // shown for a plain element (a row, a field with suggestions) is announced by the focus moving into it, and
+        // aria-expanded on one is not valid. What the application set itself is left alone.
+        private void MarkAnchor(HTMLElement anchor)
+        {
+            UnmarkAnchor();
+
+            var control = ControlOf(anchor);
+
+            if (control is null) return;
+
+            if (!control.hasAttribute("aria-haspopup")) control.setAttribute("aria-haspopup", "menu");
+
+            if (control.hasAttribute("aria-expanded") && !control.hasAttribute(MARKED_ATTRIBUTE)) return;
+
+            control.setAttribute("aria-expanded", "true");
+            control.setAttribute(MARKED_ATTRIBUTE, "");
+            _markedAnchor = control;
+        }
+
+        private void UnmarkAnchor()
+        {
+            _markedAnchor?.setAttribute("aria-expanded", "false");
+            _markedAnchor = null;
+        }
+
+        private const string MARKED_ATTRIBUTE = "data-tss-menu-anchor";
+
+        // The anchor itself, or the control in it that was just used, or the only one it has.
+        private static HTMLElement ControlOf(HTMLElement anchor)
+        {
+            if (IsButton(anchor)) return anchor;
+
+            var active = document.activeElement as HTMLElement;
+
+            if (active is object && anchor.contains(active)) return IsButton(active) ? active : null;
+
+            var buttons = anchor.querySelectorAll("button, a[href], [role=button]");
+
+            return buttons.length == 1 && IsButton(buttons[0].As<HTMLElement>()) ? buttons[0].As<HTMLElement>() : null;
+        }
+
+        private static bool IsButton(HTMLElement element)
+        {
+            var role = element.getAttribute("role");
+
+            if (!string.IsNullOrEmpty(role)) return role == "button" || role == "link" || role == "tab";
+
+            return element.tagName == "BUTTON" || (element.tagName == "A" && element.hasAttribute("href"));
         }
 
         // Opens this menu beside the row of another menu that it belongs to. Beside means touching the
@@ -602,6 +658,8 @@ namespace Tesserae
             CancelPendingMenuItemActivations();
             window.removeEventListener("mousemove", _onWindowMouseMoveAction);
             document.removeEventListener("keydown", _onPopupKeyDownAction);
+
+            UnmarkAnchor();
 
             // Escape, an item chosen, a click outside: the focus goes back to the menu button (or wherever it was
             // when the menu opened) rather than to the body once the popup is gone. A submenu remembers nothing,

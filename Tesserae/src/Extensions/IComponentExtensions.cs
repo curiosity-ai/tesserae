@@ -490,11 +490,17 @@ namespace Tesserae
 
             if (string.IsNullOrWhiteSpace(text)) return;
 
+            if (GenericName.Applies(element))
+            {
+                GenericName.Set(element, text.Trim());
+                return;
+            }
+
             element.setAttribute("aria-label", text.Trim());
             element.setAttribute(TOOLTIP_NAME_ATTRIBUTE, "");
         }
 
-        private const string TOOLTIP_NAME_ATTRIBUTE = "data-tss-tooltip-name";
+        internal const string TOOLTIP_NAME_ATTRIBUTE = "data-tss-tooltip-name";
 
         /// <summary>
         /// Gives an icon-only control a stand-in accessible name, which the first tooltip added to it replaces: the component

@@ -26,26 +26,26 @@ namespace Tesserae.Tests.Samples
                     Card(VStack().WS().Children(
                     SampleSubTitle("Basic Pagination"),
                     Card(status).MB(16),
-                    Pagination(totalItems: 120, pageSize: 10, currentPage: 1)
+                    Pagination(totalItems: 120, pageSize: 10, currentPage: 1).AriaLabel("Basic pagination")
                        .OnPageChange(p => status.Text = $"Showing page {p.CurrentPage}"),
                     SampleSubTitle("Small Result Set"),
-                    Pagination(totalItems: 25, pageSize: 10, currentPage: 1)
+                    Pagination(totalItems: 25, pageSize: 10, currentPage: 1).AriaLabel("Small set")
                        .OnPageChange(p => Toast().Information($"Selected page {p.CurrentPage}")),
                     SampleSubTitle("Large Result Set"),
                     TextBlock("With WithFirstLastButtons(), which adds the jump-to-end chevrons the strip leaves out by default.").Small().Secondary(),
-                    Pagination(totalItems: 1000, pageSize: 20, currentPage: 5)
+                    Pagination(totalItems: 1000, pageSize: 20, currentPage: 5).AriaLabel("Large set")
                        .WithFirstLastButtons()
                        .OnPageChange(p => Toast().Information($"Selected page {p.CurrentPage}")),
                     SampleSubTitle("Thousands Of Pages"),
                     TextBlock("Every slot is sized for the widest page number the set can show, so the strip keeps its width whether it is on page 1 or page 2,500.").Small().Secondary(),
-                    Pagination(totalItems: 25000, pageSize: 10, currentPage: 1)
+                    Pagination(totalItems: 25000, pageSize: 10, currentPage: 1).AriaLabel("Thousands of pages")
                        .OnPageChange(p => Toast().Information($"Selected page {p.CurrentPage}")),
                     SampleSubTitle("Fits On One Page"),
                     TextBlock("Nothing renders between here and the next heading: 8 items at a page size of 25 is one page, and a lone '1' button says only that there is nothing to navigate.").Small().Secondary(),
-                    Pagination(totalItems: 8, pageSize: 25),
+                    Pagination(totalItems: 8, pageSize: 25).AriaLabel("One page"),
                     SampleSubTitle("One Page, Holding Its Place"),
                     TextBlock("The same set with AlwaysVisible(), for a footer whose height must not change as the list is filtered.").Small().Secondary(),
-                    Pagination(totalItems: 8, pageSize: 25).AlwaysVisible()
+                    Pagination(totalItems: 8, pageSize: 25).AriaLabel("One page, always visible").AlwaysVisible()
                 )).SetTitle("Usage")))
                .SeeAlso(typeof(DetailsListSample), typeof(VirtualizedListSample), typeof(InfiniteScrollingListSample), typeof(ItemsListSample));
         }

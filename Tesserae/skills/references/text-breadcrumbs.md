@@ -20,6 +20,7 @@ Bring the factories into scope with `using static Tesserae.UI;`.
 - `.Items(params TextBreadcrumb[])` — add the crumbs (fluent).
 - `.Add(TextBreadcrumb)` — append one crumb (separators are inserted automatically).
 - `.Clear()` / `.Replace(newCrumb, oldCrumb)` — manage crumbs.
+- `.AriaLabel("Folder path")` — the landmark's name, `Breadcrumb` by default. Give a second one on the same page its own.
 - `.Small()` / `.SemiBold()` etc. — `ITextFormating` size/weight.
 
 `TextBreadcrumb`:

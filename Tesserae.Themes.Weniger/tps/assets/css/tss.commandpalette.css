@@ -14,13 +14,8 @@
    ========================================================================== */
 
 body.tss-theme-weniger .tss-commandpalette-overlay {
-    background: rgba(60, 54, 46, 0.26);
     backdrop-filter: blur(2px) saturate(0.85);
     -webkit-backdrop-filter: blur(2px) saturate(0.85);
-}
-
-body.tss-theme-weniger.tss-dark-mode .tss-commandpalette-overlay {
-    background: rgba(0, 0, 0, 0.42);
 }
 
 body.tss-theme-weniger .tss-commandpalette-animator {

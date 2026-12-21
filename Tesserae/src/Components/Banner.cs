@@ -97,6 +97,23 @@ namespace Tesserae
         /// </summary>
         internal Action DismissHandler { get; private set; }
 
+        // How often a toast has said the same thing. After the title as its badge, or at the end of the message, so a
+        // toast does not grow a line to count.
+        internal void SetRepeats(int count)
+        {
+            var text = count > 1 ? $"×{count}" : null;
+
+            if (_titleContainer.style.display != "none")
+            {
+                SetBadge(text);
+                return;
+            }
+
+            _textContainer.querySelector(".tss-banner-repeats")?.As<HTMLElement>().remove();
+
+            if (text is object) _textContainer.appendChild(Badge(text).Pill().Class("tss-banner-badge-pill").Class("tss-banner-repeats").Render());
+        }
+
         /// <summary>
         /// Gets whether dismissing takes the banner out of the DOM itself, which it does unless
         /// <see cref="OnDismiss(Action, bool)"/> said otherwise.

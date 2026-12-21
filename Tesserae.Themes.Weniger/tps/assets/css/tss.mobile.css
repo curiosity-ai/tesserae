@@ -32,10 +32,6 @@ body.tss-theme-weniger.tss-mobile .tss-navbar .tss-navbar-drawer:not(.tss-collap
     box-shadow: var(--tss-wg-float-shadow) !important;
 }
 
-body.tss-theme-weniger .tss-mobile-backdrop {
-    background: var(--tss-overlay-dark);
-}
-
 body.tss-theme-weniger.tss-mobile .tss-navbar-mobile-header {
     border-bottom: none;
     box-shadow: inset 0 -1px 0 var(--tss-wg-groove);

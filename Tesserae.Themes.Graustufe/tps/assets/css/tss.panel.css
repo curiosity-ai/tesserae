@@ -6,10 +6,6 @@
    The page behind is screened with the 25% dither, like a modal's.
    ========================================================================== */
 
-body.tss-theme-graustufe .tss-panel-container {
-    background: var(--tss-gs-bayer-25);
-}
-
 body.tss-theme-graustufe .tss-panel-container.tss-dark {
     background: var(--tss-gs-bayer-50);
 }

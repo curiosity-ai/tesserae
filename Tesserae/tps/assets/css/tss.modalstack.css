@@ -20,13 +20,9 @@
     top: 0;
     right: 0;
     bottom: 0;
-    background-color: var(--tss-overlay-light);
+    background: var(--tss-overlay-veil, var(--tss-overlay-light));
     backdrop-filter: saturate(0);
     cursor: pointer;
-}
-
-.tss-dark-mode .tss-modalstack-scrim {
-    background-color: var(--tss-overlay-dark);
 }
 
 /* Every sheet occupies the same cell, so the deck is one centered pile rather than a row. The room at the

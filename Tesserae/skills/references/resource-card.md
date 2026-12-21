@@ -22,6 +22,7 @@ Each setter takes a `string` (wrapped in a styled `TextBlock`) or an `IComponent
 - `.SetDescription(string | IComponent)` / `.SetDate(string | IComponent)`.
 - `.SetFooter(IComponent)` — left-aligned footer content (e.g. a link: `Button(text, href).Class("tss-btn-link")`).
 - `.SetFooterCommands(params IComponent[])` — right-aligned footer actions (e.g. buttons).
+- `.OnClick((s, e) => ...)` — the whole card opens the resource, from the keyboard too: a Tab stop named by the title. The buttons in the footer keep their own clicks.
 - `.BackgroundColor(string)` / `.Border(color, size = null)` — card chrome.
 
 CSS hooks for a theme: `tss-resourcecard` on the root (the card container, around `.tss-card`), and

@@ -59,7 +59,7 @@ namespace Tesserae
                .Children(_content.H(10.px()).Grow(), _footerCommands);
 
             _modal = Modal()
-               .NoContentPadding().LightDismiss().Dark()
+               .NoContentPadding().LightDismiss()
                .Content(
                     HStack().S().Children(
                         _leftStack,

@@ -114,7 +114,60 @@ namespace Tesserae
 
         private void UpdateDropdownItems()
         {
-            _dropdown.Items(_orderedTabs.Select(t => DropdownItem(t.CreateTitle).SetData(t.Id).SelectedIf(t.Id == _currentSelectedID)).ToArray());
+            _dropdown.Items(_orderedTabs.Select(t => DropdownItem(() => WithoutControls(t.CreateTitle())).SetData(t.Id).SelectedIf(t.Id == _currentSelectedID)).ToArray());
+        }
+
+        // A title is often a Button, and both places the dropdown draws it are controls already: the option in the list and
+        // the box. So a title with a control in it is drawn as a picture of itself, redrawn when the title changes.
+        private static IComponent WithoutControls(IComponent title)
+        {
+            var live = title.Render();
+
+            if (!live.matches(CONTROLS) && live.querySelector(CONTROLS) is null) return title;
+
+            var picture = Div(Att("tss-pivotselector-title"));
+
+            void Draw()
+            {
+                ClearChildren(picture);
+                picture.appendChild(PictureOf(live));
+            }
+
+            Draw();
+
+            // The observer lives as long as the title does, so there is nothing to disconnect.
+            new MutationObserver((_, __) => Draw()).observe(live, new MutationObserverInit { childList = true, subtree = true, characterData = true, attributes = true });
+
+            return Raw(picture);
+        }
+
+        private const string CONTROLS = "button, a, input, select, textarea, [role=button], [role=link], [tabindex]";
+
+        private static Node PictureOf(Node source)
+        {
+            var element = source as HTMLElement;
+
+            if (element is null) return source.cloneNode(true);
+
+            var copy = element.matches(CONTROLS) ? Div(Att()) : element.cloneNode(false).As<HTMLElement>();
+
+            copy.className     = element.className;
+            copy.style.cssText = element.style.cssText;
+            copy.removeAttribute("id");
+
+            for (var child = element.firstChild; child != null; child = child.nextSibling) copy.appendChild(PictureOf(child));
+
+            return copy;
+        }
+
+        // The dropdown says which tab is open, but its own name is "Select tab", so the panel carries the tab's.
+        private void NamePanelAfter(Tab tab)
+        {
+            var title = tab.CreateTitle().Render();
+            var name  = string.IsNullOrWhiteSpace(title.textContent) ? title.getAttribute("aria-label") : title.textContent.Trim();
+
+            if (string.IsNullOrWhiteSpace(name)) _renderedContent.removeAttribute("aria-label");
+            else _renderedContent.setAttribute("aria-label", name);
         }
 
         /// <summary>
@@ -137,16 +190,19 @@ namespace Tesserae
                         return this;
                     }
 
+                    var previousID = _currentSelectedID;
+
                     _currentSelectedID = id;
 
                     UpdateDropdownItems();
 
                     ClearChildren(_renderedContent);
                     _renderedContent.appendChild(tab.RenderContent());
+                    NamePanelAfter(tab);
 
                     _observable.Value = _currentSelectedID;
 
-                    var pne = new PivotNavigateEvent(_currentSelectedID, id);
+                    var pne = new PivotNavigateEvent(_currentSelectedID, id, previousID);
                     _navigated?.Invoke(this, pne);
                 }
             }
@@ -226,7 +282,13 @@ namespace Tesserae
 
         public sealed class PivotNavigateEvent : PivotEvent
         {
-            internal PivotNavigateEvent(string currentPivot, string targetPivot) : base(currentPivot, targetPivot) { }
+            internal PivotNavigateEvent(string currentPivot, string targetPivot, string previousPivot) : base(currentPivot, targetPivot) => PreviousPivot = previousPivot;
+
+            /// <summary>
+            /// Gets the id of the tab that was open before this one, or null for the first tab shown. <c>CurrentPivot</c> is
+            /// already the new tab when this event is raised.
+            /// </summary>
+            public string PreviousPivot { get; }
         }
 
         public class PivotBeforeNavigateEvent : PivotEvent

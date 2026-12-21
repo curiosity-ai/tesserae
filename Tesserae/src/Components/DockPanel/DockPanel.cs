@@ -118,6 +118,7 @@ namespace Tesserae
         {
             _onFlyoutKey   = e => OnFlyoutKey(e);
             _documentBody  = Div(Att("tss-dockpanel-document-body"));
+            ScrollTabStop.Watch(_documentBody);
             _restoreButton = Button(Att("tss-dockpanel-restore", type: "button"), I(UIcons.MenuDots));
             _restoreButton.setAttribute("aria-label", _labels.ClosedPanes);
             _restoreButton.setAttribute("aria-haspopup", "menu");
@@ -1487,8 +1488,19 @@ namespace Tesserae
 
             if (target is null)
             {
-                _documentBody.tabIndex = -1;
                 target = _documentBody;
+
+                // Not a stop of its own when there is nothing to scroll, and only while it has the focus: a tabindex left
+                // behind would keep it from becoming one later.
+                if (!target.hasAttribute("tabindex"))
+                {
+                    target.tabIndex = -1;
+                    target.onblur = _ =>
+                    {
+                        target.onblur = null;
+                        if (target.tabIndex == -1) target.removeAttribute("tabindex");
+                    };
+                }
             }
 
             target.focus();

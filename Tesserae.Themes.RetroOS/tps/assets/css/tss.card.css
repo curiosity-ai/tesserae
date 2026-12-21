@@ -30,10 +30,34 @@ body.tss-theme-retroos .tss-card.tss-card-hover:active {
     box-shadow: var(--tss-retro-shadow);
 }
 
-body.tss-theme-retroos .tss-card.tss-card-hover:hover .tss-fontcolor-default,
-body.tss-theme-retroos .tss-card.tss-card-hover:hover .tss-fontcolor-secondary,
-body.tss-theme-retroos .tss-card.tss-card-hover:hover i {
+/* A card with a layout stays paper, so its text stays ink. A button in a black card keeps its own colours, except the
+   ghost, which has no fill of its own: it is drawn for black, and inverts to paper under the pointer. */
+body.tss-theme-retroos .tss-card.tss-card-hover:not(.tss-has-layout):hover .tss-fontcolor-default:not(.tss-btn *),
+body.tss-theme-retroos .tss-card.tss-card-hover:not(.tss-has-layout):hover .tss-fontcolor-secondary:not(.tss-btn *),
+body.tss-theme-retroos .tss-card.tss-card-hover:not(.tss-has-layout):hover i:not(.tss-btn *) {
     color: rgb(var(--tss-default-background-color-root));
+}
+
+body.tss-theme-retroos .tss-card.tss-card-hover:not(.tss-has-layout):hover .tss-btn.tss-btn-default:not(.tss-disabled),
+body.tss-theme-retroos .tss-card.tss-card-hover:not(.tss-has-layout):hover .tss-btn.tss-btn-nobg:not(.tss-disabled),
+body.tss-theme-retroos .tss-card.tss-card-hover:not(.tss-has-layout):hover .tss-btn.tss-btn-default:not(.tss-disabled) .tss-fontcolor-default,
+body.tss-theme-retroos .tss-card.tss-card-hover:not(.tss-has-layout):hover .tss-btn.tss-btn-nobg:not(.tss-disabled) .tss-fontcolor-default {
+    color: rgb(var(--tss-default-background-color-root));
+}
+
+body.tss-theme-retroos .tss-card.tss-card-hover:not(.tss-has-layout):hover .tss-btn.tss-btn-default:not(.tss-disabled):hover,
+body.tss-theme-retroos .tss-card.tss-card-hover:not(.tss-has-layout):hover .tss-btn.tss-btn-nobg:not(.tss-disabled):hover {
+    background-color: rgb(var(--tss-default-background-color-root));
+    border-color: rgb(var(--tss-default-background-color-root));
+}
+
+body.tss-theme-retroos .tss-card.tss-card-hover:not(.tss-has-layout):hover .tss-btn.tss-btn-default:not(.tss-disabled):hover,
+body.tss-theme-retroos .tss-card.tss-card-hover:not(.tss-has-layout):hover .tss-btn.tss-btn-nobg:not(.tss-disabled):hover,
+body.tss-theme-retroos .tss-card.tss-card-hover:not(.tss-has-layout):hover .tss-btn.tss-btn-default:not(.tss-disabled):hover > i,
+body.tss-theme-retroos .tss-card.tss-card-hover:not(.tss-has-layout):hover .tss-btn.tss-btn-nobg:not(.tss-disabled):hover > i,
+body.tss-theme-retroos .tss-card.tss-card-hover:not(.tss-has-layout):hover .tss-btn.tss-btn-default:not(.tss-disabled):hover .tss-fontcolor-default,
+body.tss-theme-retroos .tss-card.tss-card-hover:not(.tss-has-layout):hover .tss-btn.tss-btn-nobg:not(.tss-disabled):hover .tss-fontcolor-default {
+    color: rgb(var(--tss-default-foreground-color-root));
 }
 
 /* With a layout the card is only the frame's carrier: the window is its header and content. */

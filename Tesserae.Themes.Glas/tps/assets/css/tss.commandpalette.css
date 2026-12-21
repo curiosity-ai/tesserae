@@ -9,7 +9,6 @@
    ========================================================================== */
 
 body.tss-theme-glas .tss-commandpalette-overlay {
-    background: var(--tss-overlay-dark);
     -webkit-backdrop-filter: blur(3px) saturate(120%);
     backdrop-filter: blur(3px) saturate(120%);
 }

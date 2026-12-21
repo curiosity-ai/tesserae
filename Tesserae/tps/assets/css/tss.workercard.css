@@ -38,7 +38,6 @@
     margin-left: auto;
     font-size: var(--tss-font-size-small);
     color: var(--tss-secondary-foreground-color);
-    opacity: 0.8;
     white-space: nowrap;
 }
 

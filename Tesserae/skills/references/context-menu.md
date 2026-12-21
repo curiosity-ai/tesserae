@@ -51,6 +51,8 @@ submenus, with arrow-key navigation and Esc to dismiss.
 - When the menu closes (Escape, an item chosen, a click outside) the focus goes back to whatever had
   it when the menu opened, if the focus is not already somewhere else on purpose.
 
+- `ShowFor` marks the button it opens from as having a menu (`aria-haspopup`, `aria-expanded` while it is open); nothing to set.
+
 ## Example
 
 ```csharp

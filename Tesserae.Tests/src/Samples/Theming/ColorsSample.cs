@@ -206,15 +206,18 @@ namespace Tesserae.Tests.Samples
             return new string(color.Name.TakeWhile(char.IsLetter).ToArray());
         }
 
+        private static double RelativeLuminance(Color color) => 0.2126 * Linear(color.R) + 0.7152 * Linear(color.G) + 0.0722 * Linear(color.B);
+
+        private static double Linear(byte channel)
+        {
+            var c = channel / 255d;
+            return c <= 0.03928 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+        }
+
         private IComponent RenderColorStack(string colorName, string colorVar)
         {
             var color = Color.FromString(colorVar);
-            var hsl= new HSLColor(color);
-            var textColor = "black";
-            if(hsl.Luminosity < 100)
-            {
-                textColor = "white";
-            }
+            var textColor = RelativeLuminance(color) > 0.179 ? "black" : "white"; // whichever contrasts more
             return Stack().Children(
                 HStack().NoWrap().Background(colorVar).Children(
                     Button(colorName).Foreground(textColor).NoBackground().W(10).Grow().OnClick(() =>
