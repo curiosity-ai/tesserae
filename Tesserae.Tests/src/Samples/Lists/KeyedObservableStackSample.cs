@@ -65,7 +65,7 @@ namespace Tesserae.Tests.Samples
                     Card(VStack().WS().Children(
                     SampleSubTitle("Interactive Reconciliation Demo"),
                     TextBlock("Modify the list below and watch how the 'Display Elements' on the right update efficiently."),
-                    SplitView().Height(500.px()).WS()
+                    SplitView().Height(600.px()).WS()
                        .Left(VStack().Children(
                             HStack().Children(
                                 Button("Randomize Order").OnClick(() => _stackElementsList.ReplaceAll(_stackElementsList.Value.OrderBy(_ => _rng.NextDouble()).ToList())),
@@ -91,7 +91,7 @@ namespace Tesserae.Tests.Samples
                        ).P(8))
                        .Right(VStack().Children(
                             Label("Rendered Stack:").SemiBold(),
-                            obsStack.H(450.px()).WS()
+                            obsStack.WS()
                        ).P(8))
                 )).SetTitle("Usage")))
                .SeeAlso(typeof(StackSample), typeof(BindingSample), typeof(ItemsListSample), typeof(DetailsListSample));
