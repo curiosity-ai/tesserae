@@ -1496,6 +1496,11 @@ namespace Tesserae
         public static Message Message(string title = null, string message = null) => new Message(title, message);
 
         /// <summary>
+        /// Creates an <see cref="Tesserae.EmptyState"/> component: an icon, one short line and one action, for a list or a panel with nothing in it.
+        /// </summary>
+        public static EmptyState EmptyState(string text, UIcons? icon = null) => new EmptyState(text, icon);
+
+        /// <summary>
         /// Creates a <see cref="Tesserae.Banner"/>: a notice strip with an icon tile, a title and message, an
         /// action and a dismiss button. It renders inline anywhere, and is also what a
         /// <see cref="Tesserae.Toast"/> floats over the page.

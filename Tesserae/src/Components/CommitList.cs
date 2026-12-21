@@ -323,6 +323,16 @@ namespace Tesserae
             return this;
         }
 
+        /// <summary>What is shown when there are no commits, such as an <see cref="EmptyState"/> with an action.</summary>
+        public CommitList WithEmptyMessage(Func<IComponent> emptyMessageGenerator)
+        {
+            if (emptyMessageGenerator is null) throw new ArgumentNullException(nameof(emptyMessageGenerator));
+
+            _empty.textContent = "";
+            _empty.appendChild(emptyMessageGenerator().Render());
+            return this;
+        }
+
         /// <summary>
         /// Asks <paramref name="next"/> for the next page of commits from a "Load more" button, and also when the end of
         /// the list scrolls into view when <paramref name="onScroll"/> is true. A page that comes back empty ends the list.

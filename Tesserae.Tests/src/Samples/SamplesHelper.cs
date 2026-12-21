@@ -76,11 +76,5 @@ namespace Tesserae.Tests.Samples
         public static IComponent SampleSubTitle(string text) => TextBlock(text).SemiBold().PT(16).PB(8);
         public static IComponent SampleDo(string       text) => Label(Icon(UIcons.Check, color: "#107c10").PaddingRight(8.px())).SetContent(TextBlock(text)).Inline();
         public static IComponent SampleDont(string     text) => Label(Icon(UIcons.Cross, color: "#e81123").PaddingRight(8.px())).SetContent(TextBlock(text)).Inline();
-
-        /// <summary>What a list shows when it has nothing to show: one quiet line in the middle of its place.</summary>
-        public static IComponent SampleEmpty(string text)
-        {
-            return VStack().WS().HS().MinHeight(100.px()).AlignItemsCenter().JustifyContent(ItemJustify.Center).Children(TextBlock(text).Secondary());
-        }
     }
 }

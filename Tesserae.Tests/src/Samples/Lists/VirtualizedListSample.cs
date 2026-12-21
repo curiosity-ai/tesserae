@@ -30,7 +30,7 @@ namespace Tesserae.Tests.Samples
                         VirtualizedList().WithListItems(GetALotOfItems()).Height(400.px()).MB(32),
                         SampleSubTitle("Empty State"),
                         VirtualizedList()
-                           .WithEmptyMessage(() => SampleEmpty("No items available"))
+                           .WithEmptyMessage(() => EmptyState("No items", UIcons.List))
                            .WithListItems(Enumerable.Empty<IComponent>())
                            .Height(150.px())
                     )).SetTitle("Usage")))
