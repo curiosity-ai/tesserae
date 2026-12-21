@@ -1308,7 +1308,8 @@ namespace Tesserae
 
             DictationTargets.Register(_container, this);
 
-            _container.addEventListener("click", (e) =>
+            // Delegated like the buttons inside the box, so a button that stops its click keeps its focus.
+            DelegatedEvents.On(_container, "click", e =>
             {
                 //A chat textarea (the input, a code box, the text after one) focuses itself, and must keep its focus
                 var target = e.target.As<HTMLElement>();
@@ -1330,14 +1331,14 @@ namespace Tesserae
 
             if (config.ExpandOnFocus)
             {
-                _container.addEventListener("focusin", (_) =>
+                DelegatedEvents.On(_container, "focusin", (_) =>
                 {
                     if (_mode == Mode.Chat || _mode == Mode.SearchAndChat)
                     {
                         _container.classList.add("tss-omnibox-expanded");
                     }
                 });
-                _container.addEventListener("focusout", (e) =>
+                DelegatedEvents.On(_container, "focusout", (e) =>
                 {
                     // Check if new focus target is inside the container
                     var focusEvent = e.As<FocusEvent>();

@@ -11,8 +11,9 @@ namespace Tesserae
     /// debounced-input semantics.
     /// </summary>
     [Transpose.Name("tss.SearchBox")]
-    public class SearchBox : ComponentBase<SearchBox, HTMLInputElement>, ITextFormating, IHasBackgroundColor, ITabIndex, IRoundedStyle
+    public class SearchBox : ComponentBase<SearchBox, HTMLInputElement>, ITextFormating, IHasBackgroundColor, ITabIndex, IRoundedStyle, IBindableComponent<string>
     {
+        private readonly SettableObservable<string> _observable = new SettableObservable<string>(string.Empty);
         private readonly HTMLDivElement  _container;
         private readonly HTMLSpanElement _icon;
         private readonly HTMLElement     _iconContainer;
@@ -78,6 +79,8 @@ namespace Tesserae
 
             _container = Div(Att("tss-searchbox-container"), _iconContainer, InnerElement, _status, _clearButton, _shortcutContainer, _progress);
 
+            SubscribeInputUpdated((_, __) => _observable.Value = Text);
+
             AttachChange();
             AttachInput();
             AttachFocus();
@@ -88,7 +91,7 @@ namespace Tesserae
 
             //Pressing the button with the pointer must not take the caret out of the box - the user is about
             //to type the next query.
-            _clearButton.addEventListener("mousedown", e => e.preventDefault());
+            DelegatedEvents.On(_clearButton, "mousedown", e => e.preventDefault());
 
             _clearButton.addEventListener("click", e =>
             {
@@ -96,7 +99,7 @@ namespace Tesserae
                 Clear();
             });
 
-            _cancelButton.addEventListener("mousedown", e => e.preventDefault());
+            DelegatedEvents.On(_cancelButton, "mousedown", e => e.preventDefault());
 
             //Raises the event and does nothing else: the box is not emptied and no search is raised, because
             //what calling off a search means is the caller's to say.
@@ -111,7 +114,7 @@ namespace Tesserae
             //a press there would land on nothing. The container hands the press to the input, on mousedown
             //rather than click so the caret appears on the press as it does in a native input, and the default
             //is cancelled so the container does not take focus away from an input already holding it.
-            _container.addEventListener("mousedown", e =>
+            DelegatedEvents.On(_container, "mousedown", e =>
             {
                 if (!IsEnabled) return;
 
@@ -232,6 +235,20 @@ namespace Tesserae
             }
         }
 
+        /// <summary>Returns an observable of the text, updated as the user types.</summary>
+        public IObservable<string> AsObservable() => _observable;
+
+        /// <summary>
+        /// Sets the text as part of a two-way binding. Raises no input event and runs no search; the box shows its
+        /// clear button as it does for typed text.
+        /// </summary>
+        public void SetBoundValue(string value)
+        {
+            InnerElement.value = value ?? string.Empty;
+            _observable.Value  = InnerElement.value;
+            UpdateHasText();
+        }
+
         /// <summary>
         /// Gets or sets the placeholder text shown when the component is empty.
         /// </summary>
@@ -301,8 +318,7 @@ namespace Tesserae
             get => ITextFormatingExtensions.FromClassList(InnerElement, TextSize.Small);
             set
             {
-                InnerElement.classList.remove(Size.ToString());
-                InnerElement.classList.add(value.ToString());
+                InnerElement.SwapClasses(new[] { Size.ToString() }, value.ToString());
             }
         }
 
@@ -314,8 +330,7 @@ namespace Tesserae
             get => ITextFormatingExtensions.FromClassList(InnerElement, TextWeight.Regular);
             set
             {
-                InnerElement.classList.remove(Weight.ToString());
-                InnerElement.classList.add(value.ToString());
+                InnerElement.SwapClasses(new[] { Weight.ToString() }, value.ToString());
             }
         }
 
@@ -327,8 +342,7 @@ namespace Tesserae
             get => ITextFormatingExtensions.FromClassList(InnerElement, TextAlign.Center);
             set
             {
-                InnerElement.classList.remove(TextAlign.ToString());
-                InnerElement.classList.add(value.ToString());
+                InnerElement.SwapClasses(new[] { TextAlign.ToString() }, value.ToString());
             }
         }
         /// <summary>

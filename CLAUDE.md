@@ -358,6 +358,49 @@ reference is `Tesserae/skills/references/yjs.md`; the gallery sample is **Yjs** 
   `length` is escaped by the compiler (`$length`), so `YProtocols.encoding.length` is a `[Template]`.
 - **Null checks on an external value are `!= null`**, never `is object` / `is null` on the external type.
 
+## Signals (`Tesserae.Signals`)
+
+`Tesserae/src/Signals/` binds components to the fine-grained reactive values of the **Transpose.Signals**
+package (`State`, `Computed`, `LinkedState`, `AsyncState`, `StateList`, `Selector`, `Projection`, from the transpose repo), beside the observables,
+which keep their behaviour. The factories are in [UI.Signals.cs](Tesserae/src/Base/UI.Signals.cs)
+(`ForEach`, `ForIndex`, `Loading`, `Errored`, `Lazy`, `TextBlock(Func<string>)`, `TextBlock(IReadable<T>)`), the extensions in
+`SignalExtensions` (`Bind`, `BindList`, `KeepAlive`, `RestartOnMount`, `Scoped`), the bridges in
+`ObservableAdapters`. The skill reference is `Tesserae/skills/references/signals.md`; the gallery sample is
+**Signals** (Utilities).
+
+- **A binding's lifetime is found through the component** (`ComponentLifetime`, a non-enumerable
+  `__tssSignals` on the component object), so a consumer's component needs nothing declared. Its outer
+  scope belongs to the owner current at the first binding (a `ForEach` row, a boundary), its inner scope is
+  one mounted period. Removal is `DomObserver.WhenRemoved`: stop for good and warn on a re-mount, unless
+  `KeepAlive` / `RestartOnMount`. A cached `Pivot` tab is only hidden, so it keeps running with no special case.
+- **`ForEach` moves as few rows as it can** (longest increasing run of current positions). Up to 64 moves use
+  `moveBefore` (keeps focus and state), up to 128 use `insertBefore` except for the focused row, beyond that
+  the rows around the focused row are taken out and put back in two batches (`KeyedList.ReplaceAll`): one
+  move per row re-styles every sibling, so a full reorder of n rows costs n² otherwise.
+- **`Loading` / `Errored` stack content and placeholder in one grid cell** (`tss.signals.css`) and hide with
+  `visibility: hidden` + `inert`, so the hidden layer keeps its bindings and the boundary does not resize.
+- **A selection is a `Selector`** (Transpose.Signals): `selector.IsSelected(id)` in each row reruns two rows
+  on a change, where `selected.Value == id` reruns all of them. Use it for any list with one highlighted item.
+- **`Lazy` is a `Loading` boundary over a one-time async factory.** `Lazy<T>()` builds through
+  `Activator.CreateInstanceAsync<T>()` and carries `[LoadsTypeArguments]`, so in module output it fetches
+  the module of `T` and does not pin `T` into the caller's chunk. The chunker can still coalesce `T` with
+  its caller (the gallery's `LazyPanel` lands in the Signals sample's chunk); that is expected.
+- **Toolkit state a binding follows is a signal too**: `Theme.IsDarkSignal`, `Theme.CustomThemeSignal`,
+  `sidebar.IsClosedSignal`, `companion.IsWorkingSignal`. Each is a `State` written in the same call as the change it reports (not from the
+  debounced observable or the event), so a binding never lags behind the property. Expose the next one the same way
+  rather than making a consumer keep a copy of the toolkit's state.
+- **A component that holds its own items implements `IItemsHost<T>`** (`Conversation`, `ChatArea`, `ContextCards`,
+  `SidebarNav`), and `host.ForEach(list, key, render)` calls its `ReplaceItems` on every change. The host keeps the
+  element of an item that stays and adds a new one the way its `Add` does (ChatArea follows, prepends or rebuilds with
+  the scroll kept). A consumer's component takes part by implementing the one method.
+- **A sidebar item's binding belongs to the owner scope** it is created in (`ItemLifetime`, `__tssItemSignals`), as
+  in SolidJS: items are not components and the sidebar renders them twice, and the gallery removes and adds the same
+  item objects on a layout change, so a binding must not stop on removal.
+- **No server rendering, by decision.** Components are C# objects built in the browser; there is no SSR,
+  no streaming HTML and no hydration, and none is planned. Do not add server copies of signal state.
+- Inside a `Tesserae.*` namespace, `Signals` names the namespace `Tesserae.Signals`; the code here calls the
+  runtime as `Transpose.Signals.Signals` (alias `Sig`).
+
 ## Installing Transpose
 
 Install or update the Transpose compiler and the dotnet serve tool globally before getting started:
@@ -450,6 +493,43 @@ already carries is waited on rather than fetched twice — forgets a failed load
 remembering it as done, and falls back between the `.js` and `.min.js` spellings of the same file,
 which is what lets a library published once work in a site built either way.
 
+### Component events are delegated
+
+`ComponentBase`'s `OnClick`, `OnInput`, `OnChange`, `OnKeyDown`/`Up`/`Press`, `OnContextMenu`,
+`OnMouseOver`/`Out`, `OnPaste`, `OnFocus` and `OnBlur` go through `DelegatedEvents.On`
+([DelegatedEvents.cs](Tesserae/src/Helpers/DelegatedEvents.cs)), as SolidJS does it: one bubble listener
+per type on the document (all registered at the first call, so they come before the document keydown
+listeners popups add while open), the handlers in a non-enumerable `$$tss<type>` array on the element, and
+a walk along `composedPath()` (the path fixed at dispatch, so a handler that removes an element does not cut it short) that honours `stopPropagation`,
+`stopImmediatePropagation` and `disabled`, with `currentTarget` set to the node whose handler runs.
+`focus`/`blur` do not bubble, so `OnFocus`/`OnBlur` are a delegated `focusin`/`focusout` that
+`DelegatedEvents.StartedOn` limits to the element itself. A Button page went from 620 element listeners
+to 14, a Tree from 660 to 75.
+
+The delegated types are click, dblclick, mousedown, mouseup, pointerdown, pointerup, mouseover, mouseout,
+contextmenu, focusin, focusout, change, input, keydown, keyup, keypress and paste. **Not delegated, on
+purpose:** `mousemove`/`pointermove` (a walk on every move of the pointer), touch events (Chrome makes a
+document touch listener passive, so `preventDefault` stops working), `pointercancel`/`pointerleave`, and
+every listener on `window`/`document` (drag code that follows the pointer outside the element).
+
+The rule this brings: **a delegated handler runs after every direct listener on the way, a parent's
+included.** So a direct listener on an element that holds components (a header holding a caller's
+`IComponent`, a tab title, a scheduler body drawing a template) must go through `DelegatedEvents.On`
+too, or it runs first: if it calls `StopEvent` the child's handler never runs (Tree's commands did not),
+and if the child stops the event the parent acts anyway (Card's header). Tree, Nav, Pivot, SidebarPivot,
+Card, Dropdown, Toast, DetailsList, CronEditor, OmniBox, Scheduler and SidebarStatusCard were converted
+for that reason. A direct listener on a leaf (a plain `<button>` with text) or a capture listener is
+fine. An event dispatched without `bubbles: true`, or on a detached element, runs no delegated handler.
+
+The other direction matters as much: **a listener that stops an event to keep it from a parent stays
+direct.** A direct child that stops the event keeps it from the document, so it still blocks a delegated
+parent; a delegated child that stops it runs after a direct parent, too late. So `ToolCall`'s and the chat
+remove button's `pointerdown`, the DockPanel drag handles and the TimeHistogramPicker thumbs stay direct.
+So do capture listeners (NodeView's, which must run before Baklava's own). A listener that is added
+and removed again uses `DelegatedEvents.Off` with the same delegate (Modal's overlay and draggable
+header, the Dropdown layer). Unlike `addEventListener`, `On` does not ignore a handler that is already
+there, so a setter that adds one checks its current state first (`Modal.CanLightDismiss`).
+
 ### Blocking the page behind an overlay
 
 `Layers` is the only thing in the toolkit that may write `document.body.style.overflow*`. A layer
@@ -506,6 +586,45 @@ shimmer keyframe or gradient of a component's own: a theme restyles every placeh
 on `body` (not `:root`, so they resolve against the theme's own colour tokens) and restated under the
 theme's class. ActionCard's lines and `Stack.Skeleton()`'s glow used to be two more implementations, and
 the stack used to share the component's `tss-skeleton` class, which painted the stack itself as a block.
+
+### Write only what changes
+
+A DOM write that sets what is already there is not free: `classList.add` of a present class,
+`classList.remove` of an absent one, `setAttribute` or an inline style with the same value all record a
+mutation and recalculate style. In code that runs per pointer move or per item it is most of the cost
+(TimeHistogramPicker made 827 such writes in one drag). So a component writes only the difference:
+
+- **Classes**: `UpdateClassIf(el, on, cls)` (writes only when the state differs), `el.SwapClasses(remove, add)`
+  for a variant change (never `remove` then `add`), and `classList.toggle(cls, force)`, which is a no-op
+  when the class is already in that state. `Class(...)` / `RemoveClass(...)` already skip parts that are
+  in place.
+- **Styles and attributes**: `UI.SetStyle(el, property, value)` and `UI.SetAttribute(el, name, value)`
+  compare before they write; guard `textContent` the same way.
+- **State that drives many elements**: keep it in signals and render the difference in one `Watch`
+  (TimeHistogramPicker), or touch only the old and the new element (ColorPalette's selection), not a loop
+  over every element.
+- **Listeners**: one delegated handler on the container instead of one per item; add an optional listener
+  only when its feature is used (InlineLabel's click); read the layout once at the start of a drag.
+- **Build once, then keep**: an element that is shown again (a sidebar row in the open and the closed rail)
+  is built the first time and kept, with its state applied by one subscription made once, not per render.
+  `SidebarNav` used to build both forms anew, through a `DeferSync` with a spinner, on every open and close
+  of the rail, and applied its state twice per render; `SidebarButton` and `SidebarIdentityRow` removed their
+  rail tooltips and set them again on every close, and a group's arrow set a new tooltip on every toggle. A
+  tooltip on a kept element is set once: `Tooltip(...)` re-arms itself when the element leaves the page, and
+  called again before the first hover it replaces the waiting handler rather than queueing one more. A tooltip
+  whose text follows a state needs nothing special: `Tooltip(string)` called again with the same options changes
+  the text of the tooltip in place (a `TextBlock` passed to `Tooltip(IComponent)` once does the same for a rich
+  one), so CronEditor's toggle, the dictation button and the Scheduler's labels get it with no code of their own.
+  `SidebarCommand` and `SidebarBadge` set their tooltip once and ask again on a render only for a generator
+  (`Tooltip(Func<IComponent>)`), which is what a generator is for.
+- **Write the text and the classes of a row only when they differ**: `UI.SetText(el, text)` beside
+  `UI.SetAttribute` / `UI.SetStyle`, and `UpdateClassIf` over a set of state classes rather than removing all of
+  them and adding one (`PlanVisuals.SetOneClassOf`). ConversationList refreshed every group's expanded state and
+  every row's text on each change (165 writes to finish two agents, 153 of them no-ops); Plan removed five status
+  classes from every step on each update.
+
+`Tesserae.Bench/playwright/dom-writes.js` is the gate: it fails on a no-op write or a window/document
+listener left behind. Add a scenario when you make a component interactive.
 
 ### Scrollbars are CSS only
 

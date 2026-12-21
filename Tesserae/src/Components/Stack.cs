@@ -705,7 +705,7 @@ namespace Tesserae
                 // CSS (.tss-sidebar > .tss-stack-item:nth-child(2) and friends) go on matching.
                 var rendered = component.Render();
 
-                if (forceAdd || (rendered.parentElement is object && rendered.parentElement.classList.contains("tss-stack")))
+                if ((forceAdd || (rendered.parentElement is object && rendered.parentElement.classList.contains("tss-stack"))) && !rendered.classList.contains("tss-stack-item"))
                 {
                     rendered.classList.add("tss-stack-item");
                 }
@@ -729,8 +729,8 @@ namespace Tesserae
 
         private static void Mark(HTMLElement item, string marker)
         {
-            item.setAttribute(marker,    "");
-            item.setAttribute(AnyMarker, "");
+            if (!item.hasAttribute(marker))    item.setAttribute(marker,    "");
+            if (!item.hasAttribute(AnyMarker)) item.setAttribute(AnyMarker, "");
         }
 
         internal static void CopyStylesDefinedWithExtension(HTMLElement from, HTMLElement to)

@@ -63,8 +63,8 @@ namespace Tesserae
             // Shift+Tab from a row leaves the tree instead of landing on the tree and bouncing back in.
             InnerElement.tabIndex = 0;
             InnerElement.addEventListener("focus",    _ => FocusTabStop());
-            InnerElement.addEventListener("focusin",  e => OnFocusIn(e));
-            InnerElement.addEventListener("focusout", e => OnFocusOut(e));
+            DelegatedEvents.On(InnerElement, "focusin", e => OnFocusIn(e));
+            DelegatedEvents.On(InnerElement, "focusout", e => OnFocusOut(e));
             InnerElement.addEventListener("keydown",  e => OnKeyDown(e.As<KeyboardEvent>()));
 
             DomObserver.WhenMounted(InnerElement, () =>
@@ -884,9 +884,11 @@ namespace Tesserae
                 InnerElement.tabIndex = -1;
                 InnerElement[ItemMarker] = this;
 
-                _headerDiv.onclick    = ClickHandler;
-                _chevronSpan.onclick  = ChevronClickHandler;
-                _checkboxSpan.onclick = CheckboxClickHandler;
+                // Delegated like the commands in the header: a direct listener here would run first, and its
+                // StopEvent would keep the click from ever reaching a command button's handler.
+                DelegatedEvents.On(_headerDiv,    "click", e => ClickHandler(e.As<MouseEvent>()));
+                DelegatedEvents.On(_chevronSpan,  "click", e => ChevronClickHandler(e.As<MouseEvent>()));
+                DelegatedEvents.On(_checkboxSpan, "click", e => CheckboxClickHandler(e.As<MouseEvent>()));
 
                 AttachContextMenu();
 
@@ -1027,16 +1029,14 @@ namespace Tesserae
                     _childRows.Show();
 
                     InnerElement.classList.add("tss-expanded");
-                    _chevronSpan.classList.remove(UIcons.AngleRight.ToCssClass());
-                    _chevronSpan.classList.add(UIcons.AngleDown.ToCssClass());
+                    _chevronSpan.SwapClasses(new[] { UIcons.AngleRight.ToCssClass() }, UIcons.AngleDown.ToCssClass());
 
                     if (raiseEvents) ExpandedItem?.Invoke(this);
                 }
                 else
                 {
                     InnerElement.classList.remove("tss-expanded");
-                    _chevronSpan.classList.remove(UIcons.AngleDown.ToCssClass());
-                    _chevronSpan.classList.add(UIcons.AngleRight.ToCssClass());
+                    _chevronSpan.SwapClasses(new[] { UIcons.AngleDown.ToCssClass() }, UIcons.AngleRight.ToCssClass());
 
                     if (raiseEvents) CollapsedItem?.Invoke(this);
                 }
@@ -1383,8 +1383,7 @@ namespace Tesserae
                 _isPartiallySelected = true;
 
                 InnerElement.setAttribute("aria-selected", "false");
-                _headerDiv.classList.remove("tss-selected");
-                _headerDiv.classList.add("tss-partially-selected");
+                _headerDiv.SwapClasses(new[] { "tss-selected" }, "tss-partially-selected");
                 UpdateCheckbox();
 
                 if (wasSelected)

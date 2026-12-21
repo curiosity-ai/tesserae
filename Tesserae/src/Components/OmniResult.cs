@@ -412,8 +412,9 @@ namespace Tesserae
 
             var isEmpty = string.IsNullOrEmpty(id);
 
-            _idText.textContent      = isEmpty ? string.Empty : id;
-            _idContainer.style.display = isEmpty ? "none" : "";
+            var idText = isEmpty ? string.Empty : id;
+            if (_idText.textContent != idText) _idText.textContent = idText;
+            SetStyle(_idContainer, "display", isEmpty ? "none" : "");
 
             return this;
         }
@@ -1872,7 +1873,7 @@ namespace Tesserae
                 RaiseOnClick(mouseEvent);
             });
 
-            InnerElement.addEventListener("mousedown", e => _lastPointerEvent = e.As<MouseEvent>());
+            DelegatedEvents.On(InnerElement, "mousedown", e => _lastPointerEvent = e.As<MouseEvent>());
 
             InnerElement.addEventListener("contextmenu", e =>
             {

@@ -447,8 +447,7 @@ namespace Tesserae
             //A redraw that failed leaves the chart that was there; the reason is in Error.
             if (stillDrawn) return;
 
-            InnerElement.classList.remove("tss-flintchart-empty");
-            InnerElement.classList.add("tss-flintchart-failed");
+            InnerElement.SwapClasses(new[] { "tss-flintchart-empty" }, "tss-flintchart-failed");
             _message.textContent = reason;
             if (_message.parentElement != InnerElement) InnerElement.appendChild(_message);
         }

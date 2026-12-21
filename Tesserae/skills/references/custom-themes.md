@@ -33,6 +33,7 @@ var current = UI.Theme.CustomTheme;                        // null when none is 
   resolve to the last one. Raises `UI.Theme.OnThemeChanged`.
 - `UI.Theme.ClearCustomTheme()` — same as `SetCustomTheme(null)`.
 - `UI.Theme.CustomTheme` — the theme currently selected.
+- `UI.Theme.CustomThemeSignal` — the applied custom theme (or null) as an `IReadable<ICustomTheme>`. It changes when the theme is applied, with `OnThemeChanged`, not when `SetCustomTheme` is called, and does not change when a theme fails to load.
 - Dark mode is orthogonal: `UI.Theme.Dark()` / `Light()` keep working, and a theme styles
   both (`body.<root>.tss-dark-mode`).
 - Your own colours still win. A custom theme redefines the `--tss-*` variables on the body,

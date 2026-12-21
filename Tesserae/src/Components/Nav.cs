@@ -198,7 +198,7 @@ namespace Tesserae
                 {
                     _alreadyRendered = true;
                     ClearChildren(_headerDiv);
-                    _headerDiv.onclick -= ClickHandler;
+                    _headerClickEnabled = false;
 
                     if (_disableMouseEvents)
                     {
@@ -231,6 +231,17 @@ namespace Tesserae
             private          bool          _shouldExpandOnFirstAdd;
             private readonly List<NavLink> _childLinks = new List<NavLink>();
 
+            // Off for a header that only shows its content (ComponentNavLink).
+            protected bool _headerClickEnabled = true;
+
+            // Delegated, like the handlers of the content in the header: a direct listener here would run
+            // first, and its StopEvent would keep the click from a component in the header.
+            private void AttachHeaderEvents()
+            {
+                DelegatedEvents.On(_headerDiv,    "click", e => { if (_headerClickEnabled) ClickHandler(e.As<MouseEvent>()); });
+                DelegatedEvents.On(_expandButton, "click", e => ExpandHandler(e.As<MouseEvent>()));
+            }
+
             /// <summary>
             /// Initializes a new instance of this class.
             /// </summary>
@@ -240,8 +251,7 @@ namespace Tesserae
                 _childContainer       =  Ul(Att("tss-nav-link-container"));
                 _expandButton         =  Button(Att("tss-nav-link-button"));
                 _headerDiv            =  Div(Att("tss-nav-link-header"), _expandButton, _textSpan);
-                _headerDiv.onclick    += ClickHandler;
-                _expandButton.onclick += ExpandHandler;
+                AttachHeaderEvents();
                 InnerElement          =  Li(Att("tss-nav-link"), _headerDiv, _childContainer);
                 Size                  =  TextSize.Small;
                 Weight                =  TextWeight.Regular;
@@ -255,8 +265,7 @@ namespace Tesserae
                 _childContainer       =  Ul(Att("tss-nav-link-container"));
                 _expandButton         =  Button(Att("tss-nav-link-button"));
                 _headerDiv            =  Div(Att("tss-nav-link-header"), _expandButton, content.Render());
-                _headerDiv.onclick    += ClickHandler;
-                _expandButton.onclick += ExpandHandler;
+                AttachHeaderEvents();
                 InnerElement          =  Li(Att("tss-nav-link"), _headerDiv, _childContainer);
                 Size                  =  TextSize.Small;
                 Weight                =  TextWeight.Regular;
@@ -401,8 +410,7 @@ namespace Tesserae
                 get => ITextFormatingExtensions.FromClassList(InnerElement, TextSize.Small);
                 set
                 {
-                    InnerElement.classList.remove(Size.ToString());
-                    InnerElement.classList.add(value.ToString());
+                    InnerElement.SwapClasses(new[] { Size.ToString() }, value.ToString());
                 }
             }
 
@@ -414,8 +422,7 @@ namespace Tesserae
                 get => ITextFormatingExtensions.FromClassList(InnerElement, TextWeight.Regular);
                 set
                 {
-                    InnerElement.classList.remove(Weight.ToString());
-                    InnerElement.classList.add(value.ToString());
+                    InnerElement.SwapClasses(new[] { Weight.ToString() }, value.ToString());
                 }
             }
 
@@ -430,8 +437,7 @@ namespace Tesserae
                 }
                 set
                 {
-                    InnerElement.classList.remove(TextAlign.ToString());
-                    InnerElement.classList.add(value.ToString());
+                    InnerElement.SwapClasses(new[] { TextAlign.ToString() }, value.ToString());
                 }
             }
 

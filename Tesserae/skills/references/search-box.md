@@ -50,6 +50,11 @@ Bring factories into scope with `using static Tesserae.UI;`.
   it ends. Overlapping calls keep it up until the last one ends; a progress set by hand wins while set.
 - `.Focus()`, `.Disabled(bool = true)`, `.Height(UnitSize)` / `.H(int)`.
 
+## Two-way binding (signals)
+
+`SearchBox` is an `IBindableComponent<string>`: `SearchBox().Bind(query)` with a `State<string>`. A value
+written to the state runs no search; typing writes the state.
+
 ## Example
 
 ```csharp

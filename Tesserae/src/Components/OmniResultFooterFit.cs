@@ -353,7 +353,7 @@ namespace Tesserae
 
                 if (i < _visible)
                 {
-                    element.classList.remove("tss-omniresult-footer-overflowed");
+                    element.UpdateClassIf(false, "tss-omniresult-footer-overflowed");
 
                     //Rounded up: a floor a fraction under the entry's natural width would shave that fraction off a
                     //short entry and ellipsize "Box" to "B…".
@@ -363,8 +363,8 @@ namespace Tesserae
                 }
                 else
                 {
-                    element.classList.add("tss-omniresult-footer-overflowed");
-                    element.style.minWidth = "";
+                    element.UpdateClassIf(true, "tss-omniresult-footer-overflowed");
+                    if (element.style.minWidth != "") element.style.minWidth = "";
 
                     _overflowed.Add(element);
                 }
@@ -373,7 +373,8 @@ namespace Tesserae
             var hasMore = _overflowed.Count > 0;
 
             _more.UpdateClassIf(hasMore, "tss-omniresult-footer-more-visible");
-            _more.setAttribute("aria-label", _overflowed.Count + " more");
+            var moreLabel = _overflowed.Count + " more";
+            if (_more.getAttribute("aria-label") != moreLabel) _more.setAttribute("aria-label", moreLabel);
 
             if (!hasMore && _tippy is object && _popupOpen) Transpose.Script.Write("{0}.hide();", _tippy);
         }

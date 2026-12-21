@@ -128,6 +128,11 @@ to `Tooltip(IComponent)`.
 A `Tooltip(string)` on an element with no text and no `aria-label` also becomes its `aria-label`,
 so an icon-only button is named after what its tooltip says (see `accessibility.md`).
 
+Calling `Tooltip(string)` again with the same options changes the text of the tooltip already in place
+(and the `aria-label` it gave), so a toggle can call it on every change:
+`button.Tooltip(on ? "Stop" : "Start")` builds one tooltip, not one per click. Different options, or a
+`RemoveTooltip()` first, build a new one.
+
 `IComponentExtensions.TooltipTextOf(element)` returns the plain text of a `Tooltip(string)`
 set on an element - the tooltip itself is only built on the first hover, which a touch
 layout never has, so this is how one finds out what an icon-only control is for.

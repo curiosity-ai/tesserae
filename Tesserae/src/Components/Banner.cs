@@ -116,8 +116,7 @@ namespace Tesserae
         {
             _style = style;
 
-            InnerElement.classList.remove("tss-banner-secondary", "tss-banner-primary", "tss-banner-success", "tss-banner-warning", "tss-banner-danger");
-            InnerElement.classList.add(ClassFor(style));
+            InnerElement.SwapClasses(new[] { "tss-banner-secondary", "tss-banner-primary", "tss-banner-success", "tss-banner-warning", "tss-banner-danger" }, ClassFor(style));
 
             if (!_hostSetIcon && !_iconRemoved) ApplyDefaultIcon();
 

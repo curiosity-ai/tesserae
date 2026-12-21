@@ -110,6 +110,8 @@ namespace Tesserae
 
         private readonly Dictionary<SchedulerView, Button>          _viewButtons  = new Dictionary<SchedulerView, Button>();
         private readonly Dictionary<SchedulerView, (double, double)> _scrollMemory = new Dictionary<SchedulerView, (double, double)>();
+        // The position a scroller built before it was on the page waits to be given; until then its own scrollTop is 0.
+        private          (double, double)?                           _pendingScroll;
 
         private readonly List<Item>    _items    = new List<Item>();
         private readonly List<Column>  _columns  = new List<Column>();
@@ -200,14 +202,15 @@ namespace Tesserae
 
             _title.setAttribute("aria-live", "polite");
 
-            _body.addEventListener("pointerdown", e => OnPointerDown(e));
-            _body.addEventListener("click",       e => OnClick(e));
-            _body.addEventListener("dblclick",    e => OnDoubleClick(e));
-            _body.addEventListener("contextmenu", e => OnContextMenuEvent(e));
+            DelegatedEvents.On(_body, "pointerdown", e => OnPointerDown(e));
+            // Delegated: appointments are drawn by the caller's template, whose handlers must run first.
+            DelegatedEvents.On(_body, "click", e => OnClick(e));
+            DelegatedEvents.On(_body, "dblclick", e => OnDoubleClick(e));
+            DelegatedEvents.On(_body, "contextmenu", e => OnContextMenuEvent(e));
             _body.addEventListener("dragover",    e => OnExternalDragOver(e));
             _body.addEventListener("dragleave",   e => OnExternalDragLeave(e));
             _body.addEventListener("drop",        e => OnExternalDrop(e));
-            InnerElement.addEventListener("keydown", e => OnKeyDown(e.As<KeyboardEvent>()));
+            DelegatedEvents.On(InnerElement, "keydown", e => OnKeyDown(e.As<KeyboardEvent>()));
 
             BuildViewButtons();
             ApplyCssVariables();
@@ -235,6 +238,18 @@ namespace Tesserae
         {
             _appointments = appointments?.Where(a => a is object).ToList() ?? new List<SchedulerAppointment>();
             return Invalidate();
+        }
+
+        /// <summary>
+        /// Shows the appointments of <paramref name="appointments"/> and draws again on every change of the list
+        /// (an add, a remove, a <c>ReplaceAll</c>). The binding starts when the scheduler is mounted and belongs to
+        /// the scheduler, like any <c>Bind</c>. An appointment changed in place is not a change of the list: replace
+        /// it in the list.
+        /// </summary>
+        public Scheduler Appointments(Transpose.Signals.StateList<SchedulerAppointment> appointments)
+        {
+            if (appointments is null) throw new ArgumentNullException(nameof(appointments));
+            return Tesserae.Signals.SignalExtensions.Bind(this, () => appointments.ToArray(), (s, list) => s.Appointments((IEnumerable<SchedulerAppointment>)list), "Appointments(StateList)");
         }
 
         /// <summary>Replaces the appointments.</summary>
@@ -450,8 +465,8 @@ namespace Tesserae
         {
             _labels = labels ?? new SchedulerLabels();
             _todayButton.SetText(_labels.Today);
-            _previousButton.RemoveTooltip().Tooltip(_labels.Previous);
-            _nextButton.RemoveTooltip().Tooltip(_labels.Next);
+            _previousButton.Tooltip(_labels.Previous);
+            _nextButton.Tooltip(_labels.Next);
             BuildViewButtons();
             return Invalidate();
         }
@@ -750,7 +765,9 @@ namespace Tesserae
         {
             CancelDrag();
 
-            if (_scroller is object && _hasBuilt) _scrollMemory[_builtView] = (_scroller.scrollTop, _scroller.scrollLeft);
+            if (_scroller is object && _hasBuilt) _scrollMemory[_builtView] = _pendingScroll ?? (_scroller.scrollTop, _scroller.scrollLeft);
+
+            _pendingScroll = null;
 
             ClearChildren(_body);
             _items.Clear();
@@ -806,8 +823,19 @@ namespace Tesserae
                 scroller.scrollLeft = left;
             }
 
-            if (scroller.isConnected) Apply();
-            else DomObserver.WhenMounted(scroller, Apply);
+            if (scroller.isConnected)
+            {
+                Apply();
+                return;
+            }
+
+            _pendingScroll = (top, left);
+
+            DomObserver.WhenMounted(scroller, () =>
+            {
+                Apply();
+                if (_scroller == scroller) _pendingScroll = null;
+            });
         }
 
         private void GetRange(out DateTime from, out DateTime to)

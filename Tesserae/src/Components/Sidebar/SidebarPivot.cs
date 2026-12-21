@@ -140,23 +140,25 @@ namespace Tesserae
 
         private void AttachEvents(HTMLElement el, string id)
         {
-            el.onkeydown = (e) =>
+            // Delegated: the title holds the caller's component, whose handlers must run first.
+            DelegatedEvents.On(el, "keydown", e =>
             {
-                if (e.key == " ") StopEvent(e);
-            };
-            el.onkeyup = (e) =>
+                if (e.As<KeyboardEvent>().key == " ") StopEvent(e);
+            });
+            DelegatedEvents.On(el, "keyup", e =>
             {
-                if (e.key == "Enter" || e.key == " ")
+                var key = e.As<KeyboardEvent>().key;
+                if (key == "Enter" || key == " ")
                 {
                     StopEvent(e);
                     Select(id);
                 }
-            };
-            el.onclick = (e) =>
+            });
+            DelegatedEvents.On(el, "click", e =>
             {
                 StopEvent(e);
                 Select(id);
-            };
+            });
         }
 
         public SidebarPivot Select(string id, bool refresh = false)

@@ -95,26 +95,11 @@ namespace Tesserae
                 ? deferedComponent.Container
                 : component.Render();
 
-            try
+            //One class or several separated by spaces; only the ones that change are written: adding a class
+            //already there, or removing one that is not, is still a write and a style recalculation.
+            foreach (var part in className.Split(' '))
             {
-                el.classList.add(className);
-            }
-            catch
-            {
-                if (className != null && className.IndexOf(' ') >= 0)
-                {
-                    foreach (var part in className.Split(' '))
-                    {
-                        if (!string.IsNullOrEmpty(part))
-                        {
-                            el.classList.add(part);
-                        }
-                    }
-                }
-                else
-                {
-                    throw;
-                }
+                if (part.Length > 0 && !el.classList.contains(part)) el.classList.add(part);
             }
 
             if (Remembers(el, component)) Remember(component, () => component.Class(className));
@@ -137,26 +122,11 @@ namespace Tesserae
                 ? deferedComponent.Container
                 : component.Render();
 
-            try
+            //One class or several separated by spaces; only the ones that change are written: adding a class
+            //already there, or removing one that is not, is still a write and a style recalculation.
+            foreach (var part in className.Split(' '))
             {
-                el.classList.remove(className);
-            }
-            catch
-            {
-                if (className != null && className.IndexOf(' ') >= 0)
-                {
-                    foreach (var part in className.Split(' '))
-                    {
-                        if (!string.IsNullOrEmpty(part))
-                        {
-                            el.classList.remove(part);
-                        }
-                    }
-                }
-                else
-                {
-                    throw;
-                }
+                if (part.Length > 0 && el.classList.contains(part)) el.classList.remove(part);
             }
 
             if (Remembers(el, component)) Remember(component, () => component.RemoveClass(className));

@@ -69,8 +69,7 @@ namespace Tesserae
         {
             if (!BarElement.classList.contains("tss-progressindicator-bar-indeterminate"))
             {
-                BarElement.classList.remove("tss-progressindicator-bar");
-                BarElement.classList.add("tss-progressindicator-bar-indeterminate");
+                BarElement.SwapClasses(new[] { "tss-progressindicator-bar" }, "tss-progressindicator-bar-indeterminate");
             }
             BarElement.style.width = "100%";
             return this;

@@ -12,6 +12,7 @@ namespace Tesserae
         private readonly Button               _button;
         private readonly IComponent           _renderedComponent;
         private          Action<Button>       _tooltip;
+        private          bool                 _tooltipIsGenerated;
         private          Func<ISidebarItem[]> _menuGenerator;
         private          bool                 _hookParentContextMenu;
 
@@ -127,7 +128,8 @@ namespace Tesserae
         public SidebarCommand Tooltip(string text)
         {
             _tooltip = (b) => b.Tooltip(text, placement: TooltipPlacement.Top);
-            RefreshTooltip();
+            _tooltipIsGenerated = false;
+            ApplyTooltip();
             return this;
         }
 
@@ -139,7 +141,8 @@ namespace Tesserae
         public SidebarCommand Tooltip(IComponent tooltip)
         {
             _tooltip = (b) => b.Tooltip(tooltip, placement: TooltipPlacement.Top);
-            RefreshTooltip();
+            _tooltipIsGenerated = false;
+            ApplyTooltip();
             return this;
         }
 
@@ -151,7 +154,8 @@ namespace Tesserae
         public SidebarCommand Tooltip(Func<IComponent> tooltip)
         {
             _tooltip = (b) => b.Tooltip(tooltip(), placement: TooltipPlacement.Top);
-            RefreshTooltip();
+            _tooltipIsGenerated = true;
+            ApplyTooltip();
             return this;
         }
 
@@ -197,7 +201,7 @@ namespace Tesserae
                 DomObserver.WhenRemoved(menuDiv, () =>
                 {
                     _button.Render().parentElement.classList.remove("tss-sidebar-command-menu-is-open");
-                    RefreshTooltip();
+                    ApplyTooltip(); //The menu's tippy replaced the tooltip's on this button
                 });
             });
 
@@ -295,7 +299,15 @@ namespace Tesserae
             return this;
         }
 
-        internal void RefreshTooltip() => _tooltip?.Invoke(_button);
+        //A tooltip is set once: Tooltip(...) re-arms itself when the button leaves the page, so a render
+        //(the sidebar rail opening or closing, the button moving into an overflow list) has nothing to set
+        //again. Only a generator is asked again, since a fresh component on each render is what it is for.
+        internal void RefreshTooltip()
+        {
+            if (_tooltipIsGenerated) ApplyTooltip();
+        }
+
+        private void ApplyTooltip() => _tooltip?.Invoke(_button);
 
         /// <summary>
         /// Renders the sidebar command.

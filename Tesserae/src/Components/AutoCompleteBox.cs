@@ -68,7 +68,7 @@ namespace Tesserae
 
             // Keeps the focus in the input while a row (or the list's scrollbar) is pressed, so picking
             // a suggestion does not blur the box and close the list before the click lands.
-            _list.addEventListener("mousedown", e => e.preventDefault());
+            DelegatedEvents.On(_list, "mousedown", e => e.preventDefault());
 
             // The indicator sits inside the box at its end: an icon and a short label, which is also
             // what a screen reader announces. The check's explanation, if it has one, is its tooltip.
@@ -138,8 +138,7 @@ namespace Tesserae
             get => ITextFormatingExtensions.FromClassList(InnerElement, TextSize.Small);
             set
             {
-                InnerElement.classList.remove(Size.ToString());
-                InnerElement.classList.add(value.ToString());
+                InnerElement.SwapClasses(new[] { Size.ToString() }, value.ToString());
             }
         }
 
@@ -149,8 +148,7 @@ namespace Tesserae
             get => ITextFormatingExtensions.FromClassList(InnerElement, TextWeight.Regular);
             set
             {
-                InnerElement.classList.remove(Weight.ToString());
-                InnerElement.classList.add(value.ToString());
+                InnerElement.SwapClasses(new[] { Weight.ToString() }, value.ToString());
             }
         }
 
@@ -160,8 +158,7 @@ namespace Tesserae
             get => ITextFormatingExtensions.FromClassList(InnerElement, TextAlign.Left);
             set
             {
-                InnerElement.classList.remove(TextAlign.ToString());
-                InnerElement.classList.add(value.ToString());
+                InnerElement.SwapClasses(new[] { TextAlign.ToString() }, value.ToString());
             }
         }
 

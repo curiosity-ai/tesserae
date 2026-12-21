@@ -355,13 +355,9 @@ namespace Tesserae
         /// <summary>Renders the item for the closed state of the sidebar.</summary>
         public IComponent RenderClosed()
         {
+            //The tooltip is not set again here: the setters and RefreshDefaultTooltip keep it current, the button is
+            //kept across rail changes, and Tooltip(...) re-arms itself when the button leaves the page.
             _onRendered?.Invoke(_closed.Render());
-            _closedButton.RemoveTooltip();
-
-            DomObserver.WhenMounted(_closedButton.Render(), () =>
-            {
-                window.setTimeout(_ => { ApplyClosedTooltip(); }, Sidebar.SIDEBAR_TRANSITION_TIME);
-            });
             return _closed;
         }
 
@@ -624,17 +620,6 @@ namespace Tesserae
             _openRoot.UpdateClassIf(hasSubtitle, "tss-sidebar-identity-two-lines");
         }
 
-        private void ApplyClosedTooltip()
-        {
-            if (_tooltipClosed is object)
-            {
-                _tooltipClosed(_closedButton);
-                return;
-            }
-
-            _closedButton.Tooltip(DefaultClosedTooltip(), placement: TooltipPlacement.Right);
-        }
-
         /// <summary>
         /// The tooltip the collapsed rail gets when the caller has not set one: the name, and the second line
         /// after it where there is one. Re-applied whenever either changes, and left alone once a tooltip has
@@ -644,7 +629,10 @@ namespace Tesserae
         {
             if (_tooltipClosed is object) return;
 
-            _closedButton.Tooltip(DefaultClosedTooltip(), placement: TooltipPlacement.Right);
+            var text = DefaultClosedTooltip();
+            if (_closedButton.Render()["tooltipMarker"] is object && IComponentExtensions.TooltipTextOf(_closedButton.Render()) == text) return;
+
+            _closedButton.Tooltip(text, placement: TooltipPlacement.Right);
         }
 
         private string DefaultClosedTooltip()

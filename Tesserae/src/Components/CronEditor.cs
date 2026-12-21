@@ -73,7 +73,8 @@ namespace Tesserae
             InnerElement = Div(Att("tss-cron-editor"));
 
             _descContainer = Div(Att("tss-cron-desc"));
-            _descContainer.onclick = (e) => Open();
+            // Delegated like the enable button inside it, so that button's click does not open the editor.
+            DelegatedEvents.On(_descContainer, "click", _ => Open());
 
             _editorContainer = Div(Att("tss-cron-open"));
             _editorContainer.style.display = "none";

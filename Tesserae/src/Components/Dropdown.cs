@@ -13,7 +13,7 @@ namespace Tesserae
     /// item rendering.
     /// </summary>
     [Transpose.Name("tss.Dropdown")]
-    public sealed class Dropdown : Layer<Dropdown>, ICanValidate<Dropdown>, IObservableListComponent<Dropdown.Item>, ITabIndex, IRoundedStyle
+    public sealed class Dropdown : Layer<Dropdown>, ICanValidate<Dropdown>, IBindableListComponent<Dropdown.Item>, IBindableComponent<Dropdown.Item>, ITabIndex, IRoundedStyle
     {
         private HTMLElement _firstItem;
 
@@ -24,12 +24,14 @@ namespace Tesserae
         private readonly HTMLSpanElement      _errorSpan;
         private readonly HTMLElement          _iconContainer;
         private readonly ObservableList<Item> _selectedChildren;
+        private readonly SettableObservable<Item> _selectedChild = new SettableObservable<Item>(null);
         private          IComponent           _placeholder;
 
         private HTMLDivElement           _spinner;
         private bool                     _isChanged;
         private bool                     _isClearingOtherSelections;
         private bool                     _callSelectOnChangingItemSelections;
+        private bool                     _isApplyingBoundValues;
         private bool                     _fitContent = false;
         private Func<Task<Item[]>>       _itemsSource;
         private ReadOnlyArray<Item>      _lastRenderedItems;
@@ -104,21 +106,23 @@ namespace Tesserae
                 }
             });
 
-            InnerElement.onclick = (e) =>
+            // Delegated, like the components the box can show (a live selected item), so one that stops its click
+            // does not open the popup.
+            DelegatedEvents.On(InnerElement, "click", e =>
             {
                 StopEvent(e);
 
                 if (!IsVisible && IsEnabled)
                     Show();
-            };
+            });
 
-            _container.onclick = (e) =>
+            DelegatedEvents.On(_container, "click", e =>
             {
                 StopEvent(e);
 
                 if (!IsVisible && IsEnabled)
                     Show();
-            };
+            });
 
             _callSelectOnChangingItemSelections = true;
             _selectedChildren                   = new ObservableList<Item>();
@@ -370,9 +374,9 @@ namespace Tesserae
                 }
                 _contentHtml = Div(Att("tss-dropdown-layer"), _popupDiv);
 
-                _contentHtml.addEventListener("click",       _onWindowClickAction);
-                _contentHtml.addEventListener("dblclick",    _onWindowClickAction);
-                _contentHtml.addEventListener("contextmenu", _onWindowClickAction);
+                DelegatedEvents.On(_contentHtml, "click", _onWindowClickAction);
+                DelegatedEvents.On(_contentHtml, "dblclick", _onWindowClickAction);
+                DelegatedEvents.On(_contentHtml, "contextmenu", _onWindowClickAction);
                 // OnWindowClick doesn't preventDefault, so mark the wheel listener
                 // passive to avoid blocking scroll and silence the browser warning.
                 _contentHtml.addEventListener("wheel",       _onWindowClickAction, new AddEventListenerOptions { passive = true });
@@ -737,8 +741,7 @@ namespace Tesserae
         /// </summary>
         public Dropdown SetArrowIcon(UIcons icon, TextSize size = TextSize.Tiny, UIconsWeight weight = UIconsWeight.Regular)
         {
-            InnerElement.classList.remove("tss-dropdown-noarrow");
-            InnerElement.classList.add("tss-dropdown-custom-icon");
+            InnerElement.SwapClasses(new[] { "tss-dropdown-noarrow" }, "tss-dropdown-custom-icon");
             _iconContainer.className  = $"tss-dropdown-icon {Tesserae.Icon.Transform(icon, weight)} {size}";
 
             return this;
@@ -966,8 +969,13 @@ namespace Tesserae
             // selected - based on the items that were selected here before the update. This is because THIS component only deals with Dropdown.Item instances and NOT the source values and it can't be 100% sure that if an item with text "ABC"
             // was selected before and then new items arrive that any item with text "ABC" should still be selected - only the caller knows strongly-typed values that these dropdown items relate to.
             // ^ This is less of an issue with single-select configurations since they can only show zero or one selections and so ordering is not important
-            _selectedChildren.Clear();
-            _selectedChildren.AddRange(_lastRenderedItems.Where(item => item.IsSelected).Take(Mode == SelectMode.Single ? 1 : int.MaxValue));
+            // SetBoundValues changes several items and brings the state up to date once, at the end.
+            if (_isApplyingBoundValues) return;
+
+            // One replace, not Clear + AddRange: the list's debouncer can report at once, and would report the empty
+            // list in between.
+            _selectedChildren.ReplaceAll(_lastRenderedItems.Where(item => item.IsSelected).Take(Mode == SelectMode.Single ? 1 : int.MaxValue));
+            _selectedChild.Value = _selectedChildren.Count > 0 ? _selectedChildren[0] : null;
             RenderSelected();
         }
 
@@ -1205,6 +1213,64 @@ namespace Tesserae
         public IObservable<IReadOnlyList<Item>> AsObservable()
         {
             return _selectedChildren;
+        }
+
+        // The first selected item, for a one-value binding (Bind(State<Dropdown.Item>)). In multi-select mode it is
+        // the first item in the list order.
+        IObservable<Item> IObservableComponent<Item>.AsObservable() => _selectedChild;
+
+        /// <summary>
+        /// Selects exactly <paramref name="value"/> (none when null) as a binding push. Not reported as a change.
+        /// </summary>
+        void IBindableComponent<Item>.SetBoundValue(Item value) => SetBoundValues(value is null ? Array.Empty<Item>() : new[] { value });
+
+        /// <summary>
+        /// Selects exactly the given items (in single-select mode, the first of them) as a binding push. Items that
+        /// are not in the dropdown's current items are ignored. Not reported as a change.
+        /// </summary>
+        public void SetBoundValues(IReadOnlyList<Item> values)
+        {
+            var wanted = new HashSet<Item>();
+
+            if (values is object)
+            {
+                foreach (var v in values)
+                {
+                    if (v is null) continue;
+                    wanted.Add(v);
+                    if (Mode == SelectMode.Single) break;
+                }
+            }
+
+            if (_lastRenderedItems is null) return;
+
+            var items = _lastRenderedItems.ToArray();
+
+            // A binding push is not an input: OnItemSelected must not raise OnInput for it.
+            var raise = _callSelectOnChangingItemSelections;
+            _callSelectOnChangingItemSelections = false;
+            _isApplyingBoundValues              = true;
+
+            try
+            {
+                // Deselect first, so a single-select dropdown never holds two items, then select.
+                foreach (var item in items)
+                {
+                    if (item.IsSelected && !wanted.Contains(item)) item.IsSelected = false;
+                }
+
+                foreach (var item in items)
+                {
+                    if (!item.IsSelected && wanted.Contains(item)) item.IsSelected = true;
+                }
+            }
+            finally
+            {
+                _callSelectOnChangingItemSelections = raise;
+                _isApplyingBoundValues              = false;
+            }
+
+            UpdateStateBasedUponCurrentSelections();
         }
 
         public enum SelectMode
@@ -1600,7 +1666,7 @@ namespace Tesserae
                     _selectedContentFactory = () => selectedContent;
                 }
 
-                InnerElement.addEventListener("click",     OnItemClick);
+                DelegatedEvents.On(InnerElement, "click", OnItemClick); // delegated like the item's own content
             }
 
             // The pre-factory behaviour, kept so code written against it keeps working: the box shows a copy
@@ -1616,8 +1682,7 @@ namespace Tesserae
                 // Not a row: the box carries no role or aria-selected, is out of the tab order, and is styled
                 // as the box's own single clipped line.
                 _selectedElement.classList.remove("tss-dropdown-item");
-                _selectedElement.classList.remove("tss-selected");
-                _selectedElement.classList.add("tss-dropdown-item-on-box");
+                _selectedElement.SwapClasses(new[] { "tss-selected" }, "tss-dropdown-item-on-box");
                 _selectedElement.removeAttribute("role");
                 _selectedElement.removeAttribute("aria-selected");
                 _selectedElement.tabIndex = -1;
@@ -1670,7 +1735,7 @@ namespace Tesserae
                     _selectedContentFactory = selectedContent;
                 }
 
-                InnerElement.addEventListener("click",     OnItemClick);
+                DelegatedEvents.On(InnerElement, "click", OnItemClick); // delegated like the item's own content
             }
 
             // What a null content falls back to, so a broken option renders empty instead of taking the page
@@ -1709,8 +1774,7 @@ namespace Tesserae
                 }
                 set
                 {
-                    InnerElement.classList.remove(Type.ToString());
-                    InnerElement.classList.add(value.ToString());
+                    InnerElement.SwapClasses(new[] { Type.ToString() }, value.ToString());
 
                     if (value == ItemType.Item) InnerElement.tabIndex = 0;
                     else InnerElement.tabIndex                        = -1;

@@ -23,6 +23,7 @@ description: The static `Theme` class for switching light/dark mode and overridi
 ## Properties
 
 - `Theme.IsLight` / `Theme.IsDark` — current mode (bool).
+- `Theme.IsDarkSignal` — the mode as an `IReadable<bool>` (Transpose.Signals). It changes in the same call as `Dark()` / `Light()`, so a binding follows it with no event to unsubscribe: `TextBlock(() => Theme.IsDarkSignal.Value ? "Dark" : "Light")`. See `signals.md`.
 - `Theme.Default`, `Theme.Primary`, `Theme.Secondary`, `Theme.Danger`, `Theme.Warning`, `Theme.Success` — color accessors exposing `.Background`, `.Foreground`, `.Border`, etc.
 - `Theme.Warning` — the warning tone, `.Background` and `.Foreground` only (no border or hover tokens exist for it).
 - `Theme.Default.Highlight` — the highlight color as a CSS variable reference, for drawing your own marked text with it.
@@ -40,13 +41,11 @@ description: The static `Theme` class for switching light/dark mode and overridi
 ```csharp
 using static Tesserae.UI;
 
-var status = TextBlock(Theme.IsDark ? "Dark theme" : "Light theme").Medium();
-
 Stack().Children(
-    status,
+    TextBlock(() => Theme.IsDarkSignal.Value ? "Dark theme" : "Light theme").Medium(),
     HStack().Children(
-        Button("Dark").OnClick((s, e) => { Theme.Dark();  status.Text("Dark theme"); }),
-        Button("Light").OnClick((s, e) => { Theme.Light(); status.Text("Light theme"); })));
+        Button("Dark").OnClick(() => Theme.Dark()),
+        Button("Light").OnClick(() => Theme.Light())));
 
 // Runtime recolor
 Theme.SetPrimary(Color.FromString("blue"), Color.FromString("lightblue"));

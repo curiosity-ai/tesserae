@@ -131,7 +131,7 @@ namespace Tesserae
 
                 // Same as Stack.GetItem: the rendered element is the grid child and carries the class,
                 // and is marked with the component that rendered it.
-                if (forceAdd || (rendered.parentElement is object && rendered.parentElement.classList.contains("tss-stack")))
+                if ((forceAdd || (rendered.parentElement is object && rendered.parentElement.classList.contains("tss-stack"))) && !rendered.classList.contains("tss-stack-item"))
                 {
                     rendered.classList.add("tss-stack-item");
                 }

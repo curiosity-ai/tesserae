@@ -35,6 +35,9 @@ An unhandled request changes nothing on screen.
   in an "Unassigned" column/lane.
 - `.Appointments(IEnumerable<SchedulerAppointment>)` — replace the whole list after every change.
 
+From signals: `Appointments(StateList<SchedulerAppointment>)` draws again on every change of the list.
+An appointment changed in place is not a change: replace it in the list.
+
 ## Configuration
 
 - `.View(SchedulerView)`, `.Views(params SchedulerView[])` (what the switcher offers), `.GoTo(date)`,

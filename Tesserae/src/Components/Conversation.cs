@@ -1,6 +1,7 @@
 using Transpose;
 using System;
 using System.Collections.Generic;
+using Tesserae.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 
@@ -17,7 +18,7 @@ namespace Tesserae
     /// Pair it with a <see cref="MetadataPanel"/> beside it for the assignees / labels / milestone column.
     /// </remarks>
     [Transpose.Name("tss.Conversation")]
-    public sealed class Conversation : IComponent, IHasMarginPadding
+    public sealed class Conversation : IComponent, IHasMarginPadding, IItemsHost<IComponent>
     {
         private readonly HTMLElement      _root;
         private readonly HTMLElement      _items;
@@ -80,6 +81,34 @@ namespace Tesserae
             _wrappers.Clear();
             ClearChildren(_items);
             return this;
+        }
+
+        /// <summary>
+        /// Makes the thread exactly <paramref name="items"/>, in that order: an item already in the thread keeps
+        /// its place on the rail, a new one is wrapped as <see cref="Add"/> wraps it, and the rest are removed. The
+        /// composer stays. <c>conversation.ForEach(items, key, render)</c> calls it on every change of a list.
+        /// </summary>
+        public void ReplaceItems(IReadOnlyList<IComponent> items)
+        {
+            var standing = new Dictionary<IComponent, HTMLElement>();
+            for (var i = 0; i < _children.Count; i++) standing[_children[i]] = _wrappers[i];
+
+            var children = new List<IComponent>();
+            var wrappers = new List<HTMLElement>();
+
+            foreach (var item in items ?? Array.Empty<IComponent>())
+            {
+                if (item is null || standing.ContainsKey(item) && wrappers.Contains(standing[item])) continue;
+                children.Add(item);
+                wrappers.Add(standing.TryGetValue(item, out var wrapper) ? wrapper : Wrap(item));
+            }
+
+            KeyedList.Reconcile(_items, wrappers);
+
+            _children.Clear();
+            _children.AddRange(children);
+            _wrappers.Clear();
+            _wrappers.AddRange(wrappers);
         }
 
         /// <summary>Whether the thread is drawn in its dense form (see <see cref="Compact"/>).</summary>
