@@ -19,6 +19,9 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - `.ReadOnly(bool = true)` / `.IsReadOnly` — non-interactive display mode.
 - `.Color(string)` — custom fill colour for active stars.
 
+Keyboard: the stars are one Tab stop. Arrow keys, Home and End change the value; Space or Enter on the
+current star clears it. A read-only rating is announced as an image ("4 of 5 stars").
+
 ## Example
 
 ```csharp
