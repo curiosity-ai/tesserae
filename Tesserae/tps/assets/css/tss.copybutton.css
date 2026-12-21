@@ -1,0 +1,57 @@
+/* CopyButton and CopyField */
+.tss-btn.tss-copybutton.tss-copybutton-copied i {
+    color: var(--tss-success-background-color);
+}
+
+.tss-btn.tss-copybutton.tss-copybutton-failed i {
+    color: var(--tss-danger-background-color);
+}
+
+/* The input is a .tss-textbox, so a theme's field draws it; the buttons lie over its end. */
+.tss-copyfield {
+    --tss-copyfield-commands: 36px;
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+}
+
+.tss-copyfield-secret {
+    --tss-copyfield-commands: 68px;
+}
+
+.tss-copyfield .tss-textbox.tss-copyfield-input {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding-right: calc(var(--tss-copyfield-commands) + 4px);
+    font-family: var(--tss-monospace-font-family);
+    text-overflow: ellipsis;
+}
+
+.tss-copyfield-commands {
+    position: absolute;
+    top: 0;
+    right: 4px;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+}
+
+.tss-copyfield-commands .tss-btn.tss-copybutton {
+    width: 32px;
+    min-width: 0;
+    height: 28px;
+    margin: 0;
+    padding: 0;
+}
+
+/* Read by a screen reader, never seen (LiveAnnouncer) */
+.tss-live-announcer {
+    position: fixed;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

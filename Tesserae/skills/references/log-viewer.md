@@ -87,7 +87,7 @@ var log = LogViewer()                     // or new LogViewer()
 ```csharp
 var output = new LogViewer()
    .LineNumbers()
-   .Severity(LogViewer.DetectSeverity)
+   .Severity(Tesserae.LogViewer.DetectSeverity)
    .MaxLines(100_000)
    .DownloadName($"run-{runId}.log")
    .OnLineSelected(n => RouteState.Set("line", n.ToString()))

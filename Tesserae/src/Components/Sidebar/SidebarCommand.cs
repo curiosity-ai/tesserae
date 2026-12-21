@@ -17,13 +17,22 @@ namespace Tesserae
 
         internal bool ShouldHookToContextMenu => _hookParentContextMenu;
 
+        /// <summary>A command drawn as an icon.</summary>
         public SidebarCommand(UIcons icon, UIconsWeight weight = UIconsWeight.Regular) : this(null, Button().SetIcon(icon, weight: weight)) { }
+
+        /// <summary>A command drawn as an icon that is a link to <paramref name="href"/>.</summary>
         public SidebarCommand(string href, UIcons icon, UIconsWeight weight = UIconsWeight.Regular) : this(href, Button().SetIcon(icon, weight: weight)) { }
 
+        /// <summary>A command drawn as an emoji.</summary>
         public SidebarCommand(Emoji  icon) : this(null, Button().SetIcon(icon)) { }
+
+        /// <summary>A command drawn as an emoji that is a link to <paramref name="href"/>.</summary>
         public SidebarCommand(string href, Emoji  icon) : this(href, Button().SetIcon(icon)) { }
 
+        /// <summary>A command drawn as a custom icon.</summary>
         public SidebarCommand(ISidebarIcon image) : this(null, image) { }
+
+        /// <summary>A command drawn as a custom icon that is a link to <paramref name="href"/>.</summary>
         public SidebarCommand(string href, ISidebarIcon image)
         {
             _button = Button().ReplaceContent(image).Class("tss-sidebar-command");

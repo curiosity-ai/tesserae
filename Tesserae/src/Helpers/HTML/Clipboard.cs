@@ -1,4 +1,5 @@
-﻿using System;
+﻿using System.Threading.Tasks;
+using System;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 
@@ -58,6 +59,49 @@ namespace Tesserae
                 {
                     Toast().Success("", customMessage ?? $"📋 Copied\n{valueToCopy}");
                 }
+            }
+        }
+
+        /// <summary>
+        /// Copies <paramref name="valueToCopy"/> and says whether it worked, without showing anything, for a control that draws
+        /// the outcome itself (see <see cref="CopyButton"/>). Must run inside a user gesture (a click handler).
+        /// </summary>
+        /// <returns>Whether the text reached the clipboard.</returns>
+        public static async Task<bool> TryCopyAsync(string valueToCopy)
+        {
+            if (navigator.clipboard is object)
+            {
+                try
+                {
+                    await navigator.clipboard.writeText(valueToCopy).ToTask();
+                    return true;
+                }
+                catch
+                {
+                    // Refused (no permission, the document has no focus): the older way below may still be allowed.
+                }
+            }
+
+            var active = document.activeElement.As<HTMLElement>();
+            var area   = new HTMLTextAreaElement();
+            area.value          = valueToCopy;
+            area.style.position = "fixed";
+            area.style.opacity  = "0";
+            document.body.appendChild(area);
+
+            try
+            {
+                area.select();
+                return document.execCommand("copy");
+            }
+            catch
+            {
+                return false;
+            }
+            finally
+            {
+                document.body.removeChild(area);
+                active?.focus();
             }
         }
 

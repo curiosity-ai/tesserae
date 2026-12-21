@@ -386,6 +386,26 @@ namespace Tesserae
         public static InlineLabel InlineLabel(System.Func<InlineLabel, System.Threading.Tasks.Task> load) => new InlineLabel(load);
 
         /// <summary>
+        /// Creates a <see cref="Tesserae.CopyButton"/> that copies the given text and shows whether it worked.
+        /// </summary>
+        public static CopyButton CopyButton(string value) => new CopyButton(value);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.CopyButton"/> that copies what the function returns at the moment of the click.
+        /// </summary>
+        public static CopyButton CopyButton(Func<string> value) => new CopyButton(value);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.CopyField"/>: a read-only value (an id, a URL, an API key) with a copy button.
+        /// </summary>
+        public static CopyField CopyField(string value = null) => new CopyField(value);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.RelativeTime"/>: "3 minutes ago", kept current, with the full date in its tooltip.
+        /// </summary>
+        public static RelativeTime RelativeTime(DateTimeOffset time) => new RelativeTime(time);
+
+        /// <summary>
         /// Creates a <see cref="Tesserae.CommandBar"/> component.
         /// </summary>
         public static CommandBar CommandBar(params IComponent[] items) => new CommandBar(items);
@@ -1104,6 +1124,21 @@ namespace Tesserae
         public static DatePicker DatePicker(DateTime? dateTime = null) => new DatePicker(dateTime);
 
         /// <summary>
+        /// Creates a <see cref="Tesserae.TimePicker"/> component.
+        /// </summary>
+        public static TimePicker TimePicker(DateTimeOffset? time = null) => new TimePicker(time);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.MonthPicker"/> component.
+        /// </summary>
+        public static MonthPicker MonthPicker((int year, int month)? monthAndYear = null) => new MonthPicker(monthAndYear);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.WeekPicker"/> component.
+        /// </summary>
+        public static WeekPicker WeekPicker((int year, int weekNumber)? week = null) => new WeekPicker(week);
+
+        /// <summary>
         /// Creates a <see cref="Tesserae.NumberPicker"/> component.
         /// </summary>
         public static NumberPicker NumberPicker(int defaultValue = 0) => new NumberPicker(defaultValue);
@@ -1117,6 +1152,16 @@ namespace Tesserae
         /// Creates a <see cref="Tesserae.GridPicker"/> component.
         /// </summary>
         public static GridPicker GridPicker(string[] columnNames, string[] rowNames, int states, int[][] initialStates, Action<Button, int, int> formatState, UnitSize[] columns = null, UnitSize rowHeight = null) => new GridPicker(columnNames, rowNames, states, initialStates, formatState, columns, rowHeight);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.FilterBar"/>: the filters in force, as removable chips above the results.
+        /// </summary>
+        public static FilterBar FilterBar(params FilterBarItem[] items) => new FilterBar(items);
+
+        /// <summary>
+        /// Creates a filter for a <see cref="Tesserae.FilterBar"/>, drawn as "field: value".
+        /// </summary>
+        public static FilterBarItem FilterBarItem(string id, string field, string value, UIcons? icon = null) => new FilterBarItem(id, field, value, icon);
 
         /// <summary>
         /// Creates a <see cref="Tesserae.SearchBox"/> component.
@@ -1794,6 +1839,21 @@ namespace Tesserae
         /// identity in a saved layout; dock it with <c>.Left()</c>, <c>.Right()</c>, <c>.Top()</c> or <c>.Bottom()</c>.
         /// </summary>
         public static DockPane DockPane(string id, string title, IComponent content) => new DockPane(id, title, content);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.Tree"/> component.
+        /// </summary>
+        public static Tree Tree(params Tree.Item[] items) => new Tree().Items(items);
+
+        /// <summary>
+        /// Creates an <see cref="Tesserae.ObservableStack{T}"/>: a stack that renders one component per item of an observable list.
+        /// </summary>
+        public static ObservableStack<T> ObservableStack<T>(IObservable<IReadOnlyList<T>> source, Func<T, IComponent> renderItem, Stack host = null) where T : class => new ObservableStack<T>(source, renderItem, host);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.KeyedObservableStack"/>: a stack that follows an observable list and updates only the items that changed.
+        /// </summary>
+        public static KeyedObservableStack KeyedObservableStack(ObservableList<IComponentWithID> items, Stack.Orientation orientation = Tesserae.Stack.Orientation.Vertical, bool debounce = true) => new KeyedObservableStack(items, orientation, debounce);
 
         /// <summary>
         /// Creates a <see cref="Tesserae.VirtualizedList"/> component.

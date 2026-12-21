@@ -9,7 +9,7 @@ A vertically-stacked tree of `Tree.Item` nodes. Nodes expand/collapse to reveal 
 
 ## Create
 
-`new Tree()` — construct directly (no `UI.` factory). Add nodes with `.Items(...)`.
+`UI.Tree(params Tree.Item[] items)`, or `new Tree()` and `.Items(...)`.
 `new Tree.Item(string text = null, UIcons? icon = null, params TreeCommand[] commands)` — a node.
 `using static Tesserae.UI;` for `UIcons` and helpers.
 

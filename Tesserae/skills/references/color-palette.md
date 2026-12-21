@@ -31,9 +31,9 @@ using static Tesserae.UI;
 
 var palette = ColorPalette()
     .Swatches(
-        ColorPalette.Define("Blue",    "#0078d4"),
-        ColorPalette.Define("Red",     "#d13438"),
-        ColorPalette.Define("Green",   "#107c10"))
+        Tesserae.ColorPalette.Define("Blue",    "#0078d4"),
+        Tesserae.ColorPalette.Define("Red",     "#d13438"),
+        Tesserae.ColorPalette.Define("Green",   "#107c10"))
     .SetValue("#0078d4")
     .WithCustomColor()
     .OnChange(c => Toast().Information($"Selected: {c}"));

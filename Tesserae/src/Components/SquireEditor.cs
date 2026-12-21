@@ -405,45 +405,99 @@ namespace Tesserae
             _squire.focus();
         }
 
+        /// <summary>Takes the focus out of the editor.</summary>
         public void Blur()
         {
             _focusOnReady = false;
             _squire?.blur();
         }
 
+        /// <summary>Puts the cursor before the first character.</summary>
         public void MoveCursorToStart() => _squire?.moveCursorToStart();
 
+        /// <summary>Puts the cursor after the last character.</summary>
         public void MoveCursorToEnd() => _squire?.moveCursorToEnd();
 
         #endregion
 
         #region Commands
 
+        /// <summary>Makes the selection bold. Like every command here, it does nothing before <see cref="Ready"/>.</summary>
         public void Bold()                          => _squire?.bold();
+
+        /// <summary>Makes the selection italic.</summary>
         public void Italic()                        => _squire?.italic();
+
+        /// <summary>Underlines the selection.</summary>
         public void Underline()                     => _squire?.underline();
+
+        /// <summary>Strikes the selection through.</summary>
         public void Strikethrough()                 => _squire?.strikethrough();
+
+        /// <summary>Takes bold off the selection.</summary>
         public void RemoveBold()                    => _squire?.removeBold();
+
+        /// <summary>Takes italic off the selection.</summary>
         public void RemoveItalic()                  => _squire?.removeItalic();
+
+        /// <summary>Takes the underline off the selection.</summary>
         public void RemoveUnderline()               => _squire?.removeUnderline();
+
+        /// <summary>Takes the strikethrough off the selection.</summary>
         public void RemoveStrikethrough()           => _squire?.removeStrikethrough();
+
+        /// <summary>Turns the selection into a link to <paramref name="url"/>.</summary>
         public void MakeLink(string url)            => _squire?.makeLink(url);
+
+        /// <summary>Turns the selected link back into text.</summary>
         public void RemoveLink()                    => _squire?.removeLink();
+
+        /// <summary>Sets the font family of the selection, as a CSS value.</summary>
         public void SetFontFace(string font)        => _squire?.setFontFace(font);
+
+        /// <summary>Sets the font size of the selection, in pixels.</summary>
         public void SetFontSize(int px)             => _squire?.setFontSize(px + "px");
+
+        /// <summary>Sets the text colour of the selection, as a CSS colour.</summary>
         public void SetTextColor(string color)      => _squire?.setTextColor(color);
+
+        /// <summary>Sets the background colour of the selection, as a CSS colour.</summary>
         public void SetHighlightColor(string color) => _squire?.setHighlightColor(color);
+
+        /// <summary>Aligns the selected blocks: <c>left</c>, <c>center</c>, <c>right</c> or <c>justify</c>.</summary>
         public void SetTextAlignment(string align)  => _squire?.setTextAlignment(align);
+
+        /// <summary>Puts the selected blocks in a quote, one level deeper.</summary>
         public void IncreaseQuoteLevel()            => _squire?.increaseQuoteLevel();
+
+        /// <summary>Takes the selected blocks one quote level out.</summary>
         public void DecreaseQuoteLevel()            => _squire?.decreaseQuoteLevel();
+
+        /// <summary>Turns the selected blocks into a bullet list.</summary>
         public void MakeUnorderedList()             => _squire?.makeUnorderedList();
+
+        /// <summary>Turns the selected blocks into a numbered list.</summary>
         public void MakeOrderedList()               => _squire?.makeOrderedList();
+
+        /// <summary>Turns the selected list items back into paragraphs.</summary>
         public void RemoveList()                    => _squire?.removeList();
+
+        /// <summary>Nests the selected list items one level deeper.</summary>
         public void IncreaseListLevel()             => _squire?.increaseListLevel();
+
+        /// <summary>Moves the selected list items one level out.</summary>
         public void DecreaseListLevel()             => _squire?.decreaseListLevel();
+
+        /// <summary>Formats the selection as code: inline within a line, a code block across lines.</summary>
         public void Code()                          => _squire?.code();
+
+        /// <summary>Takes the code formatting off the selection.</summary>
         public void RemoveCode()                    => _squire?.removeCode();
+
+        /// <summary>Reduces the selection to plain text.</summary>
         public void RemoveAllFormatting()           => _squire?.removeAllFormatting();
+
+        /// <summary>Inserts an image at the cursor.</summary>
         public void InsertImage(string src)         => _squire?.insertImage(src, null);
 
         /// <summary>Undoes the last change (through the collaborative undo when the editor is bound to a shared text).</summary>

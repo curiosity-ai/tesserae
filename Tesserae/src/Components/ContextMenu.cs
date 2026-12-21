@@ -113,7 +113,7 @@ namespace Tesserae
         /// </summary>
         public override HTMLElement Render()
         {
-            throw new NotImplementedException();
+            throw new InvalidOperationException("A ContextMenu is not placed in a layout. Open it with ShowFor(component) or ShowAt(x, y, minWidth).");
         }
 
         /// <summary>
@@ -121,7 +121,7 @@ namespace Tesserae
         /// </summary>
         public override ContextMenu Show()
         {
-            throw new NotImplementedException();
+            throw new InvalidOperationException("A ContextMenu needs a place to open at. Use ShowFor(component) or ShowAt(x, y, minWidth).");
         }
 
         private void SaveMouseCoords(double x, double y)

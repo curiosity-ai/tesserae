@@ -173,7 +173,15 @@ namespace Tesserae
         }
 
         /// <summary>Gets or sets the text alignment.</summary>
-        public TextAlign TextAlign { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
+        public TextAlign TextAlign
+        {
+            get => ITextFormatingExtensions.FromClassList(InnerElement, TextAlign.Left);
+            set
+            {
+                InnerElement.classList.remove(TextAlign.ToString());
+                InnerElement.classList.add(value.ToString());
+            }
+        }
 
         /// <summary>Gets or sets the foreground color.</summary>
         public string Foreground { get => InnerElement.style.color; set => InnerElement.style.color = value; }

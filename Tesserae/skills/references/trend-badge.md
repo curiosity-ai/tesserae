@@ -26,8 +26,8 @@ the change and which way is better. Bring factories into scope with `using stati
 ```csharp
 using static Tesserae.UI;
 
-TrendBadge.For(change: -31, text: "\u00a331", higherIsBetter: false); // arrow down, green: cost fell
-TrendBadge.For(change: +1.7, text: "1.7pp", higherIsBetter: false);   // arrow up, red: cost rose
+Tesserae.TrendBadge.For(change: -31, text: "\u00a331", higherIsBetter: false); // arrow down, green: cost fell
+Tesserae.TrendBadge.For(change: +1.7, text: "1.7pp", higherIsBetter: false);   // arrow up, red: cost rose
 TrendBadge("0.8pp", TrendDirection.Up).Neutral();                     // context metric, no good direction
 ```
 

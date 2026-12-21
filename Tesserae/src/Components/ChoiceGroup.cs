@@ -105,6 +105,8 @@ namespace Tesserae
             newComponent.Name(_name);
             InnerElement.replaceChild(newComponent.Render(), oldComponent.Render());
             newComponent.OnSelected(OnChoiceSelected);
+
+            if (newComponent.IsSelected) OnChoiceSelected(newComponent);
         }
 
         /// <summary>

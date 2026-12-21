@@ -175,10 +175,12 @@ namespace Tesserae
         /// Sets whether the middle content items are sortable.
         /// </summary>
         /// <param name="sortable">Whether items are sortable.</param>
-        public void Sortable(bool sortable = true)
+        /// <returns>The current instance.</returns>
+        public Sidebar Sortable(bool sortable = true)
         {
             _isSortable = sortable;
             Refresh();
+            return this;
         }
 
         /// <summary>
@@ -1156,9 +1158,11 @@ namespace Tesserae
         /// Adds a sorting change event handler.
         /// </summary>
         /// <param name="onSortingChanged">The event handler.</param>
-        public void OnSortingChanged(Action<Dictionary<string, string[]>> onSortingChanged)
+        /// <returns>The current instance.</returns>
+        public Sidebar OnSortingChanged(Action<Dictionary<string, string[]>> onSortingChanged)
         {
             _onSortingChanged = onSortingChanged;
+            return this;
         }
 
         /// <summary>
