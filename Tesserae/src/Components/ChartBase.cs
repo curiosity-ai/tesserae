@@ -2029,10 +2029,25 @@ namespace Tesserae
             if (_xIsTime)
             {
                 var format = _xTimeFormat ?? AdaptiveTimeFormat(_viewXMax - _viewXMin);
-                return DateTimeOffset.FromUnixTimeSeconds(ClampToUnixSeconds(value)).ToLocalTime().ToString(format);
+                return LocalTimeText(value, format);
             }
 
             return _xFormatter is object ? _xFormatter(value) : value.ToString("0.##");
+        }
+
+        //From the parts of the local time the browser gives: ToLocalTime is an hour or more out for some hours either side
+        //of a change of the clock, which put "00:00" under three ticks in a row.
+        private static string LocalTimeText(double value, string format)
+        {
+            var date = Script.Write<object>("new Date({0} * 1000)", (double)ClampToUnixSeconds(value));
+
+            return new DateTime(
+                Math.Max(1, Math.Min(9999, Script.Write<int>("{0}.getFullYear()", date))),
+                Script.Write<int>("{0}.getMonth() + 1", date),
+                Script.Write<int>("{0}.getDate()", date),
+                Script.Write<int>("{0}.getHours()", date),
+                Script.Write<int>("{0}.getMinutes()", date),
+                Script.Write<int>("{0}.getSeconds()", date)).ToString(format);
         }
 
         // Year 1 and year 9999 as Unix seconds: FromUnixTimeSeconds throws outside them, and an axis label is
@@ -2246,15 +2261,19 @@ namespace Tesserae
             }
         }
 
+        private const double HOUR = 3600;
+        private const double DAY  = 86400;
+        private const double YEAR = 31536000;
+
         // Wall-clock steps, so a time axis reads 30s / 5min / 6h rather than the 20s and 50s a decimal
         // 1/2/5 x 10^n progression would land on.
         private static readonly double[] TimeSteps =
         {
             1, 2, 5, 10, 15, 30,                            // seconds
             60, 120, 300, 600, 900, 1800,                   // minutes
-            3600, 7200, 10800, 21600, 43200,                // hours
-            86400, 172800, 604800, 1209600,                 // days and weeks
-            2592000, 7776000, 15552000, 31536000            // months and a year
+            HOUR, 7200, 10800, 21600, 43200,                // hours
+            DAY, 172800, 604800, 1209600,                   // days and weeks
+            2592000, 7776000, 15552000, YEAR                // months and a year: 1, 3, 6 and 12 of them
         };
 
         private List<double> TimeTicks(double min, double max, int maxCount)
@@ -2264,7 +2283,7 @@ namespace Tesserae
             if (span <= 0 || maxCount < 1) return new List<double>();
 
             var target = span / maxCount;
-            var step   = TimeSteps[TimeSteps.Length - 1];
+            var step   = Math.Max(1, NiceStep(target / YEAR)) * YEAR;
 
             for (int i = 0; i < TimeSteps.Length; i++)
             {
@@ -2277,17 +2296,103 @@ namespace Tesserae
 
             _lastTimeStep = step;
 
-            var result = new List<double>();
-            var start  = Math.Ceiling(min / step) * step;
+            //The labels are local times, so that is where the ticks have to fall: a day starts at local midnight, not at
+            //the multiple of 86400 that reads 02:00 in Berlin, and a month at its first rather than every 30 days.
+            if (step < DAY) return ClockTicks(min, max, step);
+            if (step < 2592000) return DayTicks(min, max, (int)(step / DAY));
 
-            for (var tick = start; tick <= max; tick += step)
+            return MonthTicks(min, max, step < YEAR ? (int)(step / 2592000) : (int)Math.Round(step / YEAR) * 12);
+        }
+
+        private const int MaxTicks = 200; // guards against a pathological step
+
+        // Every whole step of the local clock. Where the clock changes, a step it skips has no tick and one it repeats
+        // an hour later has two, both labelled with the time it was.
+        private static List<double> ClockTicks(double min, double max, double step)
+        {
+            var result = new List<double>();
+            var offset = LocalOffset(min);
+            var wall   = Math.Ceiling((min + offset) / step) * step;
+
+            while (result.Count < MaxTicks)
             {
-                result.Add(tick);
-                if (result.Count > 200) break;
+                var tick = wall - offset;
+
+                if (tick > max) break;
+
+                var actual = LocalOffset(tick);
+
+                if (actual != offset)
+                {
+                    //The first tick past a change of the clock. Read with the new offset it may still be a whole step (an
+                    //hourly tick always is); if not, the whole step is as far away as the clock moved, unless it was skipped.
+                    if ((tick + actual) % step != 0)
+                    {
+                        tick = wall - actual;
+
+                        if (LocalOffset(tick) != actual)
+                        {
+                            wall += step;
+                            continue;
+                        }
+                    }
+
+                    offset = actual;
+                    wall   = tick + actual;
+                }
+
+                if (tick >= min && tick <= max) result.Add(tick);
+
+                wall += step;
             }
 
             return result;
         }
+
+        // Every n-th local midnight, counted from a fixed Monday so that panning does not renumber them and weeks start on one.
+        private static List<double> DayTicks(double min, double max, int days)
+        {
+            var result = new List<double>();
+            var day    = Math.Floor((min + LocalOffset(min)) / DAY);
+
+            for (day -= (((day + 3) % days) + days) % days; result.Count < MaxTicks; day += days)
+            {
+                var tick = LocalMidnight(1970, 0, 1 + day);
+
+                if (tick > max) break;
+                if (tick >= min) result.Add(tick);
+            }
+
+            return result;
+        }
+
+        private static List<double> MonthTicks(double min, double max, int months)
+        {
+            var result = new List<double>();
+            var month  = Script.Write<double>("new Date({0} * 1000).getFullYear() * 12 + new Date({0} * 1000).getMonth()", min);
+
+            if (double.IsNaN(month)) return result;
+
+            for (month = Math.Floor(month / months) * months; result.Count < MaxTicks; month += months)
+            {
+                var tick = LocalMidnight(Math.Floor(month / 12), ((month % 12) + 12) % 12, 1);
+
+                if (double.IsNaN(tick) || tick > max) break;
+                if (tick >= min) result.Add(tick);
+            }
+
+            return result;
+        }
+
+        // Seconds the local clock is ahead of UTC at a Unix time.
+        private static double LocalOffset(double unixSeconds)
+        {
+            var offset = Script.Write<double>("-new Date({0} * 1000).getTimezoneOffset() * 60", unixSeconds);
+            return double.IsNaN(offset) ? 0 : offset;
+        }
+
+        // Unix time of a local midnight. The day may run past the end of the month, as Date allows.
+        private static double LocalMidnight(double year, double month, double day) => Script.Write<double>("new Date({0}, {1}, {2}).getTime() / 1000", year, month, day);
 
         /// <summary>
         /// Rounds a rough interval up to the nearest 1, 2 or 5 times a power of ten, which is what makes an axis
