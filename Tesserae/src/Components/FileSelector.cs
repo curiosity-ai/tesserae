@@ -99,6 +99,14 @@ namespace Tesserae
                     Button().SetTitle("Click to select file...").NoWrap().SetIcon(UIcons.Folder).OnClick((s, e) => _fileInput.click()).NoBorder().NoBackground(),
                     Raw(_fileInput));
 
+            // The folder button opens the dialog, so the hidden input behind it is not a Tab stop of its own.
+            _fileInput.tabIndex = -1;
+            _fileInput.setAttribute("aria-hidden", "true");
+            AccessibleName.SetDefault(_textBox.InnerElement, "Selected file");
+
+            // The whole field reads as one control, so a click anywhere on it opens the dialog.
+            _textBox.OnClick((_, __) => _fileInput.click());
+
             _fileInput.onchange = _ => updateFile();
 
             _container = Div(Att("tss-fileselector"), _stack.Render());
@@ -167,7 +175,10 @@ namespace Tesserae
         /// </summary>
         public void Reset()
         {
-            _fileInput.value = null;
+            _fileInput.value  = null;
+            _selectedFile     = null;
+            _observable.Value = null;
+            _textBox.ClearText();
         }
 
         /// <summary>
