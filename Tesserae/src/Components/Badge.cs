@@ -45,7 +45,14 @@ namespace Tesserae
         /// </summary>
         public override T OnClick(ComponentEventHandler<T, MouseEvent> onClick, bool clearPrevious = true)
         {
-            InnerElement.classList.add("tss-token-clickable");
+            if (!InnerElement.classList.contains("tss-token-clickable"))
+            {
+                InnerElement.classList.add("tss-token-clickable");
+
+                //The label is the button, not the whole token: the remove button beside it is a button of its own.
+                KeyboardNavigation.ActAsButton(_content);
+            }
+
             return base.OnClick(onClick, clearPrevious);
         }
 

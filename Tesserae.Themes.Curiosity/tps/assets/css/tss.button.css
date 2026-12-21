@@ -39,6 +39,11 @@ body.tss-theme-curiosity .tss-btn.tss-disabled {
     border-color: var(--tss-default-border-color);
 }
 
+/* One asked to have no border does not gain one by being disabled. */
+body.tss-theme-curiosity .tss-btn.tss-btn-noborder.tss-disabled {
+    border-color: transparent;
+}
+
 /* Default: a ghost pill, stone on hover, line when pressed. */
 body.tss-theme-curiosity .tss-btn.tss-btn-default:not(.tss-disabled):hover {
     background-color: var(--tss-default-background-hover-color);

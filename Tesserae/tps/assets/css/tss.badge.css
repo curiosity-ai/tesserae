@@ -150,3 +150,13 @@
 .tss-token.tss-token-clickable {
     cursor: pointer;
 }
+
+.tss-token-clickable > .tss-token-content:focus {
+    outline: none;
+}
+
+/* The label has the focus, the token shows it. */
+.tss-token-clickable:has(> .tss-token-content:focus-visible) {
+    outline: 2px solid var(--tss-default-foreground-color);
+    outline-offset: 2px;
+}
