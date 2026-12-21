@@ -11,7 +11,7 @@
    ========================================================================== */
 
 body.tss-theme-curiosity .tss-menu {
-    border-radius: 0;
+    border-radius: var(--tss-border-radius-md);
     border-color: var(--tss-default-foreground-color);
     box-shadow: none;
 }

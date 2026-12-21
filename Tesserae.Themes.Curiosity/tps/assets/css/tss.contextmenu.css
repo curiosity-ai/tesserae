@@ -9,7 +9,7 @@
    ========================================================================== */
 
 body.tss-theme-curiosity .tss-contextmenu-popup {
-    border-radius: 0;
+    border-radius: var(--tss-border-radius-md);
     box-shadow: var(--tss-cur-surface-ring);
 }
 

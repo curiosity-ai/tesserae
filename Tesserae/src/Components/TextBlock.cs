@@ -120,6 +120,7 @@ namespace Tesserae
             {
                 StopFollowingText();
                 GetTarget().innerText = value;
+                _measureLines?.Invoke();
             }
         }
 
@@ -423,6 +424,80 @@ namespace Tesserae
         {
             get => GetTarget().classList.contains("tss-text-ellipsis");
             set => GetTarget().UpdateClassIf(value, "tss-text-ellipsis");
+        }
+
+        private Action _measureLines;
+
+        /// <summary>
+        /// Shows at most this many lines of the text, the last one ending in an ellipsis. 0 shows all of it.
+        /// </summary>
+        /// <param name="lines">How many lines.</param>
+        /// <param name="canExpand">
+        /// Whether pressing a text that does not fit shows the rest, and pressing it again puts it away. A text that
+        /// fits is not a button.
+        /// </param>
+        public TextBlock MaxLines(int lines, bool canExpand = false)
+        {
+            var target = GetTarget();
+
+            target.UpdateClassIf(lines > 0, "tss-text-maxlines");
+            target.style.setProperty("--tss-text-maxlines", lines.ToString());
+
+            if (lines <= 0 || !canExpand || _measureLines is object) return this;
+
+            _measureLines = () =>
+            {
+                if (target.classList.contains("tss-text-maxlines-open")) return;
+
+                var cut = target.scrollHeight > target.clientHeight + 1;
+
+                target.UpdateClassIf(cut, "tss-text-maxlines-more");
+
+                if (cut)
+                {
+                    target.setAttribute("role", "button");
+                    target.setAttribute("aria-expanded", "false");
+                    target.tabIndex = 0;
+                }
+                else
+                {
+                    target.removeAttribute("role");
+                    target.removeAttribute("aria-expanded");
+                    target.removeAttribute("tabindex");
+                }
+            };
+
+            Action toggle = () =>
+            {
+                if (!target.classList.contains("tss-text-maxlines-more")) return;
+
+                var open = !target.classList.contains("tss-text-maxlines-open");
+
+                target.UpdateClassIf(open, "tss-text-maxlines-open");
+                target.setAttribute("aria-expanded", open ? "true" : "false");
+            };
+
+            target.addEventListener("click", _ => toggle());
+            target.addEventListener("keydown", e =>
+            {
+                var key = e.As<KeyboardEvent>().key;
+
+                if (key != "Enter" && key != " ") return;
+
+                StopEvent(e);
+                toggle();
+            });
+
+            var resizeObserver = new ResizeObserver((entries, obs) => _measureLines());
+
+            DomObserver.WhenMounted(target, () =>
+            {
+                resizeObserver.observe(target);
+                _measureLines();
+                DomObserver.WhenRemoved(target, () => resizeObserver.unobserve(target));
+            });
+
+            return this;
         }
 
         /// <summary>Gets or sets whether to enable break-spaces.</summary>

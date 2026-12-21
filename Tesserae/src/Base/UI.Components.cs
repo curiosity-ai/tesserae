@@ -1620,6 +1620,21 @@ namespace Tesserae
         public static SavingToast SavingToast(string initialMessage = null) => new SavingToast(initialMessage);
 
         /// <summary>
+        /// Creates a <see cref="Tesserae.SaveBar"/>: how many changes of a page have not been saved, with Save and
+        /// Discard, at the foot of the page.
+        /// </summary>
+        /// <param name="name">What is being edited, for the question asked on the way out.</param>
+        /// <param name="onSave">Saves, answering whether it went through.</param>
+        /// <param name="onDiscard">Puts back what was saved last.</param>
+        public static SaveBar SaveBar(string name, Func<Task<bool>> onSave, Action onDiscard) => new SaveBar(name, onSave, onDiscard);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.SettingRow"/>: a setting's name, the value in force and where it came from,
+        /// with what changes it opening under the row.
+        /// </summary>
+        public static SettingRow SettingRow(string title, string description = null) => new SettingRow(title, description);
+
+        /// <summary>
         /// Creates a <see cref="Tesserae.SaveButton"/> component.
         /// </summary>
         public static SaveButton SaveButton() => new SaveButton();

@@ -55,8 +55,15 @@ then starts at its text. Bring factories into scope with `using static Tesserae.
 - `.Struck(bool = true)` — strikes the **title** through, for a row naming something on its way
   out. The subtitle is left alone: it is what still identifies the row while it is going.
 - `.Compact(bool = true)` — tighter row, for a dense list.
-- `.Interactive(bool = true)` — hover wash and pointer cursor. It only changes how the row
-  looks; wire the click with `.OnClick(...)`.
+- `.Interactive(bool = true)` — hover wash and pointer cursor, and the row is a button to the
+  keyboard and to a screen reader (it takes the focus; Enter or Space clicks it). Wire the click
+  with `.OnClick(...)`.
+- `.Unread(bool = true)` — a dot before the row and a bold title; `Unread(false)` keeps the dot's
+  place and draws the title plain, so a list of both lines up.
+- `.Selected(bool = true)` — the row that is open: the primary tone and `aria-current`.
+- `.Menu(Func<ContextMenu.Item[]>)` — a "…" button that takes the trailing content's place while the
+  row is hovered or focused, so the row never gets wider for it (beside it on a touch screen). The
+  items are asked for each time it opens; `null` removes it.
 - `.OnClick(Action)` / `.OnClick((row, ev) => ...)` — the row itself is clickable.
 
 ## Example

@@ -144,15 +144,21 @@ namespace Tesserae
 
         private void OnChoiceSelected(Choice sender)
         {
+            if (Select(sender)) RaiseOnChange(ev: null);
+        }
+
+        // Makes it the selected one without telling OnChange, which is for what the user picked.
+        private bool Select(Choice sender)
+        {
             if (SelectedOption == sender)
-                return;
+                return false;
 
             if (SelectedOption is object)
                 SelectedOption.IsSelected = false;
 
             SelectedOption = sender;
 
-            RaiseOnChange(ev: null);
+            return true;
         }
 
         /// <summary>
@@ -170,9 +176,9 @@ namespace Tesserae
             if (SelectedOption == value) return;
             value.IsSelected = true;
             // Choice raises its SelectedItem event from the DOM 'change' handler, which fires only
-            // on real user input. Programmatically toggling @checked doesn't echo, so funnel the
-            // selection back into the group here.
-            OnChoiceSelected(value);
+            // on real user input. Programmatically toggling @checked doesn't echo, so put the
+            // selection into the group here - without OnChange, which would take it for the user's.
+            Select(value);
         }
 
         public enum ChoiceGroupOrientation

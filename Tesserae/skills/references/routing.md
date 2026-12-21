@@ -69,6 +69,8 @@ Leaving the page altogether (tab close, reload, a link to another site) never
 reaches the router — that needs a `beforeunload` listener, which is what
 `UnsavedChangesGuard` installs (see `unsaved-changes-guard.md`).
 
+`Layers.CloseOnNavigation` makes Back close an open modal before it leaves the page (see `layer.md`).
+
 ## Example
 
 ```csharp

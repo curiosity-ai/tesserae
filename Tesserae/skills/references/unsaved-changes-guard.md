@@ -174,6 +174,7 @@ TabSaveIndicator.Forget(tabIndicatorId);
 
 ## Related
 
+- SaveBar (tracks itself) — `save-bar.md`
 - Routing (`Router.OnBeforeNavigate`, `Router.Navigate`) — `routing.md`
 - Pivot (tabbed hosting) — `pivot.md`
 - Dialog (what the confirmation prompt is built from) — `dialog.md`
