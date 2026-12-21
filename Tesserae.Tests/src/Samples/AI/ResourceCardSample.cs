@@ -13,7 +13,7 @@ namespace Tesserae.Tests.Samples
 
         public ResourceCardSample()
         {
-            var searchList = new SearchableList<ModelItem>(GetModelItems(), 1.fr(), 1.fr(), 1.fr())
+            var searchList = new SearchableList<ModelItem>(GetModelItems(), Theme.IsMobileMode ? new UnitSize[] { 100.percent() } : new UnitSize[] { 1.fr(), 1.fr(), 1.fr() })
                 .WithNoResultsMessage(() => TextBlock("No models found").MediumPlus());
 
             _content = SectionStack().Secondary()
@@ -94,7 +94,7 @@ namespace Tesserae.Tests.Samples
             // subtitle text used, adapting automatically to light/dark themes.
             private static IComponent ProviderLogo(string provider)
             {
-                var logo = Div(Att("tss-default-component-no-margin"));
+                var logo = Div(Att("tss-default-component-no-margin", role: "img"));
                 logo.style.display         = "inline-block";
                 logo.style.width           = "20px";
                 logo.style.height          = "20px";

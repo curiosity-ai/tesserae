@@ -39,9 +39,9 @@ namespace Tesserae
             _subtitleContainer = Div(Att("tss-default-component-no-margin tss-resourcecard-subtitle"));
             _tagsContainer = Div(Att("tss-default-component-no-margin tss-resourcecard-tags"));
 
-            var subtitleRow = HStack().Class("tss-resourcecard-subtitle-row").AlignItems(ItemAlign.Center).NoWrap().PT(8).W(10).Grow().Children(
+            var subtitleRow = HStack().Class("tss-resourcecard-subtitle-row").AlignItems(ItemAlign.Center).NoWrap().PT(8).WS().Children(
                 Raw(_subtitleContainer),
-                Raw(_tagsContainer).WS().PL(8)
+                Raw(_tagsContainer).Grow().MinWidth(0.px()).PL(8)
             );
 
             var headerContainer = VStack().Class("tss-resourcecard-header").WS().Children(titleRow, subtitleRow);
@@ -49,7 +49,8 @@ namespace Tesserae
             _descriptionContainer = Div(Att("tss-default-component-no-margin tss-resourcecard-description"));
             _dateContainer = Div(Att("tss-default-component-no-margin tss-resourcecard-date"));
 
-            var bodyContainer = VStack().Class("tss-resourcecard-body").PT(16).PB(16).WS().Children(
+            // Takes the leftover height, so the footers of cards in one row of a grid sit on one line
+            var bodyContainer = VStack().Class("tss-resourcecard-body").PT(16).PB(16).WS().Grow().Children(
                 Raw(_descriptionContainer),
                 Raw(_dateContainer).WS().PT(16)
             );
@@ -155,7 +156,7 @@ namespace Tesserae
             ClearChildren(_tagsContainer);
             if (tags != null && tags.Length > 0)
             {
-                var hstack = HStack().AlignItems(ItemAlign.Center).Gap(4.px());
+                var hstack = HStack().AlignItems(ItemAlign.Center).Gap(4.px()).Wrap();
                 foreach (var tag in tags)
                 {
                     hstack.Add(tag);
