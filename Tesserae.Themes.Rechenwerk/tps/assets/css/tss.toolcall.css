@@ -319,3 +319,6 @@ body.tss-theme-rechenwerk .tss-toolcallinspect-response {
         transform: none;
     }
 }
+
+/* A failed call: the sign keeps the tile's own ink, red on black reads too low. */
+body.tss-theme-rechenwerk .tss-toolcall-failed > .tss-toolcall-header > .tss-toolcall-icon { color: rgb(var(--tss-default-background-color-root)); }

@@ -89,6 +89,13 @@
     translate: var(--tss-pxav-dx) var(--tss-pxav-dy);
 }
 
+/* Room for a costume's hat, above the avatar: written with the reserve. */
+.tss-pixelavatar-anchor-topleft > .tss-pixelavatar,
+.tss-pixelavatar-anchor-topcenter > .tss-pixelavatar,
+.tss-pixelavatar-anchor-topright > .tss-pixelavatar {
+    top: var(--tss-pxav-headroom, 0px);
+}
+
 .tss-pixelavatar-anchor-topleft,
 .tss-pixelavatar-anchor-topcenter,
 .tss-pixelavatar-anchor-topright {
@@ -110,18 +117,15 @@
 }
 
 .tss-pixelavatar-anchor-topleft > .tss-pixelavatar {
-    top: 0;
     left: 6px;
 }
 
 .tss-pixelavatar-anchor-topcenter > .tss-pixelavatar {
-    top: 0;
     left: 50%;
     transform: translateX(-50%);
 }
 
 .tss-pixelavatar-anchor-topright > .tss-pixelavatar {
-    top: 0;
     right: 6px;
 }
 
@@ -278,4 +282,78 @@
     position: absolute;
     display: none;
     pointer-events: none;
+}
+
+/* --- costumes: what an avatar wears for a yearly occasion (PixelAvatarOccasions) -------------
+   The hat is laid out once around the left ear tip, inside the canvas so that it turns and carries
+   the halo with the cat, and moved with the ears from frame to frame. Its colors are
+   --tss-pxav-wear-<name>, with the default as fallback: declare one to restyle it. */
+
+.tss-pixelavatar-wear {
+    position: absolute;
+    display: none;
+    pointer-events: none;
+}
+
+.tss-pixelavatar-nose {
+    animation: tss-pixelavatar-nose 1.2s steps(1, end) infinite;
+}
+
+@keyframes tss-pixelavatar-nose {
+    50% { filter: brightness(0.65); }
+}
+
+.tss-pixelavatar-burst {
+    position: absolute;
+    pointer-events: none;
+}
+
+.tss-pixelavatar-spark {
+    position: absolute;
+    opacity: 0;
+    animation: tss-pixelavatar-spark 0.8s cubic-bezier(0.2, 0.7, 0.4, 1);
+}
+
+@keyframes tss-pixelavatar-spark {
+    0%   { opacity: 1; transform: translate(0, 0); }
+    70%  { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--tss-pxav-dx), var(--tss-pxav-dy)); }
+}
+
+/* --- scene: a costumed avatar on a field with its props and its weather ---------------------- */
+
+.tss-pixelavatar-scene {
+    position: relative;
+    display: inline-block;
+    flex-shrink: 0;
+    overflow: hidden;
+    border-radius: var(--tss-border-radius-md);
+}
+
+.tss-pixelavatar-scene > canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+}
+
+.tss-pixelavatar-scene > .tss-pixelavatar {
+    position: absolute;
+    cursor: pointer;
+}
+
+.tss-pixelavatar-scene-leap > .tss-pixelavatar {
+    animation: tss-pixelavatar-leap 2s steps(8, end);
+}
+
+@keyframes tss-pixelavatar-leap {
+    50% { transform: translateY(var(--tss-pxav-leap, -24px)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tss-pixelavatar-nose,
+    .tss-pixelavatar-scene-leap > .tss-pixelavatar {
+        animation: none;
+    }
 }

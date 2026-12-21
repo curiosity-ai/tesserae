@@ -361,6 +361,11 @@ namespace Tesserae
         public static PixelAvatarBadge PixelAvatarBadge(PixelAvatar avatar, AvatarSize size = AvatarSize.Medium) => new PixelAvatarBadge(avatar, size);
 
         /// <summary>
+        /// Creates a <see cref="Tesserae.PixelAvatarScene"/> component: the avatar in costume for a yearly occasion, on a colored field with its props and its weather.
+        /// </summary>
+        public static PixelAvatarScene PixelAvatarScene(PixelAvatar avatar, PixelAvatarOccasion occasion, int pixelSize = 8) => new PixelAvatarScene(avatar, occasion, pixelSize);
+
+        /// <summary>
         /// Creates a <see cref="Tesserae.Pagination"/> component.
         /// </summary>
         public static Pagination Pagination(int totalItems = 0, int pageSize = 10, int currentPage = 1) => new Pagination(totalItems, pageSize, currentPage);
@@ -1664,6 +1669,21 @@ namespace Tesserae
         /// Creates a <see cref="Tesserae.SavingToast"/> component.
         /// </summary>
         public static SavingToast SavingToast(string initialMessage = null) => new SavingToast(initialMessage);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.SaveBar"/>: how many changes of a page have not been saved, with Save and
+        /// Discard, at the foot of the page.
+        /// </summary>
+        /// <param name="name">What is being edited, for the question asked on the way out.</param>
+        /// <param name="onSave">Saves, answering whether it went through.</param>
+        /// <param name="onDiscard">Puts back what was saved last.</param>
+        public static SaveBar SaveBar(string name, Func<Task<bool>> onSave, Action onDiscard) => new SaveBar(name, onSave, onDiscard);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.SettingRow"/>: a setting's name, the value in force and where it came from,
+        /// with what changes it opening under the row.
+        /// </summary>
+        public static SettingRow SettingRow(string title, string description = null) => new SettingRow(title, description);
 
         /// <summary>
         /// Creates a <see cref="Tesserae.SaveButton"/> component.

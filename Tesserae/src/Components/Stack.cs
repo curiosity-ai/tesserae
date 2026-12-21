@@ -531,7 +531,13 @@ namespace Tesserae
         /// Adds a component to the stack.
         /// </summary>
         /// <param name="component">The component.</param>
-        public void Add(IComponent component) => InnerElement.appendChild(GetItem(component, true));
+        public void Add(IComponent component)
+        {
+            // A null is a part left out (Children(title, isAdmin ? menu : null)), not a mistake.
+            if (component is null) return;
+
+            InnerElement.appendChild(GetItem(component, true));
+        }
 
         /// <summary>
         /// Adds a component to the beginning of the stack.
