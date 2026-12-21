@@ -12,7 +12,7 @@ namespace Tesserae
     public class Stack : IContainer<Stack, IComponent>, IHasBackgroundColor, IHasMarginPadding, ISpecialCaseStyling, ICanWrap, IRoundedStyle
     {
         /// <summary>
-        /// Gets or sets the stack orientation.
+        /// The direction the children are laid out in. The default is a column from top to bottom.
         /// </summary>
         public Orientation StackOrientation
         {
@@ -528,7 +528,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Adds a component to the stack.
+        /// Appends a component after the existing children. Null is ignored, so an optional part can be passed as it is.
         /// </summary>
         /// <param name="component">The component.</param>
         public void Add(IComponent component)
@@ -656,7 +656,7 @@ namespace Tesserae
             return this;
         }
 
-        /// <summary>Sets the stack to be inline.</summary>
+        /// <summary>Lets the stack sit in a line of text, as wide as its content (<c>inline-flex</c>).</summary>
         public Stack Inline()
         {
             IsInline = true;
@@ -670,7 +670,7 @@ namespace Tesserae
             return this;
         }
 
-        /// <summary>Sets the overflow to hidden.</summary>
+        /// <summary>Cuts off what does not fit instead of letting it spill out. This also clips shadows and focus rings at the edge.</summary>
         public Stack OverflowHidden()
         {
             InnerElement.style.overflow = "hidden";

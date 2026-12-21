@@ -22,7 +22,8 @@ namespace Tesserae
 
 
         /// <summary>
-        /// Gets or sets the maximum items to display.
+        /// The most items shown before the rest go into the "more" menu, whatever the width. 0 or less leaves it to the width
+        /// alone.
         /// </summary>
         public int MaximumItemsToDisplay
         {
@@ -36,7 +37,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Gets or sets the overflow index.
+        /// Zero-based index of the last item kept in front of the "more" button. The default 0 keeps the first item; -1 collapses
+        /// nothing.
         /// </summary>
         public int OverflowIndex
         {
@@ -150,7 +152,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the overflow index of the component.
+        /// Sets which items stay in front of the "more" button. See <see cref="OverflowIndex"/>.
         /// </summary>
         public Breadcrumb SetOverflowIndex(int i)
         {

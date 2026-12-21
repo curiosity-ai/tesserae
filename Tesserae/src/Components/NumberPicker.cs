@@ -35,7 +35,8 @@
         }
 
         /// <summary>
-        /// Gets or sets the current value of the component.
+        /// The number in the field. It throws when the field is empty or holds no whole number; bind an observable to get only
+        /// valid values.
         /// </summary>
         public int Value => int.Parse(Text);
 

@@ -351,7 +351,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the sorted by on the component.
+        /// Sorts the items by a column's sorting key before the list is first shown. Call it before rendering: it throws once the
+        /// headers exist.
         /// </summary>
         public DetailsList<TDetailsListItem> SortedBy(string columnSortingKey)
         {

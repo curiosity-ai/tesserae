@@ -117,7 +117,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the custom color on the component.
+        /// Colours the ring with any CSS colour, replacing the success or danger colour.
         /// </summary>
         public Spinner CustomColor(string color)
         {

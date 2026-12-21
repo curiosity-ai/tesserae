@@ -84,12 +84,12 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Adds the given items to the component.
+        /// Appends sections after the existing ones. The same as <see cref="AddItems"/>.
         /// </summary>
         public Accordion Items(params Expander[] items) => AddItems(items);
 
         /// <summary>
-        /// Allows the multiple open.
+        /// Lets several sections be open at once, which is the default. With false, opening one closes the others.
         /// </summary>
         public Accordion AllowMultipleOpen(bool value = true)
         {

@@ -85,7 +85,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to configure.
+        /// Changes the label of each state and the icons shown while there is something to save. A null text keeps the current
+        /// label, but the icons and <paramref name="pendingPrimary"/> are always set.
         /// </summary>
         public SaveButton Configure(string save = null, string verifying = null, string saving = null, string saved = null, string error = null, string saveHover = null, UIcons saveIcon = UIcons.Disk, UIcons saveHoverIcon = UIcons.Disk, bool pendingPrimary = true)
         {
@@ -178,27 +179,28 @@ namespace Tesserae
 
         
         /// <summary>
-        /// Configures the nothing to save on the component.
+        /// Disables the button: there are no changes to save. This is the state it starts in.
         /// </summary>
         public SaveButton NothingToSave(string message = null) => SetState(State.NothingToSave, message);
         /// <summary>
-        /// Configures the component to pending.
+        /// Enables the button: there are changes to save. Only in this state does a click run the <c>OnClick</c> callback.
         /// </summary>
         public SaveButton Pending(string message = null) => SetState(State.PendingSave, message);
         /// <summary>
-        /// Configures the component to verifying.
+        /// Disables the button and shows a spinner while the changes are checked. <paramref name="message"/> replaces the label.
         /// </summary>
         public SaveButton Verifying(string message = null) => SetState(State.Verifying, message);
         /// <summary>
-        /// Configures the component to saving.
+        /// Disables the button and shows a spinner in the success colour while saving. <paramref name="message"/> replaces the
+        /// label.
         /// </summary>
         public SaveButton Saving(string message = null) => SetState(State.Saving, message);
         /// <summary>
-        /// Configures the component to saved.
+        /// Shows a check mark in the success colour. The button stays like this until the next state is set.
         /// </summary>
         public SaveButton Saved(string message = null) => SetState(State.Saved, message);
         /// <summary>
-        /// Gets or sets the validation error message displayed beneath the component.
+        /// Shows an x in the danger colour, with <paramref name="message"/> as a tooltip.
         /// </summary>
         public SaveButton Error(string message = null) => SetState(State.Error, message);
 
@@ -222,7 +224,8 @@ namespace Tesserae
         public SaveButton OnClickSpinWhile(Func<Task> actionAsync) => OnClickSpinWhile(actionAsync, null, null);
 
         /// <summary>
-        /// Configures the verifying while on the component.
+        /// Shows the verifying state while <paramref name="action"/> runs, then the state it returns. On an exception it calls
+        /// <paramref name="onError"/> or, without one, shows the error state and a toast.
         /// </summary>
         public async Task<State> VerifyingWhile(Func<Task<State>> action, string text = null, Action<SaveButton, Exception> onError = null)
         {

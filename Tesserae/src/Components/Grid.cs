@@ -388,7 +388,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Removes the given propagation from the component.
+        /// Keeps sizes set on this grid (<c>Width</c>, <c>Height</c>, …) on the grid itself when its container builds a wrapper
+        /// around each item, as <c>Masonry</c> does.
         /// </summary>
         public Grid RemovePropagation()
         {

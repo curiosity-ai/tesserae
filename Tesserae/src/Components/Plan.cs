@@ -363,7 +363,7 @@ namespace Tesserae
         public string Padding { get => _innerElement.style.padding; set => _innerElement.style.padding = value; }
 
         /// <summary>
-        /// Gets or sets the title of the component.
+        /// Sets the heading of the plan.
         /// </summary>
         public Plan Title(string title)
         {
@@ -411,7 +411,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to progress.
+        /// Fills the progress bar to <paramref name="position"/> out of <paramref name="total"/> and shows the percentage. A
+        /// total of 0 counts as 0%.
         /// </summary>
         public Plan Progress(int position, int total)
         {
@@ -420,7 +421,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to progress (0..100).
+        /// Fills the progress bar to a percentage from 0 to 100, and shows it. Values outside that range are clamped.
         /// </summary>
         public Plan Progress(float percent)
         {
@@ -429,7 +430,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to indeterminate.
+        /// Runs the progress bar without a percentage, for work whose length is not known.
         /// </summary>
         public Plan Indeterminate()
         {

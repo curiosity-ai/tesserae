@@ -264,7 +264,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to next.
+        /// Goes to the next page and raises the page change. Does nothing on the last page.
         /// </summary>
         public Pagination Next()
         {
@@ -272,7 +272,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to previous.
+        /// Goes to the previous page and raises the page change. Does nothing on the first page.
         /// </summary>
         public Pagination Previous()
         {
@@ -280,7 +280,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to first.
+        /// Goes to page 1 and raises the page change, unless it is already shown.
         /// </summary>
         public Pagination First()
         {
@@ -288,7 +288,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to last.
+        /// Goes to the last page and raises the page change, unless it is already shown.
         /// </summary>
         public Pagination Last()
         {

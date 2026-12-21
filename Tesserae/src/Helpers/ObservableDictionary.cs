@@ -52,7 +52,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to observe.
+        /// Calls back now with the current entries, and again after every change. Changes made close together are reported once.
         /// </summary>
         public void Observe(ObservableEvent.ValueChanged<IReadOnlyDictionary<TKey, TValue>>              valueGetter) => Observe(valueGetter, callbackImmediately: true);
         /// <summary>
@@ -175,7 +175,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to contains.
+        /// Whether the dictionary holds this key with this same value.
         /// </summary>
         public bool Contains(KeyValuePair<TKey, TValue> item) => ((IDictionary<TKey, TValue>)_dictionary).Contains(item);
         /// <summary>

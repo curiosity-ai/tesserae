@@ -61,7 +61,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to resizable.
+        /// Lets the user move the splitter by dragging it or with the arrow keys. <paramref name="onResizeEnd"/> receives the
+        /// resized pane's height in pixels.
         /// </summary>
         public HorizontalSplitView Resizable(Action<int> onResizeEnd = null)
         {

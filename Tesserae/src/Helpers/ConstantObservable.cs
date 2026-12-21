@@ -22,7 +22,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to observe.
+        /// Calls back once, now, with the value. It never changes, so there is no second call.
         /// </summary>
         public void Observe(ObservableEvent.ValueChanged<T>              valueGetter) { valueGetter(Value); }
         /// <summary>

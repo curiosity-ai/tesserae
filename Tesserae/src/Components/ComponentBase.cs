@@ -162,11 +162,11 @@ namespace Tesserae
         /// </summary>
         public string AriaLabel       { set => InnerElement.setAttribute("aria-label", value); }
         /// <summary>
-        /// Gets or sets the aria labelled by.
+        /// Names the component by other elements on the page: their ids, separated by spaces. It wins over <c>AriaLabel</c>.
         /// </summary>
         public string AriaLabelledBy  { set => InnerElement.setAttribute("aria-labelledby", value); }
         /// <summary>
-        /// Gets or sets the aria described by.
+        /// Points screen readers at the elements that describe the component, such as a hint: their ids, separated by spaces.
         /// </summary>
         public string AriaDescribedBy { set => InnerElement.setAttribute("aria-describedby", value); }
 
@@ -176,7 +176,8 @@ namespace Tesserae
         public abstract HTMLElement Render();
 
         /// <summary>
-        /// Registers a callback invoked when the click base event fires.
+        /// <see cref="OnClick"/> for code that does not know the component's type: the callback gets it as an
+        /// <see cref="IComponent"/>.
         /// </summary>
         public void OnClickBase(ComponentEventHandler<IComponent, MouseEvent> onClick, bool clearPrevious = true)
         {
@@ -184,7 +185,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Registers a callback invoked when the context menu base event fires.
+        /// <see cref="OnContextMenu"/> for code that does not know the component's type: the callback gets it as an
+        /// <see cref="IComponent"/>.
         /// </summary>
         public void OnContextMenuBase(ComponentEventHandler<IComponent, MouseEvent> onContextMenu, bool clearPrevious = true)
         {
@@ -192,7 +194,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Registers a callback invoked when the click event fires.
+        /// Runs the callback on a click. It replaces earlier ones unless <paramref name="clearPrevious"/> is false.
         /// </summary>
         public virtual T OnClick(ComponentEventHandler<T, MouseEvent> onClick, bool clearPrevious = true)
         {
@@ -216,7 +218,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Registers a callback invoked when the mouse over event fires.
+        /// Runs one callback when the pointer moves onto the component and, optionally, another when it moves off. Both can also
+        /// run when it crosses between child elements.
         /// </summary>
         public virtual T OnMouseOver(ComponentEventHandler<T, MouseEvent> onEnter, ComponentEventHandler<T, MouseEvent> onLeave = null, bool clearPrevious = true)
         {
@@ -244,7 +247,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Registers a callback invoked when the context menu event fires.
+        /// Runs the callback on a right click. It replaces earlier ones unless <paramref name="clearPrevious"/> is false. Call
+        /// <c>preventDefault</c> on the event to keep the browser's menu away.
         /// </summary>
         public virtual T OnContextMenu(ComponentEventHandler<T, MouseEvent> onContextMenu, bool clearPrevious = true)
         {
@@ -268,7 +272,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Registers a callback invoked when the change event fires.
+        /// Runs the callback when the user commits a new value; in a text field that is on leaving it or pressing Enter. Use
+        /// <see cref="OnInput"/> to follow every keystroke.
         /// </summary>
         public virtual T OnChange(ComponentEventHandler<T, Event> onChange)
         {
@@ -277,7 +282,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Registers a callback invoked when the input event fires.
+        /// Runs the callback on every edit, as the user types. In a text field, setting the text from code raises it too, with a
+        /// null event.
         /// </summary>
         public virtual T OnInput(ComponentEventHandler<T, Event> onInput)
         {
@@ -322,7 +328,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Registers a callback invoked when the key press event fires.
+        /// Runs the callback on the browser's <c>keypress</c> event, which is deprecated and skips keys such as Escape and the
+        /// arrows. Prefer <see cref="OnKeyDown"/>.
         /// </summary>
         public virtual T OnKeyPress(ComponentEventHandler<T, KeyboardEvent> onKeyPress)
         {
@@ -331,7 +338,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Registers a callback invoked when the pasted event fires.
+        /// Runs the callback when the user pastes, before the text is inserted. Call <c>preventDefault</c> on the event to handle
+        /// the clipboard yourself.
         /// </summary>
         public virtual T OnPasted(ComponentEventHandler<T, ClipboardEvent> onPasted)
         {

@@ -78,7 +78,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to animated.
+        /// Fades in the nodes and text that a content change adds. Off by default.
         /// </summary>
         public DeltaComponent Animated()
         {
