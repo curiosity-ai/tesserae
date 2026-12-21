@@ -22,6 +22,8 @@ namespace Tesserae
     public class VideoPlayer : ComponentBase<VideoPlayer, HTMLVideoElement>, ISpecialCaseStyling
     {
         private HTMLSourceElement _source;
+        private bool              _autoPlay;
+        private bool              _controls = true;
 
         /// <summary>The styling container.</summary>
         public HTMLElement StylingContainer => InnerElement;
@@ -73,15 +75,27 @@ namespace Tesserae
         /// <summary>Shows or hides the browser's controls (on by default).</summary>
         public VideoPlayer Controls(bool show = true)
         {
-            InnerElement.controls = show;
+            _controls = show;
+            ApplyAutoPlay();
             return this;
         }
 
         /// <summary>Starts playing as soon as it can. Browsers only allow this for a muted video; call <see cref="Muted"/> as well.</summary>
         public VideoPlayer AutoPlay(bool autoPlay = true)
         {
-            InnerElement.autoplay = autoPlay;
+            _autoPlay = autoPlay;
+            ApplyAutoPlay();
             return this;
+        }
+
+        // Somebody who asked their system for less motion gets the first frame, and the controls to play it with where the
+        // picture would have had none. Play() is not held back: that one was asked for.
+        private void ApplyAutoPlay()
+        {
+            var isHeldBack = _autoPlay && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+            InnerElement.autoplay = _autoPlay && !isHeldBack;
+            InnerElement.controls = _controls || isHeldBack;
         }
 
         /// <summary>Starts over when it ends.</summary>

@@ -246,7 +246,7 @@ infinite-scrolling-list · items-list · json-viewer · keyed-observable-stack �
 stateful-item-row · task-board · timeline · tree · virtualized-list
 
 **Search** — search inputs and their result surfaces
-filter-bar · mark-highlighter · omni-box · omni-result · search-ask-box · search-box ·
+facet-panel · filter-bar · mark-highlighter · omni-box · omni-result · search-ask-box · search-box ·
 searchable-grouped-list · searchable-list
 
 **Charts & Visualization** — numbers and relationships, drawn

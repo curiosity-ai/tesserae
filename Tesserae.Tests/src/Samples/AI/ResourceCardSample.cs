@@ -13,7 +13,7 @@ namespace Tesserae.Tests.Samples
 
         public ResourceCardSample()
         {
-            var searchList = new SearchableList<ModelItem>(GetModelItems(), Theme.IsMobileMode ? new UnitSize[] { 100.percent() } : new UnitSize[] { 1.fr(), 1.fr(), 1.fr() })
+            var searchList = new SearchableList<ModelItem>(GetModelItems(), 1.fr(), 1.fr(), 1.fr()).MinColumnWidth(280.px())
                 .WithNoResultsMessage(() => TextBlock("No models found").MediumPlus());
 
             _content = SectionStack().Secondary()

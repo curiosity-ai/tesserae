@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Tesserae;
@@ -34,7 +35,10 @@ namespace Tesserae.Tests.Samples
                     InfiniteScrollingList(GetSomeItems(20, 0, " (Initial Set)"), async () => await GetSomeItemsAsync(20, page++)).Height(400.px()).MB(32),
                     SampleSubTitle("Grid-based Infinite List"),
                     TextBlock("Displaying items in a 3-column grid that expands as you scroll."),
-                    InfiniteScrollingList(GetSomeItems(20, 0, " (Initial Set)"), async () => await GetSomeItemsAsync(20, pageGrid++), 33.percent(), 33.percent(), 34.percent()).Height(400.px())
+                    InfiniteScrollingList(GetSomeItems(20, 0, " (Initial Set)"), async () => await GetSomeItemsAsync(20, pageGrid++), 33.percent(), 33.percent(), 34.percent()).MinColumnWidth(200.px()).Height(400.px()).MB(32),
+                    SampleSubTitle("A Page That Fails"),
+                    TextBlock("The first page fails: the list says so where the rows would have been, with Retry."),
+                    InfiniteScrollingList(async () => await FailOnceAsync()).Height(200.px()).Id("infinite-failing")
                 )).SetTitle("Usage")))
                .SeeAlso(typeof(VirtualizedListSample), typeof(ItemsListSample), typeof(PaginationSample), typeof(DetailsListSample));
         }
@@ -45,6 +49,21 @@ namespace Tesserae.Tests.Samples
         {
             var pageString = page > 0 ? $"Page {page}" : "";
             return Enumerable.Range(1, count).Select(n => Card(TextBlock($"{pageString} - Item {n}{txt}").NonSelectable()).MinWidth(200.px())).ToArray();
+        }
+
+        private bool _hasFailed;
+
+        private async Task<IComponent[]> FailOnceAsync()
+        {
+            await Task.Delay(500);
+
+            if (!_hasFailed)
+            {
+                _hasFailed = true;
+                throw new Exception("The server did not answer");
+            }
+
+            return GetSomeItems(20);
         }
 
         private async Task<IComponent[]> GetSomeItemsAsync(int count, int page = -1, string txt = "")

@@ -13,6 +13,9 @@ namespace Tesserae
     {
         private readonly HTMLElement _grid;
 
+        private UnitSize[] _columns;
+        private UnitSize   _minColumnWidth;
+
         /// <summary>
         /// Gets or sets the CSS background of the component.
         /// </summary>
@@ -44,14 +47,7 @@ namespace Tesserae
             _grid = Div(Att("tss-grid"));
             JustifyContent(ItemJustify.Start);
 
-            if (columns is object && columns.Any(c => c is object))
-            {
-                _grid.style.gridTemplateColumns = string.Join(" ", columns.Where(c => c is object).Select(c => c.ToString()));
-            }
-            else
-            {
-                _grid.style.gridTemplateColumns = "100%";
-            }
+            SetColumns(columns);
         }
 
         /// <summary>
@@ -62,14 +58,7 @@ namespace Tesserae
             _grid = Div(Att("tss-grid"));
             JustifyContent(ItemJustify.Start);
 
-            if (columns is object && columns.Any(c => c is object))
-            {
-                _grid.style.gridTemplateColumns = string.Join(" ", columns.Where(c => c is object).Select(c => c.ToString()));
-            }
-            else
-            {
-                _grid.style.gridTemplateColumns = "100%";
-            }
+            SetColumns(columns);
 
             if (rows is object && rows.Any(c => c is object))
             {
@@ -86,15 +75,39 @@ namespace Tesserae
         /// </summary>
         public Grid Columns(params UnitSize[] columns)
         {
-            if (columns is object && columns.Any(c => c is object))
+            SetColumns(columns);
+            return this;
+        }
+
+        /// <summary>
+        /// Lets the number of columns follow the width of the grid: as many equal columns as fit without one getting narrower
+        /// than <paramref name="width"/>. The columns the grid was given are the most there will be; a grid given one column or
+        /// none has no maximum. An item placed with <c>GridColumn(start, end)</c> past the last column adds one, so
+        /// place items with <c>GridColumnStretch()</c> here. Null goes back to the fixed columns.
+        /// </summary>
+        public Grid MinColumnWidth(UnitSize width)
+        {
+            _minColumnWidth = width;
+            SetColumns(_columns);
+            return this;
+        }
+
+        private void SetColumns(UnitSize[] columns)
+        {
+            _columns = columns is object ? columns.Where(c => c is object).ToArray() : new UnitSize[0];
+
+            if (_minColumnWidth is object)
             {
-                _grid.style.gridTemplateColumns = string.Join(" ", columns.Where(c => c is object).Select(c => c.ToString()));
+                // A column wider than the (n + 1)th part of the grid is one that n + 1 of them do not fit: a maximum that needs
+                // no knowledge of the gap.
+                var most = _columns.Length > 1 ? $", 100% / {_columns.Length + 1} + 0.1px" : "";
+
+                _grid.style.gridTemplateColumns = $"repeat(auto-fill, minmax(min(100%, max({_minColumnWidth}{most})), 1fr))";
             }
             else
             {
-                _grid.style.gridTemplateColumns = "100%";
+                _grid.style.gridTemplateColumns = _columns.Length > 0 ? string.Join(" ", _columns.Select(c => c.ToString())) : "100%";
             }
-            return this;
         }
 
         /// <summary>

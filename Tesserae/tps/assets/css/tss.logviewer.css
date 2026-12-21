@@ -15,20 +15,20 @@
     --tss-logviewer-ts-chars: 12;
 
     --tss-ansi-0: var(--tss-default-foreground-color);
-    --tss-ansi-1: var(--tss-colors-red-700);
-    --tss-ansi-2: var(--tss-colors-green-700);
-    --tss-ansi-3: var(--tss-colors-yellow-800);
+    --tss-ansi-1: var(--tss-colors-red-800);
+    --tss-ansi-2: var(--tss-colors-green-900);
+    --tss-ansi-3: var(--tss-colors-yellow-900);
     --tss-ansi-4: var(--tss-colors-blue-700);
     --tss-ansi-5: var(--tss-colors-magenta-700);
-    --tss-ansi-6: var(--tss-colors-teal-700);
+    --tss-ansi-6: var(--tss-colors-teal-900);
     --tss-ansi-7: var(--tss-secondary-foreground-color);
     --tss-ansi-8: var(--tss-secondary-foreground-color);
-    --tss-ansi-9: var(--tss-colors-red-600);
-    --tss-ansi-10: var(--tss-colors-green-600);
-    --tss-ansi-11: var(--tss-colors-yellow-700);
-    --tss-ansi-12: var(--tss-colors-blue-600);
-    --tss-ansi-13: var(--tss-colors-magenta-600);
-    --tss-ansi-14: var(--tss-colors-teal-600);
+    --tss-ansi-9: var(--tss-colors-red-700);
+    --tss-ansi-10: var(--tss-colors-green-800);
+    --tss-ansi-11: var(--tss-colors-yellow-800);
+    --tss-ansi-12: var(--tss-colors-blue-700);
+    --tss-ansi-13: var(--tss-colors-magenta-700);
+    --tss-ansi-14: var(--tss-colors-teal-800);
     --tss-ansi-15: var(--tss-default-foreground-color);
 
     container-type: inline-size;
@@ -453,7 +453,10 @@
 .tss-ansi-fg-inverse { color: var(--tss-logviewer-background); }
 .tss-ansi-bg-inverse { background-color: var(--tss-logviewer-foreground); }
 .tss-ansi-bold { font-weight: 700; }
-.tss-ansi-dim { opacity: 0.6; }
+.tss-ansi-dim { opacity: 0.8; }
+
+/* A debug line is quiet already; dimmed once more it could not be read. */
+.tss-logviewer-debug .tss-ansi-dim { opacity: 1; }
 .tss-ansi-italic { font-style: italic; }
 .tss-ansi-underline { text-decoration: underline; }
 .tss-ansi-strike { text-decoration: line-through; }

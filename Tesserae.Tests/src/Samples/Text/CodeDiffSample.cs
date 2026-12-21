@@ -85,7 +85,7 @@ index 5555555..6666666 100644
         {
             var diff = CodeDiff(SampleDiff).WS();
 
-            var editor = TextArea(SampleDiff).WS().H(220)
+            var editor = TextArea(SampleDiff).WS().H(220).AriaLabel("Unified diff input")
                 .OnInput((ta, _) => diff.DiffText = ta.Text);
 
             var formatChoice = ChoiceGroup("Output format").Horizontal()

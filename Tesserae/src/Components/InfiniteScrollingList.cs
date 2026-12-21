@@ -10,13 +10,13 @@ namespace Tesserae
 {
     /// <summary>
     /// A list that lazily loads additional items as the user scrolls toward the bottom, suitable for very large or
-    /// unbounded result sets.
+    /// unbounded result sets. A page that fails to load says so below the rows that are there, with Retry.
     /// </summary>
     [Transpose.Name("tss.InfiniteScrollingList")]
     public sealed class InfiniteScrollingList : IComponent, ISpecialCaseStyling
     {
-        private readonly Grid             _grid;
-        private readonly Stack            _stack;
+        private          Grid             _grid;
+        private          Stack            _stack;
         private readonly UnitSize         _maxStackItemSize;
         private readonly HTMLDivElement   _container;
         private          Func<IComponent> _emptyListMessageGenerator;
@@ -61,8 +61,7 @@ namespace Tesserae
             }
             else
             {
-                //MinHeight(0) opts out of the min-content floor .tss-grid carries: this grid is the list's scroll viewport, so it has to shrink to whatever height it is given.
-                _grid = Grid(columns).WS().MinHeight(0.px()).MaxHeight(100.percent()).GridColumnStretch().Scroll();
+                _grid = CreateGrid(columns);
             }
             AddItems(items);
 
@@ -74,10 +73,21 @@ namespace Tesserae
                 {
                     Task.Run<Task>(async () =>
                     {
-                        var nextPageItems = await getNextItemPage();
+                        IComponent[] nextPageItems;
 
-                        if (_grid is object) _grid.Remove(v);
-                        else                 _stack.Remove(v);
+                        try
+                        {
+                            nextPageItems = await getNextItemPage();
+                        }
+                        catch (Exception e)
+                        {
+                            console.error("InfiniteScrollingList: the next page could not be loaded: " + e.Message);
+                            Remove(v);
+                            AddRetry(v);
+                            return;
+                        }
+
+                        Remove(v);
 
                         if (nextPageItems is object && nextPageItems.Any())
                         {
@@ -98,6 +108,42 @@ namespace Tesserae
             }
         }
 
+        //MinHeight(0) opts out of the min-content floor .tss-grid carries: this grid is the list's scroll viewport, so it has to shrink to whatever height it is given.
+        private static Grid CreateGrid(UnitSize[] columns) => Grid(columns).WS().MinHeight(0.px()).MaxHeight(100.percent()).GridColumnStretch().Scroll();
+
+        /// <summary>
+        /// Lets the number of columns follow the width of the list: as many equal columns as fit without one getting narrower
+        /// than <paramref name="width"/>. The columns the list was given are the most there will be; a list given one column or
+        /// none has no maximum.
+        /// </summary>
+        public InfiniteScrollingList MinColumnWidth(UnitSize width)
+        {
+            if (_grid is null)
+            {
+                var from     = _stack.Render();
+                var isInPage = from.parentElement == _container;
+
+                _grid = CreateGrid(new UnitSize[0]);
+
+                var to = _grid.Render();
+
+                while (from.firstChild is object)
+                {
+                    var item = from.firstChild.As<HTMLElement>();
+
+                    // The stack gave the items the width of its one column; the sensor that asks for the next page has its own.
+                    if (!item.classList.contains("tss-visibility-sensor")) item.style.width = "100%";
+                    to.appendChild(item);
+                }
+
+                if (isInPage) _container.replaceChild(to, from);
+                _stack = null;
+            }
+
+            _grid.MinColumnWidth(width);
+            return this;
+        }
+
         private void AddItems(IComponent[] items)
         {
             foreach (var item in items ?? new IComponent[0])
@@ -116,6 +162,28 @@ namespace Tesserae
 
             if (_grid is object) _grid.Children(_emptyListMessageGenerator().GridColumnStretch());
             else                 _stack.Children(_emptyListMessageGenerator().WS().HeightStretch());
+        }
+
+        // In the place of the spinner, below the rows that are there.
+        private void AddRetry(VisibilitySensor sensor)
+        {
+            IComponent row = null;
+
+            row = LoadFailedRow.Create("Could not load".t(), () =>
+            {
+                Remove(row);
+                sensor.Reset();
+                AddSensor(sensor);
+            });
+
+            if (_grid is object) _grid.Add(row.GridColumnStretch());
+            else                 _stack.Add(row.WS());
+        }
+
+        private void Remove(IComponent item)
+        {
+            if (_grid is object) _grid.Remove(item);
+            else                 _stack.Remove(item);
         }
 
         private void AddSensor(IComponent sensor)

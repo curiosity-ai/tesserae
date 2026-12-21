@@ -5,6 +5,7 @@ using Transpose;
 using Transpose.Core;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -33,6 +34,7 @@ namespace Tesserae
         private readonly List<TaskBoardColumn> _columns = new List<TaskBoardColumn>();
         private bool _isRowMode = false;
         private readonly Sortable _sortable;
+        private readonly TaskBoardKeyboard _keyboard;
         private bool _isReadOnly = false;
         private bool _reorderColumns = true;
         private bool _stretchColumns = false;
@@ -94,6 +96,9 @@ namespace Tesserae
                 }
             });
 
+            _keyboard = new TaskBoardKeyboard(this, _scroller);
+
+            ScrollTabStop.Watch(_scroller);
             _scroller.addEventListener("scroll", _ => QueueActiveColumnUpdate());
 
             // A tab list is one stop in the tab order; the arrows move between its tabs
@@ -175,6 +180,8 @@ namespace Tesserae
         /// </summary>
         public TaskBoard ReadOnly(bool isReadOnly = true)
         {
+            if (isReadOnly) _keyboard.Cancel();
+
             _isReadOnly = isReadOnly;
             UpdateColumnSortable();
             foreach (var col in _columns)
@@ -300,6 +307,13 @@ namespace Tesserae
         /// </summary>
         public HTMLElement Render() => _container;
 
+        internal bool IsRowMode => _isRowMode;
+
+        internal void ShowColumnIfCompact(TaskBoardColumn column)
+        {
+            if (_isCompact) ShowColumn(column);
+        }
+
         internal void ColumnCardsChanged(TaskBoardColumn column)
         {
             var index = _columns.IndexOf(column);
@@ -376,7 +390,6 @@ namespace Tesserae
             var badge = (HTMLElement)tab.querySelector(".tss-taskboard-tab-count");
 
             badge.textContent = count.ToString();
-            tab.setAttribute("aria-label", column.Title + ", " + count);
         }
 
         private void QueueActiveColumnUpdate()
@@ -472,6 +485,8 @@ namespace Tesserae
         private readonly Stack _headerCommands;
         private readonly string _title;
         private string _groupName;
+        private bool _acceptsDrops = true;
+        private TaskBoardCard _tabStop;
         private readonly Sortable _sortable;
         private bool _isReadOnly = false;
         private Action<SortableEvent> _onCardDrop;
@@ -514,6 +529,8 @@ namespace Tesserae
                 s.flexShrink = "0";
             }), _headerStack.Render(), _cardsContainer.Render());
 
+            ScrollTabStop.Watch(_cardsContainer.Render());
+
             _sortable = new Sortable(_cardsContainer.Render(), new SortableOptions()
             {
                 animation = 150,
@@ -555,6 +572,74 @@ namespace Tesserae
 
         internal TaskBoard Board { get; set; }
 
+        internal int IndexOf(TaskBoardCard card) => _cards.IndexOf(card);
+
+        /// <summary>Whether a card carried from <paramref name="from"/> may be put down here, as Sortable would decide it.</summary>
+        internal bool Accepts(TaskBoardColumn from) => _acceptsDrops && !_isReadOnly && _groupName == from._groupName;
+
+        /// <summary>Makes a card the one Tab reaches in this column. The arrows move from it to the others.</summary>
+        internal void SetTabStop(TaskBoardCard card)
+        {
+            if (_tabStop is object && _tabStop != card && _tabStop.Column == this) _tabStop.SetTabIndex(-1);
+
+            _tabStop = card;
+            card.SetTabIndex(0);
+        }
+
+        // Called whenever a card came or left, with that card if it is still here. A read-only column has nothing to pick up, so
+        // its cards are not stops: what is inside them still is.
+        private void UpdateTabStops(TaskBoardCard changed = null)
+        {
+            if (Board is null || _isReadOnly)
+            {
+                changed?.SetTabIndex(null);
+                return;
+            }
+
+            if (changed is object && changed != _tabStop) changed.SetTabIndex(-1);
+
+            if (_cards.Count == 0) _tabStop = null;
+            else if (_tabStop is null || _tabStop.Column != this) SetTabStop(_cards[0]);
+        }
+
+        internal void ResetTabStops()
+        {
+            _tabStop = null;
+
+            foreach (var card in _cards) card.SetTabIndex(Board is null || _isReadOnly ? (int?)null : -1);
+
+            UpdateTabStops();
+        }
+
+        /// <summary>Raises what Sortable raises for a card that was dragged: the callbacks an application saves the move from.</summary>
+        internal static void RaiseMoved(TaskBoardCard card, TaskBoardColumn from, int oldIndex, int newIndex)
+        {
+            var to = card.Column;
+            var e  = new SortableEvent
+            {
+                item              = card.Render(),
+                from              = from._cardsContainer.Render(),
+                to                = to._cardsContainer.Render(),
+                oldIndex          = oldIndex,
+                newIndex          = newIndex,
+                oldDraggableIndex = oldIndex,
+                newDraggableIndex = newIndex,
+                pullMode          = to == from ? null : (object)true
+            };
+
+            if (to == from)
+            {
+                to._onCardUpdate?.Invoke(e);
+            }
+            else
+            {
+                to._onCardAdd?.Invoke(e);
+                from._onCardRemove?.Invoke(e);
+            }
+
+            from._onCardDrop?.Invoke(e);
+        }
+
         /// <summary>
         /// The column's title.
         /// </summary>
@@ -584,6 +669,7 @@ namespace Tesserae
                 //The cards' grab cursor is a stylesheet rule keyed off this class (tss.taskboard.css), so a
                 //column whose cards can't be dragged doesn't offer a hand for it.
                 _container.UpdateClassIf(value, "tss-taskboard-column-readonly");
+                ResetTabStops();
             }
         }
 
@@ -593,6 +679,7 @@ namespace Tesserae
         /// </summary>
         public TaskBoardColumn AcceptDrops(bool acceptDrops = true)
         {
+            _acceptsDrops = acceptDrops;
             _sortable.SetGroup(_groupName, pull: true, put: acceptDrops);
             _container.UpdateClassIf(!acceptDrops, "tss-taskboard-column-no-drops");
             return this;
@@ -734,6 +821,8 @@ namespace Tesserae
                 else container.appendChild(element);
             }
 
+            UpdateTabStops(card);
+
             if (notify) Board?.ColumnCardsChanged(this);
         }
 
@@ -746,6 +835,8 @@ namespace Tesserae
             var element = card.Render();
 
             if (element.parentElement == _cardsContainer.Render()) _cardsContainer.Render().removeChild(element);
+
+            UpdateTabStops();
         }
 
         // A drag moved card elements between and within columns; the lists follow the page.
@@ -764,6 +855,7 @@ namespace Tesserae
                 }
             }
 
+            ResetTabStops();
             Board?.ColumnCardsChanged(this);
         }
 
@@ -812,11 +904,13 @@ namespace Tesserae
         internal const string LockedClass = "tss-taskboard-card-locked";
 
         private const string CARD_PROPERTY = "tssTaskBoardCard";
+        private const int    MAX_NAME      = 80;
 
         private readonly HTMLElement _container;
         private readonly Stack _layout;
         private HTMLElement _header;
         private HTMLElement _footer;
+        private string _textLabel; // the aria-label this class gave the card, from its text
 
         /// <summary>
         /// Initializes a new instance of this class.
@@ -842,6 +936,50 @@ namespace Tesserae
         }
 
         internal TaskBoardColumn Column { get; set; }
+
+        /// <summary>What the card is called when it is focused or moved: the label the application gave it, or the text on it.</summary>
+        internal string Name => HasOwnLabel ? _container.getAttribute("aria-label") : Shorten(_layout.Render().innerText).TrimEnd('.');
+
+        private bool HasOwnLabel => _container.hasAttribute("aria-label") && _container.getAttribute("aria-label") != _textLabel;
+
+        /// <summary>Names the card after what it shows now, unless the application named it.</summary>
+        internal void UpdateName() => SetTextLabel(_layout.Render().innerText);
+
+        private void SetTextLabel(string text)
+        {
+            if (HasOwnLabel) return;
+
+            _textLabel = Shorten(text);
+            _container.setAttribute("aria-label", _textLabel);
+        }
+
+        private static string Shorten(string text)
+        {
+            text = (text ?? "").Trim();
+
+            return text.Length > MAX_NAME ? text.Substring(0, MAX_NAME).Trim() + "\u2026" : text;
+        }
+
+        internal void SetTabIndex(int? tabIndex)
+        {
+            if (tabIndex.HasValue)
+            {
+                if (!_container.hasAttribute("role")) _container.setAttribute("role", "group");
+
+                _container.setAttribute("aria-roledescription", "card".t());
+                _container.setAttribute("aria-keyshortcuts", "Space");
+                _container.tabIndex = tabIndex.Value;
+
+                // textContent needs no layout, and there may be hundreds of cards; the focus reads the text as it is drawn.
+                if (!_container.hasAttribute("aria-label")) SetTextLabel(_layout.Render().textContent);
+            }
+            else
+            {
+                _container.removeAttribute("tabindex");
+                _container.removeAttribute("aria-roledescription");
+                _container.removeAttribute("aria-keyshortcuts");
+            }
+        }
 
         internal static TaskBoardCard Of(Element element)
         {
