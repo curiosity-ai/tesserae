@@ -10,7 +10,7 @@
    ========================================================================== */
 
 body.tss-theme-curiosity .tss-modal {
-    border-radius: 0;
+    border-radius: var(--tss-border-radius-lg);
     box-shadow: var(--tss-cur-surface-ring);
 }
 

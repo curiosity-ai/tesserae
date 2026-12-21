@@ -400,7 +400,7 @@ namespace Tesserae
 
             if (HasCheckColumn)
             {
-                detailsListHeader.appendChild(CreateCheckCell("tss-detailslist-column-header", "columnheader", _selection.CreateSelectAll()));
+                detailsListHeader.appendChild(_selection.AttachSelectAll(CreateCheckCell("tss-detailslist-column-header", "columnheader")));
             }
 
             foreach (var column in _columns)
@@ -527,12 +527,11 @@ namespace Tesserae
             _pageSensorRow = Div(Att("tss-detailslist-loading").WithRole("row"), Div(Att().WithRole("gridcell"), sensor.Render()));
         }
 
-        private static HTMLElement CreateCheckCell(string cssClass, string role, HTMLElement content = null)
+        private static HTMLElement CreateCheckCell(string cssClass, string role)
         {
             var cell = Div(Att(cssClass + " tss-selection-cell").WithRole(role));
 
             cell.style.width = CheckColumnWidth + "px";
-            if (content is object) cell.appendChild(content);
 
             return cell;
         }

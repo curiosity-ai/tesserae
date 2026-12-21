@@ -1880,13 +1880,14 @@ namespace Tesserae
             /// reads the same - <see cref="Dropdown.AddItems"/> drops an incoming item whose key is
             /// already listed, which is how a <see cref="Dropdown.SearchAsync"/> lookup avoids
             /// duplicating options that are already there. Defaults to the item's text, so give a
-            /// key whenever the text is not unique (two people with the same name, …).
+            /// key whenever the text is not unique (two people with the same name, …). A key that was set is
+            /// answered as it was set, the empty string included, which is what an option meaning "none" has.
             /// </summary>
-            public string Key => string.IsNullOrEmpty(_key) ? InnerElement.textContent : _key;
+            public string Key => _key ?? InnerElement.textContent;
             private string _key;
 
             /// <summary>
-            /// Sets the item's <see cref="Key"/>.
+            /// Sets the item's <see cref="Key"/>. An empty string is a key like any other; null goes back to the text.
             /// </summary>
             public Item SetKey(string key)
             {

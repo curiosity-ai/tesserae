@@ -67,12 +67,11 @@ namespace Tesserae
 
         public bool IsSelected(object key) => _selected.Contains(key);
 
-        /// <summary>The header's select-all, for <see cref="RowSelectionMode.Multiple"/>.</summary>
-        public HTMLElement CreateSelectAll()
+        /// <summary>Fills the header's cell with the select-all, for <see cref="RowSelectionMode.Multiple"/>.</summary>
+        public HTMLElement AttachSelectAll(HTMLElement cell)
         {
             _selectAll = CreateCheck("Select all".t());
-
-            var cell = _selectAll.Render();
+            cell.appendChild(_selectAll.Render());
 
             cell.addEventListener("click", e =>
             {

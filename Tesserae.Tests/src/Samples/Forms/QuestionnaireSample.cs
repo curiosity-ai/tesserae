@@ -23,6 +23,17 @@ namespace Tesserae.Tests.Samples
                         Questionnaire("Do you want to delete this file?", "Yes", "No", "Show me the diff first")
                             .OnAnswered(q => console.log("Answered: " + q.Answer)),
 
+                        SampleSubTitle("A recommendation, and room for one's own words"),
+                        Questionnaire("Where should a webhook go after five failed tries?", "Dead-letter table", "Drop and log")
+                            .Recommended("Dead-letter table")
+                            .AllowOwnAnswer("Or your own words")
+                            .OnAnswered(q => Toast().Success(q.Answer)),
+
+                        SampleSubTitle("Several answers"),
+                        Questionnaire("Which environments should it reach?", "Development", "Staging", "Production")
+                            .Multiple()
+                            .OnAnswered(q => Toast().Success(q.Answer)),
+
                         SampleSubTitle("Pre-answered (response-selected mode)"),
                         Questionnaire("Which framework should we use?", "React", "Vue", "Svelte", "Solid")
                             .SetAnswer("Svelte")

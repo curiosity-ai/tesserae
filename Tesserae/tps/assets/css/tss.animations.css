@@ -77,3 +77,18 @@
     animation-duration: 0.3s;
     animation-iteration-count: 1;
 }
+/* DrawAttention: a line around what somebody was sent to look at. An outline, so nothing changes size. */
+.tss-attention {
+    outline: 2px solid var(--tss-primary-background-color);
+    outline-offset: 3px;
+    animation: tss-attention 2.5s ease-out both;
+}
+
+@keyframes tss-attention {
+    0%, 60% { outline-color: var(--tss-primary-background-color); }
+    100%    { outline-color: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tss-attention { animation: none; }
+}

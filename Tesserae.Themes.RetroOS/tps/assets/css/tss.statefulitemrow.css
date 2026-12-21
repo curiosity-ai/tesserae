@@ -78,3 +78,7 @@ body.tss-theme-retroos .tss-statefulitemrow-interactive:hover .tss-statefulitemr
 body.tss-theme-retroos .tss-statefulitemrow-interactive:hover .tss-statefulitemrow-trailing i {
     color: rgb(var(--tss-default-background-color-root));
 }
+
+/* One ink: an unread row is told by its dot and its weight. */
+body.tss-theme-retroos .tss-statefulitemrow-unread > .tss-statefulitemrow-dot { background: var(--tss-default-foreground-color); }
+body.tss-theme-retroos .tss-statefulitemrow-tracked:not(.tss-statefulitemrow-unread) .tss-statefulitemrow-title { font-weight: normal; text-shadow: none; }

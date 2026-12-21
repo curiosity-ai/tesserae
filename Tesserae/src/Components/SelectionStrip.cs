@@ -7,7 +7,7 @@ namespace Tesserae
 {
     /// <summary>
     /// The strip above a table that a selection bar shares with the table's toolbar: both sit in the same box, so the
-    /// bar takes the toolbar's place while rows are selected and nothing below it moves.
+    /// bar takes the toolbar's place while rows are selected and nothing below it moves. It is drawn as a <see cref="SaveBar"/> is.
     /// </summary>
     [Transpose.Name("tss.SelectionStrip")]
     internal sealed class SelectionStrip
@@ -36,7 +36,7 @@ namespace Tesserae
 
             _count   = Span(Att("tss-selectionbar-count"));
             _actions = Div(Att("tss-selectionbar-actions"));
-            _bar     = Div(Att("tss-selectionbar", role: "group", ariaLabel: "Selected rows".t()), clearButton.Render(), _count, _actions);
+            _bar     = Div(Att("tss-savebar-box tss-selectionbar", role: "group", ariaLabel: "Selected rows".t()), clearButton.Render(), _count, _actions);
 
             // Announces the count from an element that is always there: one that appears with its text is often not read.
             _live = Span(Att("tss-selectionbar-live", role: "status"));

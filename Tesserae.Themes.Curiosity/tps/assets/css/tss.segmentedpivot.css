@@ -17,13 +17,13 @@ body.tss-theme-curiosity .tss-segmentedpivot:not(.tss-ai) .tss-segmentedpivot-ti
     background: transparent;
     box-shadow: none;
     border: 1px solid var(--tss-default-foreground-color);
-    border-radius: 0;
+    border-radius: var(--tss-border-radius-md);
     padding: 0;
 }
 
 body.tss-theme-curiosity .tss-segmentedpivot.tss-ai .tss-segmentedpivot-titlebar-wrapper,
 body.tss-theme-curiosity .tss-segmentedpivot.tss-ai .tss-segmentedpivot-titlebar {
-    border-radius: 0;
+    border-radius: var(--tss-border-radius-md);
 }
 
 body.tss-theme-curiosity .tss-segmentedpivot .tss-segmentedpivot-titlebar-wrapper .tss-segmentedpivot-titlebar {
@@ -31,7 +31,7 @@ body.tss-theme-curiosity .tss-segmentedpivot .tss-segmentedpivot-titlebar-wrappe
 }
 
 body.tss-theme-curiosity .tss-segmentedpivot-tab {
-    border-radius: 0;
+    border-radius: var(--tss-border-radius-md);
     color: var(--tss-secondary-foreground-color);
     transition: background-color .15s linear, color .15s linear;
 }
@@ -83,7 +83,7 @@ body.tss-theme-curiosity .tss-segmentedpivot:not(.tss-ai) .tss-segmentedpivot-ta
 }
 
 body.tss-theme-curiosity .tss-segmentedpivot-titlebar-wrapper .tss-btn {
-    border-radius: 0;
+    border-radius: var(--tss-border-radius-md);
 }
 
 body.tss-theme-curiosity .tss-segmentedpivot-titlebar-wrapper .tss-btn:not(.tss-disabled):active {

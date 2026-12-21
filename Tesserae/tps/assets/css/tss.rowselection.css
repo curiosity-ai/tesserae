@@ -61,13 +61,14 @@
 /* The toolbar and the bar share one grid cell: the strip is always as tall as the taller of the two, and the one that
    is not showing keeps its place without being there for the pointer, the keyboard or a screen reader. */
 .tss-selectionbar-host {
+    position: relative;
     display: grid;
+    flex: 0 0 auto;
     grid-template-columns: minmax(0, 1fr);
     align-items: center;
-    flex: 0 0 auto;
-    min-height: 48px;
     width: 100%;
-    position: relative;
+    min-height: 48px;
+    margin-bottom: 4px;
 }
 
 .tss-selectionbar-host > .tss-selectionbar-rest,
@@ -81,18 +82,22 @@
     visibility: hidden;
 }
 
-.tss-selectionbar-host.tss-selectionbar-active > .tss-selectionbar {
-    visibility: visible;
+/* A part of the toolbar that sets its own visibility would show through. */
+.tss-selectionbar-host.tss-selectionbar-active > .tss-selectionbar-rest {
+    opacity: 0;
+    pointer-events: none;
 }
 
-.tss-selectionbar {
-    display: flex;
-    align-items: center;
+.tss-selectionbar-host.tss-selectionbar-active > .tss-selectionbar {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+}
+
+/* The box is the SaveBar's (tss-savebar-box); only what differs is here. */
+.tss-selectionbar-host > .tss-selectionbar {
     align-self: stretch;
-    gap: 8px;
     padding: 0 8px 0 4px;
-    border-radius: var(--tss-border-radius-md);
-    background: var(--tss-row-selected-background, color-mix(in srgb, var(--tss-primary-background-color) 12%, var(--tss-default-background-color)));
 }
 
 .tss-selectionbar-count {
@@ -121,17 +126,16 @@
     scrollbar-width: none;
 }
 
-.tss-selectionbar-actions::before {
-    content: "";
-    margin-left: auto; /* not justify-content: flex-end, where what overflows to the left cannot be scrolled to */
+.tss-selectionbar .tss-btn {
+    margin: 0;
 }
 
 .tss-selectionbar-actions > * {
     flex: 0 0 auto;
 }
 
-.tss-selectionbar .tss-btn {
-    margin: 0;
+.tss-selectionbar .tss-selectionbar-actions > :first-child {
+    margin-left: auto; /* not justify-content: flex-end, where what overflows to the left cannot be scrolled to */
 }
 
 .tss-selectionbar-live {
@@ -158,4 +162,44 @@
 
 .tss-datatable-selectable .tss-datatable-row {
     cursor: default;
+}
+
+/* Drawn as a list (tss-datatable-stacked), the box sits beside the row's title and the other cells line up under it.
+   Of the header, which is out of sight there, the select-all stays. */
+.tss-datatable-stacked.tss-datatable-selectable > .tss-datatable-body > .tss-datatable-row:has(> .tss-selection-cell) {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    align-items: center;
+    gap: 6px 12px;
+}
+
+.tss-datatable-stacked.tss-datatable-selectable > .tss-datatable-body > .tss-datatable-row > .tss-datatable-cell {
+    grid-column: 2;
+}
+
+.tss-datatable-stacked.tss-datatable-selectable > .tss-datatable-body > .tss-datatable-row > .tss-selection-cell {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.tss-datatable-stacked.tss-datatable-selectable {
+    overflow-x: hidden; /* the header keeps its minimum width, which is what tells the table how much its columns need */
+}
+
+.tss-datatable-stacked.tss-datatable-selectable > .tss-datatable-header:has(> .tss-selection-cell) {
+    display: flex;
+}
+
+.tss-datatable-stacked.tss-datatable-selectable > .tss-datatable-header > .tss-datatable-cell:not(.tss-selection-cell) {
+    display: none;
+}
+
+.tss-datatable-stacked.tss-datatable-selectable > .tss-datatable-header > .tss-selection-cell {
+    gap: 12px;
+    padding: 8px;
+    margin: -8px 0 -8px -6px; /* the box in line with those of the rows */
+}
+
+.tss-datatable-stacked.tss-datatable-selectable > .tss-datatable-header > .tss-selection-cell::after {
+    content: attr(data-label);
 }
