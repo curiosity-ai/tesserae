@@ -16,15 +16,15 @@ namespace Tesserae.Tests.Samples
         public StackSample()
         {
             var mainButton = Button("Hover me").TextLeft().MinWidth(200.px());
-            var otherButton = Button().SetIcon(UIcons.ThumbsDown, color: Theme.Danger.Background).Fade();
+            var otherButton = Button().SetIcon(UIcons.ThumbsDown, color: Theme.Danger.Background).Tooltip("Dislike").Fade();
             var hoverStack = HStack().MaxWidth(500.px()).Children(mainButton, otherButton);
 
             var sortableStack = new SortableStack(Stack.Orientation.Horizontal).WS().AlignItemsCenter().PB(8).MaxWidth(500.px());
-            sortableStack.Add("1", Button().SetIcon(UIcons._1));
-            sortableStack.Add("2", Button().SetIcon(UIcons._2));
-            sortableStack.Add("3", Button().SetIcon(UIcons._3));
-            sortableStack.Add("4", Button().SetIcon(UIcons._4));
-            sortableStack.Add("5", Button().SetIcon(UIcons._5));
+            sortableStack.Add("1", Button().SetIcon(UIcons._1).Tooltip("Item 1"));
+            sortableStack.Add("2", Button().SetIcon(UIcons._2).Tooltip("Item 2"));
+            sortableStack.Add("3", Button().SetIcon(UIcons._3).Tooltip("Item 3"));
+            sortableStack.Add("4", Button().SetIcon(UIcons._4).Tooltip("Item 4"));
+            sortableStack.Add("5", Button().SetIcon(UIcons._5).Tooltip("Item 5"));
 
             var stack = Stack();
             var countSlider = Slider(5, 0, 10, 1);

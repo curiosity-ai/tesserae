@@ -16,6 +16,13 @@ it). The board measures its own width, so nothing is needed for it — no media
 query, no CSS of your own. On a touch screen a card (or a column) is picked up by
 holding a finger on it; a swipe scrolls. The mouse drags as before.
 
+Cards move from the keyboard too, with nothing to set up. Each column is one Tab stop and the arrows
+walk its cards and the columns beside it; Space picks a card up, the arrows carry it, Space or Enter
+drops it and Escape puts it back. Each step is announced. A dropped card raises the same column
+callbacks as a dragged one, with an event that has `item`, `from`, `to`, `oldIndex` and `newIndex`.
+Locked cards, read-only boards and columns that take no drops hold for the keyboard as well.
+Columns are reordered with a pointer only.
+
 ## Create
 
 - `UI.TaskBoard()` — the board.

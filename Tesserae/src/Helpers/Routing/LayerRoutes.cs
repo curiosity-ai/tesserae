@@ -7,7 +7,7 @@ namespace Tesserae
 {
     /// <summary>
     /// Keeps the layers on screen and the URL in step: a layer with a route is open exactly while the query
-    /// segment names it, and a layer that closes on navigation goes when the page under it does. The
+    /// segment names it. The
     /// <see cref="Router"/> says when the URL changed, <see cref="Layer{T}"/> says when a layer was shown or
     /// hidden, and neither knows the other.
     /// </summary>
@@ -56,8 +56,6 @@ namespace Tesserae
             entry.Key   = key;
             entry.Value = value;
 
-            if (key is null) return;
-
             // One layer per name: showing the next one takes the place of the one before it
             foreach (var other in _open.Where(o => o != entry && o.Key == key).ToArray())
             {
@@ -78,7 +76,7 @@ namespace Tesserae
 
             _open.Remove(entry);
 
-            if (entry.Key is null || _open.Any(o => o.Key == entry.Key)) return;
+            if (_open.Any(o => o.Key == entry.Key)) return;
 
             // Already opening something else under the same name: the URL is that one's
             if (_opening.TryGetValue(entry.Key, out var opening) && opening != entry.Value) return;
@@ -95,14 +93,14 @@ namespace Tesserae
         /// <summary>
         /// Brings the layers in line with the URL, after it changed.
         /// </summary>
-        public static void UrlChanged(object[] openBefore, bool pathChanged)
+        public static void UrlChanged(object[] openBefore)
         {
             // Last opened first, so a chain unwinds in the order it would by hand
             foreach (var entry in openBefore.Cast<OpenLayer>().Reverse())
             {
                 if (!_open.Contains(entry)) continue;
 
-                var stays = entry.Key is null ? !pathChanged : Router.TryGetLayerValue(entry.Key, out var value) && value == entry.Value;
+                var stays = Router.TryGetLayerValue(entry.Key, out var value) && value == entry.Value;
 
                 if (!stays) Close(entry);
             }

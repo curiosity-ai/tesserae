@@ -11,7 +11,7 @@ focus) are left untouched — unlike rebuilding the whole stack.
 
 ## Create
 
-`new ObservableStack<T>(IObservable<IReadOnlyList<T>> source, Func<T, IComponent> renderItem, Stack host = null)`
+`UI.ObservableStack<T>(IObservable<IReadOnlyList<T>> source, Func<T, IComponent> renderItem, Stack host = null)`
 — construct directly (no static factory). `ObservableList<T>` implements the source
 interface, so pass one and mutate it to drive updates. `renderItem` runs once per
 newly-inserted item. Bring factories into scope with `using static Tesserae.UI;`.
@@ -24,7 +24,7 @@ that is where the layout is configured. Everything else is driven by the list.
 - Mutate the backing `ObservableList<T>` (`.Add`, `.RemoveAt`, `.ReplaceAll`, `.Clear`, …) to
   reconcile the rows.
 - Pass a configured host to the constructor for orientation and alignment —
-  `new ObservableStack<T>(items, render, HStack().Wrap().AlignItemsCenter())` — or keep a
+  `ObservableStack<T>(items, render, HStack().Wrap().AlignItemsCenter())` — or keep a
   reference to it and configure it later. `Stack`'s own methods (`.Horizontal()` /
   `.Vertical()`, `.AlignItems(ItemAlign)`, `.JustifyContent(ItemJustify)`, `.Wrap()` /
   `.NoWrap()`, `.NoDefaultMargin()`, `.OverflowHidden()`, `.Clear()`) live there, not on the
@@ -39,7 +39,7 @@ using static Tesserae.UI;
 
 var items = new ObservableList<string>("Item 1", "Item 2", "Item 3");
 
-var stack = new ObservableStack<string>(
+var stack = ObservableStack<string>(
     items,
     item => Card(TextBlock(item)).WS().MB(4.px()));
 

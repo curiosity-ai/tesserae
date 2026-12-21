@@ -63,6 +63,7 @@ namespace Tesserae
             _topSpacingDiv      = CreateTopSpacingHtmlDivElement();
             _bottomSpacingDiv   = CreateBottomSpacingHtmlDivElement();
 
+            ScrollTabStop.Watch(_basicListContainer);
             _innerElement.appendChild(_basicListContainer);
             AppendChildrenToBasicListContainerHtmlDivElement(_topSpacingDiv, _bottomSpacingDiv);
         }
@@ -100,6 +101,10 @@ namespace Tesserae
             _emptyListMessage             = null;
             _basicListContainer.scrollTop = 0;
             _currentPage                  = 0;
+
+            // A list with no items in it holds a message, which is not a list item.
+            if (_listPageCache.HasComponents) _basicListContainer.setAttribute("role", "list");
+            else                              _basicListContainer.removeAttribute("role");
 
             if (!_listPageCache.HasComponents)
             {
@@ -210,16 +215,22 @@ namespace Tesserae
         {
             var (key, component) = componentAndKey;
 
-            return Div(
+            var item = Div(
                 Att("tss-basiclist-item",
                         styles: cssStyleDeclaration =>
                         {
                             cssStyleDeclaration.height = _componentHeightInPercentage;
                             cssStyleDeclaration.width  = _componentWidthInPercentage;
                         })
-                   .WithRole("listitems")
+                   .WithRole("listitem")
                    .WithData("tss-basiclist-componentnumber", key.ToString()),
                 component.Render());
+
+            // Only a window of the items is in the page, so each one says where it stands in the whole list.
+            item.setAttribute("aria-posinset", key.ToString());
+            item.setAttribute("aria-setsize",  _listPageCache.ComponentsCount.ToString());
+
+            return item;
         }
 
         private void CreatePagesDownwards(IEnumerable<HTMLElement> pages)
@@ -268,12 +279,19 @@ namespace Tesserae
             _pageHeight      = (_componentHeight.Size * _listPageCache.RowsPerPage).px();
 
             SetBasicListContainerHeight();
-            SetTopSpacingDivHeight(0.px());
+            RebuildRenderedPages(_currentPage);
 
-            var initialBottomSpacingDivHeight =
-                ((_listPageCache.PagesCount - InitialPagesToCreate) * _pageHeight.Size).px();
+            // A taller viewport shows more pages than the ones drawn for the old one.
+            var viewportHeight = _basicListContainer.clientHeight;
 
-            SetBottomSpacingDivHeight(initialBottomSpacingDivHeight);
+            new ResizeObserver((entries, obs) =>
+            {
+                if (_basicListContainer.clientHeight <= viewportHeight) return;
+
+                viewportHeight = _basicListContainer.clientHeight;
+
+                if (_listPageCache.HasComponents) RebuildRenderedPages(_currentPage);
+            }).observe(_basicListContainer);
         }
 
         private void OnBasicListContainerScroll(object listener)
@@ -302,10 +320,17 @@ namespace Tesserae
 
         private void RebuildRenderedPages(int centerPage)
         {
+            // Read before the pages are taken out: a layout without them has less to scroll, and moves the scroll position.
+            double viewportHeight = _basicListContainer.clientHeight;
+
             RemoveRenderedPages();
 
             var firstPage = Max(1, centerPage - _pagesToVirtualizeLowerBoundary + 1);
-            var lastPage  = Min(_listPageCache.PagesCount, centerPage + _pagesToVirtualizeUpperBoundary);
+
+            // The list is at least one page tall, and as tall as it was asked to be: the pages the rest of the
+            // viewport shows are drawn too, plus one below it.
+            var pagesInView = (int)Ceiling(viewportHeight / _pageHeight.Size);
+            var lastPage    = Min(_listPageCache.PagesCount, centerPage + Max(_pagesToVirtualizeUpperBoundary, pagesInView + 1));
 
             for (var pageNumber = firstPage; pageNumber <= lastPage; pageNumber++)
             {

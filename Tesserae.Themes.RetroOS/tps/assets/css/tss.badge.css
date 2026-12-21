@@ -144,3 +144,6 @@ body.tss-theme-retroos .tss-token.tss-token-ai.tss-token-outline .tss-token-icon
 body.tss-theme-retroos .tss-token.tss-token-ai.tss-token-outline .tss-token-remove {
     color: rgb(var(--tss-default-foreground-color-root));
 }
+
+/* The primary plate is paper with an ink frame, so its colour is no colour for a dot: ink. */
+body.tss-theme-retroos .tss-token-quiet.tss-token-primary { --tss-token-quiet-dot: var(--tss-default-foreground-color); }

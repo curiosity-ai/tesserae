@@ -33,3 +33,8 @@ body.tss-theme-indigo .tss-trendbadge-bad {
     color: var(--tss-ig-red-soft-text);
     box-shadow: inset 0 0 0 1px var(--tss-ig-red-soft-ring);
 }
+
+/* On a raised dark card the red 400 falls short of 4.5:1. */
+body.tss-theme-indigo.tss-dark-mode .tss-trendbadge-bad {
+    color: color-mix(in srgb, var(--tss-ig-red-soft-text) 70%, #fff);
+}

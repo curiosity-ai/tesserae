@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 
@@ -8,11 +9,12 @@ namespace Tesserae
     /// A group of radio-style choices of which exactly one may be selected at a time.
     /// </summary>
     [Transpose.Name("tss.ChoiceGroup")]
-    public sealed class ChoiceGroup : ComponentBase<ChoiceGroup, HTMLDivElement>, IContainer<ChoiceGroup, ChoiceGroup.Choice>, IBindableComponent<ChoiceGroup.Choice>
+    public sealed class ChoiceGroup : ComponentBase<ChoiceGroup, HTMLDivElement>, IContainer<ChoiceGroup, ChoiceGroup.Choice>, IBindableComponent<ChoiceGroup.Choice>, ICanValidate<ChoiceGroup>
     {
         private readonly string                     _name;
         private readonly TextBlock                  _header;
         private readonly SettableObservable<Choice> _selectedOption;
+        private readonly List<Choice>               _choices = new List<Choice>();
         private static   int                        _count = 0;
         /// <summary>
         /// Initializes a new instance of this class.
@@ -44,6 +46,15 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Changes the label above the options, which also names the group for a screen reader.
+        /// </summary>
+        public ChoiceGroup SetLabel(string label)
+        {
+            Label = label;
+            return this;
+        }
+
+        /// <summary>
         /// Gets or sets the orientation.
         /// </summary>
         public ChoiceGroupOrientation Orientation
@@ -51,8 +62,14 @@ namespace Tesserae
             get => InnerElement.style.flexDirection == "row" ? ChoiceGroupOrientation.Horizontal : ChoiceGroupOrientation.Vertical;
             set
             {
-                if (value == ChoiceGroupOrientation.Horizontal) InnerElement.style.flexDirection = "row";
-                else InnerElement.style.flexDirection                                            = "column";
+                var isRow = value == ChoiceGroupOrientation.Horizontal;
+
+                InnerElement.style.flexDirection = isRow ? "row" : "column";
+
+                // In a row, options of different sizes share a centre line, and what does not fit goes on the next one.
+                InnerElement.style.alignItems = isRow ? "center" : "";
+                InnerElement.style.flexWrap   = isRow ? "wrap" : "";
+                _header.Render().style.alignSelf = isRow ? "center" : "baseline";
             }
         }
 
@@ -79,9 +96,12 @@ namespace Tesserae
         public void Add(Choice component)
         {
             component.Name(_name);
+            component.SetGroupEnabled(IsEnabled);
+            _choices.Add(component);
             InnerElement.appendChild(component.Render());
 
             component.OnSelected(OnChoiceSelected);
+            component.WhenSet = OnChoiceSet;
 
             if (component.IsSelected)
                 OnChoiceSelected(component);
@@ -94,7 +114,10 @@ namespace Tesserae
         {
             var container = InnerElement;
             ClearChildren(container);
+            foreach (var choice in _choices) choice.WhenSet = null;
+            _choices.Clear();
             InnerElement.appendChild(_header.Render());
+            _field?.Restore();
         }
 
         /// <summary>
@@ -103,12 +126,19 @@ namespace Tesserae
         public void Replace(Choice newComponent, Choice oldComponent)
         {
             newComponent.Name(_name);
+            newComponent.SetGroupEnabled(IsEnabled);
+            _choices.Remove(oldComponent);
+            _choices.Add(newComponent);
             InnerElement.replaceChild(newComponent.Render(), oldComponent.Render());
             newComponent.OnSelected(OnChoiceSelected);
+            newComponent.WhenSet = OnChoiceSet;
+            oldComponent.WhenSet = null;
+
+            if (newComponent.IsSelected) OnChoiceSelected(newComponent);
         }
 
         /// <summary>
-        /// Configures the component to choices.
+        /// Appends options after the existing ones.
         /// </summary>
         public ChoiceGroup Choices(params ChoiceGroup.Choice[] children)
         {
@@ -117,7 +147,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to horizontal.
+        /// Lays the options out in a row that wraps, with the header in the same line.
         /// </summary>
         public ChoiceGroup Horizontal()
         {
@@ -125,7 +155,7 @@ namespace Tesserae
             return this;
         }
         /// <summary>
-        /// Configures the component to vertical.
+        /// Lays the options out one under the other, below the header.
         /// </summary>
         public ChoiceGroup Vertical()
         {
@@ -144,16 +174,96 @@ namespace Tesserae
 
         private void OnChoiceSelected(Choice sender)
         {
-            if (SelectedOption == sender)
-                return;
+            if (!Select(sender)) return;
 
-            if (SelectedOption is object)
-                SelectedOption.IsSelected = false;
+            RaiseOnChange(ev: null);
+            _field?.RaiseChanged();
+        }
+
+        // Makes it the selected one without telling OnChange, which is for what the user picked.
+        private bool Select(Choice sender)
+        {
+            if (SelectedOption == sender)
+                return false;
+
+            var previous = SelectedOption;
 
             SelectedOption = sender;
 
-            RaiseOnChange(ev: null);
+            if (previous is object) previous.IsSelected = false;
+
+            return true;
         }
+
+        // An option of the group was selected, or no longer is, from code. Like SetBoundValue it is not the user's doing,
+        // so OnChange stays quiet.
+        private void OnChoiceSet(Choice choice)
+        {
+            if (choice.IsSelected)
+            {
+                if (!Select(choice)) return;
+            }
+            else
+            {
+                if (SelectedOption != choice) return;
+                SelectedOption = null;
+            }
+
+            _field?.RaiseBound();
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is interactive (enabled).
+        /// </summary>
+        public bool IsEnabled
+        {
+            get => !InnerElement.classList.contains("tss-disabled");
+            set
+            {
+                InnerElement.UpdateClassIf(!value, "tss-disabled");
+
+                if (value) InnerElement.removeAttribute("aria-disabled");
+                else InnerElement.setAttribute("aria-disabled", "true");
+
+                foreach (var choice in _choices) choice.SetGroupEnabled(value);
+            }
+        }
+
+        /// <summary>
+        /// Disables every option of the group. An option disabled on its own stays disabled when the group is enabled again.
+        /// </summary>
+        public ChoiceGroup Disabled(bool value = true)
+        {
+            IsEnabled = !value;
+            return this;
+        }
+
+        private FieldValidation _field;
+
+        private FieldValidation Field => _field ?? (_field = new FieldValidation(InnerElement, new HTMLElement[] { InnerElement }));
+
+        /// <summary>
+        /// Gets or sets the validation error message displayed beneath the component.
+        /// </summary>
+        public string Error
+        {
+            get => Field.Error;
+            set => Field.Error = value;
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is currently in an invalid state.
+        /// </summary>
+        public bool IsInvalid
+        {
+            get => Field.IsInvalid;
+            set => Field.IsInvalid = value;
+        }
+
+        /// <summary>
+        /// Attaches a handler to the component's value-changed event. This is what validation listens to.
+        /// </summary>
+        public void Attach(ComponentEventHandler<ChoiceGroup> handler) => Field.Attach(() => handler(this));
 
         /// <summary>
         /// Returns the component's state as a(n) observable.
@@ -168,11 +278,10 @@ namespace Tesserae
         {
             if (value == null) return;
             if (SelectedOption == value) return;
-            value.IsSelected = true;
-            // Choice raises its SelectedItem event from the DOM 'change' handler, which fires only
-            // on real user input. Programmatically toggling @checked doesn't echo, so funnel the
-            // selection back into the group here.
-            OnChoiceSelected(value);
+
+            if (!_choices.Contains(value)) return;
+
+            value.IsSelected = true; // Tells the group, see OnChoiceSet
         }
 
         public enum ChoiceGroupOrientation
@@ -184,6 +293,9 @@ namespace Tesserae
         public sealed class Choice : ComponentBase<Choice, HTMLInputElement>, ITextFormating
         {
             private event ComponentEventHandler<Choice> SelectedItem;
+
+            // How the group it is in hears of IsSelected being set from code, which raises no DOM event.
+            internal Action<Choice> WhenSet;
 
             private readonly HTMLSpanElement  _radioSpan;
             private readonly HTMLSpanElement  _textSpan;
@@ -213,21 +325,29 @@ namespace Tesserae
             /// </summary>
             public bool IsEnabled
             {
-                get { return !_label.classList.contains("tss-disabled"); }
+                get { return _isEnabled && _isGroupEnabled; }
                 set
                 {
-                    if (value != IsEnabled)
-                    {
-                        if (value)
-                        {
-                            _label.classList.remove("tss-disabled");
-                        }
-                        else
-                        {
-                            _label.classList.add("tss-disabled");
-                        }
-                    }
+                    _isEnabled = value;
+                    UpdateEnabled();
                 }
+            }
+
+            private bool _isEnabled      = true;
+            private bool _isGroupEnabled = true;
+
+            internal void SetGroupEnabled(bool value)
+            {
+                _isGroupEnabled = value;
+                UpdateEnabled();
+            }
+
+            private void UpdateEnabled()
+            {
+                _label.UpdateClassIf(!IsEnabled, "tss-disabled");
+
+                // The class only draws it: without the attribute the arrow keys still picked a disabled option.
+                InnerElement.disabled = !IsEnabled;
             }
 
             /// <summary>
@@ -241,6 +361,7 @@ namespace Tesserae
                     if (value != IsSelected)
                     {
                         InnerElement.@checked = value;
+                        WhenSet?.Invoke(this);
                     }
                 }
             }
@@ -281,7 +402,7 @@ namespace Tesserae
             }
 
             /// <summary>
-            /// Configures the selected if on the component.
+            /// Selects the option when <paramref name="shouldSelect"/> is true. False leaves it as it is; it does not deselect.
             /// </summary>
             public Choice SelectedIf(bool shouldSelect)
             {
@@ -300,6 +421,11 @@ namespace Tesserae
                 SelectedItem += onSelected;
                 return this;
             }
+
+            /// <summary>
+            /// Runs <paramref name="onSelect"/> when the user selects this option. The same as <see cref="OnSelected"/>.
+            /// </summary>
+            public Choice OnSelect(ComponentEventHandler<Choice> onSelect) => OnSelected(onSelect);
 
             /// <summary>
             /// Sets the text of the component.

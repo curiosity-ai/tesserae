@@ -21,6 +21,9 @@ Two components for visualising status over time, each with hover tooltips. `Upti
 - `.Compact()` (UptimeBars only) — denser bars.
 - `Margin` / `Padding` — spacing (both implement `IHasMarginPadding`).
 
+The bars (or days) with a tooltip are one tab stop; the arrow keys, Home and End move between them (Up and
+Down by a week in the calendar). Each says its status in words, and the group is named after the totals.
+
 ## Example
 
 ```csharp

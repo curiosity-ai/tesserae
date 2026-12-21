@@ -371,7 +371,7 @@ namespace Tesserae
 
                     var intensity = Intensity(value);
                     ApplyFill(rect, intensity);
-                    AttachPointTooltip(rect, TooltipFor(r, c, value));
+                    AttachPointTooltip(rect, TooltipFor(r, c, value), r, c);
 
                     if (clickable)
                     {
@@ -669,7 +669,7 @@ namespace Tesserae
                     var name  = index < names.Length ? names[index] : null;
 
                     wrapper.style.cursor = "pointer";
-                    wrapper.addEventListener("click", (Action<Event>)(_ => onClick(index, name)));
+                    MakeButton(wrapper, name, () => onClick(index, name));
                 }
 
                 _labelLayer.appendChild(wrapper);
@@ -844,7 +844,7 @@ namespace Tesserae
 
             label.As<HTMLElement>().style.cursor = "pointer";
             Attr(label, "text-decoration", "underline");
-            label.addEventListener("click", (Action<Event>)(_ => handler(index, text)));
+            MakeButton(label, text, () => handler(index, text));
         }
 
         private static string Ellipsize(string text, double maxPixels)
@@ -857,6 +857,40 @@ namespace Tesserae
             if (maxChars <= 1) return "";
 
             return text.Substring(0, maxChars - 1) + "…";
+        }
+
+        /// <inheritdoc />
+        internal override ChartDataRows ReadData()
+        {
+            var series  = _series.ToArray();
+            var columns = new string[(series.Length == 0 ? 0 : series.Max(s => s.Values.Length)) + 1];
+
+            columns[0] = "";
+            for (int c = 1; c < columns.Length; c++) columns[c] = ColumnLabelText(c - 1);
+
+            return new ChartDataRows(columns, series.Length,
+                (r, c) => c == 0 ? RowLabelText(r) : SeriesValue(series[r], c - 1),
+                (r, c) => c == 0 ? RowLabelText(r) : TableText(SeriesValue(series[r], c - 1)));
+        }
+
+        /// <inheritdoc />
+        protected override bool MarksAreClickable => _onCellClick is object;
+
+        // A label with a click handler is a button of its own, for the keyboard as well as the pointer.
+        private static void MakeButton(Element label, string name, Action onClick)
+        {
+            label.setAttribute("role", "button");
+            label.setAttribute("tabindex", "0");
+            if (!string.IsNullOrEmpty(name)) label.setAttribute("aria-label", name);
+
+            label.addEventListener("click", (Action<Event>)(_ => onClick()));
+            label.addEventListener("keydown", (Action<Event>)(e =>
+            {
+                var key = e.As<KeyboardEvent>().key;
+                if (e.target != label || (key != "Enter" && key != " ")) return;
+                StopEvent(e);
+                onClick();
+            }));
         }
 
         /// <inheritdoc />

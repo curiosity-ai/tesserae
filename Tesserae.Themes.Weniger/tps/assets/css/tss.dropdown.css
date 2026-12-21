@@ -315,3 +315,9 @@ body.tss-theme-weniger .tss-dropdown-popup .tss-dropdown-searchbox:focus-within 
         transition: none;
     }
 }
+
+/* The theme's spinner is a positioned knob; in the box it still sits over the row rather than under it,
+   or the box grows by 20px for as long as its items load. */
+body.tss-theme-weniger .tss-dropdown-container > .tss-spinner:not(.tss-spinner-progress):not(.tss-ai) {
+    position: absolute;
+}

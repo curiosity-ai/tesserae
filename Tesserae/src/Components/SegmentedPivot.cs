@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -62,9 +63,14 @@ namespace Tesserae
         /// </summary>
         public SegmentedPivot()
         {
-            _scrollLeftBtn  = Button().SetIcon(UIcons.AngleLeft).NoMinSize().HS().NoPadding().NoMargin().Class("tss-segmentedpivot-titlebar-scroll-left").OnClick(() => ScrollByAmount(-_scroller.clientWidth * ScrollButtonStep));
-            _scrollRightBtn = Button().SetIcon(UIcons.AngleRight).NoMinSize().HS().NoPadding().NoMargin().Class("tss-segmentedpivot-titlebar-scroll-right").OnClick(() => ScrollByAmount(_scroller.clientWidth * ScrollButtonStep));
-            _moreBtn        = Button().SetIcon(UIcons.MenuDots).NoMinSize().HS().NoPadding().NoMargin().Class("tss-segmentedpivot-titlebar-more").OnClick(() => ShowAllTabs());
+            _scrollLeftBtn  = Button().SetIcon(UIcons.AngleLeft).NoMinSize().HS().NoPadding().NoMargin().Class("tss-segmentedpivot-titlebar-scroll-left").AriaLabel("Scroll tabs left".t()).OnClick(() => ScrollByAmount(-_scroller.clientWidth * ScrollButtonStep));
+            _scrollRightBtn = Button().SetIcon(UIcons.AngleRight).NoMinSize().HS().NoPadding().NoMargin().Class("tss-segmentedpivot-titlebar-scroll-right").AriaLabel("Scroll tabs right".t()).OnClick(() => ScrollByAmount(_scroller.clientWidth * ScrollButtonStep));
+            _moreBtn        = Button().SetIcon(UIcons.MenuDots).NoMinSize().HS().NoPadding().NoMargin().Class("tss-segmentedpivot-titlebar-more").AriaLabel("All tabs".t()).OnClick(() => ShowAllTabs());
+
+            // As in Pivot: the arrows are for the pointer, the keyboard scrolls the strip by moving along the tabs.
+            _moreBtn.Render().setAttribute("aria-haspopup", "menu");
+            _scrollLeftBtn.Render().tabIndex  = -1;
+            _scrollRightBtn.Render().tabIndex = -1;
 
             _renderedTabs = Div(Att("tss-segmentedpivot-titlebar", role: "tablist"));
             _scroller     = Div(Att("tss-segmentedpivot-titlebar-scroller"), _renderedTabs);
@@ -79,6 +85,7 @@ namespace Tesserae
 
             StylingContainer = Div(Att("tss-segmentedpivot"), _titlebarWrapper, _renderedContent);
 
+            KeyboardNavigation.AttachRoving(_renderedTabs, "tab");
             AttachScrollerEvents();
         }
 
@@ -100,7 +107,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Registers a callback invoked when the before navigate event fires.
+        /// Runs the callback before the tab changes. Cancel the event to stay on the current tab.
         /// </summary>
         public SegmentedPivot OnBeforeNavigate(PivotEventHandler<PivotBeforeNavigateEvent> onBeforeNavigate)
         {
@@ -109,7 +116,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Registers a callback invoked when the navigate event fires.
+        /// Runs the callback after the tab has changed, by the user or from code.
         /// </summary>
         public SegmentedPivot OnNavigate(PivotEventHandler<PivotNavigateEvent> onNavigate)
         {
@@ -133,8 +140,8 @@ namespace Tesserae
             _orderedTabs.Add(tab);
 
             var titleContainer = Div(Att("tss-segmentedpivot-tab"));
-            titleContainer.tabIndex = 0;
             titleContainer.setAttribute("role", "tab");
+            KeyboardNavigation.MarkSelected(titleContainer, false);
 
             titleContainer.onkeydown = (e) =>
             {
@@ -169,10 +176,6 @@ namespace Tesserae
             {
                 Select(tab.Id);
             }
-            else if (_currentSelectedID is object)
-            {
-                Select(_currentSelectedID, refresh: true);
-            }
 
             UpdateScrollState();
 
@@ -180,7 +183,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to select.
+        /// Opens the tab with this id; an unknown id is ignored. <paramref name="refresh"/> opens it again when it is already
+        /// open.
         /// </summary>
         public SegmentedPivot Select(string id, bool refresh = false)
         {
@@ -194,6 +198,8 @@ namespace Tesserae
                     _beforeNavigated?.Invoke(this, pbne);
                     if (pbne.Canceled) return this;
 
+                    var previousID = _currentSelectedID;
+
                     _currentSelectedID = id;
 
                     HTMLElement selectedTitle = null;
@@ -203,13 +209,14 @@ namespace Tesserae
                         if (kvp.Key.Id == id)
                         {
                             kvp.Value.classList.add("tss-segmentedpivot-selected");
-                            kvp.Value.setAttribute("aria-selected", "true");
+                            KeyboardNavigation.MarkSelected(kvp.Value, true);
+                            KeyboardNavigation.LinkPanel(kvp.Value, _renderedContent);
                             selectedTitle = kvp.Value;
                         }
                         else
                         {
                             kvp.Value.classList.remove("tss-segmentedpivot-selected");
-                            kvp.Value.setAttribute("aria-selected", "false");
+                            KeyboardNavigation.MarkSelected(kvp.Value, false);
                         }
                     }
 
@@ -236,7 +243,7 @@ namespace Tesserae
 
                     _observable.Value = _currentSelectedID;
 
-                    var pne = new PivotNavigateEvent(_currentSelectedID, id);
+                    var pne = new PivotNavigateEvent(_currentSelectedID, id, previousID);
                     _navigated?.Invoke(this, pne);
                 }
             }
@@ -315,6 +322,7 @@ namespace Tesserae
                 var title = _renderedTitles[tab];
                 var clone = title.cloneNode(true).As<HTMLElement>();
                 clone.classList.remove("tss-segmentedpivot-selected");
+                KeyboardNavigation.StripTabSemantics(clone);
                 var id = tab.Id;
                 items[i] = ContextMenuItem(Raw(clone)).OnClick(() => Select(id));
             }
@@ -430,7 +438,7 @@ namespace Tesserae
             public string Id { get; }
 
             /// <summary>
-            /// Configures the create title on the component.
+            /// Builds the component shown as the tab's title.
             /// </summary>
             public IComponent CreateTitle() => _titleCreator();
 
@@ -454,7 +462,13 @@ namespace Tesserae
 
         public sealed class PivotNavigateEvent : PivotEvent
         {
-            internal PivotNavigateEvent(string currentPivot, string targetPivot) : base(currentPivot, targetPivot) { }
+            internal PivotNavigateEvent(string currentPivot, string targetPivot, string previousPivot) : base(currentPivot, targetPivot) => PreviousPivot = previousPivot;
+
+            /// <summary>
+            /// Gets the id of the tab that was open before this one, or null for the first tab shown. <c>CurrentPivot</c> is
+            /// already the new tab when this event is raised.
+            /// </summary>
+            public string PreviousPivot { get; }
         }
 
         public class PivotBeforeNavigateEvent : PivotEvent
@@ -475,11 +489,11 @@ namespace Tesserae
                 TargetPivot  = targetPivot;
             }
             /// <summary>
-            /// Gets or sets the current pivot.
+            /// The id of the tab open when the event is raised: before navigating the one being left, after it already the new one.
             /// </summary>
             public string CurrentPivot { get; }
             /// <summary>
-            /// Gets or sets the target pivot.
+            /// The id of the tab being opened.
             /// </summary>
             public string TargetPivot { get; }
         }

@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Transpose.Core;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -41,12 +42,12 @@ namespace Tesserae
         /// </summary>
         public  bool              PropagateStylesToWrapper => true;
         /// <summary>
-        /// Adds the given items to the component.
+        /// The items shown. Adding to or removing from this collection updates the list.
         /// </summary>
         public  ObservableList<T> Items                      { get; }
 
         /// <summary>
-        /// Shows the not matching items.
+        /// Whether items that do not match the search stay in the list, dimmed, instead of being left out. Off by default.
         /// </summary>
         public bool ShowNotMatchingItems { get; set; }
         /// <summary>
@@ -65,7 +66,7 @@ namespace Tesserae
             Items      = items ?? new ObservableList<T>();
             _searchBox = new SearchBox().Underlined().SetPlaceholder("Type to search").SearchAsYouType().Width(100.px()).Grow();
             _list      = ItemsList(new IComponent[0], columns);
-            object marker;
+            object marker = null;
             _defered =
                 DeferSync(
                         Items,
@@ -109,16 +110,28 @@ namespace Tesserae
                                 }
                             }
 
+                            // Taken for every run, also one without a search: an answer to an earlier text must not end up under this one.
+                            var markerLocal = new object();
+                            marker = markerLocal;
+
                             if (_backgroundSearcher is object && !string.IsNullOrEmpty(_searchBox.Text))
                             {
-                                var markerLocal = new object();
-                                marker = markerLocal;
-                                var backgroundSearch = _backgroundSearcher(_searchBox.Text);
+                                var backgroundSearch = SearchInBackgroundAsync(_searchBox.Text);
                                 _searchBox.ShowProgressWhile(backgroundSearch);
                                 backgroundSearch.ContinueWith(t =>
                                 {
                                     if (markerLocal != marker) return;
-                                    if (t.IsCompleted)
+
+                                    if (t.Result is null)
+                                    {
+                                        // Below what the list found by itself, or in place of "no results": nobody knows whether there are any.
+                                        _list.Items.Add(LoadFailedRow.Create("Search failed".t(), () =>
+                                        {
+                                            _defered.Refresh();
+                                            _searchBox.Focus(); // the button that had the focus is gone
+                                        }).GridColumnStretch());
+                                    }
+                                    else
                                     {
                                         foreach(var bi in t.Result)
                                         {
@@ -194,6 +207,18 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Lets the number of columns follow the width of the list: as many equal columns as fit without one getting narrower
+        /// than <paramref name="width"/>. The columns the list was given are the most there will be; a list given one column or
+        /// none has no maximum.
+        /// </summary>
+        public SearchableList<T> MinColumnWidth(UnitSize width)
+        {
+            _list.MinColumnWidth(width);
+            _defered.Refresh();
+            return this;
+        }
+
+        /// <summary>
         /// Returns the component configured with the given no results message.
         /// </summary>
         public SearchableList<T> WithNoResultsMessage(Func<IComponent> emptyListMessageGenerator)
@@ -204,7 +229,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the inline search box using the supplied callback.
+        /// Hands the list's search box to <paramref name="sb"/>, for example to set its placeholder.
         /// </summary>
         public SearchableList<T> SearchBox(Action<SearchBox> sb)
         {
@@ -230,8 +255,23 @@ namespace Tesserae
             return this;
         }
 
+        // Null when the search failed, whichever way it did.
+        private async Task<T[]> SearchInBackgroundAsync(string text)
+        {
+            try
+            {
+                return await _backgroundSearcher(text) ?? new T[0];
+            }
+            catch (Exception e)
+            {
+                console.error("SearchableList: the background search failed: " + e.Message);
+                return null;
+            }
+        }
+
         /// <summary>
-        /// Returns the component configured with the given background search.
+        /// Adds a search that runs beside the filtering of <see cref="Items"/>, on a server for instance: what it finds is listed
+        /// after the items that match. A search that fails says so in the list, with Retry.
         /// </summary>
         public SearchableList<T> WithBackgroundSearch(Func<string, Task<T[]>> searcher)
         {
@@ -305,7 +345,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Hides the search box if less than.
+        /// Hides the search box while the list has fewer than <paramref name="items"/> items. It stays visible while it holds a
+        /// search.
         /// </summary>
         public SearchableList<T> HideSearchBoxIfLessThan(int items)
         {
@@ -314,7 +355,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Shows the not matching.
+        /// Keeps items that do not match the search in the list, dimmed, instead of leaving them out.
         /// </summary>
         public SearchableList<T> ShowNotMatching()
         {
@@ -346,14 +387,17 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to virtualize.
+        /// Renders only the rows near the visible area, for long lists. Every row has to be <paramref name="itemHeight"/> high,
+        /// in pixels.
         /// </summary>
         public SearchableList<T> Virtualize(UnitSize itemHeight)
         {
             _virtualizedItemHeight = itemHeight;
             var container = _defered.Render();
             container.parentElement.addEventListener("scroll", (e) => RecomputeVisibleVirtualItems());
-            container.parentElement.addEventListener("resize", (e) => RecomputeVisibleVirtualItems());
+            // An element raises no resize event. Growing shows rows that were never drawn.
+            var sizes = new ResizeObserver((entries, obs) => RecomputeVisibleVirtualItems());
+            sizes.observe(container.parentElement);
             _defered.Refresh();
             RecomputeVisibleVirtualItems();
             return this;

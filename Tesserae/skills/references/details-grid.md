@@ -21,7 +21,7 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - `.Row(string label, string value, bool skipIfEmpty = false)` — a row with a plain-text value. A null or empty value still gets its row, drawn as an em dash, unless `skipIfEmpty` is true. Pass `(string)null` explicitly when the value is a null literal, or the `IComponent` overload is picked instead.
 - `.Row(string label, IComponent value)` — a row whose value is a component (a `Link`, a `Badge`, an `Avatar`, a row of them). A null component leaves the row out.
 - `.Clear()` — remove every row.
-- `.LabelWidth(UnitSize)` — how wide the label column is (default `120px`).
+- `.LabelWidth(UnitSize)` — how wide the label column is (default `120px`). Where that leaves a value too little room, the value goes under its label.
 - `.Columns(int)` — lay the rows out n-up instead of one under the other (same as the factory's parameter). Past one column the rules between rows are dropped — the last row of the grid is several children, not the last child — and the rows are told apart by the space around them.
 - `.Stacked(bool = true)` / `.Mode(DetailsGridMode)` — put each label *above* its value as a small, semibold, uppercase header in the secondary colour, and drop the frame and the rules. The mode for a sheet of dates and references whose labels ("FIRST MSN AFFECTED") are longer than the values under them; pair it with `Columns(n)` to read two or three across.
 - `.Compact(bool = true)` — tighter rows.

@@ -35,8 +35,8 @@ All of these are properties, and each one re-draws:
   `hljs` (highlight.js), which Tesserae does **not** bundle: load it yourself, or this is
   a no-op.
 
-Long lines scroll horizontally by default. Add the `tss-codediff-wrap` class
-(`.Class("tss-codediff-wrap")`) to wrap them inside the pane instead.
+Long lines scroll horizontally by default; `.Wrap(bool = true)` wraps them inside the pane
+instead (`.IsWrapped` reads it back). Use it for prose and on narrow screens.
 
 ## Example
 

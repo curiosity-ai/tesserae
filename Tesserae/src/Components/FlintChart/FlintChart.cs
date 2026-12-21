@@ -48,6 +48,8 @@ namespace Tesserae
         private          Action<FlintChartClick> _onClick;
         private          bool                    _redrawQueued;
         private          bool                    _mounted;
+        private          HTMLElement             _actions;
+        private          ChartDataView           _dataView;
 
         /// <summary>A chart of <paramref name="type"/>, with no data yet.</summary>
         public FlintChart(FlintChartType type)
@@ -373,11 +375,72 @@ namespace Tesserae
         public FlintChart Refresh()
         {
             _redrawQueued = false;
+            _dataView?.Refresh();
             if (_mounted) _drawing.DrawAsync().FireAndForget();
             return this;
         }
 
         public override HTMLElement Render() => InnerElement;
+
+        /// <summary>
+        /// Shows a button in the chart's top-right corner, revealed on hover, that puts a table of the chart's rows in
+        /// place of the drawing, with a button to save them as CSV. The chart keeps its size either way. The rows are the
+        /// ones given to the chart, not what Flint aggregates them into. A chart that reads its data from an address
+        /// (<see cref="DataUrl"/>) does not hold its rows, and gets no button.
+        /// </summary>
+        public FlintChart DataTable(bool show = true, string fileName = null)
+        {
+            if (!show)
+            {
+                _dataView?.Remove();
+                _dataView = null;
+                return this;
+            }
+
+            if (_dataView is object) return this;
+
+            if (_actions is null)
+            {
+                _actions = Div(Att("tss-chart-actions"));
+                InnerElement.appendChild(_actions);
+            }
+
+            _dataView = new ChartDataView(InnerElement, _actions, ReadData, () => TitleText() ?? "Chart", () => ExportCsv(fileName));
+            _dataView.Refresh();
+            return this;
+        }
+
+        /// <summary>
+        /// Saves the chart's rows as a CSV file with a column per field. Answers false, and saves nothing, when the chart
+        /// does not hold its rows (<see cref="DataUrl"/>).
+        /// </summary>
+        public bool ExportCsv(string fileName = null)
+        {
+            var rows = ReadData();
+            if (rows is null) return false;
+
+            rows.Download(string.IsNullOrEmpty(fileName) ? TitleText() ?? "chart" : fileName);
+            return true;
+        }
+
+        private string TitleText()
+        {
+            var title = Script.Write<string>("(function (s) { var t = s && s.chart_spec && s.chart_spec.title; return typeof t === 'string' && t ? t : null; })({0})", _spec);
+            return title;
+        }
+
+        //A row per object of the spec's data, a column per field any of them has, in the order they first appear
+        private ChartDataRows ReadData()
+        {
+            var values = Script.Write<object[]>("(function (s) { var v = s && s.data && s.data.values; return Array.isArray(v) && v.every(function (r) { return r && typeof r === 'object'; }) ? v : null; })({0})", _spec);
+            if (values is null || values.Length == 0) return null;
+
+            var fields = Script.Write<string[]>("(function (rows) { var seen = new Set(); rows.forEach(function (r) { Object.keys(r).forEach(function (k) { seen.add(k); }); }); return Array.from(seen); })({0})", (object)values);
+
+            return new ChartDataRows(fields, values.Length,
+                (r, c) => Script.Write<object>("(function (v) { return v === null || v === undefined ? null : typeof v === 'number' ? (isFinite(v) ? v : null) : typeof v === 'object' ? JSON.stringify(v) : String(v); })({0}[{1}])", values[r], fields[c]),
+                (r, c) => Script.Write<string>("(function (v) { return v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v); })({0}[{1}])", values[r], fields[c]));
+        }
 
         private FlintChartDrawing CreateDrawing()
         {

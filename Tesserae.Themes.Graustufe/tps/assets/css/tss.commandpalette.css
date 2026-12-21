@@ -5,10 +5,6 @@
    with the 5px dithered edge, square. The highlighted row is inverted.
    ========================================================================== */
 
-body.tss-theme-graustufe .tss-commandpalette-overlay {
-    background: var(--tss-gs-bayer-25);
-}
-
 body.tss-theme-graustufe .tss-commandpalette-animator {
     background: var(--tss-gs-15);
     border: var(--tss-gs-rule);

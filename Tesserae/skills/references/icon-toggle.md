@@ -42,12 +42,14 @@ isn't disabled is selected on render.
   rail clamps its corners to half a row, so its pill segments stay inside it.
 - `.AI(bool value = true, bool strongEffect = false)` — marks the control as an AI one: the track takes the purple-to-blue tint, the
   unselected items the accent, and the selected pill is filled with the gradient. See `ai-variants.md`.
+- **Keyboard**: a radio group, so one Tab stop; the arrow keys, Home and End select.
 - `.Disabled(bool value = true)` — disable the whole control. Items disabled on their own
   stay disabled when it is re-enabled.
 - `.Hidden(bool value = true)` — hide the whole control (it takes no space).
 - `IconToggleItem(...).Hidden(bool = true)` — an item that starts hidden.
 - `.SetItemHidden(T data, bool hidden = true)` — show or hide the item carrying that data at
   any time. Hiding the selected item doesn't change the selection.
+- `.Validation(c => error-or-null, validator)` — a rule, its message on a reserved line below; see `validator.md`.
 
 ## Example
 

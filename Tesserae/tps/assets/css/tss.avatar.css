@@ -3,6 +3,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0; /* A round thing in a row that runs out of width stays round */
     border-radius: 50%;
     background: var(--tss-secondary-background-color);
     color: var(--tss-default-foreground-color);

@@ -76,7 +76,7 @@ namespace Tesserae.Tests.Samples
                        .OnHeaderClick(() => headerCounter.Text = $"Header clicks: {++headerClicks}")
                        .OnClick(() => headerCardCounter.Text = $"Card clicks: {++headerCard}"),
                     TextBlock("Custom Background").SemiBold().PT(16),
-                    Card(TextBlock("This card has a custom background.")).BackgroundColor(Theme.Primary.Background)
+                    Card(TextBlock("This card has a custom background.").Foreground(Theme.Primary.Foreground)).BackgroundColor(Theme.Primary.Background)
                 )).SetTitle("Usage")))
                 .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(

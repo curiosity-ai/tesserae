@@ -132,7 +132,6 @@ namespace Tesserae
 
         private string _routeKey;
         private string _routeValue;
-        private bool?  _closeOnNavigation;
 
         /// <summary>
         /// Names this layer in the URL, so it behaves like a page: showing it adds
@@ -154,31 +153,6 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Closes this layer when the user navigates to another page (another path; a change of the query segment
-        /// alone keeps it), or keeps it open when <see cref="Layers.CloseOnNavigation"/> would close it.
-        /// </summary>
-        public T CloseOnNavigation(bool closeOnNavigation = true)
-        {
-            _closeOnNavigation = closeOnNavigation;
-
-            if (((IRoutableLayer)this).IsShown)
-            {
-                if (closeOnNavigation) NotifyShown();
-                else if (_routeKey is null) LayerRoutes.Hidden(this);
-            }
-
-            return (T)this;
-        }
-
-        /// <summary>
-        /// Whether this layer closes when the user navigates to another page without <see cref="CloseOnNavigation"/>
-        /// having been called on it. <c>false</c> by default; the surfaces that belong to the page they were
-        /// opened from (<see cref="Modal"/>, <see cref="Panel"/>, <see cref="Drawer"/>) answer
-        /// <see cref="Layers.CloseOnNavigation"/>.
-        /// </summary>
-        protected virtual bool ClosesOnNavigationByDefault => false;
-
-        /// <summary>
         /// Whether the layer is on screen, for one that can be shown some other way than by the base class.
         /// </summary>
         protected virtual bool IsOnScreen => _isVisible;
@@ -188,7 +162,7 @@ namespace Tesserae
         /// </summary>
         protected void NotifyShown()
         {
-            if (_routeKey is null && !(_closeOnNavigation ?? ClosesOnNavigationByDefault)) return;
+            if (_routeKey is null) return;
 
             LayerRoutes.Shown(this, _routeKey, _routeValue);
         }
@@ -197,6 +171,9 @@ namespace Tesserae
         /// Tells the router the layer has gone - see <see cref="NotifyShown"/>.
         /// </summary>
         protected void NotifyHidden() => LayerRoutes.Hidden(this);
+
+        /// <summary>Whether this layer is in the URL while it is shown - see <see cref="RouteAs"/>.</summary>
+        protected bool IsRouted => _routeKey is object;
 
         bool IRoutableLayer.IsShown => IsOnScreen;
 
@@ -212,6 +189,34 @@ namespace Tesserae
         }
 
         void IRoutableLayer.CloseFromRoute() => Hide();
+
+
+        /// <summary>Whether <see cref="KeepOnNavigation"/> was asked for.</summary>
+        protected bool KeepsOnNavigation { get; private set; }
+
+        /// <summary>
+        /// Keeps this layer open when the user goes Back or to another page, in an application that turned on
+        /// <see cref="Layers.CloseOnNavigation"/>.
+        /// </summary>
+        public T KeepOnNavigation(bool value = true)
+        {
+            KeepsOnNavigation = value;
+            return (T)this;
+        }
+
+        /// <summary>
+        /// Whether the user could close this layer: one they cannot dismiss is not closed by going Back either.
+        /// </summary>
+        protected virtual bool IsDismissible => true;
+
+        // Whether it may is asked at the time: a dialog is made dismissible after it was shown as easily as before.
+        private bool CloseForNavigation()
+        {
+            if (IsRouted || !IsDismissible || KeepsOnNavigation) return false; //A layer in the URL goes when the URL stops naming it
+
+            Hide();
+            return true;
+        }
 
         private HTMLElement _focusBeforeShow;
 
@@ -255,6 +260,53 @@ namespace Tesserae
         /// Renders the component.
         /// </summary>
         /// <returns>The rendered HTML element.</returns>
+        /// <summary>
+        /// Names a dialog surface for assistive technology, as it is shown: from its title when it has one, otherwise
+        /// from its content when that is short enough to be a name. A name the application gave it stays.
+        /// </summary>
+        /// <param name="dialog">The element with the dialog role.</param>
+        /// <param name="title">The element holding the title.</param>
+        /// <param name="content">The element holding the content.</param>
+        /// <param name="describe">Whether the content also describes the dialog, read out after its title - for a surface
+        /// whose content is a message rather than a form or a page.</param>
+        protected static void NameDialog(HTMLElement dialog, HTMLElement title, HTMLElement content, bool describe = false)
+        {
+            var labelledBy = dialog.getAttribute("aria-labelledby");
+
+            if (dialog.hasAttribute("aria-label") || (!string.IsNullOrEmpty(labelledBy) && !labelledBy.StartsWith(NameIdPrefix))) return;
+
+            dialog.removeAttribute("aria-labelledby");
+            if (describe) dialog.removeAttribute("aria-describedby");
+
+            var text = content.textContent.Trim();
+
+            if (!string.IsNullOrWhiteSpace(title.textContent))
+            {
+                dialog.setAttribute("aria-labelledby", NameId(title));
+                if (describe && text.Length > 0) dialog.setAttribute("aria-describedby", NameId(content));
+            }
+            else if (text.Length > 0 && text.Length <= MaxNameLength)
+            {
+                dialog.setAttribute("aria-labelledby", NameId(content));
+            }
+        }
+
+        private const string NameIdPrefix  = "tss-dialog-name-";
+        private const int    MaxNameLength = 200;
+
+        private static string NameId(HTMLElement element)
+        {
+            if (string.IsNullOrEmpty(element.id)) element.id = NameIdPrefix + Guid.NewGuid().ToString("N").Substring(0, 8);
+            return element.id;
+        }
+
+        /// <summary>
+        /// Keeps a press on the dimmed page behind a surface from taking the focus out of it. The browser would drop it
+        /// on the body, where Escape no longer reaches the surface and Tab walks the page underneath.
+        /// </summary>
+        /// <param name="overlay">The element that dims the page.</param>
+        protected static void KeepFocusOnPress(HTMLElement overlay) => overlay.addEventListener("mousedown", e => e.preventDefault());
+
         public override HTMLElement Render() => InnerElement;
 
         /// <summary>
@@ -299,6 +351,7 @@ namespace Tesserae
                 if (LocksPageScroll) Layers.LockPageScroll(_renderedContent);
 
                 NotifyShown();
+                Layers.SetClose(_renderedContent, CloseForNavigation);
 
                 // _contentHtml is only set for a layer built from an element (a toast is one); a layer built from a
                 // component (Layer().Content(...)) has none, and is never a toast.
@@ -329,7 +382,7 @@ namespace Tesserae
 
                     window.setTimeout((_) =>
                     {
-                        document.body.removeChild(tr);
+                        tr.remove(); //Not removeChild, which throws when the page was cleared in the meantime
                         onHidden?.Invoke();
                     }, 150);
                 }

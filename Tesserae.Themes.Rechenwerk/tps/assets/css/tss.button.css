@@ -179,6 +179,11 @@ body.tss-theme-rechenwerk .tss-btn.tss-disabled {
     box-shadow: none;
 }
 
+/* One asked to have no border does not gain one by being disabled. */
+body.tss-theme-rechenwerk .tss-btn.tss-btn-noborder.tss-disabled {
+    border-color: transparent;
+}
+
 /* --------------------------------------------------------------------------
    Split button: two keys welded together
    -------------------------------------------------------------------------- */

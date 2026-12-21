@@ -43,7 +43,9 @@ Item:
   opened the submenu leaves it, and anything open below it, exactly as it was.
 - **Keyboard**: ArrowUp/ArrowDown move between rows of the deepest open level, Home/End jump,
   ArrowRight or Enter open a submenu and focus its first row, ArrowLeft closes one level and
-  returns to the row that opened it, Escape closes one level (the whole menu when at the top).
+  returns to the row that opened it, Escape closes one level (the whole menu when at the top). Typing
+  goes to the next row starting with what was typed. Opened from the keyboard the first row has the focus,
+  and closing returns it to the control the menu was opened from.
 - The submenu is placed start-aligned with its row and touching the menu it comes out of, flipping
   to the left when there is no room on the right.
 

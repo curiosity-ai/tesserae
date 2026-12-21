@@ -111,8 +111,8 @@ namespace Tesserae
 
             _modalContent = Div(Att("tss-modal-content"));
             _modal = Div(Att("tss-modal", role: "dialog", styles: s => s.transform = "translate(0px,0px)"), _modalHeader, _modalContent, _modalFooter);
-            _modal.setAttribute("aria-modal", "true");
             _modalOverlay = Div(Att("tss-modal-overlay"));
+            KeepFocusOnPress(_modalOverlay);
             _contentHtml  = Div(Att("tss-modal-container"), _modalOverlay, _modal);
             IsNonBlocking = false; //blocking by default
 
@@ -122,22 +122,10 @@ namespace Tesserae
             InnerElement    = _modal;
             _modal.tabIndex = -1;
             AttachKeys();
-
-            // Look for [Esc] presses and hide the modal if one occurs - note that we don't know at this point whether this modal will have a close button (or be considered "light dismiss"-applicable, which is where clicking outside the modal can close the modal
-            // it - which is logic which we use here to decide whether the User must explicitly click the close button or if they can easily discard it via clicking away or hitting [Esc] <- 2020-05-01 DWR: Checking for light dismiss was Rafa's idea, we MIGHT also
-            // want to allow [Esc] support for modals with a close button that DON'T allow light dismiss in the future). So we'll hook up the key press now and then check the component's configuration if the event occurs. Also note that there is key PRESS event
-            // for [Esc] (unlike other buttons), only key DOWN and key UP and so we'll have to settle for using onKeyUp.
-            SubscribeKeyUp((_, e) =>
-            {
-                if ((e.keyCode == 27) && CanLightDismiss && WillShowCloseButton)
-                {
-                    Hide();
-                }
-            });
         }
 
         /// <summary>
-        /// Sets the header of the component.
+        /// Shows a component as the title, replacing the previous one, and makes the header visible.
         /// </summary>
         public Modal SetHeader(IComponent header)
         {
@@ -152,7 +140,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the footer of the component.
+        /// Shows a component at the foot of the modal, replacing the previous one, and makes the footer visible.
         /// </summary>
         public Modal SetFooter(IComponent footer)
         {
@@ -167,7 +155,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the header commands of the component.
+        /// Replaces the commands on the right of the header, and makes the header visible.
         /// </summary>
         public Modal SetHeaderCommands(params IComponent[] commands)
         {
@@ -186,7 +174,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the footer commands of the component.
+        /// Replaces the commands on the right of the footer, and makes the footer visible.
         /// </summary>
         public Modal SetFooterCommands(params IComponent[] commands)
         {
@@ -205,7 +193,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the left header commands of the component.
+        /// Replaces the commands on the left of the header, and makes the header visible.
         /// </summary>
         public Modal SetLeftHeaderCommands(params IComponent[] commands)
         {
@@ -224,7 +212,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the left footer commands of the component.
+        /// Replaces the commands on the left of the footer, and makes the footer visible.
         /// </summary>
         public Modal SetLeftFooterCommands(params IComponent[] commands)
         {
@@ -325,13 +313,15 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Gets or sets a value indicating whether the component uses the dark colour theme.
+        /// Gets or sets whether the page behind is dimmed with the dark veil instead of the theme's default one.
         /// </summary>
         public bool IsDark
         {
             get => _contentHtml.classList.contains("tss-dark");
             set
             {
+                _contentHtml.classList.remove("tss-light");
+
                 if (value)
                 {
                     _contentHtml.classList.add("tss-dark");
@@ -374,6 +364,7 @@ namespace Tesserae
             set
             {
                 _contentHtml.UpdateClassIf(value, "tss-modal-modeless");
+                _modal.setAttribute("aria-modal", value ? "false" : "true");
 
                 // Modeless while open means the page behind may scroll again, and back the other way.
                 UpdatePageScrollLock();
@@ -385,18 +376,24 @@ namespace Tesserae
         /// </summary>
         protected override bool LocksPageScroll => !IsNonBlocking;
 
-        protected override bool ClosesOnNavigationByDefault => Layers.CloseOnNavigation;
-
         // On screen in any of three ways: as the dialog, in a drawer on a phone, or as a sheet of the ModalStack
         protected override bool IsOnScreen => IsVisible || _shownInDrawer || ModalStack.IsStacked(this);
 
+        // A dialog has no close button of its own and answers "cancel" when it is hidden.
+        protected override bool IsDismissible => CanLightDismiss || WillShowCloseButton || _modal.classList.contains("tss-dialog");
+
         /// <summary>
-        /// Shows the embedded.
+        /// Returns the modal as a part of the page, without the close button and the overlay behind it, for placing in a layout.
         /// </summary>
         public IComponent ShowEmbedded()
         {
             WillShowCloseButton = false;
             _modal.classList.add("tss-embedded");
+
+            // Part of the page now, not a dialog over it
+            _modal.setAttribute("role", "group");
+            _modal.removeAttribute("aria-modal");
+            NameDialog(_modal, _modalHeaderContents, _modalContent);
 
             // A perched avatar hangs above a floating modal, where nothing clips it. Embedded, the
             // modal is just a box in someone else's layout and whatever hosts it usually does clip,
@@ -488,7 +485,17 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Applies the dark colour scheme to the component.
+        /// Dims the page with the light veil, whatever the theme's default is.
+        /// </summary>
+        public Modal Light()
+        {
+            IsDark = false;
+            _contentHtml.classList.add("tss-light");
+            return this;
+        }
+
+        /// <summary>
+        /// Dims the page with the dark veil, whatever the theme's default is.
         /// </summary>
         public Modal Dark()
         {
@@ -524,7 +531,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Shows the at.
+        /// Opens the modal at a distance from the window's edges; an edge left null is free. On a phone it opens as a drawer if
+        /// <c>DrawerOnMobile</c> is set.
         /// </summary>
         public void ShowAt(UnitSize fromTop = null, UnitSize fromLeft = null, UnitSize fromRight = null, UnitSize fromBottom = null)
         {
@@ -561,13 +569,14 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Shows the async.
+        /// Opens the modal and returns a task that completes when it is closed.
         /// </summary>
         public Task ShowAsync()
         {
             var tcs = new TaskCompletionSource<bool>();
 
-            OnHide((_) => tcs.SetResult(true));
+            // Only this showing's: the handler stays subscribed, and a modal shown again hides again
+            OnHide((_) => tcs.TrySetResult(true));
             Show();
 
             return tcs.Task;
@@ -606,7 +615,7 @@ namespace Tesserae
             if (_drawer is null)
             {
                 //The modal brings its own header, close button and padding, so the sheet draws none of them
-                _drawer = new Drawer().NoHeader().NoContentPadding().CloseOnNavigation(false); //the modal answers for both
+                _drawer = new Drawer().NoHeader().NoContentPadding();
 
                 _drawer.OnHide(_ =>
                 {
@@ -622,12 +631,14 @@ namespace Tesserae
 
             _drawer.CanLightDismiss  = dismissible;
             _drawer.CanDragToDismiss = dismissible;
+            _drawer.KeepOnNavigation(IsRouted || KeepsOnNavigation || !IsDismissible); //The modal answers for both
 
             _modal.classList.remove("tss-modal-animate");
             _modal.classList.add("tss-modal-in-drawer");
             _drawer.Content = Raw(_modal);
 
             RememberFocus(_modal);
+            NameSelf();
 
             _shownInDrawer = true;
             _drawer.Show();
@@ -653,11 +664,14 @@ namespace Tesserae
             _modal.style.transform = "translate(0px,0px)";
             if (AnimateOnShow) _modal.classList.add("tss-modal-animate");
             RememberFocus(_modal);
+            NameSelf();
             base.Show();
             _modal.focus(); // 2020-05-01 DWR: We need to put focus into the modal container in order to pick up keypresses
             _observable.Value = true;
             RaiseOnShow();
         }
+
+        private void NameSelf() => NameDialog(_modal, _modalHeaderContents, _modalContent, describe: _modal.classList.contains("tss-dialog"));
 
         /// <summary>
         /// Registers a callback invoked when the hide event fires.
@@ -747,10 +761,9 @@ namespace Tesserae
         {
             var trap = new FocusTrap(_contentHtml);
 
-            if (WillShowCloseButton)
-            {
-                trap.TrapEscape(() => OnCloseClick(null));
-            }
+            // Escape does what the close button does, so only while there is one to do it
+            trap.TrapEscape(() => OnCloseClick(null), () => WillShowCloseButton);
+
             return trap.Render();
         }
 
@@ -818,7 +831,7 @@ namespace Tesserae
             public double Y;
 
             /// <summary>
-            /// Configures the component to from.
+            /// Reads a CSS <c>translate(…)</c> in pixels back into a point.
             /// </summary>
             public static TranslationPoint From(string translation)
             {
@@ -830,12 +843,13 @@ namespace Tesserae
                 catch
                 {
                     var m = regexShort.Match(translation);
-                    return new TranslationPoint(double.Parse(m.Groups[1].Value), double.Parse(m.Groups[1].Value));
+                    return new TranslationPoint(double.Parse(m.Groups[1].Value)); // translate(x) leaves y at 0
                 }
             }
 
             /// <summary>
-            /// Configures the component to to.
+            /// Writes the translation back as CSS, kept within the window so that an element of this size cannot be dragged out of
+            /// sight.
             /// </summary>
             public string To(DOMRect rect)
             {

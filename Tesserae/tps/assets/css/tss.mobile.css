@@ -86,7 +86,7 @@ body.tss-mobile .tss-navbar .tss-navbar-drawer:not(.tss-collapse) {
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(0, 0, 0, 0.45);
+    background: var(--tss-overlay-veil, var(--tss-overlay-light));
     z-index: 1000;
     opacity: 0;
     pointer-events: none;
@@ -244,6 +244,45 @@ body.tss-mobile .tss-commandbar {
 body.tss-mobile .tss-panel {
     width: 100vw !important;
     max-width: 100vw !important;
+    /* Large and ExtraLarge are held off the far edge, which on a phone put the whole panel outside the screen */
+    left: 0 !important;
+    right: 0 !important;
+}
+
+/* ─── TutorialModal — the help above the content, not beside it ─────────── */
+/* Its two columns are sized for a dialog 800px wide: side by side, the help took the phone's width and the form next to
+   it was cut off. Stacked, they scroll as one page. */
+body.tss-mobile .tss-tutorial-modal .tss-stack:has(> .tss-tutorial-modal-explanation) {
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    height: auto !important;
+}
+
+body.tss-mobile .tss-tutorial-modal .tss-tutorial-modal-explanation {
+    width: 100% !important;
+    height: auto !important;
+    padding: 20px 20px 16px 20px !important;
+    flex-shrink: 0;
+}
+
+/* The picture decorates the help, and the form needs the room more */
+body.tss-mobile .tss-tutorial-modal .tss-tutorial-modal-explanation > .tss-stack > :nth-child(n+3) {
+    display: none !important;
+}
+
+body.tss-mobile .tss-tutorial-modal .tss-tutorial-modal-help {
+    padding: 0 !important;
+}
+
+body.tss-mobile .tss-tutorial-modal .tss-tutorial-modal-content {
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+}
+
+body.tss-mobile .tss-tutorial-modal .tss-tutorial-modal-content > .tss-stack:first-child {
+    height: auto !important;
+    padding: 16px 20px 0 20px !important;
 }
 
 /* ─── Modal / Dialog — full width on small screens ──────────────────────── */
@@ -506,6 +545,11 @@ body.tss-mobile .tss-commandpalette-shortcut,
 body.tss-mobile .tss-commandpalette-shortcuts,
 body.tss-mobile .tss-omniresult-modal-shortcuts {
     display: none !important;
+}
+
+/* Except in the sheet that lists them: a ShortcutGuide without its keys says nothing, and a tablet may have a keyboard */
+body.tss-mobile .tss-shortcut-guide .tss-kbd-shortcut {
+    display: inline-flex !important;
 }
 
 body.tss-mobile .tss-sidebar-btn-open > .tss-btn.tss-sidebar-btn-has-shortcut,

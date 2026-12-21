@@ -14,10 +14,6 @@ body.tss-theme-rechenwerk .tss-carousel-viewport {
     border-radius: 0;
 }
 
-body.tss-theme-rechenwerk .tss-carousel-track {
-    transition: transform 240ms steps(6);
-}
-
 body.tss-theme-rechenwerk .tss-carousel-nav {
     box-sizing: border-box;
     width: 34px;
@@ -102,7 +98,6 @@ body.tss-theme-rechenwerk .tss-carousel-indicator:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    body.tss-theme-rechenwerk .tss-carousel-track,
     body.tss-theme-rechenwerk .tss-carousel-nav {
         transition: none;
     }

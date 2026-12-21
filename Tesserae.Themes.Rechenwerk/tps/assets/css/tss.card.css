@@ -15,8 +15,8 @@ body.tss-theme-rechenwerk .tss-card-container {
 }
 
 body.tss-theme-rechenwerk .tss-card {
-    height: calc(100% - 6px);
-    width: calc(100% - 6px);
+    height: 100%;
+    width: 100%;
     background: rgb(var(--tss-secondary-background-color-root));
     border: 2px solid rgb(var(--tss-default-border-color-root));
     border-radius: 0;

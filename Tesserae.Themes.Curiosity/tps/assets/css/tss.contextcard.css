@@ -27,7 +27,7 @@ body.tss-theme-curiosity .tss-contextcard-clickable:active {
     border-color: var(--tss-default-foreground-color);
 }
 
-body.tss-theme-curiosity .tss-contextcard-clickable:focus-visible {
+body.tss-theme-curiosity .tss-contextcard:has(> .tss-contextcard-text:focus-visible) {
     outline: 2px solid var(--tss-default-foreground-color);
     outline-offset: 2px;
 }

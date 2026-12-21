@@ -106,11 +106,14 @@ namespace Tesserae
         /// Should be called after all items have been added.
         /// </summary>
         /// <param name="itemOrder">An array of identifiers in the desired order.</param>
-        public void LoadSorting(string[] itemOrder)
+        /// <returns>The current instance.</returns>
+        public SortableStack LoadSorting(string[] itemOrder)
         {
             _itemOrder = itemOrder.ToList();
 
             Refresh();
+
+            return this;
         }
         private void Refresh()
         {
@@ -129,9 +132,11 @@ namespace Tesserae
         /// Adds a sorting change event handler.
         /// </summary>
         /// <param name="onSortingChanged">The event handler action.</param>
-        public void OnSortingChanged(Action<string[]> onSortingChanged)
+        /// <returns>The current instance.</returns>
+        public SortableStack OnSortingChanged(Action<string[]> onSortingChanged)
         {
             _onSortingChanged = onSortingChanged;
+            return this;
         }
 
         /// <summary>Gets or sets the background color.</summary>

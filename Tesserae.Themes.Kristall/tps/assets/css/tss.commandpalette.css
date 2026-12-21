@@ -8,14 +8,6 @@
    names are small grey captions in their own case.
    ========================================================================== */
 
-body.tss-theme-kristall .tss-commandpalette-overlay {
-    background: rgba(0, 0, 0, 0.08);
-}
-
-body.tss-theme-kristall.tss-dark-mode .tss-commandpalette-overlay {
-    background: rgba(0, 0, 0, 0.3);
-}
-
 body.tss-theme-kristall .tss-commandpalette-animator {
     border: 0;
     border-radius: var(--tss-kr-r-sheet);

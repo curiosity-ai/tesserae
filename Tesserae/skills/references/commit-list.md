@@ -53,11 +53,11 @@ Set the row options **before** adding commits; they are read when a row is drawn
 - `.OnOpen(Action<CommitListEntry>)` — the title or id was opened (also with `Href`, except a modified click).
 - `.AuthorHref(Func<…, string>)` — the author's name a link.
 - `.BrowseHref(Func<…, string>)` / `.OnBrowse(Action<…>)` — the browse-at-this-commit action.
-- `.OnCopy(Action<…>)` — after the full id was copied (the button flashes a check by itself).
+- `.OnCopy(Action<…>)` — after the full id was copied (the button shows a check, or a cross when the browser refused, by itself; the callback runs only after a copy that worked).
 - `.LoadMore(Func<Task<IEnumerable<CommitListEntry>>> next, bool onScroll = false)` / `.NoMore()`.
 - `.Header(IComponent)` — a branch picker or a path filter above the list.
 - `.Now(DateTime)`, `.TimeFormatter(Func<DateTime, string>)`, `.GroupTitle(Func<DateTime, string>)` — the clock and the wording.
-- `.EmptyMessage(text)`; `.Items` — the commits in display order.
+- `.EmptyMessage(text)` / `.WithEmptyMessage(Func<IComponent>)` (an `EmptyState`); `.Items` — the commits in display order.
 
 ## Example: paged history
 

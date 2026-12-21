@@ -6,7 +6,7 @@
    ========================================================================== */
 
 body.tss-theme-curiosity .tss-textbox.tss-textarea {
-    border-radius: 0;
+    border-radius: var(--tss-cur-input-radius);
     padding: 10px 16px;
     line-height: 1.5;
 }

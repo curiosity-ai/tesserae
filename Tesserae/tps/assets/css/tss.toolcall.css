@@ -62,6 +62,20 @@
     font-size: 12px;
 }
 
+.tss-toolcall-running > .tss-toolcall-header > .tss-toolcall-icon {
+    background: transparent;
+}
+
+.tss-toolcall-running > .tss-toolcall-header > .tss-toolcall-icon > .tss-spinner {
+    width: 14px;
+    height: 14px;
+}
+
+.tss-toolcall-failed > .tss-toolcall-header > .tss-toolcall-icon,
+.tss-toolcall-failed > .tss-toolcall-header > .tss-toolcall-text {
+    color: var(--tss-danger-background-color);
+}
+
 .tss-toolcall-text {
     flex: 1;
     overflow: hidden;
@@ -292,9 +306,21 @@
     background: var(--tss-default-background-hover-color);
 }
 
-.tss-toolsused-header:focus-visible {
+/* The text is the button (see ToolCall), but the ring goes round what the reader sees as one: the chip. */
+.tss-toolcall-header:has(> .tss-toolcall-text:focus-visible),
+.tss-toolsused-header:has(> .tss-toolsused-text:focus-visible) {
     outline: 2px solid var(--tss-primary-background-color);
     outline-offset: 1px;
+}
+
+/* Rows of a list are flush with its clipped edge, so their ring goes inside. */
+.tss-toolsused-inline-list > .tss-toolcall > .tss-toolcall-header:has(> .tss-toolcall-text:focus-visible) {
+    outline-offset: -2px;
+}
+
+.tss-toolcall-header > .tss-toolcall-text:focus-visible,
+.tss-toolsused-header > .tss-toolsused-text:focus-visible {
+    outline: none;
 }
 
 .tss-toolsused-text > span{
@@ -317,8 +343,11 @@
 
 .tss-toolsused-text {
     flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-weight: var(--tss-font-weight-medium, 500);
-    text-wrap: nowrap;
+    white-space: nowrap;
 }
 
 .tss-toolsused-progress {
@@ -512,6 +541,12 @@
     background: var(--tss-default-background-hover-color);
 }
 
+.tss-toolsused-list-row:focus-visible,
+.tss-toolsused-back:focus-visible {
+    outline: 2px solid var(--tss-primary-background-color);
+    outline-offset: -2px;
+}
+
 .tss-toolsused-list-icon {
     display: flex;
     align-items: center;
@@ -574,6 +609,9 @@
 }
 
 .tss-toolcallinspect-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     font-size: 10px;
     font-weight: var(--tss-font-weight-semibold, 600);
     letter-spacing: 0.04em;
@@ -587,6 +625,16 @@
 
 .tss-toolcallinspect-label:not(:first-child) {
     padding-top: 8px;
+}
+
+/* Lower than its text is tall, plus the gap under it: the label keeps its height */
+.tss-toolcallinspect-label .tss-btn.tss-toolcallinspect-copy {
+    min-width: 0;
+    width: 24px;
+    height: 22px;
+    margin: -4px 0;
+    padding: 0;
+    font-size: 12px;
 }
 
 /* Capped so the arguments never crowd out the response; the modal rules below tighten this to

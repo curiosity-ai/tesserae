@@ -24,10 +24,14 @@ scope with `using static Tesserae.UI;`.
 - `.LightDismiss()` / `.NoLightDismiss()` — tap outside to close (on by default).
 - `.NoDragToDismiss()` / `.CanDragToDismiss` — pulling the handle down closes it (on by default).
 - `.HideCloseButton()`, `.NoHeader()` (handle only), `.NoContentPadding()`.
+- `.Dark()` / `.Light()` — the veil over the page, see `modal.md`.
 - `.Show()` / `.Hide(Action onHidden = null)` / `.OnHide(...)`; two-way bindable
   (`IBindableComponent<bool>`), like `Panel`.
 - `.RouteAs(key)` — part of the URL: Back closes it, a refresh or a link reopens it; `Router.RegisterLayer(key, value => ...)` for one built from a value. See `routing.md`.
-- `.CloseOnNavigation(bool = true)` — close when the user goes to another page; `Layers.CloseOnNavigation = true` at startup does it for every modal, dialog, panel and drawer.
+- `.KeepOnNavigation()` — stay open on Back and on a link to another page, in an app that set `Layers.CloseOnNavigation` (see `layer.md`).
+
+The sheet takes the focus as it opens, Tab stays inside it, Escape closes it whenever it can be dismissed at all, and the
+focus returns to what opened it.
 
 ## A Modal that becomes a drawer on mobile
 

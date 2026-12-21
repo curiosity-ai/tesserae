@@ -18,3 +18,18 @@
 .tss-basiclist > .tss-stack{
     overflow-x: hidden;
 }
+
+/* The scrolling part is one page tall by itself and grows to the height the list is given, so a list taller than a
+   page has no blank space under its rows. */
+.tss-virtualizedlist {
+    display: flex;
+    flex-direction: column;
+}
+
+.tss-virtualizedlist > .tss-basiclist {
+    display: block;
+    flex: 1 1 auto;
+    min-height: 0;
+    /* The spacers keep the scroll position while pages are swapped; the browser's own anchoring would move it again. */
+    overflow-anchor: none;
+}

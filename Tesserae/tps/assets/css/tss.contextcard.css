@@ -35,6 +35,16 @@
     background: var(--tss-default-background-hover-color);
 }
 
+/* The text is what has the focus, and the ring goes around the card it opens */
+.tss-contextcard:has(> .tss-contextcard-text:focus-visible) {
+    outline: 2px solid var(--tss-primary-background-color);
+    outline-offset: 1px;
+}
+
+.tss-contextcard > .tss-contextcard-text:focus-visible {
+    outline: none;
+}
+
 .tss-contextcard-icon {
     display: flex;
     align-items: center;

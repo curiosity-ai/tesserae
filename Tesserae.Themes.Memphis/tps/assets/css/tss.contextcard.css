@@ -39,7 +39,7 @@ body.tss-theme-memphis .tss-contextcard-clickable:active {
     box-shadow: 0 0 0 0 var(--tss-mp-cc-cast);
 }
 
-body.tss-theme-memphis .tss-contextcard-clickable:focus-visible {
+body.tss-theme-memphis .tss-contextcard:has(> .tss-contextcard-text:focus-visible) {
     outline: 3px solid var(--tss-mp-focus);
     outline-offset: 3px;
 }

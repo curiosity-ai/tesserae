@@ -4,7 +4,7 @@
 .tss-barlist {
     --tss-barlist-thickness: 6px;
     --tss-barlist-label-width: minmax(0, 1fr);
-    --tss-barlist-track: var(--tss-colors-neutral-200);
+    --tss-barlist-track: var(--tss-progress-background-color);
 
     display: grid;
     grid-template-columns: var(--tss-barlist-label-width) minmax(60px, 0.6fr) max-content;
@@ -24,7 +24,7 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    font-size: var(--tss-font-size-medium);
+    font-size: var(--tss-font-size-small);
     color: var(--tss-default-foreground-color);
 }
 
@@ -44,7 +44,7 @@
 .tss-barlist-value {
     text-align: right;
     white-space: nowrap;
-    font-size: var(--tss-font-size-medium);
+    font-size: var(--tss-font-size-small);
     font-variant-numeric: tabular-nums;
     color: var(--tss-default-foreground-color);
 }

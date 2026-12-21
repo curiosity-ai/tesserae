@@ -723,7 +723,7 @@ namespace Tesserae.Tests.Samples
             var box   = VStack().WS().MaxWidth(720.px());
             var width = TextBlock("720px").Small().Foreground(Theme.Secondary.Foreground);
 
-            var slider = Slider(val: 720, min: 200, max: 720, step: 10).WS().OnInput((s, _) =>
+            var slider = Slider(val: 720, min: 200, max: 720, step: 10).AriaLabel("Row width").WS().OnInput((s, _) =>
             {
                 box.MaxWidth(s.Value.px());
                 width.Text = s.Value + "px";

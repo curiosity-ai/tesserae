@@ -1,6 +1,7 @@
 using System;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -76,6 +77,7 @@ namespace Tesserae
             _spinner = Spinner.Ring();
 
             _container = Div(Att("tss-progressring", role: "progressbar"));
+            _container.setAttribute("aria-label",    "Progress".t());
             _container.setAttribute("aria-valuenow", "0");
             _container.setAttribute("aria-valuemin", "0");
             _container.setAttribute("aria-valuemax", _max.ToString());
@@ -107,6 +109,13 @@ namespace Tesserae
             }
         }
 
+        /// <summary>Moves the ring to <paramref name="value"/>, between 0 and <see cref="Max"/>, and ends an indeterminate wait.</summary>
+        public ProgressRing SetValue(double value)
+        {
+            Value = value;
+            return this;
+        }
+
         /// <summary>Gets or sets the maximum value (default 100).</summary>
         public double Max
         {
@@ -132,7 +141,8 @@ namespace Tesserae
         {
             _indeterminate = value;
             _container.UpdateClassIf(_indeterminate, "tss-progressring-indeterminate");
-            _container.removeAttribute("aria-valuenow");
+            if (_indeterminate) _container.removeAttribute("aria-valuenow");
+            else _container.setAttribute("aria-valuenow", _value.ToString());
             return this;
         }
 
@@ -140,7 +150,7 @@ namespace Tesserae
         public ProgressRing Label(string text)
         {
             _label.innerText = text ?? string.Empty;
-            _container.setAttribute("aria-label", text ?? string.Empty);
+            _container.setAttribute("aria-label", string.IsNullOrWhiteSpace(text) ? "Progress".t() : text);
             return this;
         }
 

@@ -46,7 +46,7 @@ body.tss-theme-stratus .tss-chart svg > line {
     stroke: var(--tss-default-separator-color);
 }
 
-body.tss-theme-stratus .tss-chart linearGradient stop,
+body.tss-theme-stratus .tss-areachart linearGradient stop,
 body.tss-theme-stratus .tss-sparkline linearGradient stop {
     stop-opacity: 0.16;
 }

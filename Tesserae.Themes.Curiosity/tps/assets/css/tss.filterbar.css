@@ -1,0 +1,31 @@
+/* ==========================================================================
+   Curiosity theme - FilterBar
+   --------------------------------------------------------------------------
+   A filter chip is a token, so it is the theme's square plate already. The
+   field name keeps the label voice (mono, uppercase); the value is the
+   user's own data, a name or a folder, so it is set in the text face as it
+   was written. Focus is the ink ring, inside the plate.
+   ========================================================================== */
+
+body.tss-theme-curiosity .tss-token.tss-chip.tss-filterbar-item {
+    font-size: var(--tss-font-size-small);
+}
+
+body.tss-theme-curiosity .tss-filterbar-item-field {
+    font-size: var(--tss-font-size-xsmall);
+    opacity: 1;
+    color: var(--tss-secondary-foreground-color);
+}
+
+body.tss-theme-curiosity .tss-filterbar-item-value {
+    font-family: var(--tss-sansserif-font-family);
+}
+
+body.tss-theme-curiosity .tss-filterbar-item button:hover {
+    background: var(--tss-default-background-active-color);
+}
+
+body.tss-theme-curiosity .tss-filterbar-item button:focus-visible {
+    outline: 2px solid var(--tss-default-foreground-color);
+    outline-offset: -2px;
+}

@@ -2,6 +2,7 @@ using System;
 using Transpose;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -49,6 +50,15 @@ namespace Tesserae
         {
             InnerElement = Div(Att("tss-jsonviewer", role: "tree"));
             InnerElement.addEventListener("keydown", e => OnKeyDown((KeyboardEvent)e));
+
+            //A row focused with the pointer becomes the tab stop too, so collapsing the branch that held the old one
+            //does not leave the tree without any.
+            InnerElement.addEventListener("focusin", e =>
+            {
+                var row = e.target?.As<HTMLElement>().closest(TreeItems)?.As<HTMLElement>();
+
+                if (row is object) MakeTabStop(row);
+            });
 
             if (json is object) Json(json);
         }
@@ -188,6 +198,10 @@ namespace Tesserae
 
             if (!_hasValue) return;
 
+            //A tree holds tree items only, so a document that did not parse is not one.
+            if (_error is object) InnerElement.removeAttribute("role");
+            else                  InnerElement.setAttribute("role", "tree");
+
             if (_error is object)
             {
                 InnerElement.appendChild(Div(Att("tss-jsonviewer-error", role: "alert", text: "Invalid JSON: " + _error)));
@@ -250,7 +264,7 @@ namespace Tesserae
             }
             else
             {
-                row.appendChild(ScalarElement(value));
+                row.appendChild(ScalarElement(node));
             }
 
             if (_copyable) row.appendChild(CopyButton(value));
@@ -305,13 +319,23 @@ namespace Tesserae
             if (_showMore)
             {
                 var batch  = Math.Min(remaining, _maxChildren);
-                var button = Button(Att("tss-jsonviewer-more-button", type: "button", text: "Show " + batch.ToString("n0") + " more (" + remaining.ToString("n0") + " left)"));
+                var button = Button(Att("tss-jsonviewer-more-button", type: "button", role: "treeitem", text: "Show " + batch.ToString("n0") + " more (" + remaining.ToString("n0") + " left)"));
+
+                button.tabIndex = -1;
+                button.setAttribute("aria-level", (node.Level + 1).ToString());
 
                 button.addEventListener("click", e =>
                 {
                     e.stopPropagation();
+
+                    var hadFocus = document.activeElement == button;
+                    var previous = more.previousElementSibling;
+
                     more.remove();
                     AppendChildren(node);
+
+                    //The button is gone: focus goes on to the first of the rows it brought.
+                    if (hadFocus) previous?.nextElementSibling?.querySelector(TreeItems)?.As<HTMLElement>().focus();
                 });
 
                 more.appendChild(button);
@@ -324,8 +348,9 @@ namespace Tesserae
             node.Children.appendChild(more);
         }
 
-        private HTMLElement ScalarElement(object value)
+        private HTMLElement ScalarElement(Node node)
         {
+            var value = node.Value;
             var kind = Kind(value);
             var text = kind == "string" ? Quote(Script.Write<string>("{0}", value)) : Script.Write<string>("JSON.stringify({0})", value);
 
@@ -346,15 +371,20 @@ namespace Tesserae
             element.textContent = cut;
             element.classList.add("tss-jsonviewer-truncated");
             element.title = "Click to show all " + (full.Length - 2).ToString("n0") + " characters";
-            element.addEventListener("click", e =>
-            {
-                e.stopPropagation();
 
+            node.ToggleText = () =>
+            {
                 var isCut = element.classList.contains("tss-jsonviewer-truncated");
 
                 element.textContent = isCut ? full : cut;
                 element.classList.toggle("tss-jsonviewer-truncated", !isCut);
                 element.title = isCut ? "Click to shorten" : "Click to show all " + (full.Length - 2).ToString("n0") + " characters";
+            };
+
+            element.addEventListener("click", e =>
+            {
+                e.stopPropagation();
+                node.ToggleText();
             });
 
             return element;
@@ -362,22 +392,21 @@ namespace Tesserae
 
         private static HTMLElement CopyButton(object value)
         {
-            var button = Button(Att("tss-jsonviewer-copy", type: "button", title: "Copy value", ariaLabel: "Copy value"), I(UIcons.Copy));
+            var button = Button(Att("tss-jsonviewer-copy", type: "button", title: "Copy value".t(), ariaLabel: "Copy value".t()), I(UIcons.Copy));
 
             button.tabIndex = -1;
             button.addEventListener("click", e =>
             {
                 e.stopPropagation();
-
-                var text = Kind(value) == "string"
-                    ? Script.Write<string>("{0}", value)
-                    : Script.Write<string>("JSON.stringify({0}, null, 2)", value);
-
-                Clipboard.Copy(text, showMessage: true, customMessage: "Copied");
+                CopyFeedback.CopyAsync(button, TextOf(value)).FireAndForget();
             });
 
             return button;
         }
+
+        private static string TextOf(object value) => Kind(value) == "string"
+            ? Script.Write<string>("{0}", value)
+            : Script.Write<string>("JSON.stringify({0}, null, 2)", value);
 
         private static bool IsFromInteractiveChild(Event e)
         {
@@ -392,11 +421,25 @@ namespace Tesserae
 
         private void OnKeyDown(KeyboardEvent e)
         {
-            var row = e.target?.As<HTMLElement>().closest(".tss-jsonviewer-row")?.As<HTMLElement>();
+            var row = e.target?.As<HTMLElement>().closest(TreeItems)?.As<HTMLElement>();
 
             if (row is null) return;
 
-            var node = Script.Write<Node>("{0}.tssJsonNode", row);
+            //Null on a "Show more" button, which is a stop on the way down the tree like any row.
+            var node = Script.Write<Node>("{0}.tssJsonNode || null", row);
+
+            if ((e.ctrlKey || e.metaKey) && (e.key == "c" || e.key == "C"))
+            {
+                var selection = window.getSelection();
+
+                //With text selected, that is what the keys copy.
+                if (!_copyable || node is null || (selection is object && !selection.isCollapsed)) return;
+
+                CopyFeedback.CopyAsync(row.querySelector(".tss-jsonviewer-copy").As<HTMLElement>(), TextOf(node.Value)).FireAndForget();
+                e.preventDefault();
+
+                return;
+            }
 
             switch (e.key)
             {
@@ -406,27 +449,33 @@ namespace Tesserae
                 case "End":       FocusAt(-1); break;
 
                 case "ArrowRight":
-                    if (node.Children is null) return;
+                    if (node?.Children is null) return;
                     if (!node.Expanded) SetExpanded(node, true);
                     else Move(row, +1);
                     break;
 
                 case "ArrowLeft":
-                    if (node.Children is object && node.Expanded)
+                    if (node?.Children is object && node.Expanded)
                     {
                         SetExpanded(node, false);
                     }
                     else
                     {
-                        var parent = node.Element.parentElement?.closest(".tss-jsonviewer-node")?.querySelector(".tss-jsonviewer-row")?.As<HTMLElement>();
-                        if (parent is object) Focus(row, parent);
+                        var parent = (node is object ? node.Element.parentElement : row.parentElement)?.closest(".tss-jsonviewer-node")?.querySelector(".tss-jsonviewer-row")?.As<HTMLElement>();
+                        parent?.focus();
                     }
                     break;
 
                 case "Enter":
                 case " ":
-                    if (node.Children is null) return;
-                    SetExpanded(node, !node.Expanded);
+                    if (node is null) return;
+
+                    //A key pressed on the row's copy button is the button's.
+                    if (e.target != row) return;
+
+                    if (node.Children is object)         SetExpanded(node, !node.Expanded);
+                    else if (node.ToggleText is object)  node.ToggleText();
+                    else return;
                     break;
 
                 default: return;
@@ -436,14 +485,17 @@ namespace Tesserae
         }
 
         /// <summary>The rows on screen, in order: a row inside a closed container is not displayed, so it has no offsetParent.</summary>
-        private HTMLElement[] VisibleRows() => Script.Write<HTMLElement[]>("Array.prototype.filter.call({0}.querySelectorAll('.tss-jsonviewer-row'), function(r) { return r.offsetParent !== null; })", InnerElement);
+        //What the arrow keys stop at: the rows, and the button that shows the rest of a long branch.
+        private const string TreeItems = ".tss-jsonviewer-row, .tss-jsonviewer-more-button";
+
+        private HTMLElement[] VisibleRows() => Script.Write<HTMLElement[]>("Array.prototype.filter.call({0}.querySelectorAll({1}), function(r) { return r.offsetParent !== null; })", InnerElement, TreeItems);
 
         private void Move(HTMLElement from, int delta)
         {
             var rows  = VisibleRows();
             var index = Array.IndexOf(rows, from) + delta;
 
-            if (index >= 0 && index < rows.Length) Focus(from, rows[index]);
+            if (index >= 0 && index < rows.Length) rows[index].focus();
         }
 
         private void FocusAt(int index)
@@ -452,18 +504,19 @@ namespace Tesserae
 
             if (rows.Length == 0) return;
 
-            var current = InnerElement.querySelector(".tss-jsonviewer-row[tabindex='0']")?.As<HTMLElement>();
-
-            Focus(current, index < 0 ? rows[rows.Length - 1] : rows[index]);
+            (index < 0 ? rows[rows.Length - 1] : rows[index]).focus();
         }
 
         //Roving tab stop: the tree is one stop in the page's tab order, on the row that last had focus.
-        private static void Focus(HTMLElement from, HTMLElement to)
+        private void MakeTabStop(HTMLElement row)
         {
-            if (from is object) from.tabIndex = -1;
+            if (row.tabIndex == 0) return;
 
-            to.tabIndex = 0;
-            to.focus();
+            var current = InnerElement.querySelector("[role='treeitem'][tabindex='0']")?.As<HTMLElement>();
+
+            if (current is object) current.tabIndex = -1;
+
+            row.tabIndex = 0;
         }
 
         // ----------------------------------------------------------------------------------------
@@ -509,6 +562,9 @@ namespace Tesserae
             public HTMLElement Children { get; set; }
             public bool        Expanded { get; set; }
             public int         Shown    { get; set; }
+
+            //Shows the whole of a string that was cut short, or cuts it again; null for any other value.
+            public Action      ToggleText { get; set; }
         }
     }
 }

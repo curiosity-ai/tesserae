@@ -30,7 +30,7 @@ body.tss-theme-washi .tss-contextcard-menu-open:hover {
     transform: none;
 }
 
-body.tss-theme-washi .tss-contextcard-clickable:focus-visible {
+body.tss-theme-washi .tss-contextcard:has(> .tss-contextcard-text:focus-visible) {
     outline: 1.5px solid var(--tss-wa-thread);
     outline-offset: 2px;
 }

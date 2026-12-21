@@ -20,7 +20,10 @@
 .tss-detailsgrid-row {
     display: flex;
     align-items: baseline;
-    gap: 12px;
+    /* Where the label column leaves the value less than its basis, the value goes under the label instead of
+       being squeezed away. */
+    flex-wrap: wrap;
+    gap: 0 12px;
     box-sizing: border-box;
     min-width: 0;
     padding: 9px 14px;
@@ -35,6 +38,7 @@
     flex-grow: 0;
     flex-shrink: 0;
     width: var(--tss-detailsgrid-label-width);
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -46,7 +50,7 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 6px;
-    flex-grow: 1;
+    flex: 1 1 88px;
     min-width: 0;
 }
 
@@ -111,6 +115,7 @@
 .tss-detailsgrid-stacked.tss-detailsgrid-multicolumn .tss-detailsgrid-row {
     display: flex;
     flex-direction: column;
+    flex-wrap: nowrap;
     align-items: stretch;
     gap: 2px;
     padding: 0;
@@ -128,6 +133,7 @@
 }
 
 .tss-detailsgrid-stacked .tss-detailsgrid-value {
+    flex: 0 1 auto;
     font-size: var(--tss-font-size-medium);
     line-height: 20px;
     color: var(--tss-default-foreground-color);

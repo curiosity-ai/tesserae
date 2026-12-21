@@ -47,8 +47,10 @@ body.tss-theme-zeitung .tss-detailslist-list-item-container:hover {
     background-color: var(--tss-zt-tint);
 }
 
-body.tss-theme-zeitung .tss-detailslist-list-item-container.tss-selected,
-body.tss-theme-zeitung .tss-detailslist-list-item-container.tss-detailslist-selected {
-    background-color: var(--tss-zt-tint-strong);
-    box-shadow: inset 3px 0 0 var(--tss-zt-red);
+/* A selected row, here and in a DataTable (tss.rowselection.css draws it). */
+body.tss-theme-zeitung {
+    --tss-row-selected-background: var(--tss-zt-tint-strong);
+    --tss-row-selected-bar-color: var(--tss-zt-red);
+    --tss-selection-mark: var(--tss-zt-ink);
+    --tss-selection-dash: var(--tss-zt-paper);
 }

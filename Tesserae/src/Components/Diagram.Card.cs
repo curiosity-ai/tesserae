@@ -72,6 +72,7 @@ namespace Tesserae
                 public string Key    { get; }
             }
 
+            /// <summary>Initializes a card with a title and what it stands for (<see cref="CardKind"/>).</summary>
             public Card(string title, DiagramCardKind kind = DiagramCardKind.Default)
             {
                 _title = title ?? "";

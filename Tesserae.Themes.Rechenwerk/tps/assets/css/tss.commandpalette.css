@@ -17,12 +17,7 @@
    so its cursor is a yellow bar down its edge inside an ink frame.
    ========================================================================== */
 
-body.tss-theme-rechenwerk .tss-commandpalette-overlay {
-    background: var(--tss-overlay-light);
-}
-
 body.tss-theme-rechenwerk.tss-dark-mode .tss-commandpalette-overlay {
-    background: var(--tss-overlay-dark);
     background-image: var(--tss-rw-scanlines);
 }
 

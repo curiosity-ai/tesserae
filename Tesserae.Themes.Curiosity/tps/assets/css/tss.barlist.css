@@ -1,0 +1,18 @@
+/* ==========================================================================
+   Curiosity theme - BarList and TargetBar
+   --------------------------------------------------------------------------
+   A bar is a data mark, and data marks are square. The value is the mono
+   figure every other number in the theme is.
+   ========================================================================== */
+
+body.tss-theme-curiosity .tss-barlist-track,
+body.tss-theme-curiosity .tss-barlist-fill,
+body.tss-theme-curiosity .tss-targetbar-track,
+body.tss-theme-curiosity .tss-targetbar-fill,
+body.tss-theme-curiosity .tss-targetbar-marker {
+    border-radius: 0;
+}
+
+body.tss-theme-curiosity .tss-barlist-value {
+    font-family: var(--tss-monospace-font-family);
+}

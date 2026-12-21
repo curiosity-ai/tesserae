@@ -33,7 +33,7 @@ NavLink:
 - `.LinksAsync(Func<Task<NavLink[]>>)` — lazy-load children the first time the link is expanded
   (at once if it starts `.Expanded()`); until they arrive the branch shows a "Loading..." row with the
   toolkit's spinner (`spinner.md`).
-- `.OnSelected(handler)` / `.OnExpanded(handler)` — events.
+- `.OnSelect(handler)` (or `.OnSelected`, the same) / `.OnExpanded(handler)` — events.
 - `.Selected()`, `.Expanded()`, `.SelectedOrExpandedIf(bool)`, `.CanSelectAndExpand()`.
 - `.Icon` (icon class), `.Text` / `.SetText(...)`.
 

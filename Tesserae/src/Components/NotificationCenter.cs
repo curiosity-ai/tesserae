@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Transpose;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -76,7 +77,7 @@ namespace Tesserae
 
             _bellButton = Div(Att("tss-notif-bell"), I(UIcons.Bell), _badgeSpan);
             _bellButton.setAttribute("role",       "button");
-            _bellButton.setAttribute("aria-label", "Notifications");
+            _bellButton.setAttribute("aria-label", "Notifications".t());
             _bellButton.setAttribute("tabindex",   "0");
             _bellButton.addEventListener("click",   _ => OpenPanel());
             _bellButton.addEventListener("keydown", e =>
@@ -102,7 +103,7 @@ namespace Tesserae
             return this;
         }
 
-        /// <summary>Registers a callback for when all notifications are cleared.</summary>
+        /// <summary>Runs the callback when the user presses "Clear all". The button is only shown once there is a callback.</summary>
         public NotificationCenter OnClearAll(Action onClearAll)
         {
             _onClearAll += onClearAll;
@@ -135,12 +136,12 @@ namespace Tesserae
             {
                 _badgeSpan.innerText       = count > 99 ? "99+" : count.ToString();
                 _badgeSpan.style.display   = "block";
-                _bellButton.setAttribute("aria-label", $"Notifications ({count} unread)");
+                _bellButton.setAttribute("aria-label", t($"Notifications, {count} unread"));
             }
             else
             {
                 _badgeSpan.style.display = "none";
-                _bellButton.setAttribute("aria-label", "Notifications");
+                _bellButton.setAttribute("aria-label", "Notifications".t());
             }
         }
 
@@ -153,67 +154,96 @@ namespace Tesserae
             }
 
             // Single root stack that we mutate after loading
-            var rootStack = VStack().WS().HS().Gap(8.px())
-               .Children(VStack().S().AlignItems(ItemAlign.Center).JustifyContent(ItemJustify.Center).Children(Spinner()));
+            var rootStack = VStack().WS().HS().Gap(8.px());
 
-            _panel = Panel("Notifications")
+            _panel = Panel("Notifications".t())
                .Near()
                .Small()
                .LightDismiss()
                .Content(rootStack)
                .OnHide(_ => { _panel = null; });
 
+            Load(rootStack);
+
             _panel.Show();
+        }
 
-            if (_loadItems != null)
+        private void Load(Stack rootStack)
+        {
+            Fill(rootStack, VStack().S().AlignItems(ItemAlign.Center).JustifyContent(ItemJustify.Center).Children(Spinner()));
+
+            if (_loadItems != null) LoadAsync(rootStack).FireAndForget();
+        }
+
+        private async Task LoadAsync(Stack rootStack)
+        {
+            NotificationItem[] items;
+
+            try
             {
-                Task.Run(async () =>
-                {
-                    var items = await _loadItems();
-
-                    ClearChildren(rootStack.Render());
-
-                    if (items == null || items.Length == 0)
-                    {
-                        rootStack.Add(CreateEmptyState());
-                    }
-                    else
-                    {
-                        var listContainer = VStack().WS().Gap(8.px());
-                        RenderItems(items, listContainer);
-
-                        var toolbar = HStack().WS().AlignItems(ItemAlign.Center).Gap(8.px()).Children(
-                            TextBlock($"{items.Length} notification{(items.Length == 1 ? "" : "s")}").Small().Foreground(Theme.Secondary.Foreground).Grow(),
-                            Button("Mark all read").Link().Small().OnClick(() =>
-                            {
-                                foreach (var item in items) _onMarkRead?.Invoke(item.Id);
-                                _panel?.Hide();
-                            })
-                        );
-
-                        // Only offered when someone handles it, otherwise the items would reappear on the next open.
-                        if (_onClearAll != null)
-                        {
-                            toolbar.Add(Button("Clear all").Link().Small().OnClick(() =>
-                            {
-                                _onClearAll?.Invoke();
-                                ClearChildren(rootStack.Render());
-                                rootStack.Add(CreateEmptyState());
-                            }));
-                        }
-
-                        rootStack.Add(toolbar);
-                        rootStack.Add(listContainer);
-                    }
-                }).FireAndForget();
+                items = await _loadItems();
             }
+            catch (Exception ex)
+            {
+                console.error("Could not load the notifications: " + ex);
+
+                var message = "Could not load notifications".t();
+
+                Fill(rootStack, VStack().S().AlignItems(ItemAlign.Center).JustifyContent(ItemJustify.Center).Gap(12.px()).Children(
+                    TextBlock(message),
+                    Button("Retry".t()).Primary().OnClick(() =>
+                    {
+                        Load(rootStack);
+                        _panel?.FocusInto(); //The button that had the focus is gone
+                    })));
+
+                if (rootStack.Render().IsMounted()) Announcer.Announce(message, assertive: true);
+                return;
+            }
+
+            if (items == null || items.Length == 0)
+            {
+                Fill(rootStack, CreateEmptyState());
+                return;
+            }
+
+            var listContainer = VStack().WS().Gap(8.px());
+            RenderItems(items, listContainer);
+
+            var toolbar = HStack().WS().AlignItems(ItemAlign.Center).Gap(8.px()).Children(
+                TextBlock($"{items.Length} notification{(items.Length == 1 ? "" : "s")}").Small().Foreground(Theme.Secondary.Foreground).NoWrap().Grow(),
+                Button("Mark all read".t()).Link().Small().NoWrap().OnClick(() =>
+                {
+                    foreach (var item in items) _onMarkRead?.Invoke(item.Id);
+                    _panel?.Hide();
+                })
+            );
+
+            // Only offered when someone handles it, otherwise the items would reappear on the next open.
+            if (_onClearAll != null)
+            {
+                toolbar.Add(Button("Clear all".t()).Link().Small().NoWrap().OnClick(() =>
+                {
+                    _onClearAll?.Invoke();
+                    Fill(rootStack, CreateEmptyState());
+                }));
+            }
+
+            Fill(rootStack, toolbar, listContainer);
+        }
+
+        private static void Fill(Stack rootStack, params IComponent[] content)
+        {
+            ClearChildren(rootStack.Render());
+
+            foreach (var component in content) rootStack.Add(component);
         }
 
         private static IComponent CreateEmptyState()
         {
             return VStack().S().AlignItems(ItemAlign.Center).JustifyContent(ItemJustify.Center).Children(
                 Icon(UIcons.Bell, size: TextSize.XLarge).Foreground(Theme.Secondary.Foreground),
-                TextBlock("No notifications").Medium().MT(16));
+                TextBlock("No notifications".t()).Medium().MT(16));
         }
 
         private void RenderItems(NotificationItem[] items, Stack container)
@@ -240,7 +270,7 @@ namespace Tesserae
 
             var title     = TextBlock(item.Title ?? string.Empty).SemiBold().Small();
             var message   = TextBlock(item.Message ?? string.Empty).Small().Foreground(Theme.Secondary.Foreground);
-            var timeText  = TextBlock(FormatTime(item.Timestamp)).XSmall().Foreground(Theme.Secondary.Foreground);
+            var timeText  = RelativeTime(new DateTimeOffset(item.Timestamp)).Formatter(_ => FormatTime(item.Timestamp)).XSmall().Secondary();
 
             var card = Card(
                 VStack().WS().Gap(4.px()).Children(
@@ -294,9 +324,9 @@ namespace Tesserae
         private static string FormatTime(DateTime dt)
         {
             var diff = DateTime.Now - dt;
-            if (diff.TotalMinutes < 1)  return "just now";
-            if (diff.TotalHours   < 1)  return $"{(int)diff.TotalMinutes}m ago";
-            if (diff.TotalDays    < 1)  return $"{(int)diff.TotalHours}h ago";
+            if (diff.TotalMinutes < 1)  return "just now".t();
+            if (diff.TotalHours   < 1)  return t($"{(int)diff.TotalMinutes}m ago");
+            if (diff.TotalDays    < 1)  return t($"{(int)diff.TotalHours}h ago");
             return dt.ToString("MMM d");
         }
     }

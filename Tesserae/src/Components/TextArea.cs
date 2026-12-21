@@ -69,6 +69,8 @@ namespace Tesserae
                 {
                     InnerElement.classList.add("tss-disabled");
                 }
+
+                InnerElement.disabled = !value;
             }
         }
 
@@ -136,6 +138,8 @@ namespace Tesserae
                 {
                     _container.classList.remove("tss-invalid");
                 }
+
+                AccessibleName.SetInvalid(InnerElement, _errorSpan, value);
             }
         }
 
@@ -153,6 +157,8 @@ namespace Tesserae
                 {
                     _container.classList.remove("tss-required");
                 }
+
+                AccessibleName.SetRequired(InnerElement, value);
             }
         }
 
@@ -234,7 +240,7 @@ namespace Tesserae
 
         private InitialRichText _initialValue;
 
-        /// <summary>Sets the component as read-only.</summary>
+        /// <summary>Lets the user select and copy the text but not change it. Use <see cref="Disabled"/> to grey the field out.</summary>
         public TextArea ReadOnly()
         {
             IsReadOnly = true;
@@ -248,7 +254,10 @@ namespace Tesserae
             return this;
         }
 
-        /// <summary>Sets the component as required.</summary>
+        /// <summary>
+        /// Marks the field as required, for the eye and for screen readers. It does not check the text: add a validation for
+        /// that.
+        /// </summary>
         public TextArea Required()
         {
             IsRequired = true;

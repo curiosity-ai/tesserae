@@ -33,6 +33,9 @@ var current = UI.Theme.CustomTheme;                        // null when none is 
   resolve to the last one. Raises `UI.Theme.OnThemeChanged`.
 - `UI.Theme.ClearCustomTheme()` — same as `SetCustomTheme(null)`.
 - `UI.Theme.CustomTheme` — the theme currently selected.
+- `--tss-overlay-veil` is the background of the veil behind every overlay (`Modal`, `Dialog`, `Panel`, `Drawer`, `ModalStack`, the
+  command palette). Set it once, light and dark, rather than restyling each overlay; `.Dark()` and `.Light()` on an overlay
+  still pick theirs.
 - Dark mode is orthogonal: `UI.Theme.Dark()` / `Light()` keep working, and a theme styles
   both (`body.<root>.tss-dark-mode`).
 - Your own colours still win. A custom theme redefines the `--tss-*` variables on the body,
@@ -91,7 +94,8 @@ a picker), `IsLoaded`, `Stylesheets`, and `OnActivated()` / `OnDeactivated()` ho
 3. CSS files named after the Tesserae stylesheet they restyle (`tss.button.css`,
    `tss.dropdown.css`, …) plus a `tss.common.css` that redefines the `--tss-*`
    variables. A few things a component would otherwise write inline read a variable a theme can
-   set instead: chart series without an explicit colour (`--tss-chart-series-1` … `-8`),
+   set instead: chart series without an explicit colour (`--tss-chart-series-1` … `-8`), chart gridlines (`--tss-chart-grid-color`; the lines also carry
+   `.tss-chart-grid`),
    MarkHighlighter matches (`--tss-mark-color` / `--tss-mark-text-color`, the system Mark
    colours when unset) and the focused one (`--tss-mark-focus-color`), and an initials-only
    Avatar, which is drawn by `.tss-avatar.tss-avatar-generated` from `--tss-avatar-hue`.
@@ -107,6 +111,9 @@ a picker), `IsLoaded`, `Stylesheets`, and `OnActivated()` / `OnDeactivated()` ho
    The old `--tss-ring-*` variables are still defined but no component reads them.
    A surface filled with a quiet neutral (an empty rating star, an empty calendar day,
    a drawer handle, a hovered icon button) reads `--tss-subtle-fill-color`, not the border colour.
+   A selected row (`DetailsList`, `DataTable`) reads `--tss-row-selected-background` and
+   `--tss-row-selected-bar-color` (the bar on its leading edge); the mixed select-all box reads `--tss-selection-mark`
+   (fill), `--tss-selection-mark-border` and `--tss-selection-dash`: match them to the theme's ticked checkbox.
    `AI(strongEffect: true)` adds `tss-ai-strong` beside `tss-ai`: redefine the `--tss-ai-*`
    variables under it for a louder AI form (the default theme has no rule for it).
    Corners nest: a part that sits inside a rounded box takes the box's radius less the gap

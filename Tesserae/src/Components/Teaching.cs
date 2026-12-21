@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Text;
 using static Tesserae.UI;
+using static TNT.T;
 using static Transpose.Core.dom;
 using System.Threading.Tasks;
 
@@ -31,6 +32,7 @@ namespace Tesserae
         private int        _firstDelay  = 500;
         private int        _stepDelay   = 150;
         private bool       _dismissed;
+        private HTMLElement _focusBefore;
 
         private Dictionary<int, Action> _futureSteps = new Dictionary<int, Action>();
         private Action                  _completed;
@@ -129,6 +131,8 @@ namespace Tesserae
                 hideTooltip?.Invoke();
                 _currentStep++;
 
+                if (_currentStep >= _stepCounter) GiveFocusBack();
+
                 if (_futureSteps.TryGetValue(_currentStep, out var action))
                 {
                     action();
@@ -145,7 +149,7 @@ namespace Tesserae
                 {
                     if (stepType == StepType.NextButton)
                     {
-                        var text = _stepCounter > thisStep + 1 ? "Next" : "Ok";
+                        var text = _stepCounter > thisStep + 1 ? "Next".t() : "Ok".t();
                         var icon = _stepCounter > thisStep + 1 ? UIcons.AngleRight : UIcons.Check;
                         btnNext = Button(text).SetIcon(icon).AlignEnd().PT(8).Primary();
                         tooltip = VStack().Children(tooltip, btnNext);
@@ -167,6 +171,7 @@ namespace Tesserae
                         if (ev.As<KeyboardEvent>().key != "Escape") return;
                         _dismissed = true;
                         hideTooltip();
+                        GiveFocusBack();
                     };
                     window.addEventListener("keydown", onKeyDown);
 
@@ -179,6 +184,7 @@ namespace Tesserae
                     if (stepType == StepType.NextButton)
                     {
                         btnNext.OnClick(() => MoveNext());
+                        TakeFocus(btnNext.Render());
                     }
                     else
                     {
@@ -216,6 +222,29 @@ namespace Tesserae
             });
 
             return this;
+        }
+
+        // The bubble is at the end of the page, a long way from what it points at, so its button takes the focus - unless
+        // the user is typing, when a walkthrough that starts by itself must not take the keys.
+        private void TakeFocus(HTMLElement button)
+        {
+            var active = document.activeElement as HTMLElement;
+
+            if (active is object && active != document.body)
+            {
+                if (active.isContentEditable || active.tagName == "INPUT" || active.tagName == "TEXTAREA") return;
+                if (_focusBefore is null) _focusBefore = active;
+            }
+
+            Transpose.Script.Write("{0}.focus({ preventScroll: true })", button);
+        }
+
+        private void GiveFocusBack()
+        {
+            var target = _focusBefore;
+            _focusBefore = null;
+
+            if (target is object && target.isConnected && (document.activeElement is null || document.activeElement == document.body)) target.focus();
         }
 
         private static Action ShowTooltip(IComponent showFor, IComponent tooltip, TooltipAnimation animation, TooltipPlacement placement, bool hideOnClick)

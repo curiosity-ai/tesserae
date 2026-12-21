@@ -65,3 +65,22 @@ body.tss-theme-retroos .tss-detailslist-list-item-container:hover .tss-token * {
     color: rgb(var(--tss-default-foreground-color-root));
     background-color: rgb(var(--tss-default-background-color-root));
 }
+
+/* A selected row is reverse video too, here and in a DataTable; its box stays a white box with an X. The repeated class
+   matches the weight tss.rowselection.css draws a selected row with. */
+body.tss-theme-retroos .tss-selectable-row.tss-selected.tss-selected.tss-selected.tss-selected {
+    background: rgb(var(--tss-default-foreground-color-root));
+    color: rgb(var(--tss-default-background-color-root));
+    box-shadow: none;
+}
+
+body.tss-theme-retroos .tss-selectable-row.tss-selected :not(.tss-btn, .tss-btn *, .tss-token, .tss-token *) {
+    color: rgb(var(--tss-default-background-color-root));
+}
+
+/* Some of the rows: a dash in the same 1-bit box. */
+body.tss-theme-retroos .tss-selection-check {
+    --tss-selection-mark: rgb(var(--tss-default-background-color-root));
+    --tss-selection-mark-border: rgb(var(--tss-default-foreground-color-root));
+    --tss-selection-dash: rgb(var(--tss-default-foreground-color-root));
+}

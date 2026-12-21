@@ -48,7 +48,9 @@ namespace Tesserae
             _panelFooter  = Div(Att("tss-panel-footer"));
             _panel        = Div(Att("tss-panel tss-panelSize-small tss-panelSide-far", role: "dialog"), _panelCommand, Div(Att("tss-panel-inner"), _panelContent, _panelFooter));
             _panel.tabIndex = -1; //Takes the focus as it opens when there is nothing inside to give it to, never a Tab stop
+            _panel.setAttribute("aria-modal", "true");
             _panelOverlay = Div(Att("tss-panel-overlay"));
+            KeepFocusOnPress(_panelOverlay);
             _contentHtml  = Div(Att("tss-panel-container"), _panelOverlay, _panel);
 
             if (title is object)
@@ -155,13 +157,15 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Gets or sets a value indicating whether the component uses the dark colour theme.
+        /// Gets or sets whether the page behind is dimmed with the dark veil instead of the theme's default one.
         /// </summary>
         public bool IsDark
         {
             get => _contentHtml.classList.contains("tss-dark");
             set
             {
+                _contentHtml.classList.remove("tss-light");
+
                 if (value)
                 {
                     _contentHtml.classList.add("tss-dark");
@@ -182,6 +186,7 @@ namespace Tesserae
             set
             {
                 _contentHtml.UpdateClassIf(value, "tss-panel-modeless");
+                _panel.setAttribute("aria-modal", value ? "false" : "true");
 
                 // Modeless while open means the page behind may scroll again, and back the other way.
                 UpdatePageScrollLock();
@@ -193,7 +198,8 @@ namespace Tesserae
         /// </summary>
         protected override bool LocksPageScroll => !IsNonBlocking;
 
-        protected override bool ClosesOnNavigationByDefault => Layers.CloseOnNavigation;
+        /// <summary>A panel with neither a close button nor a light dismiss is closed by its own content only.</summary>
+        protected override bool IsDismissible => ShowCloseButton || CanLightDismiss;
 
         /// <summary>
         /// Gets or sets a value indicating whether the close button is shown.
@@ -218,10 +224,7 @@ namespace Tesserae
             var trap = new FocusTrap(_contentHtml);
 
             // Escape does what the close button does, so only when there is one to do it.
-            trap.TrapEscape(() =>
-            {
-                if (ShowCloseButton) Hide();
-            });
+            trap.TrapEscape(() => Hide(), () => ShowCloseButton);
 
             return trap.Render();
         }
@@ -243,6 +246,7 @@ namespace Tesserae
             }
 
             RememberFocus(_panel);
+            NameDialog(_panel, _panelTitle, _panelContent);
 
             var result = base.Show();
             _observable.Value = true;
@@ -295,7 +299,8 @@ namespace Tesserae
                 if (IsVisible) Hide();
             }
         }
-        private void FocusInto()
+
+        internal void FocusInto()
         {
             if (!IsVisible || _panel.contains(document.activeElement)) return;
 
@@ -443,7 +448,17 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Applies the dark colour scheme to the component.
+        /// Dims the page with the light veil, whatever the theme's default is.
+        /// </summary>
+        public Panel Light()
+        {
+            IsDark = false;
+            _contentHtml.classList.add("tss-light");
+            return this;
+        }
+
+        /// <summary>
+        /// Dims the page with the dark veil, whatever the theme's default is.
         /// </summary>
         public Panel Dark()
         {

@@ -44,9 +44,10 @@ namespace Tesserae
             _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
             _avatar.Play(PixelAvatarAnimation.SitIdle).GoToFrame(0).Pause();
 
-            InnerElement = Div(Att("tss-pixelavatar-badge", role: "img"), _avatar.Render());
+            InnerElement = Div(Att("tss-pixelavatar-badge"), _avatar.Render());
 
             Size(size);
+            _avatar.TrackCostume(LayOutSprite);
         }
 
         /// <summary>Gets the avatar shown in the badge.</summary>
@@ -124,12 +125,29 @@ namespace Tesserae
         public override HTMLElement Render() => InnerElement;
 
         // Scales the pose to the circle and offsets the avatar so the pose's ink lands dead center,
-        // rather than centering the frame box the pose only partly fills.
+        // rather than centering the frame box the pose only partly fills. A hat counts as ink, so a
+        // costumed cat is drawn a little smaller instead of losing its hat to the rim.
         private void LayOutSprite()
         {
             var diameter = PixelsFor(_size);
             var sprite   = PixelAvatarSprites.Get(PixelAvatarAnimation.SitIdle).Frames[0];
-            var diagonal = System.Math.Sqrt(sprite.InkWidth * sprite.InkWidth + sprite.InkHeight * sprite.InkHeight);
+            var left     = sprite.InkLeft;
+            var top      = sprite.InkTop;
+            var right    = left + sprite.InkWidth;
+            var bottom   = top  + sprite.InkHeight;
+            var hat      = _avatar.HatBounds(sprite);
+
+            if (hat != null)
+            {
+                left   = System.Math.Min(left,   hat[0]);
+                top    = System.Math.Min(top,    hat[1]);
+                right  = System.Math.Max(right,  hat[2]);
+                bottom = System.Math.Max(bottom, hat[3]);
+            }
+
+            var width    = right - left;
+            var height   = bottom - top;
+            var diagonal = System.Math.Sqrt(width * width + height * height);
 
             var pixelSize = diagonal <= 0 ? 1 : (int)System.Math.Floor(diameter * DiagonalFill / diagonal);
             if (pixelSize < 1) pixelSize = 1;
@@ -137,8 +155,8 @@ namespace Tesserae
             _avatar.PixelSize(pixelSize);
 
             var element = _avatar.Render();
-            element.style.left = $"{diameter / 2.0 - (sprite.InkLeft - PixelAvatarSprites.SpareColumns + sprite.InkWidth / 2.0) * pixelSize}px";
-            element.style.top  = $"{diameter / 2.0 - (sprite.InkTop + sprite.InkHeight / 2.0) * pixelSize}px";
+            element.style.left = $"{diameter / 2.0 - (left - PixelAvatarSprites.SpareColumns + width / 2.0) * pixelSize}px";
+            element.style.top  = $"{diameter / 2.0 - (top + height / 2.0) * pixelSize}px";
         }
 
         // The badge's gradient sits at a fixed mid lightness, so the halo has to contrast with the

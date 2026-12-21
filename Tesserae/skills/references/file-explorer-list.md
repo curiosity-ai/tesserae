@@ -57,7 +57,7 @@ Fluent: `.WithCommit(message, time)`, `.WithSize(bytes)`, `.Submodule(commit)`,
 - `.Now(DateTime)` — the clock relative times are measured against (default `DateTime.Now`); `.TimeFormatter(Func<DateTime, string>)` replaces the wording.
 - `.Loading(int rows = 6)` — placeholder rows until `Entries` is called.
 - `.Select(name)` — mark the current entry (`aria-current`); `.Focus()` — focus it (or the first row).
-- `.EmptyMessage(text)`; `.Items` — the entries in display order.
+- `.EmptyMessage(text)` / `.WithEmptyMessage(Func<IComponent>)` (an `EmptyState`); `.Items` — the entries in display order.
 
 ## Example: listing first, last commits after
 

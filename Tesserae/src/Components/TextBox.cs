@@ -2,6 +2,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using static Tesserae.UI;
+using static TNT.T;
 using static Transpose.Core.dom;
 
 namespace Tesserae
@@ -24,14 +25,14 @@ namespace Tesserae
             DictationTargets.Register(Render(), this);
         }
 
-        /// <summary>Gets or sets the placeholder text.</summary>
+        /// <summary>The hint shown while the field is empty. It disappears on typing, so it does not replace a label.</summary>
         public string Placeholder
         {
             get => InnerElement.placeholder;
             set => InnerElement.placeholder = value;
         }
 
-        /// <summary>Gets or sets whether the text box is read-only.</summary>
+        /// <summary>Whether the text can be selected and copied but not changed. The field stays focusable, unlike a disabled one.</summary>
         public bool IsReadOnly
         {
             get => InnerElement.hasAttribute("readonly");
@@ -58,9 +59,11 @@ namespace Tesserae
         /// <summary>Gets or sets whether the text box is in password mode.</summary>
         public bool IsPassword
         {
-            get => InnerElement.type == "password";
+            get => InnerElement.type == "password" || _isRevealed;
             set
             {
+                _isRevealed = false;
+
                 if (value)
                 {
                     InnerElement.type = "password";
@@ -69,10 +72,12 @@ namespace Tesserae
                 {
                     InnerElement.type = string.Empty;
                 }
+
+                ShowRevealState();
             }
         }
 
-        /// <summary>Gets or sets the text size.</summary>
+        /// <summary>The font size of the text. The default is <see cref="TextSize.Small"/>.</summary>
         public virtual TextSize Size
         {
             get => ITextFormatingExtensions.FromClassList(InnerElement, TextSize.Small);
@@ -83,7 +88,7 @@ namespace Tesserae
             }
         }
 
-        /// <summary>Gets or sets the text weight.</summary>
+        /// <summary>The font weight of the text. The default is <see cref="TextWeight.Regular"/>.</summary>
         public virtual TextWeight Weight
         {
             get => ITextFormatingExtensions.FromClassList(InnerElement, TextWeight.Regular);
@@ -94,7 +99,7 @@ namespace Tesserae
             }
         }
 
-        /// <summary>Gets or sets the text alignment.</summary>
+        /// <summary>Where the text sits in the field. The default is the left.</summary>
         public TextAlign TextAlign
         {
             get
@@ -123,7 +128,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the placeholder text.
+        /// Sets the hint shown while the field is empty. It disappears on typing, so it does not replace a label.
         /// </summary>
         /// <param name="placeholder">The placeholder text.</param>
         /// <returns>The current instance.</returns>
@@ -154,7 +159,7 @@ namespace Tesserae
 
         private InitialRichText _initialValue;
 
-        /// <summary>Sets the text box as read-only.</summary>
+        /// <summary>Lets the user select and copy the text but not change it. Use <c>Disabled</c> to grey the field out.</summary>
         public TextBox ReadOnly()
         {
             IsReadOnly = true;
@@ -166,6 +171,91 @@ namespace Tesserae
         {
             IsPassword = true;
             return this;
+        }
+
+        /// <summary>
+        /// Configures the input as a password, with a button at the end of the field that shows what was typed and hides it
+        /// again. The text has room for the button from the start, so it does not move. Submitting the form hides the password.
+        /// </summary>
+        /// <param name="canReveal">Whether the field has the button.</param>
+        public TextBox Password(bool canReveal)
+        {
+            if (canReveal) AddReveal();
+            else RemoveReveal();
+
+            return Password();
+        }
+
+        private Button _reveal;
+        private bool   _isRevealed;
+
+        private void AddReveal()
+        {
+            if (_reveal is object) return;
+
+            _reveal = Button().InField().NoBorder().NoBackground().Class("tss-textbox-dictate-btn").Class("tss-textbox-reveal-btn").AriaLabel("Show password".t());
+            _reveal.OnClick((_, e) =>
+            {
+                e.stopPropagation();
+                SetRevealed(!_isRevealed);
+            });
+
+            // The press leaves the focus and the selection where they are: in the field, for whoever is typing
+            _reveal.Render().addEventListener("mousedown", e => e.preventDefault());
+
+            Render().classList.add("tss-textbox-has-reveal");
+            Render().appendChild(_reveal.Render());
+            EnabledChanged = ShowRevealState;
+
+            // Neither is wanted for a password, and both start once the browser sees plain text
+            InnerElement.spellcheck = false;
+            InnerElement.setAttribute("autocapitalize", "off");
+        }
+
+        private void RemoveReveal()
+        {
+            if (_reveal is null) return;
+
+            _reveal.RemoveTooltip();
+            _reveal.Render().remove();
+            _reveal        = null;
+            _isRevealed    = false;
+            EnabledChanged = null;
+
+            Render().classList.remove("tss-textbox-has-reveal");
+        }
+
+        private void SetRevealed(bool revealed)
+        {
+            if (_isRevealed == revealed) return;
+
+            // Changing the type puts the caret at the start
+            var start = InnerElement.selectionStart;
+            var end   = InnerElement.selectionEnd;
+
+            _isRevealed       = revealed;
+            InnerElement.type = revealed ? "text" : "password";
+            InnerElement.setSelectionRange(start ?? 0, end ?? 0);
+            ShowRevealState();
+
+            // A form that is sent with the password showing would leave it on the screen, and have the browser remember it as plain text
+            if (revealed) InnerElement.form?.addEventListener("submit", _ => SetRevealed(false), new AddEventListenerOptions { once = true });
+        }
+
+        private void ShowRevealState()
+        {
+            if (_reveal is null) return;
+
+            var button = _reveal.Render().As<HTMLButtonElement>();
+
+            button.disabled      = !IsEnabled;
+            button.style.display = IsPassword ? "" : "none";
+
+            // aria-pressed carries the state, so the name stays the same in both
+            _reveal.SetIcon(_isRevealed ? UIcons.EyeCrossed : UIcons.Eye);
+            button.setAttribute("aria-pressed", _isRevealed ? "true" : "false");
+            _reveal.RemoveTooltip();
+            _reveal.Tooltip(_isRevealed ? "Hide".t() : "Show".t());
         }
 
         /// <summary>Sets the text box input type to <c>email</c>.</summary>

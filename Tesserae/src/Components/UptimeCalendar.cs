@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 
@@ -13,7 +14,7 @@ namespace Tesserae
     {
         private readonly HTMLElement _container;
         private readonly HTMLElement _grid;
-        private Action _hideTooltip;
+        private readonly UptimeCells _cells;
 
         /// <summary>
         /// Gets or sets the CSS margin of the component.
@@ -29,7 +30,8 @@ namespace Tesserae
         /// </summary>
         public UptimeCalendar(string title, string subtitle)
         {
-            _grid = Div(Att("tss-uptime-month-grid"));
+            _grid  = Div(Att("tss-uptime-month-grid"));
+            _cells = new UptimeCells(_grid, perRow: 7);
 
             var header = Div(Att("tss-uptime-month-header"),
                 Span(Att(text: title)),
@@ -45,22 +47,20 @@ namespace Tesserae
         public UptimeCalendar Items(IEnumerable<(UptimeStatus status, IComponent tooltipContent)> items)
         {
             ClearChildren(_grid);
+            _cells.Clear();
 
-            foreach (var item in items)
+            var all = items.ToList();
+
+            foreach (var item in all)
             {
                 var day = Div(Att(GetStatusClass(item.status)));
 
-                if (item.tooltipContent != null && item.status != UptimeStatus.Future && item.status != UptimeStatus.None)
-                {
-                    day.onmouseenter = e => ShowTooltip(day, item.tooltipContent);
-                    day.onmouseleave = e => HideTooltip();
-                    day.onfocus = e => ShowTooltip(day, item.tooltipContent);
-                    day.onblur = e => HideTooltip();
-                    day.tabIndex = 0; // Make focusable
-                }
+                if (item.status != UptimeStatus.None) _cells.Add(day, item.status, item.status == UptimeStatus.Future ? null : item.tooltipContent);
 
                 _grid.appendChild(day);
             }
+
+            _cells.Describe(all.Select(i => i.status));
 
             return this;
         }
@@ -80,18 +80,6 @@ namespace Tesserae
                 default:
                     return baseClass;
             }
-        }
-
-        private void ShowTooltip(HTMLElement target, IComponent content)
-        {
-            HideTooltip();
-            Tippy.ShowFor(target, content.Render(), out _hideTooltip, placement: TooltipPlacement.Bottom, delayShow: 0, delayHide: 0, arrow: true, theme: "uptime", maxWidth: 320);
-        }
-
-        private void HideTooltip()
-        {
-            _hideTooltip?.Invoke();
-            _hideTooltip = null;
         }
 
         /// <summary>

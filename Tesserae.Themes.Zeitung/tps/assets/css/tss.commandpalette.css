@@ -8,14 +8,6 @@
    frames); sections are kickers.
    ========================================================================== */
 
-body.tss-theme-zeitung .tss-commandpalette-overlay {
-    background: rgba(241, 237, 227, 0.72);
-}
-
-body.tss-theme-zeitung.tss-dark-mode .tss-commandpalette-overlay {
-    background: rgba(12, 11, 10, 0.72);
-}
-
 body.tss-theme-zeitung .tss-commandpalette-animator {
     background: var(--tss-zt-band) top / 100% var(--tss-zt-band-h) no-repeat, var(--tss-zt-paper);
     padding-top: var(--tss-zt-band-h);

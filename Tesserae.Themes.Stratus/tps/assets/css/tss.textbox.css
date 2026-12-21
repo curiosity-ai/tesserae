@@ -69,6 +69,7 @@ body.tss-theme-stratus .tss-textbox[readonly]:not(.tss-disabled):not(.tss-textbo
 }
 
 body.tss-theme-stratus .tss-textbox-container.tss-invalid .tss-textbox,
+body.tss-theme-stratus .tss-fileselector .tss-textbox-container.tss-invalid .tss-textbox[readonly]:not(.tss-disabled):not(.tss-textbox-noborder),
 body.tss-theme-stratus .tss-textbox-container.tss-autocompletebox-invalid .tss-textbox {
     border: 0;
     box-shadow: 0 3px 0 0 var(--tss-str-error);

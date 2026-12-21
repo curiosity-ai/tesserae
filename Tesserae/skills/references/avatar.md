@@ -22,8 +22,9 @@ Bring factories into scope with `using static Tesserae.UI;`.
 
 Avatar:
 
-- `.Size(AvatarSize)` — `XSmall`, `Small` (default), `Medium`, `Large`, `XLarge`.
+- `.Size(AvatarSize)` / `.Size(ComponentSize)` — `XSmall`, `Small` (default), `Medium`, `Large`, `XLarge`.
 - `.Presence(AvatarPresence)` — `None`, `Online`, `Away`, `Busy`, `Offline`.
+- `.Alt(string name)` — names an avatar that stands alone; leave it out beside the name itself.
 - `.SetImage(string)` / `.SetInitials(string)` — content.
 - `.Background(string)` / `.Foreground(string)` — override colors.
 - `.Compact(bool = true)` — a 20px bubble with a presence dot in proportion, for an avatar inside a

@@ -33,6 +33,12 @@ namespace Tesserae.Tests.Samples
                         Label("Pre-selected Date (A Week On)").SetContent(DatePicker(SampleDate.Now.AddDays(7))),
                         Label("Disabled").Disabled().SetContent(DatePicker().Disabled())
                     ),
+                    SampleSubTitle("With the themed Calendar"),
+                    VStack().Children(
+                        Label("Date").SetContent(DatePicker(SampleDate.Today).Calendar(c => c.Today(SampleDate.Today))),
+                        Label("Weekdays only").SetContent(DatePicker().Calendar(c => c.Today(SampleDate.Today).DisabledDays(IsWeekend))
+                           .Validation(dp => dp.Text != "" && IsWeekend(dp.Date) ? "Choose a weekday" : null))
+                    ),
                     SampleSubTitle("Range and Constraints"),
                     VStack().Children(
                         Label($"Limited Range (Between {from:d} and {to:d})").SetContent(DatePicker().SetMin(from).SetMax(to)),
@@ -45,10 +51,12 @@ namespace Tesserae.Tests.Samples
                         Label("Custom validation (within 2 months)").SetContent(DatePicker().Validation(dp => dp.Date <= DateTime.Now.AddMonths(2) ? null : "Please choose a date less than 2 months in the future"))
                     ),
                     SampleSubTitle("Event Handling"),
-                    DatePicker().OnChange((s, e) => Toast().Information($"Selected date: {s.Date:d}"))
+                    Label("Date").SetContent(DatePicker().OnChange((s, e) => Toast().Information($"Selected date: {s.Date:d}")))
                 )).SetTitle("Usage")))
-               .SeeAlso(typeof(DateTimePickerSample), typeof(DateRangePickerSample), typeof(MonthPickerSample), typeof(WeekPickerSample), typeof(TimePickerSample));
+               .SeeAlso(typeof(CalendarSample), typeof(DateTimePickerSample), typeof(DateRangePickerSample), typeof(MonthPickerSample), typeof(WeekPickerSample), typeof(TimePickerSample));
         }
+
+        private static bool IsWeekend(DateTime day) => day.DayOfWeek == DayOfWeek.Saturday || day.DayOfWeek == DayOfWeek.Sunday;
 
         public HTMLElement Render() => _content.Render();
     }

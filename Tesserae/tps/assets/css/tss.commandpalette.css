@@ -8,7 +8,7 @@
 .tss-commandpalette-overlay {
     position: absolute;
     inset: 0;
-    background: rgba(15, 23, 42, 0.45);
+    background: var(--tss-overlay-veil, var(--tss-overlay-light));
 }
 
 .tss-commandpalette-positioner {

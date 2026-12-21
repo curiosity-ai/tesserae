@@ -25,6 +25,8 @@ Both carry an 8px bottom margin, so when you stack a pill above the answer text 
 - `.NotExpandable()` — hide the chevron, lock collapsed.
 - `.OnToggle(tc => ...)` — fires on expand/collapse.
 - `.SetContent(...)` / `.SetText(...)` / `.SetIcon(...)` — update fields.
+- `.SetStatus(ToolCallStatus)` — `Running` puts the toolkit's spinner in the icon's place, `Failed` a warning
+  sign, with the name in the danger tone, `Succeeded` and `None` are plain; `.Status` reads it. A screen reader hears it.
 - `.SetProgress(string)` / `.SetProgress(IObservable<string>)` / `.ClearProgress()` — a live progress
   line on the header row while the call runs (see `live-progress.md`). Updates rewrite the text of
   the line already on screen, so a stream of updates never re-renders the call, and expanding it
@@ -53,6 +55,9 @@ chat bubble) must carry it: record it with `.OnToggle(c => open = c.IsExpanded)`
 it had built. Progress reaches such a host only through a rebuild, so the update that finishes the
 call needs one too — clear the progress in the state the layout is built from and diff once more, or
 the line on screen keeps the last text it was given.
+
+A text cut short by an ellipsis shows in full on hover. `ToolCallInspect` has a copy button beside "Arguments" and
+"Response", which copies the text as it was given.
 
 `ToolsUsed`:
 

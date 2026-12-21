@@ -23,8 +23,14 @@ namespace Tesserae
     /// removed as well: an email's stylesheet would otherwise apply to the whole page.</para>
     /// </remarks>
     [Transpose.Name("tss.SquireEditor")]
-    public sealed class SquireEditor : IComponent
+    public sealed class SquireEditor : IComponent, ICanValidate<SquireEditor>, IAccessibility
     {
+        // A name set from outside goes on the editable area, which is what gets the focus, and not on the element around it.
+        string IAccessibility.AriaRole        { set => _root.setAttribute("role",             value); }
+        string IAccessibility.AriaLabel       { set => _root.setAttribute("aria-label",       value); }
+        string IAccessibility.AriaLabelledBy  { set => _root.setAttribute("aria-labelledby",  value); }
+        string IAccessibility.AriaDescribedBy { set => _root.setAttribute("aria-describedby", value); }
+
         private readonly HTMLElement _root;
         private readonly HTMLElement _scroller;
         private readonly HTMLElement _cursorLayer;
@@ -70,6 +76,7 @@ namespace Tesserae
 
             _root.setAttribute("role", "textbox");
             _root.setAttribute("aria-multiline", "true");
+            AccessibleName.SetDefault(_root, "Text editor");
 
             _toolbarStart = HStack().AlignItemsCenter().NoShrink();
             _toolbar      = HStack().AlignItemsCenter().WS().Wrap().Class("tss-squire-toolbar");
@@ -124,6 +131,9 @@ namespace Tesserae
             _initialMarkdown = null;
             _initialHtml     = null;
 
+            // Squire makes the content editable when it is created, whatever was asked for before it loaded.
+            ApplyEnabled();
+
             _squire.onInput(_ => OnInput());
             _squire.onPathChange(_ => UpdateToolbarState());
             _squire.onSelectionChange(_ => SelectionChanged?.Invoke(this));
@@ -133,7 +143,7 @@ namespace Tesserae
 
             if (_showToolbar) BuildToolbar();
 
-            _squire.moveCursorToStart();
+            if (_isEnabled) _squire.moveCursorToStart();
             if (_focusOnReady) Focus();
 
             _ready.TrySetResult(true);
@@ -161,6 +171,7 @@ namespace Tesserae
         private void OnInput()
         {
             InputChanged?.Invoke(this);
+            _field?.RaiseChanged();
 
             window.clearTimeout(_changeTimeout);
             _changeTimeout = window.setTimeout(_ => Changed?.Invoke(this), _changeDelay);
@@ -259,6 +270,71 @@ namespace Tesserae
         #endregion
 
         #region Configuration
+
+        private bool _isEnabled = true;
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is interactive (enabled).
+        /// </summary>
+        public bool IsEnabled
+        {
+            get => _isEnabled;
+            set
+            {
+                _isEnabled = value;
+                ApplyEnabled();
+            }
+        }
+
+        /// <summary>
+        /// Disables the editor: the content can be read and selected but not edited, and the toolbar is off. Code can still change it.
+        /// </summary>
+        public SquireEditor Disabled(bool value = true)
+        {
+            IsEnabled = !value;
+            return this;
+        }
+
+        private void ApplyEnabled()
+        {
+            _container.UpdateClassIf(!_isEnabled, "tss-disabled");
+
+            if (_isEnabled) _root.removeAttribute("aria-disabled");
+            else _root.setAttribute("aria-disabled", "true");
+
+            // The whole bar, whatever is put in it: the application's own buttons and the menus too.
+            if (_isEnabled) _toolbar.Render().removeAttribute("inert");
+            else _toolbar.Render().setAttribute("inert", "");
+
+            if (_squire != null) _root.setAttribute("contenteditable", _isEnabled ? "true" : "false");
+        }
+
+        private FieldValidation _field;
+
+        private FieldValidation Field => _field ?? (_field = new FieldValidation(_container, new HTMLElement[] { _root }, inside: true));
+
+        /// <summary>
+        /// Gets or sets the validation error message displayed beneath the component.
+        /// </summary>
+        public string Error
+        {
+            get => Field.Error;
+            set => Field.Error = value;
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is currently in an invalid state.
+        /// </summary>
+        public bool IsInvalid
+        {
+            get => Field.IsInvalid;
+            set => Field.IsInvalid = value;
+        }
+
+        /// <summary>
+        /// Attaches a handler to the component's value-changed event. This is what validation listens to.
+        /// </summary>
+        public void Attach(ComponentEventHandler<SquireEditor> handler) => Field.Attach(() => handler(this));
 
         /// <summary>Sets the texts the toolbar shows, for a host that translates its interface.</summary>
         public SquireEditor Texts(SquireEditorText text)
@@ -405,45 +481,99 @@ namespace Tesserae
             _squire.focus();
         }
 
+        /// <summary>Takes the focus out of the editor.</summary>
         public void Blur()
         {
             _focusOnReady = false;
             _squire?.blur();
         }
 
+        /// <summary>Puts the cursor before the first character.</summary>
         public void MoveCursorToStart() => _squire?.moveCursorToStart();
 
+        /// <summary>Puts the cursor after the last character.</summary>
         public void MoveCursorToEnd() => _squire?.moveCursorToEnd();
 
         #endregion
 
         #region Commands
 
+        /// <summary>Makes the selection bold. Like every command here, it does nothing before <see cref="Ready"/>.</summary>
         public void Bold()                          => _squire?.bold();
+
+        /// <summary>Makes the selection italic.</summary>
         public void Italic()                        => _squire?.italic();
+
+        /// <summary>Underlines the selection.</summary>
         public void Underline()                     => _squire?.underline();
+
+        /// <summary>Strikes the selection through.</summary>
         public void Strikethrough()                 => _squire?.strikethrough();
+
+        /// <summary>Takes bold off the selection.</summary>
         public void RemoveBold()                    => _squire?.removeBold();
+
+        /// <summary>Takes italic off the selection.</summary>
         public void RemoveItalic()                  => _squire?.removeItalic();
+
+        /// <summary>Takes the underline off the selection.</summary>
         public void RemoveUnderline()               => _squire?.removeUnderline();
+
+        /// <summary>Takes the strikethrough off the selection.</summary>
         public void RemoveStrikethrough()           => _squire?.removeStrikethrough();
+
+        /// <summary>Turns the selection into a link to <paramref name="url"/>.</summary>
         public void MakeLink(string url)            => _squire?.makeLink(url);
+
+        /// <summary>Turns the selected link back into text.</summary>
         public void RemoveLink()                    => _squire?.removeLink();
+
+        /// <summary>Sets the font family of the selection, as a CSS value.</summary>
         public void SetFontFace(string font)        => _squire?.setFontFace(font);
+
+        /// <summary>Sets the font size of the selection, in pixels.</summary>
         public void SetFontSize(int px)             => _squire?.setFontSize(px + "px");
+
+        /// <summary>Sets the text colour of the selection, as a CSS colour.</summary>
         public void SetTextColor(string color)      => _squire?.setTextColor(color);
+
+        /// <summary>Sets the background colour of the selection, as a CSS colour.</summary>
         public void SetHighlightColor(string color) => _squire?.setHighlightColor(color);
+
+        /// <summary>Aligns the selected blocks: <c>left</c>, <c>center</c>, <c>right</c> or <c>justify</c>.</summary>
         public void SetTextAlignment(string align)  => _squire?.setTextAlignment(align);
+
+        /// <summary>Puts the selected blocks in a quote, one level deeper.</summary>
         public void IncreaseQuoteLevel()            => _squire?.increaseQuoteLevel();
+
+        /// <summary>Takes the selected blocks one quote level out.</summary>
         public void DecreaseQuoteLevel()            => _squire?.decreaseQuoteLevel();
+
+        /// <summary>Turns the selected blocks into a bullet list.</summary>
         public void MakeUnorderedList()             => _squire?.makeUnorderedList();
+
+        /// <summary>Turns the selected blocks into a numbered list.</summary>
         public void MakeOrderedList()               => _squire?.makeOrderedList();
+
+        /// <summary>Turns the selected list items back into paragraphs.</summary>
         public void RemoveList()                    => _squire?.removeList();
+
+        /// <summary>Nests the selected list items one level deeper.</summary>
         public void IncreaseListLevel()             => _squire?.increaseListLevel();
+
+        /// <summary>Moves the selected list items one level out.</summary>
         public void DecreaseListLevel()             => _squire?.decreaseListLevel();
+
+        /// <summary>Formats the selection as code: inline within a line, a code block across lines.</summary>
         public void Code()                          => _squire?.code();
+
+        /// <summary>Takes the code formatting off the selection.</summary>
         public void RemoveCode()                    => _squire?.removeCode();
+
+        /// <summary>Reduces the selection to plain text.</summary>
         public void RemoveAllFormatting()           => _squire?.removeAllFormatting();
+
+        /// <summary>Inserts an image at the cursor.</summary>
         public void InsertImage(string src)         => _squire?.insertImage(src, null);
 
         /// <summary>Undoes the last change (through the collaborative undo when the editor is bound to a shared text).</summary>
@@ -520,14 +650,14 @@ namespace Tesserae
 
             Button ToolButton(UIcons icon, string label, Action onClick)
             {
-                var b = Button().SetIcon(icon).NoMinSize().W(32).H(32).Class("tss-squire-button").OnClick(() => onClick());
+                var b = Button().InField().SetIcon(icon).NoMinSize().W(32).H(32).Class("tss-squire-button").OnClick(() => onClick());
                 if (!string.IsNullOrEmpty(label)) b.Tooltip(label).AriaLabel(label);
                 return b;
             }
 
             Button Menu(UIcons icon, string label, IComponent content, int maxWidth)
             {
-                var b = Button().SetIcon(icon).NoMinSize().W(32).H(32).Class("tss-squire-button")
+                var b = Button().InField().SetIcon(icon).NoMinSize().W(32).H(32).Class("tss-squire-button")
                    .Tooltip(content, interactive: true, placement: TooltipPlacement.Top, delayHide: 200, maxWidth: maxWidth, hideOnClick: false);
                 if (!string.IsNullOrEmpty(label)) b.AriaLabel(label);
                 return b;
@@ -538,10 +668,10 @@ namespace Tesserae
             _underline = ToolButton(UIcons.Underline, _text.Underline, () => Toggle("U", RemoveUnderline, Underline));
 
             var heading = Menu(UIcons.Heading, _text.Heading, VStack().AlignItemsCenter().H(200).W(160).ScrollY().Children(
-                Button(_text.Heading1).LessPadding().Large().WS().TextCenter().NoMinSize().MinHeight(32.px()).OnClick(() => { SetHeading(1); CloseMenu(); }),
-                Button(_text.Heading2).LessPadding().MediumPlus().WS().TextCenter().NoMinSize().MinHeight(32.px()).OnClick(() => { SetHeading(2); CloseMenu(); }),
-                Button(_text.Heading3).LessPadding().Medium().WS().TextCenter().NoMinSize().MinHeight(32.px()).OnClick(() => { SetHeading(3); CloseMenu(); }),
-                Button(_text.Normal).LessPadding().WS().TextCenter().NoMinSize().MinHeight(32.px()).OnClick(() => { SetHeading(0); CloseMenu(); })), 220);
+                Button(_text.Heading1).InField().LessPadding().Large().WS().TextCenter().NoMinSize().MinHeight(32.px()).OnClick(() => { SetHeading(1); CloseMenu(); }),
+                Button(_text.Heading2).InField().LessPadding().MediumPlus().WS().TextCenter().NoMinSize().MinHeight(32.px()).OnClick(() => { SetHeading(2); CloseMenu(); }),
+                Button(_text.Heading3).InField().LessPadding().Medium().WS().TextCenter().NoMinSize().MinHeight(32.px()).OnClick(() => { SetHeading(3); CloseMenu(); }),
+                Button(_text.Normal).InField().LessPadding().WS().TextCenter().NoMinSize().MinHeight(32.px()).OnClick(() => { SetHeading(0); CloseMenu(); })), 220);
 
             _link          = ToolButton(UIcons.Link,           _text.InsertLink,   () => { if (HasFormat("A")) RemoveLink(); else AskForLink(); });
             _unorderedList = ToolButton(UIcons.List,           _text.BulletList,   () => Toggle("UL", RemoveList, MakeUnorderedList));
@@ -629,7 +759,7 @@ namespace Tesserae
                 ContextMenuItem(px + " px").OnClick(() => { menu.Hide(); SetFontSize(px); _squire?.focus(); })).ToArray());
 
             var colorMenu = ContextMenu().Items(ContextMenuItem(HStack().Wrap().W(192).Children(
-                colors.Select(c => Button().NoMinSize().W(28).H(28).MinHeight(28.px()).Background(c).AriaLabel(c).Class("tss-squire-swatch").OnClick(() =>
+                colors.Select(c => Button().InField().NoMinSize().W(28).H(28).MinHeight(28.px()).Background(c).AriaLabel(c).Class("tss-squire-swatch").OnClick(() =>
                 {
                     menu.Hide();
                     SetTextColor(c);

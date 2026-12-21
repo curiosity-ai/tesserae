@@ -82,7 +82,7 @@ namespace Tesserae.Tests.Samples
             live.OnError(e => liveError.Text = "Error: " + e);
             sanitize.OnChange((t, _) => live.Sanitize(t.IsChecked));
 
-            var editor = TextArea(startingSource).WS().H(220).OnInput((ta, _) =>
+            var editor = TextArea(startingSource).AriaLabel("Mermaid source").WS().H(220).OnInput((ta, _) =>
             {
                 liveError.Text = "No error.";
                 live.Source    = ta.Text;

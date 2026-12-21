@@ -21,7 +21,7 @@ Bring other factories into scope with `using static Tesserae.UI;`.
 ## Key configuration
 
 - `.Configure(save:, verifying:, saving:, saved:, error:, saveHover:, saveIcon:, saveHoverIcon:, pendingPrimary:)` — customise per-state text/icons (all optional).
-- `.SetState(State, string message = null)` — set state imperatively; convenience: `.Pending()`, `.Verifying()`, `.Saving()`, `.Saved()`, `.Error()`, `.NothingToSave()`.
+- `.SetState(State, string message = null)` — set state imperatively; convenience: `.Pending()`, `.Verifying()`, `.Saving()`, `.Saved()`, `.Error()`, `.NothingToSave()`. `message` replaces the label; for `Error` it is the tooltip.
 - `.OnClick(Action)` — handler (only runs in `PendingSave`).
 - `.OnClickSpinWhile(Func<Task>, text, onError)` — async handler that shows the `Saving` state (or `text`) while awaiting. If the handler sets no state itself, the button returns to `PendingSave` afterwards; an exception shows `Error` and a toast (or calls `onError` instead), then is rethrown so it is logged to the console.
 - `.VerifyingWhile(Func<Task<State>>, text, onError)` — run an async check and apply the returned state, auto-handling errors.

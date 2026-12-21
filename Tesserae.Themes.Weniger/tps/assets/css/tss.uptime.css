@@ -96,6 +96,7 @@ body.tss-theme-weniger .tss-uptime-bars span:focus-visible {
 
 body.tss-theme-weniger .tss-uptime-bars span:focus-visible,
 body.tss-theme-weniger .tss-uptime-month-day:focus-visible {
+    outline: none;
     box-shadow: 0 0 0 2px rgba(236, 88, 26, 0.85);
 }
 

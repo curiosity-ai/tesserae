@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Tesserae;
@@ -36,34 +37,40 @@ namespace Tesserae.Tests.Samples
                         Card(VStack().WS().Children(
                         SampleSubTitle("Basic Searchable List"),
                         SearchableList(GetItems(10))
-                           .WithNoResultsMessage(() => BackgroundArea(Card(TextBlock("No matching items found").Padding(16.px()))).WS().HS().MinHeight(100.px()))
+                           .WithNoResultsMessage(() => EmptyState("No matches", UIcons.Search))
                            .Height(400.px()).MB(32),
                         SampleSubTitle("Searchable Grid with Commands"),
-                        SearchableList(GetItems(24), 25.percent(), 25.percent(), 25.percent(), 25.percent())
+                        SearchableList(GetItems(24), 25.percent(), 25.percent(), 25.percent(), 25.percent()).MinColumnWidth(140.px())
                            .BeforeSearchBox(Button("Filter").SetIcon(UIcons.Filter))
                            .AfterSearchBox(Button("Add Item").Primary().SetIcon(UIcons.Plus))
                            .Height(400.px()),
+                        SampleSubTitle("Searching a Server Too"),
+                        TextBlock("The matches of the server follow the ones in the list. This server fails the first time it is asked: the list says so, with Retry."),
+                        SearchableList(GetItems(3))
+                           .WithBackgroundSearch(FailingOnceSearch())
+                           .WithNoResultsMessage(() => EmptyState("No matches", UIcons.Search))
+                           .Height(260.px()).MB(32).Id("searchable-list-server"),
                         SampleSubTitle("Virtualized Searchable List (10000 items)"),
                         SearchableList(GetItems(10000))
                            .Virtualize(64.px())
-                           .WithNoResultsMessage(() => BackgroundArea(Card(TextBlock("No matching items found").Padding(16.px()))).WS().HS().MinHeight(100.px()))
+                           .WithNoResultsMessage(() => EmptyState("No matches", UIcons.Search))
                            .Height(400.px()).MB(32),
                         SampleSubTitle("Loading Items While Searching (determinate)"),
                         TextBlock("Items arrive in batches; search while they load. The bar on the search box shows how many have arrived."),
                         determinateList
                            .AfterSearchBox(Button("Reload").Id("searchable-list-reload-determinate").SetIcon(UIcons.ArrowsRepeat).OnClick(() => LoadDeterminateAsync(determinateItems, determinateList).FireAndForget()))
-                           .WithNoResultsMessage(() => BackgroundArea(Card(TextBlock("No matching items found").Padding(16.px()))).WS().HS().MinHeight(100.px()))
+                           .WithNoResultsMessage(() => EmptyState("No matches", UIcons.Search))
                            .Height(400.px()).MB(32),
                         SampleSubTitle("Loading Items While Searching (indeterminate)"),
                         TextBlock("The same load without a known total: the bar sweeps for as long as the loading task runs (ShowProgressWhile)."),
                         indeterminateList
                            .AfterSearchBox(Button("Reload").Id("searchable-list-reload-indeterminate").SetIcon(UIcons.ArrowsRepeat).OnClick(() => LoadIndeterminate(indeterminateItems, indeterminateList)))
-                           .WithNoResultsMessage(() => BackgroundArea(Card(TextBlock("No matching items found").Padding(16.px()))).WS().HS().MinHeight(100.px()))
+                           .WithNoResultsMessage(() => EmptyState("No matches", UIcons.Search))
                            .Height(400.px()).MB(32),
                         SampleSubTitle("Paginated Searchable List"),
                         SearchableList(GetItems(50))
                            .WithPagination(5)
-                           .WithNoResultsMessage(() => BackgroundArea(Card(TextBlock("No matching items found").Padding(16.px()))).WS().HS().MinHeight(100.px()))
+                           .WithNoResultsMessage(() => EmptyState("No matches", UIcons.Search))
                            .Height(400.px()).MB(32)
                     )).SetTitle("Usage")))
                    .SeeAlso(typeof(SearchableGroupedListSample), typeof(ItemsListSample), typeof(SearchBoxSample), typeof(PickerSample), typeof(DetailsListSample));
@@ -73,6 +80,20 @@ namespace Tesserae.Tests.Samples
         }
 
         public HTMLElement Render() => _content.Render();
+
+        private static Func<string, Task<SearchableListItem[]>> FailingOnceSearch()
+        {
+            var calls = 0;
+
+            return async text =>
+            {
+                await Task.Delay(500);
+
+                if (calls++ == 0) throw new Exception("The server did not answer");
+
+                return new[] { new SearchableListItem($"{text} (from the server)") };
+            };
+        }
 
         private const int LOAD_TOTAL      = 60;
         private const int LOAD_BATCH_SIZE = 6;

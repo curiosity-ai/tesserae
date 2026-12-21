@@ -51,6 +51,11 @@ namespace Tesserae
         /// <summary>Raised when the text is assigned from code (<see cref="Text"/>, <c>SetText</c>) - not when the user types - for the AI badge to rebase on.</summary>
         internal Action TextAssigned;
 
+        /// <summary>
+        /// Runs when <see cref="IsEnabled"/> was set, for the parts a derived input adds beside its own element.
+        /// </summary>
+        internal Action EnabledChanged;
+
         /// <summary>Raised when non-empty text is assigned from code, for a formatted initial value to go away on.</summary>
         internal Action InitialValueAssigned;
 
@@ -98,6 +103,8 @@ namespace Tesserae
                     InnerElement.classList.add("tss-disabled");
                     InnerElement.disabled = true;
                 }
+
+                EnabledChanged?.Invoke();
             }
         }
 
@@ -130,6 +137,8 @@ namespace Tesserae
                 {
                     _container.classList.remove("tss-invalid");
                 }
+
+                AccessibleName.SetInvalid(InnerElement, _errorSpan, value);
             }
         }
 
@@ -149,6 +158,8 @@ namespace Tesserae
                 {
                     _container.classList.remove("tss-required");
                 }
+
+                AccessibleName.SetRequired(InnerElement, value);
             }
         }
 

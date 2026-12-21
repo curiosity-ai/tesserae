@@ -78,9 +78,7 @@ other setup, so a refresh finds it. A change of layers alone asks neither `OnBef
 handler, and raises no `OnNavigated`.
 
 A layer that is no place of its own (a "New space" form) only has to go when the page does:
-`.CloseOnNavigation()`, or `Layers.CloseOnNavigation = true` once at startup for every modal, dialog, panel and
-drawer, with `.CloseOnNavigation(false)` on one that must survive. A change of the query segment alone keeps
-them open.
+`Layers.CloseOnNavigation = true` once at startup (see `layer.md`).
 
 Guards / events: `Router.OnBeforeNavigate(...)` (return `false` to cancel),
 `Router.OnNavigated(...)`, `Router.OnNotMatched(...)`.
@@ -99,6 +97,8 @@ currentPage.Value = item;
 Leaving the page altogether (tab close, reload, a link to another site) never
 reaches the router — that needs a `beforeunload` listener, which is what
 `UnsavedChangesGuard` installs (see `unsaved-changes-guard.md`).
+
+`Layers.CloseOnNavigation` makes Back close an open modal before it leaves the page (see `layer.md`).
 
 ## Example
 

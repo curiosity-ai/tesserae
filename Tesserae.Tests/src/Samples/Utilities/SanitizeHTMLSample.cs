@@ -19,8 +19,8 @@ namespace Tesserae.Tests.Samples
 <iframe src=""javascript:alert('xss')""></iframe>
 <p onclick=""alert('xss')"">Click handler attribute.</p>";
 
-            var input  = TextArea(dirtyHtml).WS().H(180);
-            var output = TextArea(SanitizeHTML.Sanitize(dirtyHtml)).WS().H(180).ReadOnly();
+            var input  = TextArea(dirtyHtml).AriaLabel("Untrusted HTML").WS().H(180);
+            var output = TextArea(SanitizeHTML.Sanitize(dirtyHtml)).AriaLabel("Sanitized HTML").WS().H(180).ReadOnly();
             var live   = MarkdownBlock(); // reuse as a sandboxed HTML renderer via inline HTML in markdown
             live.Text  = SanitizeHTML.Sanitize(dirtyHtml);
 

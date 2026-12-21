@@ -216,6 +216,7 @@ body.tss-theme-glas {
     --tss-primary-shadow-color-root: 92, 84, 236;
 
     /* Chart series: the hues of the field, deepened so a line reads on glass. */
+    --tss-chart-grid-color: var(--tss-colors-neutral-500-alpha);
     --tss-chart-series-1: rgb(92, 84, 236);
     --tss-chart-series-2: rgb(20, 160, 210);
     --tss-chart-series-3: rgb(236, 96, 120);

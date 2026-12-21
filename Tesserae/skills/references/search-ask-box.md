@@ -30,8 +30,9 @@ The placeholder is also the field's accessible name. Bring factories into scope 
 - `.AskEnabled(bool enabled, string reason = null)`: keeps Ask disabled whatever is typed, with the reason
   as its tooltip, for a host with nothing to answer with (no AI model). Search and Enter still work.
 - `.DoorTexts(string search, string ask)`: renames the doors (translations).
-- `.Placeholder(string)`, `.Text` (get/set), `.Clear()`, `.Focus()`, `.TabIndex`.
+- `.SetPlaceholder(string)` / `.Placeholder`, `.SetText(string)` / `.Text`, `.Clear()`, `.Focus()`, `.TabIndex`.
 - The root element is `.tss-searchaskbox-host`; the frame inside it is `.tss-searchaskbox`.
+- `.Disabled(bool = true)` / `.IsEnabled`: no typing, no doors, no removing a chip.
 
 ## @ mentions and filter chips
 
@@ -59,9 +60,9 @@ door are not offered, so chips never conflict. Filters belong to Search; a searc
 
 ```csharp
 var box = SearchAskBox("Search or ask")
-    .Mentions(new SearchAskBox.Mention("files", "Files", SearchAskBox.Door.Search, UIcons.Document, "Only files"))
+    .Mentions(new SearchAskBox.Mention("files", "Files", Tesserae.SearchAskBox.Door.Search, UIcons.Document, "Only files"))
     .Mentions(async () => (await LoadAssistantsAsync())
-        .Select(a => new SearchAskBox.Mention(a.Id, a.Name, SearchAskBox.Door.Ask, UIcons.Robot, a.Description, tag: a)))
+        .Select(a => new SearchAskBox.Mention(a.Id, a.Name, Tesserae.SearchAskBox.Door.Ask, UIcons.Robot, a.Description, tag: a)))
     .Filters(new SearchAskBox.Filter("ext", "Extension", new[] { "ext" }, new[] { "pdf", "docx" }, UIcons.FileCode))
     .OnSearch((s, text) => ShowResults(text, s.Chips))
     .OnAsk((s, text)    => StartChat(text, s.SelectedMentions.FirstOrDefault()?.Tag));

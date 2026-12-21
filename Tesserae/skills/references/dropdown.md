@@ -39,7 +39,8 @@ Dropdown:
 - `.Searchable(string placeholder = "Search")` — add a search box.
 - `.SearchAsync(Func<string, Task<Item[]>> searcher, string placeholder = "Search", int debounceMilliseconds = 250)` — lazy loading for lists too large to load up front; see below.
 - `.Required()` / `.Disabled()` / `.NoBorder()` / `.NoBackground()` / `.FitContent()`.
-- `.Placeholder(string|IComponent)` — empty-state text.
+- `.Disabled()` lasts until `.Disabled(false)`: setting or loading items does not end it. A dropdown without options is disabled on its own, and enabled again when it gets some.
+- `.SetPlaceholder(string|IComponent)` (or `.Placeholder(...)`, the same) — empty-state text; a string also names the dropdown for assistive technology until a `Label` does.
 - `.NoItemsText(string)` — the message shown on the box when there are no options (default "There are no options available"; same as `UI.Dropdown(string noItemsText)`). Never shown with `.SearchAsync(...)`.
 - `.Attach(handler)` — fires on every selection change, including each toggle inside a multi-select popup (use for validation: set `.IsInvalid` and `.Error`).
 - `.Validation(rule, validator)` — reserves a one-line band under the box for the error message from the start, so validating never moves the fields below; a long message is ellipsized there with the full text as its tooltip.
@@ -47,9 +48,11 @@ Dropdown:
 - `.SelectedItems` / `.SelectedText` — current selection. `.AsObservable()` for the selected list.
 
 Keyboard and pointer: the closed box is in the tab order and opens on Enter, Space, ArrowDown or
-ArrowUp. In the list, ArrowUp/ArrowDown move the current row, typing filters (any character; with
-`.Searchable()` the search box keeps the focus while the pointer moves the current row), Enter picks
-the current row, which is whatever the pointer is over or the arrows last reached, and Escape closes
+ArrowUp; typing on it opens the list already filtered by what was typed. In the list, ArrowUp/ArrowDown
+move the current row (Home/End go to the first/last one when there is no search box), Tab closes the list and
+moves on to the next control, typing filters (any character; with
+`.Searchable()` the search box keeps the focus while the pointer moves the current row), Enter
+(or Space, before anything is typed) picks the current row, which is whatever the pointer is over or the arrows last reached, and Escape closes
 and returns the focus to the box. Headers, dividers and disabled items are never the current row and
 a disabled item does not select. A single-select dropdown given several `.Selected()` items keeps
 the first. `.OnChange` reports a selection once, when the popup closes, and not again on a later close.
@@ -58,8 +61,8 @@ Dropdown.Item:
 
 - `.Selected()` / `.SelectedIf(bool)` / `.IsSelected` — selection state.
 - `.Header()` / `.Divider()` — non-option rows.
-- `.Disabled()`, `.SetData<T>(T)` / `.GetDataAs<T>()`, `.OnSelected(...)`.
-- `.SetKey(string)` / `.Key` — stable identity, used to dedupe when appending. Defaults to the item's text, so set it whenever the text is not unique.
+- `.Disabled()`, `.SetData<T>(T)` / `.GetDataAs<T>()`, `.SetText(string)`, `.OnSelect(whenSelected, whenDeselected)` (or `.OnSelected`, the same).
+- `.SetKey(string)` / `.Key` — stable identity, used to dedupe when appending. Defaults to the item's text, so set it whenever the text is not unique. `""` is kept as the key, for an "Any" or "None" option.
 
 ## Example
 

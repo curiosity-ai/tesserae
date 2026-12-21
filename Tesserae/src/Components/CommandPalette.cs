@@ -79,15 +79,18 @@ namespace Tesserae
         public event Action<CommandPaletteResult> ResultActivated;
 
         /// <summary>
-        /// Enables the global shortcut on the component.
+        /// Whether Ctrl/Cmd plus <see cref="GlobalShortcutKey"/> toggles the palette from anywhere on the page except a text
+        /// field. On by default.
         /// </summary>
         public bool EnableGlobalShortcut { get; set; } = true;
         /// <summary>
-        /// Enables the global action shortcuts on the component.
+        /// Whether the actions' own <see cref="CommandPaletteAction.Shortcut"/> keys work while the palette is closed. On by
+        /// default; never while typing in a field.
         /// </summary>
         public bool EnableGlobalActionShortcuts { get; set; } = true;
         /// <summary>
-        /// Hides the on action.
+        /// Whether the palette closes once an action or a result has run. On by default. Opening an action's children never
+        /// closes it.
         /// </summary>
         public bool HideOnAction { get; set; } = true;
 
@@ -299,6 +302,20 @@ namespace Tesserae
             set => _emptyState.innerText = value ?? string.Empty;
         }
 
+        /// <summary>Sets the text shown in the search box while it is empty.</summary>
+        public CommandPalette SetPlaceholder(string placeholder)
+        {
+            Placeholder = placeholder;
+            return this;
+        }
+
+        /// <summary>Sets what is said when there is nothing to show (see <see cref="EmptyText"/>).</summary>
+        public CommandPalette SetEmptyText(string text)
+        {
+            EmptyText = text;
+            return this;
+        }
+
         /// <summary>
         /// Whether the palette is saying that a search is running - the search box's magnifier turns into a
         /// spinner, the rows that answered the query before this one come down, and there is no "No results"
@@ -494,6 +511,10 @@ namespace Tesserae
 
             base.Show();
             ResetState();
+
+            //At once, so a key typed right after the one that opened the palette lands in its box rather than on the
+            //page; and again after the event that opened it, which may still move the focus (a click on a button does).
+            _searchBox.Focus();
             window.setTimeout(_ => _searchBox.Focus(), 0);
             return this;
         }
@@ -610,7 +631,7 @@ namespace Tesserae
                 return;
             }
 
-            var action = FindShortcutAction(e.key);
+            var action = FindShortcutAction(e);
             if (action != null)
             {
                 StopEvent(e);
@@ -973,7 +994,9 @@ namespace Tesserae
             {
                 foreach (var shortcut in action.Shortcut)
                 {
-                    shortcuts.appendChild(Span(Att("tss-commandpalette-shortcut", text: shortcut)));
+                    var keys = KeysOf(shortcut);
+
+                    shortcuts.appendChild(keys.Length > 1 ? new KeyboardShortcut(keys).Render() : Span(Att("tss-commandpalette-shortcut", text: shortcut)));
                 }
             }
 
@@ -1024,14 +1047,13 @@ namespace Tesserae
             return item;
         }
 
-        private CommandPaletteAction FindShortcutAction(string key)
+        private CommandPaletteAction FindShortcutAction(KeyboardEvent e)
         {
-            if (string.IsNullOrWhiteSpace(key))
+            if (string.IsNullOrWhiteSpace(e.key))
             {
                 return null;
             }
 
-            var normalized = key.ToLower();
             foreach (var action in _actions)
             {
                 if (action == null || !action.IsVisible || !action.IsEnabled || action.Shortcut == null)
@@ -1039,7 +1061,7 @@ namespace Tesserae
                     continue;
                 }
 
-                if (action.Shortcut.Any(s => string.Equals(s, normalized, StringComparison.OrdinalIgnoreCase)))
+                if (action.Shortcut.Any(s => ShortcutMatches(s, e)))
                 {
                     return action;
                 }
@@ -1047,6 +1069,18 @@ namespace Tesserae
 
             return null;
         }
+
+        //"g" is that key on its own (Shift may be what types it, as for "?"); "Ctrl+Shift+A" is a combination.
+        private static bool ShortcutMatches(string shortcut, KeyboardEvent e)
+        {
+            var keys = KeysOf(shortcut);
+
+            if (keys.Length > 1) return Tesserae.KeyboardShortcut.Matches(e, keys);
+
+            return !e.ctrlKey && !e.metaKey && !e.altKey && string.Equals(shortcut, e.key, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string[] KeysOf(string shortcut) => string.IsNullOrEmpty(shortcut) || shortcut.Length == 1 ? new[] { shortcut } : shortcut.Split('+').Select(k => k.Trim()).Where(k => k.Length > 0).ToArray();
 
         private void UpdateBreadcrumbs()
         {
@@ -1125,15 +1159,16 @@ namespace Tesserae
         /// </summary>
         public string Subtitle { get; set; }
         /// <summary>
-        /// Gets or sets the keywords.
+        /// Extra words the search matches besides the name, subtitle and section. They are not shown.
         /// </summary>
         public string Keywords { get; set; }
         /// <summary>
-        /// Gets or sets the section.
+        /// The heading the action is listed under. Also matched by the search.
         /// </summary>
         public string Section { get; set; }
         /// <summary>
-        /// Gets or sets the parent id.
+        /// The <see cref="Id"/> of the action this one is nested under. It is listed once that action is opened; null puts it at
+        /// the top level.
         /// </summary>
         public string ParentId { get; set; }
         /// <summary>
@@ -1141,7 +1176,8 @@ namespace Tesserae
         /// </summary>
         public UIcons? Icon { get; set; }
         /// <summary>
-        /// Gets or sets the shortcut.
+        /// Gets or sets the keys that perform the action while the palette is closed, any one of them: a key on its own
+        /// (<c>"g"</c>, <c>"?"</c>) or a combination (<c>"Ctrl+Shift+A"</c>; Ctrl is Cmd on a Mac). Not while typing in a field.
         /// </summary>
         public string[] Shortcut { get; set; }
         /// <summary>

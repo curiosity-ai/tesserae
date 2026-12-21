@@ -9,7 +9,7 @@ namespace Tesserae
     /// A slider component.
     /// </summary>
     [Transpose.Name("tss.Slider")]
-    public sealed class Slider : ComponentBase<Slider, HTMLInputElement>, IBindableComponent<int>
+    public sealed class Slider : ComponentBase<Slider, HTMLInputElement>, IBindableComponent<int>, ICanValidate<Slider>
     {
         private readonly HTMLLabelElement        _outerLabel;
         private readonly HTMLDivElement          _outerDiv;
@@ -23,7 +23,7 @@ namespace Tesserae
         /// <param name="min">The minimum value.</param>
         /// <param name="max">The maximum value.</param>
         /// <param name="step">The step size.</param>
-        public Slider(int val = 0, int min = 0, int max = 100, int step = 10)
+        public Slider(int val = 0, int min = 0, int max = 100, int step = 1)
         {
             InnerElement           = document.createElement("input") as HTMLInputElement;
             InnerElement.className = "tss-slider";
@@ -54,6 +54,7 @@ namespace Tesserae
             {
                 InnerElement.setAttribute("aria-valuenow", Value.ToString());
                 _observable.Value = Value;
+                _field?.RaiseChanged();
             });
 
             if (navigator.userAgent.IndexOf("AppleWebKit") != -1)
@@ -77,6 +78,41 @@ namespace Tesserae
             }
 
             _outerDiv = Div(Att("tss-slider-div"), _outerLabel);
+        }
+
+        private FieldValidation _field;
+
+        private FieldValidation Field => _field ?? (_field = new FieldValidation(_outerDiv, new HTMLElement[] { InnerElement }));
+
+        /// <summary>
+        /// Gets or sets the validation error message displayed beneath the component.
+        /// </summary>
+        public string Error
+        {
+            get => Field.Error;
+            set => Field.Error = value;
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is currently in an invalid state.
+        /// </summary>
+        public bool IsInvalid
+        {
+            get => Field.IsInvalid;
+            set => Field.IsInvalid = value;
+        }
+
+        /// <summary>
+        /// Attaches a handler to the component's value-changed event. This is what validation listens to.
+        /// </summary>
+        public void Attach(ComponentEventHandler<Slider> handler) => Field.Attach(() => handler(this));
+
+        // The browser clamps the value into a new range, and the same value is another share of it.
+        private void OnRangeChanged()
+        {
+            InnerElement.setAttribute("aria-valuenow", Value.ToString());
+            if (_fakeDiv is object) UpdateFakeProgress();
+            _observable.Value = Value;
         }
 
         private double UpdateFakeProgress()
@@ -148,10 +184,8 @@ namespace Tesserae
             {
                 if (Value != value)
                 {
-                    InnerElement.value = value.ToString();
-                    InnerElement.setAttribute("aria-valuenow", value.ToString());
-                    if (_fakeDiv is object) UpdateFakeProgress();
-                    _observable.Value = value;
+                    SetBoundValue(value);
+                    _field?.RaiseChanged();
                 }
             }
         }
@@ -164,7 +198,16 @@ namespace Tesserae
         /// <summary>
         /// Programmatically updates the slider value as part of a two-way binding.
         /// </summary>
-        public void SetBoundValue(int value) => Value = value;
+        public void SetBoundValue(int value)
+        {
+            if (Value == value) return;
+
+            InnerElement.value = value.ToString();
+            InnerElement.setAttribute("aria-valuenow", value.ToString());
+            if (_fakeDiv is object) UpdateFakeProgress();
+            _observable.Value = value;
+            _field?.RaiseBound();
+        }
 
         /// <summary>
         /// Gets or sets the minimum value.
@@ -172,7 +215,12 @@ namespace Tesserae
         public int Min
         {
             get => int.Parse(InnerElement.min);
-            set => InnerElement.min = value.ToString();
+            set
+            {
+                InnerElement.min = value.ToString();
+                InnerElement.setAttribute("aria-valuemin", value.ToString());
+                OnRangeChanged();
+            }
         }
         /// <summary>
         /// Gets or sets the maximum value.
@@ -180,7 +228,12 @@ namespace Tesserae
         public int Max
         {
             get => int.Parse(InnerElement.max);
-            set => InnerElement.max = value.ToString();
+            set
+            {
+                InnerElement.max = value.ToString();
+                InnerElement.setAttribute("aria-valuemax", value.ToString());
+                OnRangeChanged();
+            }
         }
 
         /// <summary>
@@ -208,6 +261,9 @@ namespace Tesserae
                 {
                     InnerElement.classList.add("tss-disabled");
                 }
+
+                // The class only draws it: without the attribute the arrow keys still moved a disabled slider.
+                InnerElement.disabled = !value;
             }
         }
 

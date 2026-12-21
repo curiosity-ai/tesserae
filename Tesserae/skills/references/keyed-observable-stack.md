@@ -30,7 +30,7 @@ lighter fit.
 
 ## Create
 
-`new KeyedObservableStack(ObservableList<IComponentWithID> items, Stack.Orientation orientation = Vertical, bool debounce = true)`
+`UI.KeyedObservableStack(ObservableList<IComponentWithID> items, Stack.Orientation orientation = Vertical, bool debounce = true)`
 — construct directly (there is no `UI.` factory). Pass `debounce: false` when every change
 must land in the same frame.
 
@@ -84,7 +84,7 @@ public class Row : IComponentWithID
 var items = new ObservableList<IComponentWithID>();
 items.ReplaceAll(new IComponentWithID[] { new Row("1", "Alpha"), new Row("2", "Beta") });
 
-var stack = new KeyedObservableStack(items);
+var stack = KeyedObservableStack(items);
 
 // Reordering moves the existing elements; only a row whose hash changed is re-rendered.
 items.ReplaceAll(items.Value.Reverse().ToArray());

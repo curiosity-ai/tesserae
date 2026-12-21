@@ -1,0 +1,126 @@
+/* FilterBar: the filters in force, as chips above the results they narrow. Each chip is also a .tss-token.tss-chip, so a
+   theme's own chip draws it; the rules here only lay it out. */
+.tss-filterbar {
+    --tss-filterbar-height: 28px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    /* One line, also while empty: the first filter must not push the results down */
+    min-height: var(--tss-filterbar-height);
+}
+
+.tss-filterbar.tss-filterbar-collapse.tss-filterbar-empty {
+    display: none;
+}
+
+/* No box of its own: the chips wrap together with what stands before and after them, so "Clear all" follows the last chip
+   instead of starting a line of its own. */
+.tss-filterbar-list {
+    display: contents;
+    list-style: none;
+}
+
+.tss-filterbar-add {
+    display: flex;
+    flex: 0 0 auto;
+}
+
+.tss-filterbar-end .tss-btn.tss-filterbar-clear {
+    height: var(--tss-filterbar-height);
+    min-width: 0;
+    margin: 0;
+    padding: 0 8px;
+}
+
+/* body and .tss-chip: the padding belongs to the two parts inside, over any padding a theme gives its tokens */
+body .tss-token.tss-chip.tss-filterbar-item {
+    box-sizing: border-box;
+    gap: 0;
+    height: var(--tss-filterbar-height);
+    max-width: 100%;
+    padding: 0;
+    font-size: var(--tss-font-size-small);
+    border: 1px solid var(--tss-default-border-color);
+}
+
+.tss-filterbar-item-body {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: stretch;
+    min-width: 0;
+    padding: 0 6px 0 10px;
+}
+
+.tss-filterbar-item-field {
+    flex: 0 0 auto;
+    opacity: .75;
+}
+
+/* The user's own data (a name, a folder), so it reads as it was written where a theme sets its labels in capitals */
+.tss-filterbar-item-value {
+    letter-spacing: normal;
+    text-transform: none;
+    font-variant-caps: normal;
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: var(--tss-font-weight-semibold);
+}
+
+.tss-filterbar-item button {
+    margin: 0;
+    border: none;
+    border-radius: inherit;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+}
+
+.tss-filterbar-item button.tss-filterbar-item-body {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.tss-filterbar-item .tss-filterbar-item-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+    width: 26px;
+    flex: 0 0 26px;
+    padding: 0;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+.tss-filterbar-item i {
+    font-size: 12px;
+    line-height: 1;
+}
+
+.tss-filterbar-item button:hover {
+    background: var(--tss-default-background-hover-color);
+    color: var(--tss-default-foreground-hover-color);
+}
+
+.tss-filterbar-item button:focus-visible {
+    outline: 2px solid var(--tss-primary-border-color);
+    outline-offset: -2px;
+}
+
+/* A finger needs more than 28px */
+@media (pointer: coarse) {
+    .tss-filterbar {
+        --tss-filterbar-height: 36px;
+    }
+
+    .tss-filterbar-item .tss-filterbar-item-remove {
+        width: 36px;
+        flex-basis: 36px;
+    }
+}

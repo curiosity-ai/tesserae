@@ -32,7 +32,7 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - `.Title(string)` — heading of the label column (default `"Task"`).
 - `.LabelWidth(UnitSize)` (default `240px`), `.RowHeight(UnitSize)` (default `44px`), `.TrackMinWidth(UnitSize)` (default `480px`, narrower scrolls).
 - `.Rows(params GanttRow[])` replaces every row; `.Clear()` empties; `.EmptyMessage(string)` is shown when there are none.
-- `.OnBarClick(Action<GanttBar>)` — the clicked bar; use `bar.Tag` to find your own object again.
+- `.OnBarClick(Action<GanttBar>)` — the clicked bar; use `bar.Tag` to find your own object again. It also makes every bar a tab stop, activated with Enter or Space and named after its row (plus its `.Text(...)`).
 
 ## Rows and bars
 

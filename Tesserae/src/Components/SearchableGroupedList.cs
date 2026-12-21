@@ -23,6 +23,7 @@ namespace Tesserae
         private          IComparer<string>        _groupComparer;
         private          Pagination               _pagination;
         private          string                   _lastSearchTerm = "";
+        private          bool                     _isGrid;
 
         private UnitSize          _virtualizedItemHeight;
         private double            _virtualizedTimeout = 0;
@@ -40,7 +41,7 @@ namespace Tesserae
         /// </summary>
         public bool                       PropagateStylesToWrapper => true;
         /// <summary>
-        /// Adds the given items to the component.
+        /// The items shown. Adding to or removing from this collection updates the list.
         /// </summary>
         public ObservableList<IComponent> Items                      { get; }
 
@@ -63,7 +64,8 @@ namespace Tesserae
 
             _groupComparer = StringComparer.OrdinalIgnoreCase;
 
-            Items = new ObservableList<IComponent>();
+            Items   = new ObservableList<IComponent>();
+            _isGrid = columns is object && columns.Length > 1;
 
             _defered =
                 DeferSync(
@@ -88,7 +90,7 @@ namespace Tesserae
                                 filteredItems = filteredItems.Skip((_pagination.CurrentPage - 1) * _pagination.PageSize).Take(_pagination.PageSize).ToArray();
                             }
 
-                            AddGroupedItems(filteredItems, _list.Items, isGrid: (columns is object && columns.Length > 1));
+                            AddGroupedItems(filteredItems, _list.Items, isGrid: _isGrid);
                             window.setTimeout((_) => RecomputeVisibleVirtualItems(), 1);
                             return _list.S();
                         }
@@ -103,6 +105,19 @@ namespace Tesserae
             _searchBoxContainer           = Stack().Horizontal().Class("tss-searchable-grouped-list-search").WS().Children(_searchBox).AlignItems(ItemAlign.Center);
             _searchBoxContainerComponents = new List<IComponent> { _searchBox };
             _stack                        = Stack().Class("tss-searchable-grouped-list").Children(_searchBoxContainer, _defered.Scroll()).WS().MaxHeight(100.percent());
+        }
+
+        /// <summary>
+        /// Lets the number of columns follow the width of the list: as many equal columns as fit without one getting narrower
+        /// than <paramref name="width"/>. The columns the list was given are the most there will be; a list given one column or
+        /// none has no maximum.
+        /// </summary>
+        public SearchableGroupedList<T> MinColumnWidth(UnitSize width)
+        {
+            _isGrid = true;
+            _list.MinColumnWidth(width);
+            _defered.Refresh();
+            return this;
         }
 
         /// <summary>
@@ -126,7 +141,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the inline search box using the supplied callback.
+        /// Hands the list's search box to <paramref name="sb"/>, for example to set its placeholder.
         /// </summary>
         public SearchableGroupedList<T> SearchBox(Action<SearchBox> sb)
         {
@@ -222,7 +237,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to virtualize.
+        /// Renders only the rows near the visible area, for long lists. Every row has to be <paramref name="itemHeight"/> high,
+        /// in pixels.
         /// </summary>
         public SearchableGroupedList<T> Virtualize(UnitSize itemHeight)
         {
@@ -230,7 +246,9 @@ namespace Tesserae
             _defered.Refresh();
             var container = _defered.Render();
             container.parentElement.addEventListener("scroll", (e) => RecomputeVisibleVirtualItems());
-            container.parentElement.addEventListener("resize", (e) => RecomputeVisibleVirtualItems());
+            // An element raises no resize event. Growing shows rows that were never drawn.
+            var sizes = new ResizeObserver((entries, obs) => RecomputeVisibleVirtualItems());
+            sizes.observe(container.parentElement);
             RecomputeVisibleVirtualItems();
             return this;
         }

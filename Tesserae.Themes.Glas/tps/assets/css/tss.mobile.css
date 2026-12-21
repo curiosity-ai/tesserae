@@ -16,7 +16,6 @@ body.tss-theme-glas.tss-mobile .tss-navbar .tss-navbar-drawer:not(.tss-collapse)
 }
 
 body.tss-theme-glas .tss-mobile-backdrop {
-    background: var(--tss-overlay-dark);
     -webkit-backdrop-filter: blur(3px) saturate(120%);
     backdrop-filter: blur(3px) saturate(120%);
 }

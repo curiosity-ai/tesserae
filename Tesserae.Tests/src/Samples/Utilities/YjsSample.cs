@@ -64,7 +64,7 @@ namespace Tesserae.Tests.Samples
 
                 var latencyLabel = TextBlock($"Latency: {_latency} ms").Small();
 
-                var latency = Slider(val: _latency, min: 0, max: 1500, step: 50).W(200).OnInput((s, e) =>
+                var latency = Slider(val: _latency, min: 0, max: 1500, step: 50).W(200).AriaLabel("Latency").OnInput((s, e) =>
                 {
                     _latency = s.Value;
                     latencyLabel.Text = $"Latency: {_latency} ms";
@@ -159,7 +159,7 @@ namespace Tesserae.Tests.Samples
                 Awareness = new Awareness(Doc);
                 Awareness.setLocalStateField("user", YjsUserColors.UserFor(name));
 
-                var field = TextArea().WS().H(140);
+                var field = TextArea().WS().H(140).AriaLabel(name + "'s document");
                 _binding  = field.BindYjs(Text);
                 _presence = HStack().Wrap().Gap(8.px()).AlignItemsCenter();
                 _synced   = Badge("Connecting");

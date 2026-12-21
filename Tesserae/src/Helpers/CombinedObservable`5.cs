@@ -45,7 +45,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to observe.
+        /// Calls back now with the current values, and again after any of the five changes.
         /// </summary>
         public void Observe(ObservableEvent.ValueChanged<(T1 first, T2 second, T3 third, T4 forth, T5 fifth)>              valueGetter) => Observe(valueGetter, callbackImmediately: true);
         /// <summary>

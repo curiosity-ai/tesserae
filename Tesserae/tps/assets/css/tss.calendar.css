@@ -1,0 +1,248 @@
+/* ==========================================================================
+   Calendar
+   --------------------------------------------------------------------------
+   One or more month grids side by side. A day is a cell with its number in a
+   span: the cell carries the band of a range, edge to edge with its
+   neighbours, and the number carries the day's own mark (picked, today,
+   hover, focus). The knobs are the --tss-calendar-* variables.
+   ========================================================================== */
+
+.tss-calendar {
+    --tss-calendar-day-size: 36px;
+    --tss-calendar-radius: var(--tss-border-radius-md);
+    --tss-calendar-selected-color: var(--tss-primary-background-color);
+    --tss-calendar-selected-text-color: var(--tss-primary-foreground-color);
+    --tss-calendar-range-color: color-mix(in srgb, var(--tss-primary-background-color) 14%, transparent);
+    --tss-calendar-range-text-color: var(--tss-default-foreground-color);
+    --tss-calendar-today-color: var(--tss-primary-border-color);
+    --tss-calendar-focus-color: var(--tss-default-foreground-color);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 24px;
+    width: fit-content;
+    max-width: 100%;
+    color: var(--tss-default-foreground-color);
+    font-size: var(--tss-font-size-small);
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* The same share of the primary colour is half as visible on a dark page. */
+body.tss-dark-mode .tss-calendar {
+    --tss-calendar-range-color: color-mix(in srgb, var(--tss-primary-background-color) 28%, transparent);
+}
+
+.tss-calendar-month {
+    width: calc(7 * var(--tss-calendar-day-size));
+}
+
+.tss-calendar-header {
+    display: flex;
+    align-items: center;
+    height: 32px;
+    margin-bottom: 4px;
+}
+
+.tss-calendar-title {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 4px;
+    text-align: center;
+    font-size: var(--tss-font-size-small);
+    font-weight: var(--tss-font-weight-semibold);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Two buttons at one end of a strip of months: the title stays centred over its own grid. */
+.tss-calendar-multiple .tss-calendar-month:first-child .tss-calendar-title:not(:only-child) {
+    padding-right: 60px;
+}
+
+.tss-calendar-multiple .tss-calendar-month:last-child .tss-calendar-title:not(:only-child) {
+    padding-left: 60px;
+}
+
+/* The three-class form beats the button's own default margin and size. */
+.tss-calendar-step.tss-btn.tss-default-component-margin {
+    flex: 0 0 28px;
+    margin: 0;
+    width: 28px;
+    height: 28px;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+}
+
+.tss-calendar-week {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.tss-calendar-week + .tss-calendar-week {
+    margin-top: 2px;
+}
+
+.tss-calendar-weekday {
+    height: 28px;
+    line-height: 28px;
+    text-align: center;
+    color: var(--tss-secondary-foreground-color);
+    font-size: var(--tss-font-size-xsmall);
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.tss-calendar-day {
+    height: var(--tss-calendar-day-size);
+    outline: none;
+    cursor: pointer;
+}
+
+.tss-calendar-blank {
+    cursor: default;
+}
+
+.tss-calendar-number {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--tss-calendar-radius);
+    font-variant-numeric: tabular-nums;
+}
+
+.tss-calendar-outside {
+    color: var(--tss-secondary-foreground-color);
+}
+
+.tss-calendar-day:not(.tss-calendar-blank):not(.tss-calendar-unavailable):not(.tss-calendar-selected):hover > .tss-calendar-number {
+    background: var(--tss-default-background-hover-color);
+    color: var(--tss-default-foreground-hover-color);
+}
+
+/* Today: a bar under the number, so it shows on a picked day and inside a range too. */
+.tss-calendar-today > .tss-calendar-number {
+    font-weight: var(--tss-font-weight-bold);
+}
+
+.tss-calendar-today > .tss-calendar-number::after {
+    content: "";
+    position: absolute;
+    left: calc(50% - 7px);
+    bottom: 5px;
+    width: 14px;
+    height: 2px;
+    background: var(--tss-calendar-today-color);
+}
+
+.tss-calendar-in-range {
+    background: var(--tss-calendar-range-color);
+    color: var(--tss-calendar-range-text-color);
+}
+
+.tss-calendar-range-start,
+.tss-calendar-in-range:first-child {
+    border-top-left-radius: var(--tss-calendar-radius);
+    border-bottom-left-radius: var(--tss-calendar-radius);
+}
+
+.tss-calendar-range-end,
+.tss-calendar-in-range:last-child {
+    border-top-right-radius: var(--tss-calendar-radius);
+    border-bottom-right-radius: var(--tss-calendar-radius);
+}
+
+/* The end a click would give: an outline, not yet a pick. */
+.tss-calendar-preview.tss-calendar-in-range:hover > .tss-calendar-number {
+    box-shadow: inset 0 0 0 1px var(--tss-calendar-selected-color);
+}
+
+.tss-calendar-selected > .tss-calendar-number {
+    background: var(--tss-calendar-selected-color);
+    color: var(--tss-calendar-selected-text-color);
+    font-weight: var(--tss-font-weight-semibold);
+}
+
+.tss-calendar-selected.tss-calendar-today > .tss-calendar-number::after {
+    background: currentColor;
+}
+
+.tss-calendar-unavailable {
+    color: var(--tss-disabled-foreground-color);
+    cursor: not-allowed;
+}
+
+.tss-calendar-unavailable > .tss-calendar-number {
+    text-decoration: line-through;
+}
+
+/* Drawn inside the day, where no scroller or neighbour cuts it off; the second line keeps it off a picked day's fill. */
+.tss-calendar-day:focus-visible > .tss-calendar-number {
+    box-shadow: inset 0 0 0 2px var(--tss-calendar-focus-color);
+}
+
+.tss-calendar-selected:focus-visible > .tss-calendar-number {
+    box-shadow: inset 0 0 0 2px var(--tss-calendar-focus-color), inset 0 0 0 4px var(--tss-calendar-selected-text-color);
+}
+
+.tss-calendar.tss-disabled .tss-calendar-day {
+    cursor: default;
+}
+
+.tss-calendar.tss-disabled .tss-calendar-month {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+@media (forced-colors: active) {
+    .tss-calendar-selected > .tss-calendar-number {
+        forced-color-adjust: none;
+        background: Highlight;
+        color: HighlightText;
+    }
+
+    .tss-calendar-in-range > .tss-calendar-number {
+        border: 1px solid Highlight;
+    }
+
+    .tss-calendar-day:focus-visible > .tss-calendar-number {
+        outline: 2px solid CanvasText;
+        outline-offset: -2px;
+    }
+}
+
+/* ------------------------------------------- in a date field's popup */
+
+.tss-calendar-popup {
+    max-width: calc(100vw - 48px);
+}
+
+/* The field's own button (.Calendar()) sits where the browser's was. It has the microphone's box, tss.textbox.css. */
+.tss-textbox-container.tss-textbox-has-calendar > .tss-textbox {
+    padding-right: 40px;
+}
+
+/* Our button takes more room than the browser's: a range's field keeps one width whatever date it holds (tss.daterange.css). */
+.tss-daterange-picker .tss-textbox-has-calendar > .tss-textbox {
+    min-width: calc(8em + 72px);
+}
+
+.tss-textbox-has-calendar > .tss-textbox::-webkit-calendar-picker-indicator {
+    display: none;
+}
+
+/* Firefox has no name for its button, so ours is drawn over it. */
+@supports not selector(::-webkit-calendar-picker-indicator) {
+    .tss-textbox-container.tss-textbox-has-calendar > .tss-textbox {
+        padding-right: 8px;
+    }
+
+    .tss-textbox-has-calendar > .tss-textbox-calendar-btn.tss-btn:not(.tss-disabled) {
+        background: var(--tss-default-background-color);
+    }
+}

@@ -22,6 +22,11 @@ namespace Tesserae
         public int ComponentsCount => _componentsAndKeys.Count;
 
         /// <summary>
+        /// The components, in their current order, whether or not they have been rendered.
+        /// </summary>
+        public IEnumerable<TComponent> Components => _componentsAndKeys.Select(c => c.Component);
+
+        /// <summary>
         /// Returns a value indicating whether the component has the given components.
         /// </summary>
         public bool HasComponents => _componentsAndKeys.Any();

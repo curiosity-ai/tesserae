@@ -32,7 +32,7 @@ namespace Tesserae
             /// </summary>
             public string Background { get; }
             /// <summary>
-            /// Gets or sets the removable.
+            /// Whether the chip has an x button that removes it from the box.
             /// </summary>
             public bool Removable { get; }
             /// <summary>
@@ -310,7 +310,8 @@ namespace Tesserae
             /// </summary>
             public string Color { get; }
             /// <summary>
-            /// Gets or sets the exclusive.
+            /// Whether this snap has to be used alone: while it is active no other is offered, and it is not offered once another is
+            /// active.
             /// </summary>
             public bool Exclusive { get; }
             /// <summary>
@@ -465,11 +466,12 @@ namespace Tesserae
             /// </summary>
             public string TextModeToggleChat { get; set; }
             /// <summary>
-            /// Gets or sets the expand on focus.
+            /// Whether the chat box grows while the focus is inside it. Off by default; it has no effect in search-only mode.
             /// </summary>
             public bool ExpandOnFocus { get; set; }
             /// <summary>
-            /// Gets or sets the token ignore case.
+            /// Whether the search operators AND, OR and NOT are recognised in any letter case. Off by default, so only capitals
+            /// count.
             /// </summary>
             public bool TokenIgnoreCase { get; set; }
             /// <summary>
@@ -1155,7 +1157,7 @@ namespace Tesserae
                 // Size the input to its content once it's in the DOM (and whenever it's re-shown).
                 DomObserver.WhenMounted(_chatInput, ResizeChatInput);
 
-                _chatTriggerBtn = Button().SetIcon(config.IconChat).Class("tss-omnibox-chat-btn").OnClick(TriggerChat);
+                _chatTriggerBtn = Button().SetIcon(config.IconChat).Class("tss-omnibox-chat-btn").AriaLabel("Send".t()).OnClick(TriggerChat);
 
                 _chatCounter = TextBlock("").Small().Class("tss-omnibox-chat-counter").Foreground(Theme.Secondary.Foreground).Collapse();
 
@@ -1361,7 +1363,7 @@ namespace Tesserae
             _searchClearBtn?.Class(MOBILE_KEEP_CLASS);
             _searchTriggerBtn?.Class(MOBILE_KEEP_CLASS);
 
-            _mobileOptionsBtn = Button().SetIcon(UIcons.Plus).Class("tss-omnibox-mobile-options").Class(MOBILE_KEEP_CLASS);
+            _mobileOptionsBtn = Button().SetIcon(UIcons.Plus).Class("tss-omnibox-mobile-options").Class(MOBILE_KEEP_CLASS).AriaLabel("Options".t());
 
             _mobileOptionsBtn.OnClick((_, e) =>
             {
@@ -3213,6 +3215,7 @@ namespace Tesserae
             if (showStop == _chatTriggerShowsStop) return;
 
             _chatTriggerShowsStop = showStop;
+            _chatTriggerBtn.AriaLabel(showStop ? "Stop".t() : "Send".t());
 
             if (showStop)
             {

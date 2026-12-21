@@ -95,7 +95,7 @@ namespace Tesserae.Tests.Samples
             var create = new CommandPaletteAction("new", "Create Item")
             {
                 Perform = () => Toast().Success("Create"),
-                Shortcut = new[] { "n" },
+                Shortcut = new[] { "Ctrl+Shift+E" },
                 Section = "Actions",
                 Icon = UIcons.Plus,
             };

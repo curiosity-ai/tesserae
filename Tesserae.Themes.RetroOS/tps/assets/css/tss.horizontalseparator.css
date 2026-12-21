@@ -18,6 +18,7 @@ body.tss-theme-retroos .tss-horizontalseparator-container::after {
 }
 
 body.tss-theme-retroos .tss-horizontalseparator,
-body.tss-theme-retroos .tss-horizontalseparator.tss-primary {
+body.tss-theme-retroos .tss-horizontalseparator.tss-primary,
+body.tss-theme-retroos .tss-verticalseparator.tss-primary {
     color: rgb(var(--tss-default-foreground-color-root));
 }

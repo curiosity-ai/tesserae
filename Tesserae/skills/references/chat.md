@@ -74,7 +74,7 @@ ChatMessage:
 ```csharp
 using static Tesserae.UI;
 
-var chat = ChatArea().DefaultScrollPosition(ChatArea.StartPosition.LastAnchor);
+var chat = ChatArea().DefaultScrollPosition(Tesserae.ChatArea.StartPosition.LastAnchor);
 
 // Anchor the user's turn so the reply grows into the screen below it.
 chat.Add(ChatMessage(TextBlock("Hi!"), Avatar(null, "U")).RightAligned().MaxWidth().ScrollAnchor());

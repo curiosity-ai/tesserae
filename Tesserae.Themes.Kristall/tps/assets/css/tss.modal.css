@@ -11,6 +11,15 @@
    something.
    ========================================================================== */
 
+/* The veil behind every overlay: modals, panels, drawers, the command palette. */
+body.tss-theme-kristall {
+    --tss-overlay-veil: rgba(0, 0, 0, 0.1);
+}
+
+body.tss-theme-kristall.tss-dark-mode {
+    --tss-overlay-veil: rgba(0, 0, 0, 0.32);
+}
+
 body.tss-theme-kristall {
     --tss-kr-traffic-lights:
         radial-gradient(circle at 6px 6px, rgb(255, 95, 87) 0 5.5px, rgba(0, 0, 0, 0.12) 5.6px 6px, transparent 6.2px),
@@ -19,13 +28,8 @@ body.tss-theme-kristall {
 }
 
 body.tss-theme-kristall .tss-modal-container {
-    background-color: rgba(0, 0, 0, 0.1);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-}
-
-body.tss-theme-kristall.tss-dark-mode .tss-modal-container {
-    background-color: rgba(0, 0, 0, 0.32);
 }
 
 body.tss-theme-kristall .tss-modal-container.tss-dark {

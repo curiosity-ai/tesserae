@@ -55,6 +55,7 @@ namespace Tesserae.Tests.Samples
                         Label("Standard").SetContent(TextBox()),
                         Label("Placeholder").SetContent(TextBox().SetPlaceholder("Enter your name...")),
                         Label("Password").SetContent(TextBox().Password()),
+                        Label("Password that can be shown").SetContent(TextBox().Password(canReveal: true).AutoComplete("current-password")),
                         Label("Disabled").Disabled().SetContent(TextBox("Disabled content").Disabled()),
                         Label("Read-only").SetContent(TextBox("Read-only content").ReadOnly())
                     ),
@@ -84,7 +85,7 @@ namespace Tesserae.Tests.Samples
                     VStack().Children(
                         TextBlock("InitialValue draws bold, italic and coloured text in the empty field. It is not the field's Text, and it disappears as soon as the user edits."),
                         Label("Bold and italic").SetContent(TextBox().InitialValue("Dear <b>customer</b>, thank you for your <i>patience</i>").Id("sample-initial-textbox")),
-                        Label("Colour").SetContent(TextBox().InitialValue("Status: <span style=\"color:#e5484d\">failing</span>, was <font color=\"#2fa84f\"><b>passing</b></font>").Id("sample-initial-textbox-color")),
+                        Label("Colour").SetContent(TextBox().InitialValue("Status: <span style=\"color:color-mix(in srgb, var(--tss-danger-background-color) 60%, var(--tss-default-foreground-color))\">failing</span>, was <span style=\"color:color-mix(in srgb, var(--tss-success-background-color) 60%, var(--tss-default-foreground-color))\"><b>passing</b></span>").Id("sample-initial-textbox-color")),
                         Label("Anything else is dropped").SetContent(TextBox().InitialValue("<b>Safe</b> <img src=x onerror=alert(1)><script>alert(1)</script>").Id("sample-initial-textbox-safe"))
                     ),
                     SampleSubTitle("AI and Loading"),

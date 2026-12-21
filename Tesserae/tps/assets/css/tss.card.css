@@ -4,8 +4,8 @@
 }
 
 .tss-card {
-    height: calc(100% - 4px);
-    width: calc(100% - 4px);
+    height: 100%;
+    width: 100%;
     display: flex;
     padding: 16px;
     position: relative;
@@ -41,6 +41,7 @@
     }
 
 .tss-card-container.tss-small > .tss-card {
+    height: calc(100% - 2px); /* Its margin below */
     padding: 2px 8px 2px 8px;
     margin-bottom: 2px;
 }
@@ -147,4 +148,27 @@ i.tss-card-title-icon {
     flex-shrink: 0;
     font-size: 1.07em;
     line-height: 1;
+}
+
+/* What the keyboard and a screen reader press on a clickable card (see Card.EnsureAction): it covers the card, so the ring
+   goes around all of it, and lets the pointer through to what is under it. */
+.tss-card-action {
+    position: absolute;
+    inset: 0;
+    z-index: 3; /* The content of a card with a header is at 2 */
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--tss-border-radius-lg);
+    background: transparent;
+    pointer-events: none;
+}
+
+.tss-card-action:focus-visible {
+    outline: 2px solid var(--tss-primary-background-color);
+    outline-offset: -2px !important; /* Inside, whatever a theme gives its rings: the next card of a tight grid would cover it */
+}
+
+.tss-resourcecard-clickable {
+    cursor: pointer;
 }

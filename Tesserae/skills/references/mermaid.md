@@ -25,7 +25,7 @@ Mermaid(@"flowchart LR
 
 ## Key configuration
 
-- `.Source` — get/set the Mermaid source; assigning redraws in place (an empty source draws nothing).
+- `.Source` / `.SetSource(string)` — get/set the Mermaid source; assigning redraws in place (an empty source draws nothing).
 - `.Sanitize(bool = true)` — run the SVG through DOMPurify before it is inserted (**on by
   default**, on top of Pele's own escaping of diagram text). Turn it off only for source you wrote.
 - `.IsSanitized` — whether it is on.

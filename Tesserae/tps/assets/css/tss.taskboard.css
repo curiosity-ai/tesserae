@@ -17,6 +17,22 @@
     cursor: default;
 }
 
+/* The keyboard's place on the board, and the card it is carrying. An outline, since the themes frame a card with its shadow. */
+.tss-taskboard-card:focus {
+    outline: none;
+}
+
+.tss-taskboard-card:focus-visible {
+    outline: 2px solid var(--tss-primary-background-color);
+    outline-offset: 1px;
+}
+
+.tss-taskboard-card.tss-taskboard-card-lifted {
+    outline: 3px dashed var(--tss-primary-background-color);
+    outline-offset: 1px;
+    cursor: grabbing;
+}
+
 /* --------------------------------------------------------------------------
    Compact layout: a board narrower than its compact width (TaskBoard.CompactBelow)
    shows one column at a time, as wide as the board, and snaps from one to the

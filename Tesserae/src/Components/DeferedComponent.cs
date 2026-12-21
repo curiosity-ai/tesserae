@@ -75,7 +75,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Refreshes the async.
+        /// Renders the content again and returns a task that completes once the new content is on the page.
         /// </summary>
         public Task RefreshAsync()
         {
@@ -87,7 +87,9 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// The milliseconds must be a value of at least one, trying to disable Debounce by passing a zero (or negative) value is not supported
+        /// Waits until refreshes have been quiet for <paramref name="delayInMs"/>, at least 1, before rendering. The loading
+        /// message appears only when rendering takes longer than <paramref name="millisecondsForLoadingMessage"/>.
+        /// </summary>
         public IDefer Debounce(int delayInMs, int millisecondsForLoadingMessage = 1000)
         {
             _debouncer = new DebouncerWithMaxDelay(() => TriggerRefresh(), delayInMs: delayInMs);
@@ -96,7 +98,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to debounce.
+        /// Debounces like the overload without a maximum, but renders after <paramref name="maxDelayInMs"/> at the latest while
+        /// refreshes keep coming.
         /// </summary>
         public IDefer Debounce(int delayInMs, int maxDelayInMs, int millisecondsForLoadingMessage = 1000)
         {

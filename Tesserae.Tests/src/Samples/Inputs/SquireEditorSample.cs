@@ -57,7 +57,7 @@ namespace Tesserae.Tests.Samples
             public MarkdownOut()
             {
                 var editor = SquireEditor().H(360);
-                var output = TextArea().H(360).Style(s => s.fontFamily = "var(--tss-monospace-font-family)").Class("sample-squire-markdown");
+                var output = TextArea().H(360).Style(s => s.fontFamily = "var(--tss-monospace-font-family)").Class("sample-squire-markdown").AriaLabel("Markdown");
 
                 editor.Markdown = SeedMarkdown;
                 output.Text     = SeedMarkdown;
@@ -113,7 +113,7 @@ namespace Tesserae.Tests.Samples
 
                 var latencyLabel = TextBlock($"Latency: {_latency} ms").Small();
 
-                var latency = Slider(val: _latency, min: 0, max: 1500, step: 50).W(200).OnInput((s, e) =>
+                var latency = Slider(val: _latency, min: 0, max: 1500, step: 50).W(200).AriaLabel("Latency").OnInput((s, e) =>
                 {
                     _latency          = s.Value;
                     latencyLabel.Text = $"Latency: {_latency} ms";

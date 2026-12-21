@@ -24,7 +24,7 @@ body.tss-theme-kristall .tss-detailslist-list-item-container:hover {
     background: var(--tss-kr-fill-4);
 }
 
-body.tss-theme-kristall .tss-detailslist-list-item-container.tss-selected,
-body.tss-theme-kristall .tss-detailslist-list-item-container.tss-detailslist-list-item-selected {
-    background: var(--tss-kr-selection);
+/* A selected row, here and in a DataTable (tss.rowselection.css draws it). */
+body.tss-theme-kristall {
+    --tss-row-selected-background: var(--tss-kr-selection);
 }

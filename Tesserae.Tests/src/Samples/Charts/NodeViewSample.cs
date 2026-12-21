@@ -53,7 +53,7 @@ namespace Tesserae.Tests.Samples
 
         public NodeViewSample()
         {
-            var nodeView    = NodeView().S();
+            var nodeView    = NodeView().WS();
 
             nodeView.Register<HelloWorldNode>();
             nodeView.Register<ComplexNode>();
@@ -103,6 +103,7 @@ namespace Tesserae.Tests.Samples
 
 
             var textArea = TextArea().WS().H(10).Grow();
+            textArea.Render().querySelector("textarea").As<HTMLElement>().setAttribute("aria-label", "JSON State");
 
             nodeView.OnChange(v => textArea.Text = v.GetJsonState(true));
 
@@ -118,7 +119,9 @@ namespace Tesserae.Tests.Samples
                     TextBlock("Use NodeView for scenarios where users need to define relationships or workflows. Keep node definitions logical and consistent. Provide descriptive names for inputs and outputs. Utilize dynamic nodes when the node structure needs to adapt based on its internal state or external data."))).SetTitle("Best Practices")))
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
-                    SplitView().SplitInMiddle().Resizable().H(600).WS().Left(nodeView).Right(VStack().S().Children(Label("JSON State"), textArea)))).SetTitle("Usage")))
+                    Grid(new UnitSize("repeat(auto-fit, minmax(min(360px, 100%), 1fr))")).WS().Gap(16.px()).Children(
+                        nodeView.H(600),
+                        VStack().WS().H(600).Children(Label("JSON State"), textArea)))).SetTitle("Usage")))
                .SeeAlso(typeof(DiagramSample), typeof(TreeSample), typeof(PlanSample), typeof(ChartsSample));
         }
 

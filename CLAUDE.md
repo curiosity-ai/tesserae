@@ -486,7 +486,10 @@ references the other's types beyond `IRoutableLayer`. Three things to keep:
 - **Only layers open before a route activated are closed by it** (`LayerRoutes.Snapshot`), so a page can open one
   while it activates.
 
-`Layers.CloseOnNavigation` is off by default because an application may navigate under a blocking sign-in modal.
+`Layers.CloseOnNavigation` is the other half, for layers with no name: Back closes the topmost and goes forward again to
+the entry it left. A routed layer sits that out (`Layer<T>.CloseForNavigation` answers false for it), since going forward
+would leave the URL naming a layer that is closed. Both keep their mark in `history.state` (`tssPlace`, `tssLayerOver`),
+which is therefore always an object. It is off by default because an application may navigate under a blocking sign-in modal.
 
 ### One spinner
 

@@ -66,8 +66,8 @@ new file mode 100644
 
         public InlineDiffSample()
         {
-            var beforeBox = TextArea(BEFORE).WS().H(190);
-            var afterBox  = TextArea(AFTER).WS().H(190);
+            var beforeBox = TextArea(BEFORE).WS().H(190).AriaLabel("Before");
+            var afterBox  = TextArea(AFTER).WS().H(190).AriaLabel("After");
             var live      = VStack().WS();
 
             void Refresh()

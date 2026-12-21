@@ -2,6 +2,7 @@ using System;
 using Transpose;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -60,7 +61,7 @@ namespace Tesserae
             var handle = Div(Att("tss-drawer-handle"), Div(Att("tss-drawer-handle-bar")));
 
             _title         = Div(Att("tss-drawer-title"));
-            _closeButton   = Button(Att("tss-drawer-close", type: "button", ariaLabel: "Close", el: el => el.onclick = _ => Hide()), I(Att("tss-fontsize-small " + UIcons.Cross.ToCssClass())));
+            _closeButton   = Button(Att("tss-drawer-close", type: "button", ariaLabel: "Close".t(), el: el => el.onclick = _ => Hide()), I(Att("tss-fontsize-small " + UIcons.Cross.ToCssClass())));
             _header        = Div(Att("tss-drawer-header"), _title, _closeButton);
             _drawerContent = Div(Att("tss-drawer-content"));
             _drawerFooter  = Div(Att("tss-drawer-footer tss-drawer-footer-empty"));
@@ -69,6 +70,8 @@ namespace Tesserae
             _contentHtml   = Div(Att("tss-drawer-container"), _overlay, _drawer);
 
             _drawer.setAttribute("aria-modal", "true");
+            _drawer.tabIndex = -1; //Takes the focus as it opens, never a Tab stop
+            KeepFocusOnPress(_overlay);
 
             SetTitle(title);
             CanLightDismiss = true;
@@ -146,11 +149,41 @@ namespace Tesserae
         public string Background { get => _drawer.style.background; set => _drawer.style.background = value; }
 
         /// <summary>
+        /// Gets or sets whether the page behind is dimmed with the dark veil instead of the theme's default one.
+        /// </summary>
+        public bool IsDark
+        {
+            get => _contentHtml.classList.contains("tss-dark");
+            set
+            {
+                _contentHtml.classList.remove("tss-light");
+                _contentHtml.UpdateClassIf(value, "tss-dark");
+            }
+        }
+
+        /// <summary>
+        /// Dims the page with the dark veil, whatever the theme's default is.
+        /// </summary>
+        public Drawer Dark()
+        {
+            IsDark = true;
+            return this;
+        }
+
+        /// <summary>
+        /// Dims the page with the light veil, whatever the theme's default is.
+        /// </summary>
+        public Drawer Light()
+        {
+            IsDark = false;
+            _contentHtml.classList.add("tss-light");
+            return this;
+        }
+
+        /// <summary>
         /// A drawer blocks the page behind it.
         /// </summary>
         protected override bool LocksPageScroll => true;
-
-        protected override bool ClosesOnNavigationByDefault => Layers.CloseOnNavigation;
 
         // Still in the document while it slides out, but gone as far as anyone is concerned
         protected override bool IsOnScreen => IsVisible && !_hiding;
@@ -158,7 +191,8 @@ namespace Tesserae
         protected override HTMLElement BuildRenderedContent()
         {
             var trap = new FocusTrap(_contentHtml);
-            trap.TrapEscape(() => Hide());
+            // Escape is one more way to dismiss a sheet that can be dismissed
+            trap.TrapEscape(() => Hide(), () => CanLightDismiss || CanDragToDismiss || (ShowCloseButton && _header.style.display != "none"));
             return trap.Render();
         }
 
@@ -299,7 +333,19 @@ namespace Tesserae
             ResetDrag();
             _contentHtml.classList.remove("tss-drawer-open");
 
+            RememberFocus(_drawer);
+
+            // A modal shown in the sheet brings its own dialog role and name
+            var carriesModal = _drawerContent.querySelector(".tss-modal-in-drawer") is object;
+            if (carriesModal) _drawer.removeAttribute("role"); else _drawer.setAttribute("role", "dialog");
+            if (!carriesModal) NameDialog(_drawer, _title, _drawerContent);
+
             var result = base.Show();
+
+            // The sheet itself rather than its first control: focusing a field would raise a phone's keyboard over it.
+            // It is still below the screen here, and must not be scrolled into view.
+            Script.Write("{0}.focus({ preventScroll: true })", _drawer);
+
 
             // The sheet has to be laid out below the screen before it is moved up, or there is nothing to animate
             window.requestAnimationFrame(_ => window.requestAnimationFrame(__ => _contentHtml.classList.add("tss-drawer-open")));
@@ -323,6 +369,8 @@ namespace Tesserae
             NotifyHidden();
             Hidden?.Invoke(this);
             _observable.Value = false;
+
+            RestoreFocus(_drawer);
 
             // The layer's own fade would take the sheet away before it has slid out of sight
             window.clearTimeout(_hideTimeout);

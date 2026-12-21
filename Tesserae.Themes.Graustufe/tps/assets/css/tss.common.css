@@ -165,7 +165,7 @@ body.tss-theme-graustufe.tss-dark-mode {
     --tss-default-background-color-root: var(--tss-gs-15-root);
     --tss-default-foreground-color-root: var(--tss-gs-0-root);
     --tss-secondary-background-color-root: var(--tss-gs-15-root);
-    --tss-secondary-foreground-color-root: var(--tss-gs-6-root);
+    --tss-secondary-foreground-color-root: var(--tss-gs-5-root);
     --tss-sidebar-background-color-root: var(--tss-gs-14-root);
     --tss-disabled-background-color-root: var(--tss-gs-14-root);
     --tss-disabled-foreground-color-root: var(--tss-gs-9-root);

@@ -210,6 +210,7 @@ body.tss-theme-kristall {
     --tss-scrollbar-thumb-hidden-color: rgba(0, 0, 0, 0.16);
     --tss-simplebar-thumb-color: rgba(0, 0, 0, 0.32);
 
+    --tss-chart-grid-color: var(--tss-colors-neutral-500-alpha);
     --tss-chart-series-1: rgb(0, 122, 255);
     --tss-chart-series-2: rgb(255, 149, 0);
     --tss-chart-series-3: rgb(52, 199, 89);

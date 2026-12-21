@@ -31,9 +31,25 @@
     --tss-statefulitemrow-surface: color-mix(in srgb, var(--tss-statefulitemrow-accent) 10%, var(--tss-default-background-color));
 }
 
-/* Muted is not a color, it is a row that is still worth showing and cannot be acted on. */
+/* On a wash the secondary color falls under 4.5:1, so the quiet texts step toward the main one. */
+:is(.tss-statefulitemrow-primary, .tss-statefulitemrow-success, .tss-statefulitemrow-warning, .tss-statefulitemrow-danger) {
+    --tss-statefulitemrow-quiet: color-mix(in srgb, var(--tss-secondary-foreground-color) 70%, var(--tss-default-foreground-color));
+}
+
+/* Muted is not a color, it is a row that is still worth showing and cannot be acted on. It is quiet and grey rather than
+   faded: its text still has to be read. */
 .tss-statefulitemrow-muted {
-    opacity: 0.45;
+    --tss-statefulitemrow-quiet: var(--tss-secondary-foreground-color);
+}
+
+.tss-statefulitemrow-muted .tss-statefulitemrow-title {
+    font-weight: var(--tss-font-weight-regular);
+    color: var(--tss-statefulitemrow-quiet);
+}
+
+.tss-statefulitemrow-muted > .tss-statefulitemrow-leading,
+.tss-statefulitemrow-muted .tss-statefulitemrow-trailing {
+    filter: grayscale(1);
 }
 
 .tss-statefulitemrow-compact {
@@ -49,6 +65,12 @@
     background: color-mix(in srgb, var(--tss-primary-background-color) 8%, var(--tss-statefulitemrow-surface));
 }
 
+/* Drawn inside the row: rows sit flush under each other, and a ring outside would be cut by the next one. */
+.tss-statefulitemrow-interactive:focus-visible {
+    outline: 2px solid var(--tss-primary-background-color);
+    outline-offset: -2px;
+}
+
 /* Leading ---------------------------------------------------------------------------------------- */
 
 .tss-statefulitemrow-leading {
@@ -60,12 +82,24 @@
 
 /* Text ------------------------------------------------------------------------------------------- */
 
+/* The controls go under the text once they would leave it less than this. */
+.tss-statefulitemrow-main {
+    --tss-statefulitemrow-text-min: 140px;
+
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    flex: 1 1 auto;
+    gap: 6px 12px;
+    min-width: 0;
+}
+
 /* min-width:0 is what lets the two lines ellipsize instead of holding the row open and pushing the
    trailing controls past its right edge. */
 .tss-statefulitemrow-content {
     display: flex;
     flex-direction: column;
-    flex-grow: 1;
+    flex: 1 1 var(--tss-statefulitemrow-text-min);
     min-width: 0;
 }
 
@@ -89,7 +123,7 @@
 .tss-statefulitemrow-subtitle {
     font-size: var(--tss-font-size-xsmall);
     font-weight: var(--tss-font-weight-regular);
-    color: var(--tss-secondary-foreground-color);
+    color: var(--tss-statefulitemrow-quiet, var(--tss-secondary-foreground-color));
 }
 
 .tss-statefulitemrow-title-text,
@@ -115,7 +149,7 @@
 /* The subtitle is what still identifies a row on its way out, so only the title is struck. */
 .tss-statefulitemrow-struck .tss-statefulitemrow-title {
     text-decoration: line-through;
-    color: var(--tss-secondary-foreground-color);
+    color: var(--tss-statefulitemrow-quiet, var(--tss-secondary-foreground-color));
 }
 
 /* Trailing --------------------------------------------------------------------------------------- */
@@ -124,7 +158,93 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    flex-grow: 0;
-    flex-shrink: 0;
-    margin-left: auto;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+/* What stands at the end of the row: the trailing content, and the menu button in the same cell. */
+.tss-statefulitemrow-end {
+    display: grid;
+    align-items: center;
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.tss-statefulitemrow-end > * {
+    grid-area: 1 / 1;
+}
+
+/* Read and unread -------------------------------------------------------------------------------- */
+
+.tss-statefulitemrow-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.tss-statefulitemrow-unread > .tss-statefulitemrow-dot {
+    background: var(--tss-primary-background-color);
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+}
+
+.tss-statefulitemrow-tracked:not(.tss-statefulitemrow-unread) .tss-statefulitemrow-title {
+    font-weight: var(--tss-font-weight-regular);
+}
+
+/* Menu ------------------------------------------------------------------------------------------- */
+
+/* Over the trailing content rather than beside it: the row keeps its width, and says one thing at a time. A cell shared with
+   the trailing content, not a corner of the row: it follows that content under the text on a narrow row, and a row with no
+   trailing content keeps its place free, so it never lies on the title. The margin keeps it from making a one-line row taller. */
+.tss-statefulitemrow-menu {
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin: -4px 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--tss-border-radius-sm);
+    background: transparent;
+    color: var(--tss-default-foreground-color);
+    cursor: pointer;
+    opacity: 0;
+}
+
+.tss-statefulitemrow-menu:hover {
+    background: var(--tss-default-background-hover-color);
+}
+
+.tss-statefulitemrow-menu:focus-visible {
+    outline: 2px solid var(--tss-primary-background-color);
+    outline-offset: 1px;
+}
+
+@media (hover: hover) {
+    .tss-statefulitemrow-hasmenu:hover .tss-statefulitemrow-menu,
+    .tss-statefulitemrow-hasmenu:focus-within .tss-statefulitemrow-menu {
+        opacity: 1;
+    }
+
+    .tss-statefulitemrow-hasmenu:hover .tss-statefulitemrow-trailing,
+    .tss-statefulitemrow-hasmenu:focus-within .tss-statefulitemrow-trailing {
+        visibility: hidden;
+    }
+}
+
+/* No hover to reveal it with: the menu stands beside the trailing content. */
+@media (hover: none) {
+    .tss-statefulitemrow-end {
+        display: flex;
+        gap: 8px;
+    }
+
+    .tss-statefulitemrow-menu {
+        flex: none;
+        opacity: 1;
+    }
 }

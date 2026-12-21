@@ -60,6 +60,35 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Changes the address the image is loaded from.
+        /// </summary>
+        public Image SetSource(string source)
+        {
+            Source = source;
+            return this;
+        }
+
+        /// <summary>
+        /// Gets or sets the text that stands for the image where it is not seen: a screen reader, a failed load. Empty
+        /// by default, which marks the image as decorative.
+        /// </summary>
+        public string AlternativeText
+        {
+            get => InnerElement.alt;
+            set => InnerElement.alt = value ?? string.Empty;
+        }
+
+        /// <summary>
+        /// Sets the <see cref="AlternativeText"/>. Say what the image shows, not that it is one; leave it out for an
+        /// image that repeats the text beside it.
+        /// </summary>
+        public Image Alt(string text)
+        {
+            AlternativeText = text;
+            return this;
+        }
+
+        /// <summary>
         /// Gets or sets the CSS cursor of the component.
         /// </summary>
         public string Cursor
@@ -77,7 +106,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to position.
+        /// Chooses which part of the image stays visible when it is cropped: a CSS <c>object-position</c> such as <c>"top"</c> or
+        /// <c>"50% 20%"</c>. Use it with <see cref="Cover"/>.
         /// </summary>
         public Image Position(string objectPosition)
         {
@@ -86,7 +116,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to contain.
+        /// Fits the whole image into its box, keeping its proportions. Empty space may remain at the sides.
         /// </summary>
         public Image Contain()
         {
@@ -95,7 +125,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to cover.
+        /// Fills the box, keeping the proportions and cropping what does not fit.
         /// </summary>
         public Image Cover()
         {
@@ -104,7 +134,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to fill.
+        /// Stretches the image to fill the box, ignoring its proportions. This is the browser's default.
         /// </summary>
         public Image Fill()
         {
@@ -122,7 +152,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the scale down on the component.
+        /// Like <see cref="Contain"/>, but never draws the image larger than its own size.
         /// </summary>
         public Image ScaleDown()
         {
@@ -131,7 +161,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to circle.
+        /// Crops the image to a circle. Give it the same width and height, or it becomes an oval.
         /// </summary>
         public Image Circle()
         {
@@ -141,7 +171,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to circle.
+        /// Rounds the corners by a radius in pixels. For a full circle use <see cref="Circle()"/>.
         /// </summary>
         public Image Circle(int pixels)
         {

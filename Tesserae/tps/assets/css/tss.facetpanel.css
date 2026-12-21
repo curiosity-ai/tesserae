@@ -1,0 +1,158 @@
+/* FacetPanel: the fields a list of results can be narrowed by. Its rows are the toolkit's check boxes, so a theme's own mark
+   draws them; the rules here lay them out with the count at the end of the line. */
+.tss-facetpanel {
+    --tss-facet-row-height: 28px;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+}
+
+.tss-facet + .tss-facet {
+    border-top: 1px solid var(--tss-default-separator-color, var(--tss-default-border-color));
+}
+
+.tss-facet {
+    padding: 4px 0 8px;
+}
+
+.tss-facet.tss-facet-collapsed {
+    padding-bottom: 4px;
+}
+
+.tss-facet-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 32px;
+    margin: 0;
+    padding: 0 4px;
+    border: none;
+    border-radius: var(--tss-border-radius-sm);
+    background: transparent;
+    color: var(--tss-default-foreground-color);
+    font: inherit;
+    font-size: var(--tss-font-size-small);
+    font-weight: var(--tss-font-weight-semibold);
+    text-align: start;
+    cursor: pointer;
+}
+
+.tss-facet-header:hover {
+    background: var(--tss-default-background-hover-color);
+    color: var(--tss-default-foreground-hover-color);
+}
+
+.tss-facet-header:focus-visible {
+    outline: 2px solid var(--tss-primary-border-color);
+    outline-offset: -2px;
+}
+
+.tss-facet-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* How many are ticked is on the rows while they are shown */
+.tss-facet-selected {
+    font-weight: var(--tss-font-weight-regular);
+    font-variant-numeric: tabular-nums;
+    visibility: hidden;
+}
+
+.tss-facet-collapsed .tss-facet-selected {
+    visibility: visible;
+}
+
+.tss-facet-chevron {
+    margin-inline-start: auto;
+    font-size: 12px;
+    line-height: 1;
+    transition: transform .15s ease;
+}
+
+.tss-facet-collapsed .tss-facet-chevron {
+    transform: rotate(-90deg);
+}
+
+.tss-facet-content {
+    padding: 0 4px;
+}
+
+.tss-facet-content > .tss-searchbox-container {
+    width: 100%;
+    margin: 0 0 6px;
+}
+
+.tss-facet-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.tss-facet-row {
+    display: flex;
+    align-items: center;
+    height: var(--tss-facet-row-height);
+}
+
+.tss-facet-row > .tss-checkbox-container {
+    flex: 1 1 auto;
+    align-items: center;
+    min-width: 0;
+    height: 100%;
+    margin: 0;
+}
+
+.tss-facet-row .tss-checkbox-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tss-facet-count {
+    margin-inline-start: auto;
+    padding-inline-start: 12px;
+    color: var(--tss-secondary-foreground-color);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Still there to tick, but it would leave nothing */
+.tss-facet-row-empty .tss-checkbox-text {
+    color: var(--tss-secondary-foreground-color);
+}
+
+.tss-facet-loading > .tss-skeleton {
+    flex: 1 1 auto;
+    height: 12px;
+    margin: 0;
+}
+
+.tss-facet-message {
+    display: flex;
+    align-items: center;
+    min-height: var(--tss-facet-row-height);
+    color: var(--tss-secondary-foreground-color);
+    font-size: var(--tss-font-size-small);
+}
+
+body .tss-facetpanel .tss-facet .tss-btn.tss-facet-more {
+    min-width: 0;
+    height: var(--tss-facet-row-height);
+    margin: 0;
+    padding: 0;
+}
+
+@media (pointer: coarse) {
+    .tss-facetpanel {
+        --tss-facet-row-height: 40px;
+    }
+
+    .tss-facet-header {
+        min-height: 40px;
+    }
+}

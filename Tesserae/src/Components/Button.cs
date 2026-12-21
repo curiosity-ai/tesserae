@@ -60,6 +60,16 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// For a button that is part of an input. A button in a form element submits it unless it says otherwise, and the first
+        /// one is what Enter presses, so without this a press on a field's own button would send the form.
+        /// </summary>
+        internal Button InField()
+        {
+            if (InnerElement.tagName == "BUTTON") InnerElement.setAttribute("type", "button");
+            return this;
+        }
+
+        /// <summary>
         /// Gets or sets the CSS background of the component.
         /// </summary>
         public string Background
@@ -82,7 +92,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Gets or sets button text
+        /// The button's label. An empty label turns the button into a square icon-only one.
         /// </summary>
         public string Text
         {
@@ -128,7 +138,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Gets or sets button title
+        /// The browser's own hover text (the <c>title</c> attribute). Prefer <c>Tooltip</c> for the toolkit's tooltip.
         /// </summary>
         public string Title
         {
@@ -137,7 +147,9 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Gets or sets button icon (icon class)
+        /// The icon's CSS classes, or null when there is none. Prefer
+        /// <see cref="SetIcon(UIcons, string, TextSize, UIconsWeight, bool)"/>, which builds them; null or empty removes the
+        /// icon.
         /// </summary>
         public string Icon
         {
@@ -846,11 +858,22 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Disables the component.
+        /// Greys the button out and stops it reacting to clicks. Pass false to enable it again.
         /// </summary>
         public Button Disabled(bool value = true)
         {
             IsEnabled = !value;
+            return this;
+        }
+
+        /// <summary>
+        /// Draws an edge around a default button, for the secondary action beside a <see cref="Primary"/> one: at rest a default
+        /// button is its label alone, which is right in a toolbar and too quiet for an action in a form or a dialog.
+        /// It says nothing about tone, so a filled button is unaffected.
+        /// </summary>
+        public Button Outlined(bool value = true)
+        {
+            InnerElement.UpdateClassIf(value, "tss-btn-outlined");
             return this;
         }
 
@@ -914,7 +937,9 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to color.
+        /// Sets the button's colours to any CSS value, as inline styles that win over the theme. Prefer <c>Primary</c>,
+        /// <c>Success</c> or <c>Danger</c> where they fit. Set the icon first: <paramref name="iconColor"/> only reaches one that
+        /// is already there.
         /// </summary>
         public Button Color(string background, string textColor = "white", string borderColor = "white", string iconColor = "")
         {
@@ -932,7 +957,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the text of the component.
+        /// Sets the label. An empty text turns the button into a square icon-only one.
         /// </summary>
         public Button SetText(string text)
         {
@@ -941,7 +966,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the title of the component.
+        /// Sets the browser's own hover text (the <c>title</c> attribute). Prefer <c>Tooltip</c> for the toolkit's tooltip.
         /// </summary>
         public Button SetTitle(string title)
         {
@@ -950,7 +975,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Clears the icon.
+        /// Removes the icon. Does nothing when there is none.
         /// </summary>
         public Button ClearIcon()
         {
@@ -968,7 +993,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the icon of the component.
+        /// Shows an emoji before the label, or after it with <paramref name="afterText"/>. Replaces any earlier icon.
         /// </summary>
         public Button SetIcon(Emoji icon, bool afterText = false)
         {
@@ -992,7 +1017,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the icon of the component.
+        /// Shows an icon before the label, or after it with <paramref name="afterText"/>. Replaces any earlier icon; an empty
+        /// <paramref name="color"/> follows the button's text.
         /// </summary>
         public Button SetIcon(UIcons icon, string color = "", TextSize size = TextSize.Small, UIconsWeight weight = UIconsWeight.Regular, bool afterText = false)
         {
@@ -1016,7 +1042,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the icon on hover on the component.
+        /// Keeps the icon invisible until the pointer is over the button or the keyboard focus is on it. Its space stays
+        /// reserved, so the label does not move.
         /// </summary>
         public Button IconOnHover()
         {
@@ -1025,7 +1052,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Replaces the content in the component.
+        /// Swaps everything inside the button, label and icon included, for a component. Do not use <see cref="SetText"/> or
+        /// <c>SetIcon</c> afterwards: the elements they change are gone.
         /// </summary>
         public Button ReplaceContent(IComponent content)
         {
@@ -1035,7 +1063,7 @@ namespace Tesserae
             return this;
         }
         /// <summary>
-        /// Replaces the text in the component.
+        /// Swaps the label for a span of your own, such as one with formatted text. The icon stays.
         /// </summary>
         /// <remarks>
         /// The button is icon-only (<c>tss-btn-only-icon</c>) exactly when the new span is empty, as with
@@ -1065,7 +1093,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to ellipsis.
+        /// Cuts a label that does not fit off with "…" on one line. Pair it with a width or a maximum width.
         /// </summary>
         public Button Ellipsis()
         {

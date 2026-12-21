@@ -14,9 +14,10 @@ namespace Tesserae
         private readonly HTMLElement InnerElement;
 
         /// <summary>
-        /// Initializes a new instance of this class.
+        /// Initializes a new instance of this class. <paramref name="title"/> names the column for screen readers and
+        /// as the header icon's tooltip.
         /// </summary>
-        public DetailsListIconColumn(Icon icon, UnitSize width, UnitSize maxWidth, bool enableColumnSorting = false, string sortingKey = null, Action onColumnClick = null)
+        public DetailsListIconColumn(Icon icon, UnitSize width, UnitSize maxWidth, bool enableColumnSorting = false, string sortingKey = null, Action onColumnClick = null, string title = null)
         {
             if (enableColumnSorting && string.IsNullOrWhiteSpace(sortingKey))
             {
@@ -34,8 +35,14 @@ namespace Tesserae
                 _onColumnClick           = onColumnClick;
                 EnableOnColumnClickEvent = true;
             }
+            InnerElement = Div(Att("tss-detailslist-icon-header"), Icon.Render());
 
-            InnerElement = Div(Att()).appendChild(Icon.Render());
+            // The header shows a glyph only, so its name is there as text for screen readers and as a tooltip.
+            if (!string.IsNullOrWhiteSpace(title))
+            {
+                InnerElement.title = title;
+                InnerElement.appendChild(Span(Att("tss-detailslist-icon-header-title", text: title)));
+            }
         }
 
         /// <summary>
@@ -55,15 +62,15 @@ namespace Tesserae
         /// </summary>
         public UnitSize    MaxWidth                 { get; }
         /// <summary>
-        /// Returns a value indicating whether the component is row header.
+        /// Always false: an icon does not name its row.
         /// </summary>
         public bool        IsRowHeader              => false;
         /// <summary>
-        /// Enables the column sorting on the component.
+        /// Whether clicking the header sorts the list by <see cref="SortingKey"/>; a second click reverses it.
         /// </summary>
         public bool        EnableColumnSorting      { get; }
         /// <summary>
-        /// Enables the on column click event on the component.
+        /// Whether clicking the header calls <see cref="OnColumnClick"/>. True when the column was given a click handler.
         /// </summary>
         public bool        EnableOnColumnClickEvent { get; }
         /// <summary>

@@ -46,7 +46,7 @@ namespace Tesserae.Tests.Samples
                     Card(HStack().WS().Children(
                         Button("Invoice 7").OnClick(() => Router.OpenLayer("invoice", "7")))).SetTitle("Loaded first"),
                     Card(HStack().WS().Children(
-                        Button("New space").OnClick(() => NewSpace().Show()))).SetTitle("Close on navigation")))
+                        Button("New space").OnClick(() => NewSpace().Show()))).SetTitle("Not in the URL")))
                .SeeAlso(typeof(PanelSample), typeof(ModalSample), typeof(DialogSample), typeof(LayerSample));
         }
 
@@ -64,7 +64,6 @@ namespace Tesserae.Tests.Samples
         {
             return Modal("New space")
                .ShowCloseButton()
-               .CloseOnNavigation()
                .Width(400.px())
                .Content(VStack().WS().Children(
                     TextBox().SetPlaceholder("Name"),

@@ -117,3 +117,8 @@ body.tss-theme-retroos .tss-contextcard-compact {
 body.tss-theme-retroos .tss-contextcard-compact .tss-contextcard-icon {
     border-radius: 0;
 }
+
+/* The primary colour is paper here, so the ring is ink like every other. */
+body.tss-theme-retroos .tss-contextcard:has(> .tss-contextcard-text:focus-visible) {
+    outline-color: rgb(var(--tss-default-foreground-color-root));
+}

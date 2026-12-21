@@ -12,7 +12,7 @@ namespace Tesserae.Tests.Samples
 
         public RatingSample()
         {
-            var selectedValue = new SettableObservable<int>(0);
+            var selectedValue = new SettableObservable<int>(3);
             var interactiveRating = Rating(5)
                 .SetValue(3)
                 .OnChange(v =>
@@ -55,6 +55,13 @@ namespace Tesserae.Tests.Samples
                             TextBlock("Not yet rated").ML(8).Small()
                         )
                     ),
+                    SampleSubTitle("Averages"),
+                    HStack().AlignItems(ItemAlign.Center).Children(
+                        Rating(5).Display(3.5),
+                        TextBlock("3.5 of 128 reviews").ML(8).Small()
+                    ),
+                    SampleSubTitle("Disabled"),
+                    Rating(5).SetValue(3).Disabled(),
                     SampleSubTitle("Custom Star Count"),
                     VStack().Children(
                         HStack().AlignItems(ItemAlign.Center).Children(

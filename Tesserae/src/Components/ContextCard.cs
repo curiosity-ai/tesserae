@@ -2,6 +2,7 @@ using System;
 using static Transpose.Core.dom;
 using Transpose.Core;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -149,6 +150,7 @@ namespace Tesserae
             // The card is narrow by design and the interesting part of a file name is often its tail,
             // so the untruncated text stays reachable on hover.
             _labelContainer.setAttribute("title", _label);
+            NameRemoveButton();
 
             FitLabelWhenMeasurable();
 
@@ -434,7 +436,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to show no remove button.
+        /// Removes the x button. The same as <c>Removable(false)</c>.
         /// </summary>
         public ContextCard NoRemove() => Removable(false);
 
@@ -459,10 +461,12 @@ namespace Tesserae
             if (!InnerElement.classList.contains("tss-contextcard-clickable"))
             {
                 InnerElement.classList.add("tss-contextcard-clickable");
-                InnerElement.setAttribute("role",     "button");
-                InnerElement.setAttribute("tabindex", "0");
 
-                InnerElement.addEventListener("keydown", e =>
+                // The text is the button rather than the card, which can hold a button of its own: the one that removes it
+                _textContainer.setAttribute("role",     "button");
+                _textContainer.setAttribute("tabindex", "0");
+
+                _textContainer.addEventListener("keydown", e =>
                 {
                     var ev = e.As<KeyboardEvent>();
 
@@ -576,7 +580,7 @@ namespace Tesserae
 
             _menuKeyHooked = true;
 
-            if (!InnerElement.hasAttribute("tabindex")) InnerElement.setAttribute("tabindex", "0");
+            _textContainer.setAttribute("tabindex", "0");
 
             InnerElement.addEventListener("keydown", e =>
             {
@@ -590,11 +594,18 @@ namespace Tesserae
             });
         }
 
+        // A composer carries a row of these, so each one says what it removes.
+        private void NameRemoveButton()
+        {
+            _removeButton?.setAttribute("aria-label", string.IsNullOrEmpty(_label) ? "Remove".t() : "Remove".t() + " " + _label);
+        }
+
         private void EnsureRemoveButton()
         {
             if (_removeButton != null) return;
 
-            _removeButton = Button(Att("tss-contextcard-remove", type: "button", ariaLabel: "Remove"), I(UIcons.CrossSmall));
+            _removeButton = Button(Att("tss-contextcard-remove", type: "button"), I(UIcons.CrossSmall));
+            NameRemoveButton();
 
             _removeButton.addEventListener("click", ev =>
             {

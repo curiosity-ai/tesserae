@@ -33,7 +33,7 @@ namespace Tesserae.Tests.Samples
                     SampleSubTitle("Playback from code"),
                     TextBlock("The buttons call Play(), Pause() and CurrentTime; the readouts come from OnTimeUpdate, OnPlay, OnPause and OnEnded. A transcript that follows the picture is built from the same two members."),
                     player,
-                    HStack().Gap(8.px()).AlignItemsCenter().Children(
+                    HStack().Gap(8.px()).AlignItemsCenter().Wrap().Children(
                         Button("Play").SetIcon(UIcons.Play).OnClick(() => player.Play()),
                         Button("Pause").SetIcon(UIcons.Pause).OnClick(() => player.Pause()),
                         Button("Jump to 3 s").SetIcon(UIcons.ArrowRight).OnClick(() => player.CurrentTime = 3),
@@ -50,7 +50,7 @@ namespace Tesserae.Tests.Samples
                     VideoPlayer(video, "video/webm").NoDownload().W(240),
                     SampleSubTitle("Fit"),
                     TextBlock("Contain() (the default), Cover() and Fill() decide what happens when the player's box and the picture have different shapes."),
-                    HStack().Gap(8.px()).Children(
+                    HStack().Gap(8.px()).Wrap().Children(
                         VideoPlayer(video, "video/webm").Contain().W(160).H(160).Controls(false),
                         VideoPlayer(video, "video/webm").Cover().W(160).H(160).Controls(false),
                         VideoPlayer(video, "video/webm").Fill().W(160).H(160).Controls(false))

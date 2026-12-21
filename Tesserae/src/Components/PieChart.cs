@@ -59,7 +59,7 @@ namespace Tesserae
 
                 var sweep    = values[i] / total * Math.PI * 2;
                 var endAngle = startAngle + sweep;
-                var color    = _series[0].Color != null && i == 0 ? _series[0].Color : _palette[i % _palette.Length];
+                var color    = SliceColor(i);
 
                 var path = El("path");
                 Attr(path, "d", SlicePath(cx, cy, radius, innerR, startAngle, endAngle, sweep));
@@ -67,7 +67,7 @@ namespace Tesserae
                 Attr(path, "fill-rule", "evenodd");
                 Attr(path, "stroke", Theme.Default.Background);
                 Attr(path, "stroke-width", 1);
-                AttachPointTooltip(path, TooltipFor(i, values[i], total));
+                AttachPointTooltip(path, TooltipFor(i, values[i], total), 0, i);
                 _svg.appendChild(path);
 
                 startAngle = endAngle;
@@ -112,6 +112,27 @@ namespace Tesserae
             return ri <= 0 ? Circle(ro) : Circle(ro) + " " + Circle(ri);
         }
 
+        // One rule for the slice and its legend entry: they used to disagree about a first slice with a colour of its own.
+        private string SliceColor(int i) => i == 0 && _series[0].Color != null ? _series[0].Color : _palette[i % _palette.Length];
+
+        /// <inheritdoc />
+        internal override ChartDataRows ReadData()
+        {
+            var values = _series.Count > 0 ? _series[0] : new ChartSeries(null, new double[0]);
+            var labels = _labels;
+            var total  = values.Values.Where(v => !double.IsNaN(v)).Sum();
+
+            Func<int, string> label = i => i < labels.Length ? labels[i] : "#" + (i + 1);
+            Func<int, double> share = i => total > 0 && !double.IsNaN(values.Values[i]) ? values.Values[i] / total * 100 : 0;
+
+            return new ChartDataRows(new[] { "", string.IsNullOrEmpty(values.Name) ? "Value" : values.Name, "%" }, values.Values.Length,
+                (r, c) => c == 0 ? label(r) : c == 1 ? SeriesValue(values, r) : Math.Round(share(r) * 100) / 100,
+                (r, c) => c == 0 ? label(r) : c == 1 ? TableText(SeriesValue(values, r)) : share(r).ToString("0.#"));
+        }
+
+        /// <inheritdoc />
+        protected override int MarkRows => _series.Count > 0 ? 1 : 0;
+
         private static string F(double v) => v.ToString("0.###");
 
         // A pie legend labels slices, not series, so it feeds the shared renderer its own labels and colors.
@@ -125,7 +146,7 @@ namespace Tesserae
             for (int i = 0; i < values.Length; i++)
             {
                 labels[i] = i < _labels.Length ? _labels[i] : "#" + (i + 1);
-                colors[i] = _palette[i % _palette.Length];
+                colors[i] = SliceColor(i);
             }
 
             RenderLegend(labels, colors, width, height);

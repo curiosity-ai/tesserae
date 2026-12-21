@@ -116,7 +116,7 @@ namespace Tesserae
         public bool PropagateStylesToWrapper => true;
 
         /// <summary>
-        /// Configures the component to justified.
+        /// Spreads the tabs over the full width, with the spare room between them.
         /// </summary>
         public Pivot Justified()
         {
@@ -125,7 +125,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to centered.
+        /// Centres the tabs on the strip. By default they start at the left.
         /// </summary>
         public Pivot Centered()
         {
@@ -135,7 +135,7 @@ namespace Tesserae
 
 
         /// <summary>
-        /// Hides the if single.
+        /// Hides the tab strip while there is only one tab, and shows it again when there are more.
         /// </summary>
         public Pivot HideIfSingle()
         {
@@ -324,7 +324,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Refreshes the pivot sizes.
+        /// Measures the strip again: the scroll arrows and the line under the selected tab. Call it after the space for the tabs
+        /// changed.
         /// </summary>
         public void RefreshPivotSizes()
         {
@@ -341,8 +342,9 @@ namespace Tesserae
 
             if (tab.Closeable)
             {
-                var closeIcon = I(Att("tss-pivot-tab-close tss-fontsize-tiny " + UIcons.Cross.ToCssClass(), role: "button", ariaLabel: "Close tab"));
-                closeIcon.tabIndex = 0;
+                // For the pointer only. A control inside a tab is not reachable to a screen reader (a tab's content is just
+                // its name), so the keyboard closes the focused tab with Delete, as the ARIA tab pattern has it.
+                var closeIcon = I(Att("tss-pivot-tab-close tss-fontsize-tiny " + UIcons.Cross.ToCssClass()));
 
                 closeIcon.onclick = (e) =>
                 {
@@ -350,24 +352,14 @@ namespace Tesserae
                     RequestCloseTab(tab);
                 };
 
-                // Same split as SegmentedPivot: swallow Space on the way down so the page
-                // doesn't scroll, and close on the way up.
-                closeIcon.onkeydown = (e) =>
+                title.setAttribute("aria-keyshortcuts", "Delete");
+                title.addEventListener("keydown", e =>
                 {
-                    if (e.key == " ")
-                    {
-                        StopEvent(e);
-                    }
-                };
+                    if (e.As<KeyboardEvent>().key != "Delete" || document.activeElement != title) return;
+                    StopEvent(e);
+                    RequestCloseTab(tab);
+                });
 
-                closeIcon.onkeyup = (e) =>
-                {
-                    if (e.key == "Enter" || e.key == " ")
-                    {
-                        StopEvent(e);
-                        RequestCloseTab(tab);
-                    }
-                };
                 title.appendChild(closeIcon);
                 title.classList.add("tss-pivot-tab-closeable");
 
@@ -512,6 +504,7 @@ namespace Tesserae
                 var title = _renderedTitles[tab];
                 var clone = title.cloneNode(true).As<HTMLElement>();
                 clone.classList.remove("tss-pivot-titlebar-hidden-overflow");
+                KeyboardNavigation.StripTabSemantics(clone);
 
                 // The cloned close icon is non-functional inside the menu; strip it
                 // so the user gets a clean title row.
@@ -535,12 +528,6 @@ namespace Tesserae
                 // its ids — a lookup by id (e.g. TabSaveIndicator marking a tab dirty) has to
                 // keep finding the real title while this menu is open. Classes are kept, so a
                 // dirty tab still shows its marker in the menu.
-                clone.removeAttribute("id");
-
-                foreach (var x in clone.querySelectorAll("[id]").ToList())
-                {
-                    x.As<HTMLElement>().removeAttribute("id");
-                }
                 var id = tab.Id;
                 items[i] = ContextMenuItem(Raw(clone)).OnClick(() => Select(id));
             }
@@ -576,7 +563,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Removes the given tab from the component.
+        /// Removes a tab. If it was the open one, its neighbour is opened instead.
         /// </summary>
         public void RemoveTab(string id)
         {
@@ -588,8 +575,11 @@ namespace Tesserae
 
                 _orderedTabs.Remove(tab);
 
+                var hadFocus = false;
+
                 if (_renderedTitles.TryGetValue(tab, out var renderedTitle))
                 {
+                    hadFocus = renderedTitle.contains(document.activeElement);
                     _renderedTabs.removeChild(renderedTitle);
                     _renderedTitles.Remove(tab);
                 }
@@ -608,6 +598,9 @@ namespace Tesserae
                 {
                     _initiallySelectedID = null;
                 }
+
+                // Closed from the keyboard: the focus stays on the strip, on the tab now selected, not on the body.
+                if (hadFocus && _orderedTabs.Count > 0) _selectedNav?.focus();
 
                 tab.OnClosed?.Invoke();
 
@@ -666,7 +659,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Registers a callback invoked when the before navigate event fires.
+        /// Runs the callback before the tab changes. Cancel the event to stay on the current tab.
         /// </summary>
         public Pivot OnBeforeNavigate(PivotEventHandler<PivotBeforeNavigateEvent> onBeforeNavigate)
         {
@@ -675,7 +668,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Registers a callback invoked when the navigate event fires.
+        /// Runs the callback after the tab has changed, by the user or from code.
         /// </summary>
         public Pivot OnNavigate(PivotEventHandler<PivotNavigateEvent> onNavigate)
         {
@@ -684,7 +677,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to select.
+        /// Opens the tab with this id; an unknown id is ignored. <paramref name="refresh"/> opens it again when it is already
+        /// open.
         /// </summary>
         public Pivot Select(string id, bool refresh = false)
         {
@@ -739,6 +733,8 @@ namespace Tesserae
 
             _renderedContent.appendChild(content);
 
+            var previousID = _currentSelectedID;
+
             _currentSelectedID = tab.Id;
             UpdateTitleStyles(title);
             ScrollIntoView(title);
@@ -746,7 +742,7 @@ namespace Tesserae
 
             _observable.Value = _currentSelectedID;
 
-            var pne = new PivotNavigateEvent(_currentSelectedID, tab.Id);
+            var pne = new PivotNavigateEvent(_currentSelectedID, tab.Id, previousID);
 
             _navigated?.Invoke(this, pne);
 
@@ -818,6 +814,7 @@ namespace Tesserae
                 }
             }
             _selectedNav = title;
+            KeyboardNavigation.LinkPanel(title, _renderedContent);
         }
 
         /// <summary>
@@ -944,7 +941,13 @@ namespace Tesserae
 
         public sealed class PivotNavigateEvent : PivotEvent
         {
-            internal PivotNavigateEvent(string currentPivot, string targetPivot) : base(currentPivot, targetPivot) { }
+            internal PivotNavigateEvent(string currentPivot, string targetPivot, string previousPivot) : base(currentPivot, targetPivot) => PreviousPivot = previousPivot;
+
+            /// <summary>
+            /// Gets the id of the tab that was open before this one, or null for the first tab shown. <c>CurrentPivot</c> is
+            /// already the new tab when this event is raised.
+            /// </summary>
+            public string PreviousPivot { get; }
         }
 
         public sealed class PivotReorderEvent
@@ -998,11 +1001,11 @@ namespace Tesserae
                 TargetPivot  = targetPivot;
             }
             /// <summary>
-            /// Gets or sets the current pivot.
+            /// The id of the tab open when the event is raised: before navigating the one being left, after it already the new one.
             /// </summary>
             public string CurrentPivot { get; }
             /// <summary>
-            /// Gets or sets the target pivot.
+            /// The id of the tab being opened.
             /// </summary>
             public string TargetPivot { get; }
         }

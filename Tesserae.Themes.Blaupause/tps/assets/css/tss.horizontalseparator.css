@@ -41,6 +41,7 @@ body.tss-theme-blaupause .tss-horizontalseparator {
     padding: 0 10px;
 }
 
-body.tss-theme-blaupause .tss-horizontalseparator.tss-primary {
+body.tss-theme-blaupause .tss-horizontalseparator.tss-primary,
+body.tss-theme-blaupause .tss-verticalseparator.tss-primary {
     color: var(--tss-bp-ink);
 }
