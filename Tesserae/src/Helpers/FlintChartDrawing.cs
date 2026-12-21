@@ -340,6 +340,7 @@ namespace Tesserae
 
                 if (OnClick != null) Flint.OnInteraction(surface, detail => ReportClick(detail));
 
+                Flint.HideUnnamedMarks(plot);
                 frame.classList.remove("tss-flint-pending");
                 frame.UpdateClassIf(_hostSurface, "tss-flint-host-surface");
                 WatchWidth();
@@ -469,7 +470,10 @@ namespace Tesserae
             if (height > 0 && surface == _surface && !await FitHeightAsync(surface, _frame.firstElementChild.As<HTMLElement>(), width, height) && surface == _surface)
             {
                 await MountAsync();
+                return;
             }
+
+            if (surface == _surface && _frame is object) Flint.HideUnnamedMarks(_frame);
         }
 
         //The height Flint is asked for, so that what it draws around that (titles, a key below) fits the height there is.

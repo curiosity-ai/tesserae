@@ -17,10 +17,12 @@ Add swatches with `ColorPalette.Define(label, hexColor)` entries.
 
 - `.Swatches(params ColorAndLabel[])` — add many swatches at once (each via `ColorPalette.Define("Blue", "#0078d4")`).
 - `.AddSwatch(label, hexColor)` — add one swatch.
-- `.SetValue(hexColor)` — select a color programmatically.
+- `.SetValue(hexColor)` — select a color programmatically; the matching swatch shows as selected (the custom one when no swatch has the color).
 - `.WithCustomColor(bool = true)` — append a "custom" swatch that opens the native color input.
 - `.OnChange(Action<string>)` — fires with the selected hex string.
 - `.Value` — currently selected hex color (read-only).
+
+The palette is one tab stop: the arrow keys, Home and End move between the swatches, and Enter or Space picks one.
 
 ## Example
 

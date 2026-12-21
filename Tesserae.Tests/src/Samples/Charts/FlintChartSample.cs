@@ -120,7 +120,7 @@ namespace Tesserae.Tests.Samples
 
             return VStack().WS().Children(
                 TextBlock("OnElementClick reports what was clicked (a mark, a series, a key entry, an axis label) and the rows of the data it stands for, as they were given. It changes nothing on the chart; the line chart adds the ClickHighlight interaction to also emphasise what was clicked. With showPoints on, a point is a mark of its own row and the line between is the whole series."),
-                Grid(new UnitSize("repeat(auto-fill, minmax(340px, 1fr))")).WS().Gap(16.px()).PT(16).Children(bars, lines),
+                Grid(new UnitSize("repeat(auto-fill, minmax(min(340px, 100%), 1fr))")).WS().Gap(16.px()).PT(16).Children(bars, lines),
                 Card(output).PT(8));
         }
 
@@ -135,7 +135,7 @@ namespace Tesserae.Tests.Samples
 
             return VStack().WS().Children(
                 TextBlock("A chart is laid out for the width of the box it sits in, and again when that width changes. .WS() fills the box, .W(...) takes a fixed width (the chart is laid out for it, not for its box), a percentage is a share of the box, and .Grow() takes what is left in a row. .H(...) with FillHeight() does the same for the height."),
-                Grid(new UnitSize("repeat(auto-fill, minmax(340px, 1fr))")).WS().Gap(16.px()).PT(16).Children(
+                Grid(new UnitSize("repeat(auto-fill, minmax(min(340px, 100%), 1fr))")).WS().Gap(16.px()).PT(16).Children(
                     Case("Stretched (WS) in a box that can be resized",
                         HStack().Children(
                             Button("320").OnClick(() => resize(320)).Id("flint-size-320"),
@@ -193,7 +193,7 @@ namespace Tesserae.Tests.Samples
         {
             return VStack().WS().Children(
                 TextBlock("UI.FlintChart(json) takes the spec a ```flint fence holds. A list of fields on y draws one series each. The fluent methods can still adjust it afterwards: this one is switched to an area chart with .ChartType(...) when the button is pressed. It is also given a height, and FillHeight() lays it out for that height rather than choosing its own."),
-                Grid(new UnitSize("repeat(auto-fill, minmax(340px, 1fr))")).WS().Gap(16.px()).PT(16).Children(
+                Grid(new UnitSize("repeat(auto-fill, minmax(min(340px, 100%), 1fr))")).WS().Gap(16.px()).PT(16).Children(
                     TextBlock(SpecJson).Style(s => { s.whiteSpace = "pre"; s.fontFamily = "var(--tss-monospace-font-family, monospace)"; s.fontSize = "12px"; s.overflow = "auto"; }),
                     SpecChart()));
         }
@@ -225,7 +225,7 @@ namespace Tesserae.Tests.Samples
 
             return VStack().WS().Children(
                 TextBlock("Interactions(...) mounts Flint's interaction presets: reading values along the x axis and hiding a series from the key on the left, zooming to a dragged rectangle on the right (double-click to reset)."),
-                Grid(new UnitSize("repeat(auto-fill, minmax(340px, 1fr))")).WS().Gap(16.px()).PT(16).Children(brush, zoom));
+                Grid(new UnitSize("repeat(auto-fill, minmax(min(340px, 100%), 1fr))")).WS().Gap(16.px()).PT(16).Children(brush, zoom));
         }
 
         // Vega-Lite's selection bindings (https://vega.github.io/vega-lite/docs/bind.html), written into the spec's bind.
@@ -261,7 +261,7 @@ namespace Tesserae.Tests.Samples
 
             return VStack().WS().Children(
                 TextBlock("Vega-Lite's selection bindings. LegendBinding() binds the key to a point selection: click an entry to choose that series and fade the rest, shift-click to add one, double-click to clear. ScaleBinding() binds the x and y scales to an interval selection: drag to pan, wheel to zoom, double-click to reset; small multiples share their scales, so their panels move together. The third chart is drawn in layers (a line and the points on it) and binds both: the whole chart pans, zooms and fades together. The last binds x only, zooms only with Shift held (so the page still scrolls under the wheel), and lets a click on a point choose its series too. The same bindings are the spec's \"bind\": { \"legend\": true, \"scales\": true }, in a ```flint fence as well."),
-                Grid(new UnitSize("repeat(auto-fill, minmax(340px, 1fr))")).WS().Gap(16.px()).PT(16).Children(legend, scales, layers),
+                Grid(new UnitSize("repeat(auto-fill, minmax(min(340px, 100%), 1fr))")).WS().Gap(16.px()).PT(16).Children(legend, scales, layers),
                 facets.WS().PT(16));
         }
 
@@ -280,7 +280,7 @@ namespace Tesserae.Tests.Samples
         }
 
         private static IComponent Gallery(params IComponent[] cells)
-            => Grid(new UnitSize("repeat(auto-fill, minmax(340px, 1fr))")).WS().RowGap(24.px()).ColumnGap(16.px()).Children(cells);
+            => Grid(new UnitSize("repeat(auto-fill, minmax(min(340px, 100%), 1fr))")).WS().RowGap(24.px()).ColumnGap(16.px()).Children(cells);
 
         private static IComponent Cell(FlintChartType type, string caption, FlintChart chart)
         {

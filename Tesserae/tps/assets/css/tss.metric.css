@@ -55,7 +55,6 @@
 }
 
 .tss-metric-change {
-    margin-left: 8px;
     display: flex;
     align-items: center;
     font-size: var(--tss-font-size-small);

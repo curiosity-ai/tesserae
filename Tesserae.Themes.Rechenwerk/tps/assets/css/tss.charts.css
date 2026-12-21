@@ -97,7 +97,7 @@ body.tss-theme-rechenwerk .tss-chart circle[fill^="var(--tss-chart-series"] {
 }
 
 /* The fade under an area is a flat screen tint: no soft gradient. */
-body.tss-theme-rechenwerk .tss-chart linearGradient stop {
+body.tss-theme-rechenwerk .tss-areachart linearGradient stop {
     stop-opacity: 0.2;
 }
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 
@@ -13,7 +14,7 @@ namespace Tesserae
     {
         private readonly HTMLElement _container;
         private readonly HTMLElement _barsContainer;
-        private Action _hideTooltip;
+        private readonly UptimeCells _cells;
 
         /// <summary>
         /// Gets or sets the CSS margin of the component.
@@ -30,6 +31,7 @@ namespace Tesserae
         public UptimeBars()
         {
             _barsContainer = Div(Att("tss-uptime-bars"));
+            _cells         = new UptimeCells(_barsContainer, perRow: 0);
             _container = Div(Att("tss-uptime-row"), _barsContainer);
         }
 
@@ -39,22 +41,20 @@ namespace Tesserae
         public UptimeBars Items(IEnumerable<(UptimeStatus status, IComponent tooltipContent)> items)
         {
             ClearChildren(_barsContainer);
+            _cells.Clear();
 
-            foreach (var item in items)
+            var all = items.ToList();
+
+            foreach (var item in all)
             {
                 var bar = Span(Att(GetStatusClass(item.status)));
 
-                if (item.tooltipContent != null)
-                {
-                    bar.onmouseenter = e => ShowTooltip(bar, item.tooltipContent);
-                    bar.onmouseleave = e => HideTooltip();
-                    bar.onfocus = e => ShowTooltip(bar, item.tooltipContent);
-                    bar.onblur = e => HideTooltip();
-                    bar.tabIndex = 0; // Make focusable
-                }
+                _cells.Add(bar, item.status, item.tooltipContent);
 
                 _barsContainer.appendChild(bar);
             }
+
+            _cells.Describe(all.Select(i => i.status));
 
             return this;
         }
@@ -81,18 +81,6 @@ namespace Tesserae
                 default:
                     return "none";
             }
-        }
-
-        private void ShowTooltip(HTMLElement target, IComponent content)
-        {
-            HideTooltip();
-            Tippy.ShowFor(target, content.Render(), out _hideTooltip, placement: TooltipPlacement.Bottom, delayShow: 0, delayHide: 0, arrow: true, theme: "uptime", maxWidth: 320);
-        }
-
-        private void HideTooltip()
-        {
-            _hideTooltip?.Invoke();
-            _hideTooltip = null;
         }
 
         /// <summary>

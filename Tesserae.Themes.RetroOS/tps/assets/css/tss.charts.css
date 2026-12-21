@@ -58,7 +58,7 @@ body.tss-theme-retroos .tss-chart path[stroke^="var(--tss-chart-series-7"] { str
 body.tss-theme-retroos .tss-chart path[stroke^="var(--tss-chart-series-8"] { stroke-dasharray: 3 3; }
 
 /* No fade under a line: the Mac had no gradients. */
-body.tss-theme-retroos .tss-chart linearGradient stop,
+body.tss-theme-retroos .tss-areachart linearGradient stop,
 body.tss-theme-retroos .tss-sparkline linearGradient stop {
     stop-opacity: 0;
 }

@@ -32,6 +32,7 @@ namespace Tesserae
         private          bool                 _withCustom;
         private readonly HTMLInputElement     _customInput;
         private          Action<string>       _valueChanged;
+        private          HTMLElement          _customSwatch;
 
         /// <summary>
         /// Initializes a new instance of this class.
@@ -42,8 +43,8 @@ namespace Tesserae
             _customInput.type      = "color";
             _customInput.className = "tss-colorpalette-custom-input";
             _customInput.setAttribute("aria-label", "Custom color");
-            _customInput.addEventListener("input",  _ => SelectColor(_customInput.value, null));
-            _customInput.addEventListener("change", _ => SelectColor(_customInput.value, null));
+            _customInput.addEventListener("input",  _ => SelectColor(_customInput.value, _customSwatch));
+            _customInput.addEventListener("change", _ => SelectColor(_customInput.value, _customSwatch));
 
             InnerElement = Div(Att("tss-colorpalette", role: "radiogroup", ariaLabel: "Color palette"));
         }
@@ -57,7 +58,9 @@ namespace Tesserae
             var swatch = new SwatchEntry(label, hexColor);
             _swatches.Add(swatch);
             var el = CreateSwatchElement(swatch);
-            InnerElement.appendChild(el);
+            // Before the custom swatch, which closes the row whatever order the two were asked for in
+            InnerElement.insertBefore(el, _customSwatch);
+            MarkSelected(_selectedSwatch ?? (_value is object ? SwatchFor(_value) : null));
             return this;
         }
 
@@ -72,7 +75,7 @@ namespace Tesserae
         /// <summary>Selects a color by hex value programmatically.</summary>
         public ColorPalette SetValue(string hexColor)
         {
-            SelectColor(hexColor, null);
+            SelectColor(hexColor, SwatchFor(hexColor));
             return this;
         }
 
@@ -86,7 +89,6 @@ namespace Tesserae
                 var wrapper = Span(Att("tss-colorpalette-swatch tss-colorpalette-custom"));
                 wrapper.setAttribute("role",       "radio");
                 wrapper.setAttribute("aria-label", "Custom color");
-                wrapper.setAttribute("tabindex",   "0");
                 wrapper.style.background = "conic-gradient(red, yellow, lime, cyan, blue, magenta, red)";
                 wrapper.style.backgroundSize = "125% 125%";
                 wrapper.style.backgroundPosition ="center";
@@ -97,13 +99,20 @@ namespace Tesserae
                 {
                     var kb = e.As<KeyboardEvent>();
                     if (kb.key == "Enter" || kb.key == " ") { _customInput.click(); e.preventDefault(); }
+                    else MoveFocus(kb, wrapper);
                 });
                 InnerElement.appendChild(wrapper);
                 InnerElement.appendChild(_customInput);
+                _customSwatch = wrapper;
+                MarkSelected(_selectedSwatch);
             }
             else if (!_withCustom && InnerElement.contains(_customInput))
             {
                 InnerElement.removeChild(_customInput);
+                InnerElement.removeChild(_customSwatch);
+                if (_selectedSwatch == _customSwatch) _selectedSwatch = null;
+                _customSwatch = null;
+                MarkSelected(_selectedSwatch);
             }
 
             return this;
@@ -126,7 +135,6 @@ namespace Tesserae
             var el = Span(Att("tss-colorpalette-swatch"));
             el.setAttribute("role",       "radio");
             el.setAttribute("aria-label", entry.Label);
-            el.setAttribute("tabindex",   "0");
             el.style.background = entry.Color;
             Raw(el).Tooltip(entry.Label);
 
@@ -135,6 +143,7 @@ namespace Tesserae
             {
                 var kb = e.As<KeyboardEvent>();
                 if (kb.key == "Enter" || kb.key == " ") { SelectColor(entry.Color, el); e.preventDefault(); }
+                else MoveFocus(kb, el);
             });
 
             entry.Element = el;
@@ -144,33 +153,67 @@ namespace Tesserae
         private void SelectColor(string color, HTMLElement sourceEl)
         {
             _value = color;
-
-            if (_selectedSwatch != null)
-            {
-                _selectedSwatch.classList.remove("tss-selected");
-                _selectedSwatch.removeAttribute("aria-checked");
-            }
-
-            _selectedSwatch = sourceEl;
-
-            if (sourceEl != null)
-            {
-                sourceEl.classList.add("tss-selected");
-                sourceEl.setAttribute("aria-checked", "true");
-            }
-
-            foreach (var s in _swatches)
-            {
-                if (s.Element != null && s.Element != sourceEl)
-                {
-                    s.Element.classList.remove("tss-selected");
-                    s.Element.removeAttribute("aria-checked");
-                }
-            }
-
+            MarkSelected(sourceEl);
             _valueChanged?.Invoke(_value);
         }
 
+        // The swatch of a colour that was set rather than clicked, or the custom one when no swatch has it.
+        private HTMLElement SwatchFor(string color)
+        {
+            foreach (var s in _swatches)
+            {
+                if (string.Equals(s.Color, color, StringComparison.OrdinalIgnoreCase)) return s.Element;
+            }
+
+            return string.IsNullOrEmpty(color) ? null : _customSwatch;
+        }
+
+        // The palette is one tab stop, on the chosen swatch or else the first, and the arrow keys move inside it.
+        private void MarkSelected(HTMLElement selected)
+        {
+            _selectedSwatch = selected;
+
+            var stop = selected;
+
+            foreach (var el in SwatchElements())
+            {
+                if (stop is null) stop = el;
+
+                el.classList.toggle("tss-selected", el == selected);
+                el.setAttribute("aria-checked", el == selected ? "true" : "false");
+                el.setAttribute("tabindex",     el == stop ? "0" : "-1");
+            }
+        }
+
+        private List<HTMLElement> SwatchElements()
+        {
+            var all = new List<HTMLElement>();
+            foreach (var s in _swatches) all.Add(s.Element);
+            if (_customSwatch is object) all.Add(_customSwatch);
+            return all;
+        }
+
+        private void MoveFocus(KeyboardEvent e, HTMLElement from)
+        {
+            var all = SwatchElements();
+            var at  = all.IndexOf(from);
+
+            switch (e.key)
+            {
+                case "ArrowRight":
+                case "ArrowDown": at = (at + 1) % all.Count; break;
+                case "ArrowLeft":
+                case "ArrowUp":   at = (at + all.Count - 1) % all.Count; break;
+                case "Home":      at = 0; break;
+                case "End":       at = all.Count - 1; break;
+                default:          return;
+            }
+
+            StopEvent(e);
+            from.setAttribute("tabindex", "-1");
+            all[at].setAttribute("tabindex", "0");
+            all[at].focus();
+        }
         private class SwatchEntry
         {
             /// <summary>

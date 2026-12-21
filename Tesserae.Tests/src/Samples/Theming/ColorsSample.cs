@@ -166,7 +166,7 @@ namespace Tesserae.Tests.Samples
 
             var groups = allColors.GroupBy(GetGroupName);
             
-            var grid = Grid(1.fr(), 1.fr(), 1.fr()).Gap(8.px());
+            var grid = Grid(new UnitSize("repeat(auto-fit, minmax(min(240px, 100%), 1fr))")).Gap(8.px());
 
             void Render()
             {
