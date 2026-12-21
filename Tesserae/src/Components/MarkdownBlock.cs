@@ -4,6 +4,7 @@ using System.Text;
 using Transpose;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -21,6 +22,7 @@ namespace Tesserae
         private MarkdownSanitization   _sanitization;
         private MarkdownContentSources _sources;
         private bool                   _tableCopyButtons = true;
+        private bool                   _codeCopyButtons  = true;
         private MarkdownChartOptions   _charts;
 
         private          Action<MarkdownFenceFailure> _onFenceFailed;
@@ -63,6 +65,7 @@ namespace Tesserae
                 var onFenceFailed = FenceFailedHandlerFor(++_renderGeneration);
                 InnerElement.innerHTML = Tesserae.Markdown.ConvertMarkdownSanitized(_text, _sources, _sanitization);
                 if (_tableCopyButtons) AddTableCopyButtons(InnerElement);
+                if (_codeCopyButtons)  AddCodeCopyButtons(InnerElement);
                 MarkdownDiagrams.Render(InnerElement, _sanitization, _sources, onFenceFailed);
                 MarkdownCharts.Render(InnerElement, _sanitization, _sources, _charts, onFenceFailed);
                 _onAfterRender?.Invoke(InnerElement);
@@ -108,6 +111,18 @@ namespace Tesserae
         {
             _tableCopyButtons = show;
             Text              = _text;
+            return this;
+        }
+
+        /// <summary>
+        /// Sets whether every code block in the rendered Markdown gets a button that copies its source, shown over
+        /// its corner while it is hovered or focused. On by default; re-renders the current source. A block drawn as
+        /// a diagram or a chart gets none.
+        /// </summary>
+        public MarkdownBlock CodeCopyButtons(bool show = true)
+        {
+            _codeCopyButtons = show;
+            Text             = _text;
             return this;
         }
 
@@ -224,10 +239,32 @@ namespace Tesserae
             }
         }
 
+        private void AddCodeCopyButtons(HTMLElement root)
+        {
+            foreach (var found in root.querySelectorAll("pre > code"))
+            {
+                var code = found.As<HTMLElement>();
+
+                //These are about to be replaced by what they describe
+                if (code.classList.contains("language-mermaid")) continue;
+                if (_charts is object && (code.classList.contains("language-flint") || code.classList.contains("language-flint-chart"))) continue;
+
+                var pre     = code.parentElement;
+                var wrapper = Div(Att("tss-markdown-code"));
+                pre.parentElement.insertBefore(wrapper, pre);
+                wrapper.appendChild(pre);
+
+                var copy = Button().Compact().SetIcon(UIcons.Copy).Tooltip("Copy code".t())
+                   .OnClick(() => Clipboard.Copy(code.textContent, customMessage: "📋 Code copied"));
+
+                wrapper.appendChild(Div(Att("tss-markdown-code-actions"), copy.Render()));
+            }
+        }
+
         //A tooltip that is showing lives on document.body, so it would outlive the button innerHTML is about to drop.
         private void DestroyTableActionTooltips()
         {
-            foreach (var button in InnerElement.querySelectorAll(".tss-markdown-table-actions .tss-btn"))
+            foreach (var button in InnerElement.querySelectorAll(".tss-markdown-table-actions .tss-btn, .tss-markdown-code-actions .tss-btn"))
             {
                 Script.Write("if ({0}._tippy) {0}._tippy.destroy();", button);
             }
