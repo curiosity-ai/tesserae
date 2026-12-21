@@ -22,6 +22,8 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - Constructor `renderSelectionsInline` — chips inline with the text box (`true`) or below it (`false`).
 - `.SelectedPickerItems` / `.UnselectedPickerItems` / `.PickerItems` — enumerate state.
 - `.AsObservable()` — observe the item list.
+- `.Disabled(bool = true)` / `.IsEnabled` — disable the control. Code can still change it.
+- `.Validation(c => error-or-null, validator)` — a rule, its message on a reserved line below; see `validator.md`.
 
 Keyboard: ArrowDown/ArrowUp move through the suggestions, Enter picks the current one and Escape closes them,
 all with the focus staying in the text box.

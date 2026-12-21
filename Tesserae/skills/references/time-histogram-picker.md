@@ -22,6 +22,7 @@ Turns a `DateTime[]` (or pre-aggregated buckets) into adaptive histogram bars an
 - `.WithCustomTimeRender(Func<DateTime,string>)` — format axis/tooltip labels.
 - `.ShowBucketTooltipOnHover(bool)` / `.ShowCountOnHover(bool)` — per-bar tooltip.
 - `.Disabled()` — disable interaction.
+- `.Validation(c => error-or-null, validator)` — a rule, its message on a reserved line below; see `validator.md`.
 
 Read the selection via `SelectedFrom`, `SelectedTo`, `SelectedCount`.
 

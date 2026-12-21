@@ -62,6 +62,8 @@ call `.MarkdownMode(false)` afterwards for the full toolbar.
   - History: `Undo()`, `Redo()`.
 - `HasFormat("B")` — whether the selection is inside that element. `Squire` exposes the underlying instance after `Ready`.
 - Events: `InputChanged`, `Changed`, `SelectionChanged`, `KeyDown`, `KeyUp`, `KeyPress`.
+- `.Disabled(bool = true)` / `.IsEnabled` — disable the control. Code can still change it.
+- `.Validation(c => error-or-null, validator)` — a rule, its message on a reserved line below; see `validator.md`.
 
 ## Collaboration
 

@@ -32,6 +32,7 @@ The placeholder is also the field's accessible name. Bring factories into scope 
 - `.DoorTexts(string search, string ask)`: renames the doors (translations).
 - `.Placeholder(string)`, `.Text` (get/set), `.Clear()`, `.Focus()`, `.TabIndex`.
 - The root element is `.tss-searchaskbox-host`; the frame inside it is `.tss-searchaskbox`.
+- `.Disabled(bool = true)` / `.IsEnabled`: no typing, no doors, no removing a chip.
 
 ## @ mentions and filter chips
 

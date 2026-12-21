@@ -17,6 +17,7 @@ A single-line text input with placeholder, read-only, password, and validation s
 - `.InitialValue(string html)` — a formatted initial value drawn over the field until the user first edits it (typing, paste, or `Text = …` from code). The field's own glyphs are invisible while it shows; if the field also holds text, the overlay steps aside on focus and returns on blur. Supports `<b>`/`<strong>`, `<i>`/`<em>`, `<br>` and colour (`<span style="color:crimson">`, `<font color="#0a7">`); other markup is reduced to its text. It is not the field's `Text`.
 - `.ReadOnly()` — make the field read-only.
 - `.Password()` — switch to password (masked) mode.
+- `.Password(canReveal: true)` — the same, with a show/hide button at the end of the field. The text keeps room for it from the start, and submitting the form hides the password again.
 - `.Disabled()` — disable the input (from `Input`).
 - `.NoBorder()` — remove the border, in every state (no hover edge, no focus edge); for an input set inside a box that draws its own edge.
 - `.NoMinWidth()` — drop the default minimum width.

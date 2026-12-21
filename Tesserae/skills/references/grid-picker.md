@@ -24,6 +24,12 @@ schedule selectors.
 - `.SetState(int[][])` — replace states.
 - `.OnChange(ComponentEventHandler<GridPicker, Event>)` — fires after a click or drag completes.
 - `columns` / `rowHeight` — optional `UnitSize[]` track widths and row height (default `1.fr()`).
+- `.Disabled(bool = true)` / `.IsEnabled` — disable the control. Code can still change it.
+- `.Validation(c => error-or-null, validator)` — a rule, its message on a reserved line below; see `validator.md`.
+
+On a narrow screen the row titles stay put and the columns scroll beside them. Without `columns` the cells are then at least a
+finger wide; with `columns` their widths are kept as given. A picker with a percentage among its `columns` scrolls as a whole.
+A cell is named after its column and row, followed by the text the formatter gives it.
 
 ## Example
 

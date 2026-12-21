@@ -39,6 +39,7 @@ Dropdown:
 - `.Searchable(string placeholder = "Search")` — add a search box.
 - `.SearchAsync(Func<string, Task<Item[]>> searcher, string placeholder = "Search", int debounceMilliseconds = 250)` — lazy loading for lists too large to load up front; see below.
 - `.Required()` / `.Disabled()` / `.NoBorder()` / `.NoBackground()` / `.FitContent()`.
+- `.Disabled()` lasts until `.Disabled(false)`: setting or loading items does not end it. A dropdown without options is disabled on its own, and enabled again when it gets some.
 - `.Placeholder(string|IComponent)` — empty-state text; a string also names the dropdown for assistive technology until a `Label` does.
 - `.NoItemsText(string)` — the message shown on the box when there are no options (default "There are no options available"; same as `UI.Dropdown(string noItemsText)`). Never shown with `.SearchAsync(...)`.
 - `.Attach(handler)` — fires on every selection change, including each toggle inside a multi-select popup (use for validation: set `.IsInvalid` and `.Error`).

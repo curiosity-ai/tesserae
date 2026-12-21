@@ -6,7 +6,7 @@
    height, and one line, so it never grows. With .Validation(...) (tss-has-validation) the margin is there from the start
    and the message only becomes visible; set by hand it takes the line while it shows, like a text box's. */
 body {
-    --tss-field-message-space: 20px;
+    --tss-field-message-space: 22px;
 }
 
 .tss-field {
@@ -40,10 +40,12 @@ body {
     visibility: visible;
 }
 
-.tss-field-below > .tss-field-message {
+/* The space holds the tallest message a theme draws (20px); the gap above it is this offset, not a theme's margin. */
+.tss-field.tss-field-below > .tss-field-message {
     position: absolute;
     left: 0;
-    top: calc(100% + 1px);
+    top: calc(100% + 2px);
+    margin-top: 0;
     width: max-content;
     max-width: max(100%, 200px);
 }
@@ -122,6 +124,12 @@ body {
     color: var(--tss-disabled-foreground-color) !important;
     box-shadow: none !important;
     cursor: default;
+}
+
+.tss-cron-editor.tss-disabled .tss-btn {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
 }
 
 /* The chips keep their size, so nothing moves when the field is enabled again. */
