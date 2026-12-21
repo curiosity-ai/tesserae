@@ -15,6 +15,7 @@ body.tss-theme-memphis .tss-horizontalseparator {
     font-weight: 700;
 }
 
-body.tss-theme-memphis .tss-horizontalseparator.tss-primary {
+body.tss-theme-memphis .tss-horizontalseparator.tss-primary,
+body.tss-theme-memphis .tss-verticalseparator.tss-primary {
     color: rgb(var(--tss-primary-background-color-root));
 }

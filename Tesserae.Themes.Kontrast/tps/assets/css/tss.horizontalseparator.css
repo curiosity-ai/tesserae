@@ -19,6 +19,7 @@ body.tss-theme-kontrast .tss-horizontalseparator {
     font-weight: 700;
 }
 
-body.tss-theme-kontrast .tss-horizontalseparator.tss-primary {
+body.tss-theme-kontrast .tss-horizontalseparator.tss-primary,
+body.tss-theme-kontrast .tss-verticalseparator.tss-primary {
     color: var(--tss-kt-ink);
 }
