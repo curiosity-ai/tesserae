@@ -1,0 +1,15 @@
+/* ==========================================================================
+   Kontrast theme - Calendar
+   --------------------------------------------------------------------------
+   A tint alone does not say "in the range" here: the band also has an ink
+   rule above and below. Focus is the theme's thick ring, drawn in the day
+   where its neighbours do not cover it.
+   ========================================================================== */
+
+body.tss-theme-kontrast .tss-calendar-in-range {
+    box-shadow: inset 0 2px 0 0 var(--tss-kt-ink), inset 0 -2px 0 0 var(--tss-kt-ink);
+}
+
+body.tss-theme-kontrast .tss-calendar-day:focus-visible > .tss-calendar-number {
+    box-shadow: inset 0 0 0 3px var(--tss-kt-ink), inset 0 0 0 5px var(--tss-kt-paper);
+}

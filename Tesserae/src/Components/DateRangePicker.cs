@@ -1,4 +1,5 @@
 using System;
+using TNT;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 
@@ -27,6 +28,8 @@ namespace Tesserae
         private readonly SettableObservable<(DateTime? from, DateTime? to)> _observable;
         private          Action<DateRangePicker>                            _onChange;
         private          bool                                               _syncing;
+        private          bool                                               _skipNextChange;
+        private          CalendarPopup                                      _calendar;
 
         /// <summary>Creates a new date-range picker, optionally initialised with a range.</summary>
         /// <param name="from">Initial "from" date, or <c>null</c> for an empty start.</param>
@@ -87,6 +90,59 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Opens one popup for the whole range, the toolkit's own <see cref="Tesserae.Calendar"/>, drawn by the theme, instead of the browser's popup. Typing
+        /// a date works as before. On a phone or tablet the browser's pickers are kept.
+        /// </summary>
+        /// <remarks>
+        /// Opened from the first field, the first pick is the start and the second the end; opened from the second field, the
+        /// next pick is the end. The fields change once, when both are picked: closing the popup before that leaves them as they were.
+        /// </remarks>
+        /// <param name="configure">Sets up the calendar: the day a week starts on, days that cannot be picked, how many months are shown (two, or one in a narrow window).</param>
+        public DateRangePicker Calendar(Action<Calendar> configure = null)
+        {
+            if (_calendar is object || CalendarPopup.PrefersNative) return this;
+
+            var calendar = new Calendar().Range().VisibleMonths(window.innerWidth < 640 ? 1 : 2);
+            configure?.Invoke(calendar);
+
+            var limits = new CalendarPopup.Limits(calendar);
+
+            _calendar = new CalendarPopup(calendar, "Calendar".t(), input =>
+            {
+                // The other two limits are each side's hold on the other, which picking both sides at once does without
+                limits.Apply(LimitOf(_from.InnerElement.min, _from.Min), LimitOf(_to.InnerElement.max, _to.Max));
+                calendar.SetRange(From, To);
+
+                if (input == _to.InnerElement) calendar.PickEnd();
+                else calendar.GoTo(From ?? To ?? calendar.CurrentToday);
+            });
+
+            calendar.OnChange(c =>
+            {
+                if (!c.To.HasValue) return;
+
+                _calendar.Close();
+                SetFromCalendar(c.From.Value, c.To.Value);
+            });
+
+            _calendar.Attach(_from.Render(), _from.InnerElement, "Open calendar, from".t());
+            _calendar.Attach(_to.Render(),   _to.InnerElement,   "Open calendar, to".t());
+            return this;
+        }
+
+        private static DateTime? LimitOf(string limit, DateTime value) => string.IsNullOrEmpty(limit) ? (DateTime?)null : value;
+
+        // Both fields hold their new date before either says so, and the first of the two says it to its own listeners only
+        private void SetFromCalendar(DateTime from, DateTime to)
+        {
+            _skipNextChange = true;
+
+            _to.InnerElement.value = to.ToString("yyyy-MM-dd");
+            CalendarPopup.Write(_from.InnerElement, from.ToString("yyyy-MM-dd"));
+            CalendarPopup.Write(_to.InnerElement,   to.ToString("yyyy-MM-dd"));
+        }
+
+        /// <summary>
         /// Registers a callback fired whenever either the "from" or "to" date changes.
         /// </summary>
         public DateRangePicker OnChange(Action<DateRangePicker> handler)
@@ -125,6 +181,7 @@ namespace Tesserae
 
         private void OnFromChanged()
         {
+            if (_skipNextChange) { _skipNextChange = false; return; }
             if (_syncing) return;
             _syncing = true;
 

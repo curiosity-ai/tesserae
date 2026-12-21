@@ -25,11 +25,13 @@ namespace Tesserae.Tests.Samples
                     // SampleDate rather than DateTime.Today: the picker renders the dates as text.
                     SampleSubTitle("Pre-filled (a day → a week later)"),
                     Label("Selected range").SetContent(DateRangePicker(SampleDate.Today, SampleDate.Today.AddDays(7))),
+                    SampleSubTitle("With the themed Calendar"),
+                    Label("One popup for both dates").SetContent(DateRangePicker(SampleDate.Today, SampleDate.Today.AddDays(7)).Calendar(c => c.Today(SampleDate.Today))),
                     SampleSubTitle("Reactive"),
                     DateRangePicker(SampleDate.Today, SampleDate.Today.AddDays(14))
                         .OnChange(r => Toast().Information($"{r.From:d} → {r.To:d}"))
                 )).SetTitle("Usage")))
-               .SeeAlso(typeof(DatePickerSample), typeof(DateTimePickerSample), typeof(TimeHistogramPickerSample), typeof(MonthPickerSample));
+               .SeeAlso(typeof(CalendarSample), typeof(DatePickerSample), typeof(DateTimePickerSample), typeof(TimeHistogramPickerSample), typeof(MonthPickerSample));
         }
 
         public HTMLElement Render() => _content.Render();
