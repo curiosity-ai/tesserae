@@ -8,6 +8,7 @@
    ========================================================================== */
 
 body.tss-theme-retroos .tss-carousel-viewport {
+    scroll-behavior: auto;
     border: 1px solid rgb(var(--tss-default-foreground-color-root));
     border-radius: 0;
 }

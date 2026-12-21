@@ -59,6 +59,15 @@ namespace Tesserae
             _mutations.observe(scroller, new MutationObserverInit { childList = true, subtree = true });
         }
 
+        /// <summary>
+        /// Looks again at a watched element after a change that neither resizes it nor adds or removes an element, such as part
+        /// of it turning <c>inert</c>.
+        /// </summary>
+        internal static void Refresh(HTMLElement scroller)
+        {
+            if (scroller[WATCHED].As<bool>()) Enqueue(scroller);
+        }
+
         private static void Resized(HTMLElement target)
         {
             var parent    = target.parentElement;

@@ -7,12 +7,15 @@ using static TNT.T;
 namespace Tesserae
 {
     /// <summary>
-    /// A horizontal carousel that cycles through a sequence of items (slides) one at a time, with arrows and
-    /// pagination.
+    /// A horizontal carousel that cycles through a sequence of items (slides) one at a time: by swiping, with the arrows,
+    /// with the dots, or from the keyboard.
     /// </summary>
     [Transpose.Name("tss.Carousel")]
     public sealed class Carousel : ComponentBase<Carousel, HTMLElement>, IBindableComponent<int>
     {
+        // Not quite 1: slides rarely land on whole pixels.
+        private const double SETTLED = 0.95;
+
         private readonly HTMLElement             _viewport;
         private readonly HTMLElement             _track;
         private readonly HTMLElement             _controls;
@@ -21,7 +24,10 @@ namespace Tesserae
         private readonly HTMLButtonElement       _nextButton;
         private readonly List<HTMLElement>       _slides;
         private readonly SettableObservable<int> _observable;
+        private readonly IntersectionObserver    _slideObserver;
         private          int                     _currentIndex;
+        private          int                     _shownWidth;
+        private          bool                    _isScrollingToCurrent;
         private          Action<Carousel>        _onSlideChanged;
 
         /// <summary>
@@ -48,6 +54,35 @@ namespace Tesserae
             InnerElement = Div(Att("tss-carousel", role: "group"), _viewport, _controls, _indicators);
             InnerElement.setAttribute("aria-roledescription", "carousel");
             InnerElement.addEventListener("keydown", OnKeyDown);
+
+            // A slide is the current one once it has come to rest in the viewport, however it got there: a swipe, a trackpad, an
+            // arrow key on the viewport. The slides a longer jump passes on its way are not.
+            _slideObserver = new IntersectionObserver((entries, obs) =>
+            {
+                foreach (var entry in entries)
+                {
+                    if (entry.isIntersecting && entry.intersectionRatio >= SETTLED) SlideSettled(entry.target.As<HTMLElement>());
+                }
+            }, new IntersectionObserverInit { root = _viewport, threshold = SETTLED, rootMargin = "10000px 0px" }); // only across: a slide may be taller than the viewport
+
+            // Whoever takes hold of the slides ends the jump they were on.
+            foreach (var type in new[] { "pointerdown", "touchstart", "wheel" })
+            {
+                _viewport.addEventListener(type, _ => _isScrollingToCurrent = false, new AddEventListenerOptions { passive = true });
+            }
+
+            // Being shown or getting another width leaves the scroll position between two slides.
+            var sizes = new ResizeObserver((entries, obs) =>
+            {
+                if (_viewport.clientWidth == _shownWidth) return;
+
+                _shownWidth = _viewport.clientWidth;
+                ScrollToCurrent(isInstant: true);
+            });
+
+            sizes.observe(_viewport);
+
+            ScrollTabStop.Watch(_viewport);
 
             AddSlides(slides);
             SetIndex(0, false);
@@ -81,6 +116,7 @@ namespace Tesserae
             slide.setAttribute("aria-roledescription", "slide");
             _slides.Add(slide);
             _track.appendChild(slide);
+            _slideObserver.observe(slide);
             UpdateSlides();
             UpdateIndicators();
             UpdateControls();
@@ -130,7 +166,6 @@ namespace Tesserae
             if (_slides.Count == 0)
             {
                 _currentIndex = 0;
-                UpdateTrack();
                 return this;
             }
 
@@ -142,7 +177,8 @@ namespace Tesserae
             }
 
             _currentIndex = clamped;
-            UpdateTrack();
+            UpdateSlides();
+            ScrollToCurrent(isInstant: false);
             UpdateIndicators();
             UpdateControls();
             _observable.Value = _currentIndex;
@@ -181,11 +217,25 @@ namespace Tesserae
             return SetIndex(_currentIndex - 1);
         }
 
-        private void UpdateTrack()
+        private void SlideSettled(HTMLElement slide)
         {
-            var offset = _currentIndex * 100;
-            _track.style.transform = $"translateX(-{offset}%)";
-            UpdateSlides();
+            var index = _slides.IndexOf(slide);
+
+            if (index == _currentIndex) _isScrollingToCurrent = false;
+            else if (!_isScrollingToCurrent) SetIndex(index);
+        }
+
+        // How it moves is said in the stylesheet, which is where a theme or a reader who wants less motion makes it a cut.
+        private void ScrollToCurrent(bool isInstant)
+        {
+            if (_slides.Count == 0 || _viewport.clientWidth == 0) return; // not shown yet: the resize observer comes back to it
+
+            var left = _slides[_currentIndex].offsetLeft - _slides[0].offsetLeft;
+
+            if (Math.Abs(_viewport.scrollLeft - left) < 1) return;
+
+            _isScrollingToCurrent = true;
+            Transpose.Script.Write("{0}.scrollTo({ left: {1}, behavior: {2} })", _viewport, left, isInstant ? "instant" : "auto");
         }
 
         // A slide out of view is still in the document, so without this Tab walks through controls nobody can see.
@@ -198,16 +248,18 @@ namespace Tesserae
                 if (i == _currentIndex) _slides[i].removeAttribute("inert");
                 else                    _slides[i].setAttribute("inert", "");
             }
+
+            ScrollTabStop.Refresh(_viewport); // inert decides whether there is anything in it to focus
         }
 
-        // Only from the carousel's own buttons: an arrow key inside a slide belongs to what the slide holds.
+        // Only from the carousel's own buttons and its viewport: an arrow key inside a slide belongs to what the slide holds.
         private void OnKeyDown(Event e)
         {
             var ev     = e.As<KeyboardEvent>();
             var target = ev.target.As<HTMLElement>();
 
             if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
-            if (!_controls.contains(target) && !_indicators.contains(target)) return;
+            if (target != _viewport && !_controls.contains(target) && !_indicators.contains(target)) return;
 
             switch (ev.key)
             {

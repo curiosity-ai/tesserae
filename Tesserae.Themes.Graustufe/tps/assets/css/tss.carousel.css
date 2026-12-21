@@ -8,6 +8,7 @@
    ========================================================================== */
 
 body.tss-theme-graustufe .tss-carousel-viewport {
+    scroll-behavior: auto;
     border: var(--tss-gs-rule);
     border-radius: 0;
 }

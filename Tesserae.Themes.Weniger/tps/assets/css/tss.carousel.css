@@ -80,7 +80,6 @@ body.tss-theme-weniger .tss-carousel-indicator:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    body.tss-theme-weniger .tss-carousel-track,
     body.tss-theme-weniger .tss-carousel-nav,
     body.tss-theme-weniger .tss-carousel-indicator {
         transition: none;
