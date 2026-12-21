@@ -92,6 +92,7 @@ namespace Tesserae
             InnerElement.appendChild(component.Render());
 
             component.OnSelected(OnChoiceSelected);
+            component.WhenSet = OnChoiceSet;
 
             if (component.IsSelected)
                 OnChoiceSelected(component);
@@ -104,6 +105,7 @@ namespace Tesserae
         {
             var container = InnerElement;
             ClearChildren(container);
+            foreach (var choice in _choices) choice.WhenSet = null;
             _choices.Clear();
             InnerElement.appendChild(_header.Render());
             _field?.Restore();
@@ -120,6 +122,8 @@ namespace Tesserae
             _choices.Add(newComponent);
             InnerElement.replaceChild(newComponent.Render(), oldComponent.Render());
             newComponent.OnSelected(OnChoiceSelected);
+            newComponent.WhenSet = OnChoiceSet;
+            oldComponent.WhenSet = null;
 
             if (newComponent.IsSelected) OnChoiceSelected(newComponent);
         }
@@ -173,12 +177,30 @@ namespace Tesserae
             if (SelectedOption == sender)
                 return false;
 
-            if (SelectedOption is object)
-                SelectedOption.IsSelected = false;
+            var previous = SelectedOption;
 
             SelectedOption = sender;
 
+            if (previous is object) previous.IsSelected = false;
+
             return true;
+        }
+
+        // An option of the group was selected, or no longer is, from code. Like SetBoundValue it is not the user's doing,
+        // so OnChange stays quiet.
+        private void OnChoiceSet(Choice choice)
+        {
+            if (choice.IsSelected)
+            {
+                if (!Select(choice)) return;
+            }
+            else
+            {
+                if (SelectedOption != choice) return;
+                SelectedOption = null;
+            }
+
+            _field?.RaiseBound();
         }
 
         /// <summary>
@@ -247,12 +269,10 @@ namespace Tesserae
         {
             if (value == null) return;
             if (SelectedOption == value) return;
-            value.IsSelected = true;
-            // Choice raises its SelectedItem event from the DOM 'change' handler, which fires only
-            // on real user input. Programmatically toggling @checked doesn't echo, so put the
-            // selection into the group here - without OnChange, which would take it for the user's.
-            Select(value);
-            _field?.RaiseBound();
+
+            if (!_choices.Contains(value)) return;
+
+            value.IsSelected = true; // Tells the group, see OnChoiceSet
         }
 
         public enum ChoiceGroupOrientation
@@ -264,6 +284,9 @@ namespace Tesserae
         public sealed class Choice : ComponentBase<Choice, HTMLInputElement>, ITextFormating
         {
             private event ComponentEventHandler<Choice> SelectedItem;
+
+            // How the group it is in hears of IsSelected being set from code, which raises no DOM event.
+            internal Action<Choice> WhenSet;
 
             private readonly HTMLSpanElement  _radioSpan;
             private readonly HTMLSpanElement  _textSpan;
@@ -329,6 +352,7 @@ namespace Tesserae
                     if (value != IsSelected)
                     {
                         InnerElement.@checked = value;
+                        WhenSet?.Invoke(this);
                     }
                 }
             }
