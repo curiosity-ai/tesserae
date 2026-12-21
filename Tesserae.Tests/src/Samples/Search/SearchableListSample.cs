@@ -36,7 +36,7 @@ namespace Tesserae.Tests.Samples
                         Card(VStack().WS().Children(
                         SampleSubTitle("Basic Searchable List"),
                         SearchableList(GetItems(10))
-                           .WithNoResultsMessage(() => SampleEmpty("No matching items found"))
+                           .WithNoResultsMessage(() => EmptyState("No matches", UIcons.Search))
                            .Height(400.px()).MB(32),
                         SampleSubTitle("Searchable Grid with Commands"),
                         SearchableList(GetItems(24), 25.percent(), 25.percent(), 25.percent(), 25.percent())
@@ -46,24 +46,24 @@ namespace Tesserae.Tests.Samples
                         SampleSubTitle("Virtualized Searchable List (10000 items)"),
                         SearchableList(GetItems(10000))
                            .Virtualize(64.px())
-                           .WithNoResultsMessage(() => SampleEmpty("No matching items found"))
+                           .WithNoResultsMessage(() => EmptyState("No matches", UIcons.Search))
                            .Height(400.px()).MB(32),
                         SampleSubTitle("Loading Items While Searching (determinate)"),
                         TextBlock("Items arrive in batches; search while they load. The bar on the search box shows how many have arrived."),
                         determinateList
                            .AfterSearchBox(Button("Reload").Id("searchable-list-reload-determinate").SetIcon(UIcons.ArrowsRepeat).OnClick(() => LoadDeterminateAsync(determinateItems, determinateList).FireAndForget()))
-                           .WithNoResultsMessage(() => SampleEmpty("No matching items found"))
+                           .WithNoResultsMessage(() => EmptyState("No matches", UIcons.Search))
                            .Height(400.px()).MB(32),
                         SampleSubTitle("Loading Items While Searching (indeterminate)"),
                         TextBlock("The same load without a known total: the bar sweeps for as long as the loading task runs (ShowProgressWhile)."),
                         indeterminateList
                            .AfterSearchBox(Button("Reload").Id("searchable-list-reload-indeterminate").SetIcon(UIcons.ArrowsRepeat).OnClick(() => LoadIndeterminate(indeterminateItems, indeterminateList)))
-                           .WithNoResultsMessage(() => SampleEmpty("No matching items found"))
+                           .WithNoResultsMessage(() => EmptyState("No matches", UIcons.Search))
                            .Height(400.px()).MB(32),
                         SampleSubTitle("Paginated Searchable List"),
                         SearchableList(GetItems(50))
                            .WithPagination(5)
-                           .WithNoResultsMessage(() => SampleEmpty("No matching items found"))
+                           .WithNoResultsMessage(() => EmptyState("No matches", UIcons.Search))
                            .Height(400.px()).MB(32)
                     )).SetTitle("Usage")))
                    .SeeAlso(typeof(SearchableGroupedListSample), typeof(ItemsListSample), typeof(SearchBoxSample), typeof(PickerSample), typeof(DetailsListSample));

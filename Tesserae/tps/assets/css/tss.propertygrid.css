@@ -1,0 +1,8 @@
+/* PropertyGrid */
+
+/* A read-only field is there to be read: a switch that cannot be changed still says "On" in the text colour, as the
+   values of the read-only text fields do. */
+.tss-propertygrid .tss-toggle-container.tss-disabled .tss-toggle-text.tss-toggle-text,
+.tss-propertygrid .tss-toggle-container.tss-disabled .tss-toggle-text.tss-toggle-text > .tss-fontcolor-default {
+    color: var(--tss-default-foreground-color);
+}

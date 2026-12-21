@@ -35,7 +35,7 @@ namespace Tesserae.Tests.Samples
 
             var metric = Dropdown().Items(
                 DropdownItem("Spend").Selected().OnSelected(_ => year.Data(spend).FormatValue(v => "$" + FormatSmall(v))),
-                DropdownItem("Requests").OnSelected(_ => year.Data(requests).FormatValue(v => v.ToString("n0"))));
+                DropdownItem("Requests").OnSelected(_ => year.Data(requests).FormatValue(v => v.ToString("n0")))).AriaLabel("Metric");
 
             year.Title("Activity", "One square per day. Hover a day for its value; the legend's squares show the range each colour covers.")
                 .Commands(metric);

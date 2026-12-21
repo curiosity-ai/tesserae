@@ -328,6 +328,16 @@ namespace Tesserae
             return this;
         }
 
+        /// <summary>What is shown when there are no entries, such as an <see cref="EmptyState"/> with an action.</summary>
+        public FileExplorerList WithEmptyMessage(Func<IComponent> emptyMessageGenerator)
+        {
+            if (emptyMessageGenerator is null) throw new ArgumentNullException(nameof(emptyMessageGenerator));
+
+            _empty.textContent = "";
+            _empty.appendChild(emptyMessageGenerator().Render());
+            return this;
+        }
+
         /// <summary>Shows placeholder rows until <see cref="Entries(IEnumerable{FileExplorerEntry})"/> is called.</summary>
         public FileExplorerList Loading(int rows = 6)
         {

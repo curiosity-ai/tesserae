@@ -65,7 +65,7 @@ writing a component, a `Raw(...)` element or a block of CSS, **look**:
 |---|---|
 | a spinner, a rotating icon, a CSS ring | `Spinner()` / `Spinner.Ring()` - the only spinner; themes restyle it |
 | a shimmer / grey placeholder block | `Skeleton()`, or `.Skeleton()` on a `Stack` - the only placeholder |
-| "No items" text, an empty-state panel | `Message(...)` with `.Illustration(...)`; `.WithEmptyMessage(...)` on `ItemsList` / `DetailsList` |
+| "No items" text, an empty-state panel | `EmptyState(text, icon)` with an `.Action(...)`, handed to `.WithEmptyMessage(...)` on a list; `Message(...)` with `.Illustration(...)` for a drawing |
 | an alert strip, an inline error | `Message(...).Variant(...)`, `Banner(...)` |
 | a "saved!" popup, a transient notice | `Toast()` (`.Success` / `.Error` / ...), `SaveButton`, `SavingToast` |
 | a table with sorting / columns | `DetailsList<T>`, `DetailsGrid`, `DataTable` |
@@ -148,7 +148,7 @@ A screen is unfinished until each of these is drawn:
 | State | Use |
 |---|---|
 | loading | `Skeleton` shaped like the result, or `Defer(...)` (which shows the spinner) |
-| empty | `Message(...)` with one line and the action that fills it, or `.WithEmptyMessage(...)` |
+| empty | `EmptyState(...)` with one line and the action that fills it, through `.WithEmptyMessage(...)` on a list |
 | error | `Message(...).Variant(MessageVariant.Error)` / `Banner` with what failed and a retry |
 | partial / slow | `LiveProgress`, `ProgressIndicator`, `DeferWithProgress` |
 | saving / saved | `SaveButton`, `SavingToast`, `Toast().Success(...)` |

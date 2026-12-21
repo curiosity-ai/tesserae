@@ -35,15 +35,13 @@ namespace Tesserae
                 _onColumnClick           = onColumnClick;
                 EnableOnColumnClickEvent = true;
             }
+            InnerElement = Div(Att("tss-detailslist-icon-header"), Icon.Render());
 
-            InnerElement = Div(Att()).appendChild(Icon.Render());
-
-            // The header shows a glyph only, so its name is read out and shown as a tooltip.
+            // The header shows a glyph only, so its name is there as text for screen readers and as a tooltip.
             if (!string.IsNullOrWhiteSpace(title))
             {
                 InnerElement.title = title;
-                InnerElement.setAttribute("role", "img");
-                InnerElement.setAttribute("aria-label", title);
+                InnerElement.appendChild(Span(Att("tss-detailslist-icon-header-title", text: title)));
             }
         }
 

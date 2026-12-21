@@ -27,7 +27,11 @@ namespace Tesserae.Tests.Samples
                         SampleSubTitle("In 340px"),
                         Members().W(340),
                         SampleSubTitle("In 340px, scrolled sideways"),
-                        Members().StackWhenNarrow(false).W(340))).SetTitle("Usage")))
+                        Members().StackWhenNarrow(false).W(340),
+                        SampleSubTitle("Selecting rows").PT(16),
+                        SelectableMembers(),
+                        SampleSubTitle("Selecting rows, in 340px").PT(16),
+                        SelectableMembers().W(340))).SetTitle("Usage")))
                .SeeAlso(typeof(DashboardSample), typeof(DetailsListSample), typeof(StatefulItemRowSample));
         }
 
@@ -80,6 +84,37 @@ namespace Tesserae.Tests.Samples
                .Row("var(--tss-success-background-color)", TextBlock("Search index").Small(), TextBlock("eu-central").Small().Secondary(), Badge("Healthy").Pill().Outline().Success())
                .Row("var(--tss-warning-background-color)", TextBlock("Document import").Small(), TextBlock("eu-central").Small().Secondary(), Badge("Delayed").Pill().Outline().Warning())
                .Row("var(--tss-danger-background-color)",  TextBlock("Mail connector").Small(), TextBlock("us-east").Small().Secondary(), Badge("Down").Pill().Outline().Danger());
+        }
+
+        private static DataTable SelectableMembers()
+        {
+            var table = DataTable()
+               .Column("Name", 2.fr())
+               .Column("Role", 1.fr())
+               .Column("Last seen", 120.px(), DataTableAlign.End)
+               .WithEmptyMessage(() => EmptyState("No members", UIcons.Users));
+
+            table.SelectionBar(keys => new IComponent[]
+            {
+                Button("Make admin").OnClick(() =>
+                {
+                    foreach (var key in keys) AddMember(table, key, "Admin");
+                }),
+                Button("Remove").Danger().OnClick(() =>
+                {
+                    foreach (var key in keys) table.RemoveRow(key);
+                })
+            });
+
+            foreach (var name in new[] { "Ada Lovelace", "Grace Hopper", "Alan Turing", "Katherine Johnson" }) AddMember(table, name, "Member");
+
+            return table;
+        }
+
+        private static void AddMember(DataTable table, string name, string role)
+        {
+            // The same key again replaces the row in place, and it stays selected.
+            table.KeyedRow(name, TextBlock(name).Small().SemiBold(), TextBlock(role).Small().Secondary(), TextBlock("Today").Small().Secondary());
         }
 
         public HTMLElement Render() => _content.Render();

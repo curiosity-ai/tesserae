@@ -254,7 +254,7 @@ activity-calendar · bar-list · box-map · charts · contribution-bar · data-t
 node-view · sparkline · target-bar · tree-map · trend-badge · uptime
 
 **Feedback & Status** — progress, notifications and empty states
-banner · live-progress · message · notification-center · progress-indicator ·
+banner · empty-state · live-progress · message · notification-center · progress-indicator ·
 progress-modal · progress-ring · skeleton · spinner · tippy · toast
 
 **Overlays & Dialogs** — surfaces that float above the page

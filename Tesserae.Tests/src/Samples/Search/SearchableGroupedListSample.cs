@@ -35,7 +35,7 @@ namespace Tesserae.Tests.Samples
                     Card(VStack().WS().Children(
                     SampleSubTitle("Grouped Search with Custom Headers"),
                     SearchableGroupedList(GetItems(20), s => HorizontalSeparator(TextBlock(s).Primary().SemiBold()).Left())
-                       .WithNoResultsMessage(() => SampleEmpty("No matching records"))
+                       .WithNoResultsMessage(() => EmptyState("No matches", UIcons.Search))
                        .Height(400.px()).MB(32),
                     SampleSubTitle("Grouped Grid Layout"),
                     SearchableGroupedList(GetItems(40), s => Label(s).Primary().Bold(), 33.percent(), 33.percent(), 34.percent())
@@ -43,24 +43,24 @@ namespace Tesserae.Tests.Samples
                     SampleSubTitle("Virtualized Grouped List (10000 items)"),
                     SearchableGroupedList(GetItems(10000), s => HorizontalSeparator(TextBlock(s).Primary().SemiBold()).Left())
                        .Virtualize(64.px())
-                       .WithNoResultsMessage(() => SampleEmpty("No matching records"))
+                       .WithNoResultsMessage(() => EmptyState("No matches", UIcons.Search))
                        .Height(400.px()).MB(32),
                     SampleSubTitle("Loading Records While Searching (determinate)"),
                     TextBlock("Records arrive in batches; search while they load. The bar on the search box shows how many have arrived."),
                     determinateList
                        .AfterSearchBox(Button("Reload").Id("grouped-list-reload-determinate").SetIcon(UIcons.ArrowsRepeat).OnClick(() => LoadDeterminateAsync(determinateItems, determinateList).FireAndForget()))
-                       .WithNoResultsMessage(() => SampleEmpty("No matching records"))
+                       .WithNoResultsMessage(() => EmptyState("No matches", UIcons.Search))
                        .Height(400.px()).MB(32),
                     SampleSubTitle("Loading Records While Searching (indeterminate)"),
                     TextBlock("The same load without a known total: the bar sweeps for as long as the loading task runs (ShowProgressWhile)."),
                     indeterminateList
                        .AfterSearchBox(Button("Reload").Id("grouped-list-reload-indeterminate").SetIcon(UIcons.ArrowsRepeat).OnClick(() => LoadIndeterminate(indeterminateItems, indeterminateList)))
-                       .WithNoResultsMessage(() => SampleEmpty("No matching records"))
+                       .WithNoResultsMessage(() => EmptyState("No matches", UIcons.Search))
                        .Height(400.px()).MB(32),
                     SampleSubTitle("Paginated Grouped List"),
                     SearchableGroupedList(GetItems(50), s => HorizontalSeparator(TextBlock(s).Primary().SemiBold()).Left())
                        .WithPagination(5)
-                       .WithNoResultsMessage(() => SampleEmpty("No matching records"))
+                       .WithNoResultsMessage(() => EmptyState("No matches", UIcons.Search))
                        .Height(400.px()).MB(32)
                 )).SetTitle("Usage")))
                    .SeeAlso(typeof(SearchableListSample), typeof(ItemsListSample), typeof(SearchBoxSample), typeof(TreeSample));

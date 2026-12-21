@@ -35,9 +35,28 @@ namespace Tesserae
         // from the header's aria-sort, so sorting never changes a header's width.
         private readonly Dictionary<string, HTMLElement> _sortableHeaders = new Dictionary<string, HTMLElement>();
 
-        // The one row in the tab order (roving tabindex): the list is a single Tab stop, and the arrow keys
-        // move between its rows.
-        private HTMLElement _tabStopRow;
+        private RowKeys _rowKeys;
+
+        // Loads the next page when it scrolls into view. One for as long as the rows are the same list: a sort moves
+        // it to the end again, and a page that arrives after the rows were replaced finds it is no longer this one.
+        private VisibilitySensor _pageSensor;
+        private HTMLElement      _pageSensorRow;
+        private bool             _pageLoading;
+        private bool             _pagesExhausted;
+
+        private const int CheckColumnWidth = 40;
+
+        private RowSelection                                      _selection;
+        private Func<TDetailsListItem, string>                    _rowKey;
+        private Action<IReadOnlyList<TDetailsListItem>>           _selectionChanged;
+        private Func<IReadOnlyList<TDetailsListItem>, IComponent[]> _selectionActions;
+        private SelectionStrip                                    _selectionStrip;
+
+        private HTMLElement                          _header;
+        private bool                                 _resizable;
+        private Action<IDetailsListColumn, int>      _columnResized;
+        private Dictionary<IDetailsListColumn, HTMLElement> _columnHeaders = new Dictionary<IDetailsListColumn, HTMLElement>();
+        private bool                                 _columnsFrozen;
 
         /// <summary>
         /// Initializes a new instance of this class.
@@ -91,31 +110,187 @@ namespace Tesserae
             return this;
         }
 
-        private static IComponent CreateGridCell(IDetailsListColumn column, Func<IComponent> gridCellInnerHtmlExpression)
+        /// <summary>
+        /// Lets the user select rows. <see cref="RowSelectionMode.Multiple"/> adds a checkbox column with a select-all in
+        /// the header; Shift takes a range and Ctrl or Cmd adds one row, by click or from the keyboard (Space, Shift and
+        /// the arrow keys, Ctrl+A, Escape). Call it before the list renders.
+        /// </summary>
+        /// <param name="mode">How many rows can be selected.</param>
+        /// <param name="rowKey">
+        /// What identifies a row. A selection belongs to the items, not to their positions, so it survives sorting and
+        /// loading more pages on its own. Without a key, two items are the same row when they are equal, which for a class
+        /// is being the same object: give a key (an id) when <see cref="WithListItems"/> is called with newly fetched
+        /// objects for the same rows and those should stay selected.
+        /// </param>
+        public DetailsList<TDetailsListItem> Selectable(RowSelectionMode mode = RowSelectionMode.Multiple, Func<TDetailsListItem, string> rowKey = null)
+        {
+            ThrowIfCreated();
+
+            _rowKey    = rowKey;
+            _selection = mode == RowSelectionMode.None ? null : new RowSelection(mode, () => _componentCache.Components.Select(KeyOf), OnSelectionChange);
+
+            return this;
+        }
+
+        /// <summary>
+        /// Registers a callback for every change of the selection, whether the user or the application made it. It is
+        /// given the selected items in the order the list shows them.
+        /// </summary>
+        public DetailsList<TDetailsListItem> OnSelectionChanged(Action<IReadOnlyList<TDetailsListItem>> onSelectionChanged)
+        {
+            _selectionChanged += onSelectionChanged;
+            return this;
+        }
+
+        /// <summary>
+        /// Adds a strip above the list that shows, while rows are selected, how many there are, a button to clear them and
+        /// the actions to run on them. It takes the place of <paramref name="toolbar"/>, so nothing moves when it appears.
+        /// Call it before the list renders.
+        /// </summary>
+        /// <param name="actions">The actions for the selected items, asked for again on every change of the selection.</param>
+        /// <param name="toolbar">What the strip shows while nothing is selected: the list's own search box, filters or buttons.</param>
+        public DetailsList<TDetailsListItem> SelectionBar(Func<IReadOnlyList<TDetailsListItem>, IComponent[]> actions, IComponent toolbar = null)
+        {
+            ThrowIfCreated();
+
+            if (_selection is null) Selectable();
+
+            _selectionStrip?.Element.remove();
+
+            _selectionActions = actions ?? throw new ArgumentNullException(nameof(actions));
+            _selectionStrip   = new SelectionStrip(toolbar, () => _selection?.Clear(), () => _rowKeys.Focus());
+
+            _container.insertBefore(_selectionStrip.Element, _listContainer);
+
+            return this;
+        }
+
+        /// <summary>
+        /// Gets the selected items, in the order the list shows them.
+        /// </summary>
+        public IReadOnlyList<TDetailsListItem> SelectedItems =>
+            _selection is null ? new List<TDetailsListItem>() : _componentCache.Components.Where(item => _selection.IsSelected(KeyOf(item))).ToList();
+
+        /// <summary>
+        /// Makes the given items the selection. Items the list does not have are left out.
+        /// </summary>
+        public DetailsList<TDetailsListItem> SelectItems(params TDetailsListItem[] items)
+        {
+            _selection?.Replace(items.Select(KeyOf));
+            return this;
+        }
+
+        /// <summary>
+        /// Selects every item loaded so far. Pages that load later are not selected.
+        /// </summary>
+        public DetailsList<TDetailsListItem> SelectAll()
+        {
+            _selection?.SelectAll();
+            return this;
+        }
+
+        /// <summary>
+        /// Clears the selection.
+        /// </summary>
+        public DetailsList<TDetailsListItem> ClearSelection()
+        {
+            _selection?.Clear();
+            return this;
+        }
+
+        /// <summary>
+        /// Lets the user change the width of the columns: by dragging the edge of a header, with the arrow keys while that
+        /// edge has the focus (Shift for bigger steps, Home for the narrowest), and with a double click or Enter to fit the
+        /// column to what it holds. Call it before the list renders.
+        /// </summary>
+        /// <param name="onResized">
+        /// Called with the column and its new width in pixels once the user lets go. Store it and pass it as the column's
+        /// width the next time to keep it.
+        /// </param>
+        public DetailsList<TDetailsListItem> ResizableColumns(Action<IDetailsListColumn, int> onResized = null)
+        {
+            ThrowIfCreated();
+
+            _resizable     = true;
+            _columnResized = onResized;
+            _listContainer.classList.add("tss-detailslist-resizable");
+
+            return this;
+        }
+
+        private void ThrowIfCreated()
+        {
+            if (_listAlreadyCreated) throw new InvalidOperationException("Call this before the list renders");
+        }
+
+        private object KeyOf(TDetailsListItem item) => _rowKey is object ? (object)_rowKey(item) : item;
+
+        private bool HasCheckColumn => _selection is object && _selection.IsMultiple;
+
+        private void OnSelectionChange()
+        {
+            ShowSelection();
+            _selectionChanged?.Invoke(SelectedItems);
+        }
+
+        private void ShowSelection()
+        {
+            if (_selectionStrip is null) return;
+
+            var items = SelectedItems;
+
+            _selectionStrip.Show(items.Count, items.Count > 0 ? _selectionActions(items) : null);
+        }
+
+        private IComponent CreateGridCell(IDetailsListColumn column, Func<IComponent> gridCellInnerHtmlExpression)
         {
             var role = column.IsRowHeader ? "rowheader" : "gridcell";
 
             var gridCellHtmlElement = Div(Att("tss-detailslist-list-item tss-text-ellipsis").WithRole(role));
 
-            if (column.Width.Unit == Unit.FR)
-            {
-                gridCellHtmlElement.style.width = "10px";
-                gridCellHtmlElement.style.flexGrow = column.Width.Size.ToString();
-            }
-            else
-            {
-                gridCellHtmlElement.style.width = column.Width.ToString();
-                gridCellHtmlElement.style.flexGrow = "0";
-            }
-            
-            gridCellHtmlElement.style.flexShrink = "0";
+            SizeToColumn(gridCellHtmlElement, column);
 
-            if (column.MaxWidth is object) gridCellHtmlElement.style.maxWidth = column.MaxWidth.ToString();
-            
             gridCellHtmlElement.appendChild(gridCellInnerHtmlExpression().Render());
 
             return Raw(gridCellHtmlElement);
         }
+
+        // Sizes a header or a cell. A resizable column is sized through variables on the list, so changing its width is
+        // one write whatever the number of rows, and rows drawn later get it too.
+        private void SizeToColumn(HTMLElement element, IDetailsListColumn column)
+        {
+            var width    = column.Width.ToString();
+            var grow     = "0";
+            var maxWidth = column.MaxWidth is object ? column.MaxWidth.ToString() : null;
+
+            if (column.Width.Unit == Unit.FR)
+            {
+                width = "10px";
+                grow  = column.Width.Size.ToString();
+            }
+            else if (column.Width.Unit == Unit.Percent && HasCheckColumn)
+            {
+                // Of what the checkbox column leaves, or columns that add up to the list's width run past it.
+                width = "calc((100% - " + CheckColumnWidth + "px) * " + column.Width.Size + " / 100)";
+            }
+
+            var index = _resizable ? _columns.IndexOf(column) : -1;
+
+            if (index >= 0)
+            {
+                width    = "var(" + ColumnVariable(index, "width") + ", " + width + ")";
+                grow     = "var(" + ColumnVariable(index, "grow") + ", " + grow + ")";
+                maxWidth = "var(" + ColumnVariable(index, "max") + ", " + (maxWidth ?? "none") + ")";
+            }
+
+            element.style.width      = width;
+            element.style.flexGrow   = grow;
+            element.style.flexShrink = "0";
+
+            if (maxWidth is object) element.style.maxWidth = maxWidth;
+        }
+
+        private static string ColumnVariable(int index, string what) => "--tss-detailslist-column-" + index + "-" + what;
 
         /// <summary>
         /// Returns the component configured with the given empty message.
@@ -132,6 +307,8 @@ namespace Tesserae
         public DetailsList<TDetailsListItem> WithPaginatedItems(Func<Task<TDetailsListItem[]>> getNextItemPage)
         {
             _getNextItemPage = getNextItemPage;
+            _pageSensor      = null;
+            _pagesExhausted  = false;
 
             if (_listAlreadyCreated)
             {
@@ -148,6 +325,10 @@ namespace Tesserae
         public DetailsList<TDetailsListItem> WithListItems(params TDetailsListItem[] listItems)
         {
             _componentCache.Clear();
+            _selection?.DetachAll();
+
+            _pageSensor     = null;
+            _pagesExhausted = false;
 
             if (listItems is object && listItems.Any())
             {
@@ -155,10 +336,16 @@ namespace Tesserae
                 ReapplyCurrentSort();
             }
 
+            var selectionChanged = _selection is object && _selection.Prune();
+
             if (_listAlreadyCreated)
             {
                 RefreshListItems();
             }
+
+            // The actions are built again even for the same rows: they were given the items that have been replaced.
+            if (selectionChanged)                                   OnSelectionChange();
+            else if (_selection is object && _selection.Count > 0) ShowSelection();
 
             return this;
         }
@@ -203,6 +390,18 @@ namespace Tesserae
         {
             var detailsListHeader = Div(Att("tss-detailslist-header").WithRole("row"));
             _listContainer.appendChild(detailsListHeader);
+            _header = detailsListHeader;
+
+            if (_selection is object)
+            {
+                _listContainer.classList.add("tss-detailslist-selectable");
+                if (_selection.IsMultiple) _listContainer.setAttribute("aria-multiselectable", "true");
+            }
+
+            if (HasCheckColumn)
+            {
+                detailsListHeader.appendChild(_selection.AttachSelectAll(CreateCheckCell("tss-detailslist-column-header", "columnheader")));
+            }
 
             foreach (var column in _columns)
             {
@@ -212,13 +411,11 @@ namespace Tesserae
             _listItemsContainer = Div(Att("tss-detailslist-list-items-container").WithRole("rowgroup"));
             _listContainer.appendChild(_listItemsContainer);
 
-            // One listener for every row, present and future: rows come and go with sorting and paging.
-            _listItemsContainer.addEventListener("keydown", e => OnRowKeyDown(e.As<KeyboardEvent>()));
-            _listItemsContainer.addEventListener("focusin", e => OnRowFocusIn(e));
+            _rowKeys = new RowKeys(_listItemsContainer, "tss-detailslist-list-item-container", () => _selection);
 
             if (_columns.All(detailsListColumn => detailsListColumn.Width.Unit == Unit.Pixels))
             {
-                var totalWidth = _columns.Sum(detailsListColumn => detailsListColumn.Width.Size + 4);
+                var totalWidth = _columns.Sum(detailsListColumn => detailsListColumn.Width.Size + 4) + (HasCheckColumn ? CheckColumnWidth : 0);
                 detailsListHeader.style.width   = (totalWidth).px().ToString();
                 _listContainer.style.width      = $"min(100%, {(totalWidth + 32).px()})";
                 _listItemsContainer.style.width = (totalWidth).px().ToString();
@@ -245,47 +442,22 @@ namespace Tesserae
         {
             if (_componentCache.HasComponents)
             {
-                if (_getNextItemPage is object)
+                _listItemsContainer.RemoveChildElements();
+                _listItemsContainer.AppendChildren(_componentCache.GetAllRenderedComponentsFromCache().ToArray());
+
+                if (_getNextItemPage is object && !_pagesExhausted)
                 {
-                    var vis = VisibilitySensor(v =>
-                    {
-                        Task.Run<Task>(async () =>
-                        {
-                            var nextPageItems = await _getNextItemPage();
+                    // A page on its way keeps its sensor, which has fired already; one still waiting watches again.
+                    if (_pageSensor is null)       CreatePageSensor();
+                    else if (!_pageLoading)        _pageSensor.Reset();
 
-                            var vElement = v.Render();
-                            _listItemsContainer.removeChild(vElement);
-
-                            if (nextPageItems is object && nextPageItems.Any())
-                            {
-                                _componentCache.AddComponents(nextPageItems);
-                                //this works since a node on the DOM can only exist at one place at a time
-                                _listItemsContainer.AppendChildren(_componentCache.GetAllRenderedComponentsFromCache().ToArray());
-
-                                v.Reset();
-                                _listItemsContainer.appendChild(vElement);
-                                UpdateRowTabStop();
-                            }
-                            // if there are no new items, don't add the visibility sensor again, to not trigger repeated updates
-
-                        }).FireAndForget();
-                    }, message: Spinner("Loading...".t()));
-
-                    _listItemsContainer.RemoveChildElements();
-                    _listItemsContainer.AppendChildren(_componentCache.GetAllRenderedComponentsFromCache().ToArray());
-                    _listItemsContainer.appendChild(vis.Render());
-                }
-                else
-                {
-                    _listItemsContainer.RemoveChildElements();
-                    _listItemsContainer.AppendChildren(_componentCache.GetAllRenderedComponentsFromCache().ToArray());
+                    _listItemsContainer.appendChild(_pageSensorRow);
                 }
 
-                UpdateRowTabStop();
+                _rowKeys.Refresh();
             }
             else
             {
-                _tabStopRow = null;
                 _listItemsContainer.RemoveChildElements();
 
                 if (_emptyListMessageGenerator is null) return;
@@ -305,6 +477,65 @@ namespace Tesserae
             }
         }
 
+        private void CreatePageSensor()
+        {
+            VisibilitySensor sensor = null;
+
+            sensor = VisibilitySensor(v =>
+            {
+                Task.Run<Task>(async () =>
+                {
+                    _pageLoading = true;
+
+                    TDetailsListItem[] nextPageItems;
+
+                    try
+                    {
+                        nextPageItems = await _getNextItemPage();
+                    }
+                    finally
+                    {
+                        if (_pageSensor == sensor) _pageLoading = false;
+                    }
+
+                    // The rows were replaced while this page was loading: it belongs to the list that is gone.
+                    if (_pageSensor != sensor) return;
+
+                    _pageSensorRow.remove();
+
+                    if (nextPageItems is object && nextPageItems.Any())
+                    {
+                        _componentCache.AddComponents(nextPageItems);
+                        //this works since a node on the DOM can only exist at one place at a time
+                        _listItemsContainer.AppendChildren(_componentCache.GetAllRenderedComponentsFromCache().ToArray());
+
+                        v.Reset();
+                        _listItemsContainer.appendChild(_pageSensorRow);
+                        _rowKeys.Refresh();
+                        _selection?.Refresh(); // Select-all is no longer all
+                    }
+                    else
+                    {
+                        // Nothing more is coming: without the sensor, a sort does not ask again either
+                        _pagesExhausted = true;
+                    }
+                }).FireAndForget();
+            }, message: Spinner("Loading...".t()));
+
+            _pageSensor    = sensor;
+            _pageLoading   = false;
+            _pageSensorRow = Div(Att("tss-detailslist-loading").WithRole("row"), Div(Att().WithRole("gridcell"), sensor.Render()));
+        }
+
+        private static HTMLElement CreateCheckCell(string cssClass, string role)
+        {
+            var cell = Div(Att(cssClass + " tss-selection-cell").WithRole(role));
+
+            cell.style.width = CheckColumnWidth + "px";
+
+            return cell;
+        }
+
         private void CreateColumnHeader(IDetailsListColumn column, Interface detailsListHeader)
         {
             var columnHeader = Div(Att("tss-detailslist-column-header").WithRole("columnheader"));
@@ -312,20 +543,8 @@ namespace Tesserae
             // TODO: Add role of "button" to this element.
             var columnHtmlElement = column.Render();
 
-            if (column.Width.Unit == Unit.FR)
-            {
-                columnHeader.style.width = "10px";
-                columnHeader.style.flexGrow = column.Width.Size.ToString();
-            }
-            else
-            {
-                columnHeader.style.width = column.Width.ToString();
-                columnHeader.style.flexGrow = "0";
-            }
-
-            columnHeader.style.flexShrink = "0";
-
-            if (column.MaxWidth is object) columnHeader.style.maxWidth = column.MaxWidth.ToString();
+            SizeToColumn(columnHeader, column);
+            _columnHeaders[column] = columnHeader;
 
             if (column.EnableOnColumnClickEvent || column.EnableColumnSorting)
             {
@@ -373,7 +592,84 @@ namespace Tesserae
                 columnHeader.appendChild(CreateSortingIcon(UIcons.ArrowUp));
             }
 
+            if (_resizable) columnHeader.appendChild(CreateResizeHandle(column, columnHeader));
+
             detailsListHeader.appendChild(columnHeader);
+        }
+
+        private HTMLElement CreateResizeHandle(IDetailsListColumn column, HTMLElement columnHeader)
+        {
+            var name = columnHeader.textContent?.Trim();
+
+            var handle = Div(Att("tss-detailslist-resize-handle", role: "separator", ariaLabel: string.IsNullOrEmpty(name) ? "Resize column".t() : string.Format("Resize {0}".t(), name)));
+
+            ColumnResizer.Hook(handle,
+                getWidth: () => (int)Math.Round(WidthOf(columnHeader)),
+                setWidth: width => SetColumnWidth(column, width),
+                fit:      () => FitColumn(column),
+                onEnd:    width => _columnResized?.Invoke(column, width));
+
+            return handle;
+        }
+
+        private static double WidthOf(HTMLElement element) => element.getBoundingClientRect().As<DOMRect>().width;
+
+        private void SetColumnWidth(IDetailsListColumn column, int width)
+        {
+            // The first change turns every column into the pixels it has now: one that shared the space left would
+            // otherwise move away from under the edge being dragged.
+            if (!_columnsFrozen)
+            {
+                _columnsFrozen = true;
+
+                var widths = _columns.Select(c => WidthOf(_columnHeaders[c])).ToArray();
+
+                for (var i = 0; i < widths.Length; i++) WriteColumnWidth(i, widths[i] + "px");
+            }
+
+            WriteColumnWidth(_columns.IndexOf(column), width + "px");
+
+            var total = _columns.Sum(c => WidthOf(_columnHeaders[c])) + (HasCheckColumn ? CheckColumnWidth : 0);
+            var rows  = "max(100%, " + total + "px)";
+
+            // Columns all given in pixels make a list as wide as they are; any other list fills its container.
+            if (_columns.All(c => c.Width.Unit == Unit.Pixels))
+            {
+                total += _columns.Count * 4;
+                rows   = total + "px";
+                _listContainer.style.width = $"min(100%, {total + 32}px)";
+            }
+
+            _header.style.width             = rows;
+            _listItemsContainer.style.width = rows;
+        }
+
+        private void WriteColumnWidth(int index, string width)
+        {
+            _listContainer.style.setProperty(ColumnVariable(index, "width"), width);
+            _listContainer.style.setProperty(ColumnVariable(index, "grow"),  "0");
+            _listContainer.style.setProperty(ColumnVariable(index, "max"),   "none");
+        }
+
+        // As wide as the widest thing the column holds in the rows loaded so far, and no wider than the list.
+        private void FitColumn(IDetailsListColumn column)
+        {
+            SetColumnWidth(column, (int)WidthOf(_columnHeaders[column]));
+
+            var index = _columns.IndexOf(column);
+
+            _listContainer.classList.add("tss-detailslist-measuring");
+            WriteColumnWidth(index, "max-content");
+
+            var widest   = WidthOf(_columnHeaders[column]);
+            var position = index + (HasCheckColumn ? 2 : 1);
+            var cells    = _listItemsContainer.querySelectorAll(".tss-detailslist-list-item-container > :nth-child(" + position + ")");
+
+            for (uint i = 0; i < cells.length; i++) widest = Math.Max(widest, WidthOf(cells[i].As<HTMLElement>()));
+
+            _listContainer.classList.remove("tss-detailslist-measuring");
+
+            SetColumnWidth(column, (int)Math.Ceiling(Math.Max(ColumnResizer.Narrowest, Math.Min(widest, _listContainer.clientWidth))));
         }
 
         private static HTMLElement CreateSortingIcon(UIcons icon) => I(icon, cssClass: "tss-detailslist-column-header-sorting-icon");
@@ -383,19 +679,32 @@ namespace Tesserae
             var (detailsListItemNumber, detailsListItem) = detailsListItemAndKey;
 
             var detailsListItemContainer = Div(Att("tss-detailslist-list-item-container").WithRole("row"));
-            detailsListItemContainer.tabIndex = -1; //Roving: UpdateRowTabStop gives one row 0
+            detailsListItemContainer.tabIndex = -1; //Roving: RowKeys gives one row 0
             var gridCellHtmlElements     = detailsListItem.Render(_columns, CreateGridCell).ToArray();
 
-            if (detailsListItem.EnableOnListItemClickEvent)
-            {
-                var detailsListItemNumberCopy = detailsListItemNumber;
+            var clickable = detailsListItem.EnableOnListItemClickEvent;
+            var checkCell = HasCheckColumn ? CreateCheckCell("tss-detailslist-list-item", "gridcell") : null;
 
-                detailsListItemContainer.addEventListener("click", () => detailsListItem.OnListItemClick(detailsListItemNumberCopy));
-
-                detailsListItemContainer.classList.add("tss-cursor-pointer");
-            }
+            if (checkCell is object) detailsListItemContainer.appendChild(checkCell);
 
             detailsListItemContainer.AppendChildren(gridCellHtmlElements.Select(c => c.Render()).ToArray());
+
+            if (clickable) detailsListItemContainer.classList.add("tss-cursor-pointer");
+
+            var selectable = _selection?.Attach(detailsListItemContainer, KeyOf(detailsListItem), checkCell, detailsListItemContainer.querySelector("[role='rowheader']").As<HTMLElement>()?.textContent);
+
+            if (clickable || selectable is object)
+            {
+                detailsListItemContainer.addEventListener("click", e =>
+                {
+                    // A button or a field in a cell is pressed for itself, not to open the row.
+                    if (RowKeys.StartedOnControl(e, detailsListItemContainer)) return;
+
+                    if (selectable is object && _selection.OnRowClick(e.As<MouseEvent>(), selectable, clickable)) return;
+
+                    if (clickable) detailsListItem.OnListItemClick(detailsListItemNumber);
+                });
+            }
 
             return detailsListItemContainer;
         }
@@ -441,87 +750,6 @@ namespace Tesserae
 
                 header.Value.querySelector(".tss-detailslist-column-header-sorting-icon")?.As<HTMLElement>().remove();
                 header.Value.appendChild(CreateSortingIcon(isSorted ? _currentSortingIcon : UIcons.ArrowUp));
-            }
-        }
-
-        private List<HTMLElement> Rows()
-        {
-            var rows     = new List<HTMLElement>();
-            var children = _listItemsContainer.children;
-
-            for (uint i = 0; i < children.length; i++)
-            {
-                var child = (HTMLElement)children[i];
-                if (child.classList.contains("tss-detailslist-list-item-container")) rows.Add(child);
-            }
-
-            return rows;
-        }
-
-        // Keeps the row the keyboard was last on as the list's Tab stop (rows are reused, so it survives a sort),
-        // or the first row when that one is gone.
-        private void UpdateRowTabStop()
-        {
-            if (_tabStopRow is object && _tabStopRow.parentElement == _listItemsContainer) return;
-
-            var rows = Rows();
-            _tabStopRow = rows.FirstOrDefault();
-
-            if (_tabStopRow is object) _tabStopRow.tabIndex = 0;
-        }
-
-        private void MoveRowTabStop(HTMLElement row)
-        {
-            if (row is null || row == _tabStopRow) return;
-
-            if (_tabStopRow is object) _tabStopRow.tabIndex = -1;
-
-            _tabStopRow  = row;
-            row.tabIndex = 0;
-        }
-
-        // A click (or a Tab into something inside a row) makes that row the one the keyboard continues from.
-        private void OnRowFocusIn(Event e)
-        {
-            var target = e.target as HTMLElement;
-            var row    = target?.closest(".tss-detailslist-list-item-container") as HTMLElement;
-
-            if (row is object && row.parentElement == _listItemsContainer) MoveRowTabStop(row);
-        }
-
-        private void OnRowKeyDown(KeyboardEvent e)
-        {
-            if (e.ctrlKey || e.altKey || e.metaKey) return;
-
-            var row = e.target as HTMLElement;
-
-            // Only keys pressed on a row itself: a field or button inside a cell keeps its own keys.
-            if (row is null || row.parentElement != _listItemsContainer || !row.classList.contains("tss-detailslist-list-item-container")) return;
-
-            var rows  = Rows();
-            var index = rows.IndexOf(row);
-            HTMLElement next = null;
-
-            switch (e.key)
-            {
-                case "ArrowDown": next = index + 1 < rows.Count ? rows[index + 1] : null; break;
-                case "ArrowUp":   next = index > 0 ? rows[index - 1] : null; break;
-                case "Home":      next = rows.FirstOrDefault(); break;
-                case "End":       next = rows.LastOrDefault(); break;
-                case "Enter":
-                case " ":
-                    e.preventDefault();
-                    row.click(); //Runs the row's click handler, when it has one
-                    return;
-                default: return;
-            }
-
-            e.preventDefault();
-
-            if (next is object)
-            {
-                MoveRowTabStop(next);
-                next.focus();
             }
         }
 

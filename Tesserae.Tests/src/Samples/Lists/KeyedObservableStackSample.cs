@@ -40,7 +40,7 @@ namespace Tesserae.Tests.Samples
                 return Card(VStack().Children(
                     Label("Name").Inline().AutoWidth().SetContent(TextBlock(DisplayName)),
                     Label("ID").Inline().AutoWidth().SetContent(TextBlock(Id)),
-                    Label("Hash").Inline().AutoWidth().SetContent(TextBlock(ContentHash).Background(Color).Padding(4.px()))
+                    Label("Hash").Inline().AutoWidth().SetContent(HStack().AlignItemsCenter().Gap(8.px()).Children(TextBlock(ContentHash), Swatch(Color)))
                 ).Class("flash-bg")).Render();
             }
         }
@@ -65,7 +65,7 @@ namespace Tesserae.Tests.Samples
                     Card(VStack().WS().Children(
                     SampleSubTitle("Interactive Reconciliation Demo"),
                     TextBlock("Modify the list below and watch how the 'Display Elements' on the right update efficiently."),
-                    SplitView().Height(500.px()).WS()
+                    SplitView().Height(600.px()).WS()
                        .Left(VStack().Children(
                             HStack().Children(
                                 Button("Randomize Order").OnClick(() => _stackElementsList.ReplaceAll(_stackElementsList.Value.OrderBy(_ => _rng.NextDouble()).ToList())),
@@ -80,9 +80,10 @@ namespace Tesserae.Tests.Samples
                                     var idx = i;
                                     var item = elements[i] as StackElement;
                                     list.Add(HStack().AlignItemsCenter().Children(
-                                        Button().SetIcon(UIcons.ArrowUp).OnClick(() => Move(idx, idx - 1)),
-                                        Button().SetIcon(UIcons.ArrowDown).OnClick(() => Move(idx, idx + 1)),
-                                        TextBox(item.DisplayName).OnBlur((tb, _) => { item.DisplayName = tb.Text; Update(idx, item); }).Background(item.Color).WS()
+                                        Button().SetIcon(UIcons.ArrowUp).Tooltip("Move up").OnClick(() => Move(idx, idx - 1)),
+                                        Button().SetIcon(UIcons.ArrowDown).Tooltip("Move down").OnClick(() => Move(idx, idx + 1)),
+                                        TextBox(item.DisplayName).OnBlur((tb, _) => { item.DisplayName = tb.Text; Update(idx, item); }).AriaLabel("Item name").WS(),
+                                        Swatch(item.Color)
                                     ).MB(4));
                                 }
                                 return list.ScrollY();
@@ -90,11 +91,14 @@ namespace Tesserae.Tests.Samples
                        ).P(8))
                        .Right(VStack().Children(
                             Label("Rendered Stack:").SemiBold(),
-                            obsStack.H(450.px()).WS()
+                            obsStack.WS()
                        ).P(8))
                 )).SetTitle("Usage")))
                .SeeAlso(typeof(StackSample), typeof(BindingSample), typeof(ItemsListSample), typeof(DetailsListSample));
         }
+
+        // The colour beside the text rather than behind it, where it would decide whether the text can be read.
+        private static IComponent Swatch(string color) => Raw(Div(Att())).W(16).H(16).NoShrink().Background(color);
 
         private void Move(int oldIdx, int newIdx)
         {
