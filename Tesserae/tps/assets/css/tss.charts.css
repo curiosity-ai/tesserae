@@ -1,6 +1,6 @@
 /* Charts (LineChart, BarChart, AreaChart, PieChart, HeatMap). The drawing itself is SVG with its colours in attributes,
    which each theme's own tss.charts.css restyles; this file holds what the drawing answers to: focus, the keyboard's
-   cursor, the pointer targets and the export button. */
+   cursor, the pointer targets, the corner buttons and the table of the data. */
 
 .tss-chart > svg:focus {
     outline: none;
@@ -47,24 +47,107 @@
     white-space: nowrap;
 }
 
+/* A chart that zooms: the browser keeps the finger that goes up or down, the rest is the chart's. */
+.tss-chart-zoomable > svg {
+    touch-action: pan-y;
+}
+
 /* Over the chart's corner, so its arrival moves nothing. It also shows while it has the focus, and always where
    there is no pointer to hover with. */
-.tss-chart > .tss-chart-export {
+.tss-chart-actions {
     position: absolute;
     top: 2px;
     right: 2px;
+    z-index: 2;
+    display: flex;
+    gap: 2px;
     opacity: 0;
     transition: opacity 0.15s;
 }
 
-.tss-chart:hover > .tss-chart-export,
-.tss-chart > .tss-chart-export:focus-visible,
-.tss-chart > .tss-chart-export:focus-within {
+*:hover > .tss-chart-actions,
+.tss-chart-actions:focus-within,
+.tss-chart-as-table > .tss-chart-actions {
     opacity: 1;
 }
 
 @media (hover: none) {
-    .tss-chart > .tss-chart-export {
+    .tss-chart-actions {
         opacity: 1;
     }
+}
+
+/* Left of the switch, so that the switch stays under the pointer that pressed it. */
+.tss-chart-actions > .tss-chart-save-csv {
+    display: none;
+}
+
+.tss-chart-as-table > .tss-chart-actions > .tss-chart-save-csv {
+    display: inline-flex;
+}
+
+/* The chart's data over the drawing, which stays laid out under it, so that the switch changes the size of nothing. */
+.tss-chart-as-table > *:not(.tss-chart-table):not(.tss-chart-actions) {
+    visibility: hidden;
+}
+
+.tss-chart-table {
+    position: absolute;
+    inset: 36px 0 0 0;
+    z-index: 1;
+    overflow: auto;
+    box-sizing: border-box;
+    color: var(--tss-default-foreground-color);
+    background: var(--tss-default-background-color);
+    border: 1px solid var(--tss-default-border-color);
+    font-size: var(--tss-font-size-small);
+}
+
+.tss-chart-table:focus-visible {
+    outline: 2px solid var(--tss-primary-background-color);
+    outline-offset: -2px;
+}
+
+.tss-chart-table > table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.tss-chart-table th,
+.tss-chart-table td {
+    padding: 4px 12px;
+    text-align: left;
+    font-weight: var(--tss-font-weight-regular);
+    white-space: nowrap;
+    border-bottom: 1px solid var(--tss-default-border-color);
+}
+
+.tss-chart-table thead th {
+    position: sticky;
+    top: 0;
+    font-weight: var(--tss-font-weight-semibold);
+    background: var(--tss-default-background-color);
+}
+
+.tss-chart-table tbody tr:last-child > * {
+    border-bottom: none;
+}
+
+.tss-chart-table .tss-chart-table-number {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* A component as a heat map's label: its text ends in an ellipsis when the row or column is shorter than it. */
+.tss-heatmap-label > .tss-stack {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.tss-heatmap-label .tss-textblock {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }

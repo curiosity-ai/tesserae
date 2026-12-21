@@ -116,6 +116,7 @@ namespace Tesserae.Tests.Samples
                .Title("Revenue per month")
                .Property("showPoints", true)
                .Interactions(FlintInteraction.ClickHighlight)
+               .DataTable()
                .OnElementClick(report);
 
             return VStack().WS().Children(
@@ -194,7 +195,7 @@ namespace Tesserae.Tests.Samples
             return VStack().WS().Children(
                 TextBlock("UI.FlintChart(json) takes the spec a ```flint fence holds. A list of fields on y draws one series each. The fluent methods can still adjust it afterwards: this one is switched to an area chart with .ChartType(...) when the button is pressed. It is also given a height, and FillHeight() lays it out for that height rather than choosing its own."),
                 Grid(new UnitSize("repeat(auto-fill, minmax(min(340px, 100%), 1fr))")).WS().Gap(16.px()).PT(16).Children(
-                    TextBlock(SpecJson).Style(s => { s.whiteSpace = "pre"; s.fontFamily = "var(--tss-monospace-font-family, monospace)"; s.fontSize = "12px"; s.overflow = "auto"; }),
+                    TextBlock(SpecJson).Style(s => { s.whiteSpace = "pre"; s.fontFamily = "var(--tss-monospace-font-family, monospace)"; s.fontSize = "12px"; s.overflow = "auto"; }).TabIndex(0).AriaRole("region").AriaLabel("Chart spec"),
                     SpecChart()));
         }
 

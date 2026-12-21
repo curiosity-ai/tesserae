@@ -1,0 +1,10 @@
+/* ==========================================================================
+   Glas theme - Box map
+   --------------------------------------------------------------------------
+   The map's paper is glass here. A line's label is the one part that has to
+   cover something, the line it names, so it is solid.
+   ========================================================================== */
+
+body.tss-theme-glas .tss-boxmap-label rect {
+    fill: rgb(var(--tss-default-background-color-root));
+}

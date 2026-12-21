@@ -85,6 +85,10 @@ The fluent methods write into the spec, so they also adjust a chart made from JS
   `Select`, `LassoSelect`, `DragReorder`, `AccessibleNavigation`, … One a chart type
   cannot honour is dropped with a console warning.
 - `.Spec` — get or set the whole spec as JSON.
+- `.DataTable()` — a hover-revealed button that puts a table of the chart's rows in its place,
+  with a button to save them as CSV; `.ExportCsv(fileName)` saves them from code. These are the
+  rows you gave it, not what Flint aggregates them into. A chart on `.DataUrl(...)` does not hold
+  its rows: no button, and `ExportCsv` returns false.
 - `FlintChart.ChartTypeName(FlintChartType)` — Flint's name for it (`"Scatter Plot"`).
 
 Which channels each chart type reads is in the doc comment of its `FlintChartType`

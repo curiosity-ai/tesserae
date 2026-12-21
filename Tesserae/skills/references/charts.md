@@ -45,11 +45,16 @@ Appearance (all types):
   prefix (`1.4G`, `250k`) — pass `.FormatValues(...)` to take that over.
 - `.Legend(bool = true)` and `.Legend(ChartLegendPosition)` — `Top` (default), `Bottom`,
   `Left`, `Right`. `PieChart` defaults to `Right`.
+- Gridlines take `--tss-chart-grid-color`; set it on the chart or an ancestor to change them.
 - `.EmptyMessage(string)` — text drawn in the middle while there are no values; without it an
   empty chart draws its bare axes.
 - `.ExportButton()` — a hover-revealed button that saves the chart as a PNG.
   `.ExportPng(fileName)` does the same from code (CSS-variable colors are flattened
   first, so the image matches the current theme).
+- `.DataTable()` — a hover-revealed button that puts a table of the data in the chart's place,
+  with a button to save it as CSV. The chart keeps its size. `.ExportCsv(fileName)` saves the
+  file from code: a row per category or X position, a column per series, numbers in full. It
+  holds all the data, whatever the zoom.
 
 Cartesian (`Line`/`Bar`/`Area`):
 
@@ -162,7 +167,8 @@ irregular spacing:
 - `ChartSeries.XValues` — per-series positions (these win over the shared array).
 - `.FormatXAxis(Func<double,string>)` — tick label formatter.
 - `.XAxisTime(string format = null)` — treats X as Unix seconds and formats as local time.
-  Ticks land on whole seconds/minutes/hours/days, and with no explicit format the labels
+  Ticks land on whole local seconds/minutes/hours/days (a day tick is local midnight, also
+  across a clock change; a week tick is a Monday), and with no explicit format the labels
   follow the tick step (`HH:mm:ss` zoomed into a minute, `HH:mm`, `MM-dd`, `yyyy-MM`), so
   neighbouring labels never read the same.
 
@@ -183,6 +189,8 @@ pre-averaging them loses exactly the spikes this keeps.
   not read as broken. A trackpad pinch arrives as a Ctrl wheel, so it zooms too. Pass
   `wheelNeedsCtrl: false` for a chart that owns its surface and has nothing scrolling
   behind it.
+- On a touch screen a `.Zoomable()` chart zooms with a pinch, pans with a sideways drag and
+  resets with a double tap. A vertical swipe scrolls the page.
 - `.Spikelines()` — a vertical line follows the cursor with a readout of the X position
   and each series' nearest value.
 - `.XRange(min, max)` / `.AutoRangeX()` / `.TryGetXRange(out min, out max)` / `.IsXRangePinned`.

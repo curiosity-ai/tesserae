@@ -40,6 +40,8 @@ namespace Tesserae
 
                 HookNodeRendering();
 
+                HookPalette();
+
                 foreach (var v in _whenMounted)
                 {
                     v();
@@ -49,7 +51,7 @@ namespace Tesserae
 
                 HookChangeMonitoring();
 
-                window.setTimeout((_) => ReplaceToolbarIcons(), 15); //On a timer to ensure the entire UI is built and rendered
+                window.setTimeout((_) => { ReplaceToolbarIcons(); NamePaletteEntries(); }, 15); //On a timer to ensure the entire UI is built and rendered
             });
         }
 

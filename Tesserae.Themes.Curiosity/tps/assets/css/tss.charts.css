@@ -9,8 +9,8 @@
    to each other (the slate used to sit next to the ink, and the palest blue
    next to the palest grey). A series an app coloured itself keeps its colour.
 
-   Gridlines are the theme's hairline and the axis labels the secondary tone,
-   as in a FlintChart: the data is what is drawn in ink.
+   Gridlines are the toolkit's own, a hairline in the border colour, and the axis
+   labels the secondary tone, as in a FlintChart: the data is what is drawn in ink.
 
    The brand has no gradients and no fills fading under a line, so the area
    under an area chart or a sparkline is a flat, faint tint of its own
@@ -38,10 +38,6 @@ body.tss-theme-curiosity.tss-dark-mode {
     --tss-chart-series-6: #5A6270;
     --tss-chart-series-7: #1D43C4;
     --tss-chart-series-8: #4F6FC0;
-}
-
-body.tss-theme-curiosity .tss-chart line[stroke*="neutral-500-alpha"] {
-    stroke: var(--tss-default-border-color);
 }
 
 body.tss-theme-curiosity .tss-chart > svg > text[font-size="10"] {

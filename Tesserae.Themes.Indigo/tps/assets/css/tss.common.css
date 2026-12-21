@@ -189,6 +189,7 @@ body.tss-theme-indigo {
     --tss-simplebar-thumb-color: #d1d5db;
 
     /* Chart series: indigo first, then the other 500s a dashboard reaches for. */
+    --tss-chart-grid-color: var(--tss-colors-neutral-500-alpha);
     --tss-chart-series-1: #6366f1;
     --tss-chart-series-2: #06b6d4;
     --tss-chart-series-3: #f59e0b;

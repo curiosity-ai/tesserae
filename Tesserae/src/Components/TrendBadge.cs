@@ -49,6 +49,11 @@ namespace Tesserae
         public TrendBadge(string text, TrendDirection direction = TrendDirection.Flat, TrendSentiment sentiment = TrendSentiment.Neutral)
         {
             _arrow = I(Att("tss-trendbadge-arrow"));
+
+            //Read out, unlike other icons: the text is typically the size of the change alone, and the arrow its direction
+            _arrow.removeAttribute("aria-hidden");
+            _arrow.setAttribute("role", "img");
+
             _text  = Span(Att("tss-trendbadge-text", text: text ?? string.Empty));
 
             InnerElement = Span(Att("tss-trendbadge"), _arrow, _text);
@@ -96,6 +101,7 @@ namespace Tesserae
                      :                                    UIcons.MinusSmall;
 
             _arrow.className = "tss-trendbadge-arrow " + Tesserae.Icon.Transform(icon, UIconsWeight.Regular);
+            _arrow.setAttribute("aria-label", direction == TrendDirection.Up ? "Up" : direction == TrendDirection.Down ? "Down" : "Unchanged");
 
             return this;
         }

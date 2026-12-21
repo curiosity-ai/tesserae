@@ -1112,6 +1112,15 @@ namespace Tesserae
             RenderEdges();
         }
 
+        private string CommonBox(string a, string b)
+        {
+            var A = _chains[a];
+            var B = _chains[b];
+            var i = 0;
+            while (i < A.Length && i < B.Length && A[i] == B[i]) i++;
+            return A[i - 1];
+        }
+
         private static double[] Side(Rect r, Rect other)
         {
             var cx = r.X + r.W / 2;
@@ -1229,6 +1238,221 @@ namespace Tesserae
 
         private double[] End(string box, string other) => IsOpen(box) ? Port(box, other) : Side(_pos[box], _pos[other]);
 
+        // ------------------------------------------------------------------------------------------------ routes
+
+        // The lines inside one open box and what finds them a way.
+        private sealed class RouteSet
+        {
+            public BoxMapRouter                 Router;
+            public Dictionary<string, int>      Index  = new Dictionary<string, int>();
+            public Dictionary<string, double[]> Points = new Dictionary<string, double[]>();
+            public Dictionary<string, string[]> Ends   = new Dictionary<string, string[]>();
+        }
+
+        private Dictionary<string, RouteSet> _routes; // by the box, and by where in it the boxes an end sits in are open
+        private List<Pair>                   _routesFor;
+        private HashSet<string>              _routed;     // the boxes whose lines have been found
+        private Dictionary<string, RouteSet> _keptRoutes; // while a box is dragged: the lines that do not touch it
+
+        private static string BranchKey(Branch br) => br.N + "|" + br.Box + "|" + br.Other;
+
+        // The boxes to go around are the ones inside `box`. One that holds an end is open, so it is what is inside it that counts.
+        private RouteSet Routes(string box, string insideA, string insideB)
+        {
+            var key = box + "|" + (insideA == box ? "" : insideA) + "|" + (insideB == box ? "" : insideB);
+            if (_routes.TryGetValue(key, out var found)) return found;
+
+            var set    = new RouteSet();
+            var boxes  = new List<double[]>();
+            var sits   = new List<double[]>();
+            var around = new HashSet<string>(_chains[insideA]);
+            foreach (var id in _chains[insideB]) around.Add(id);
+
+            Action<BoxMapNode> collect = null;
+            collect = n =>
+            {
+                var on = n != _root && _pos.TryGetValue(n.Id, out var p) ? new[] { p.X, p.Y, p.X + p.W, p.Y + p.H } : null;
+
+                foreach (var c in n.Children)
+                {
+                    if (!_pos.TryGetValue(c.Id, out var r)) continue;
+                    if (around.Contains(c.Id)) { collect(c); continue; }
+                    set.Index[c.Id] = boxes.Count;
+                    boxes.Add(new[] { r.X, r.Y, r.W, r.H });
+                    sits.Add(on);
+                }
+            };
+            collect(_byId[box]);
+
+            if (_keptRoutes is object && _keptRoutes.TryGetValue(key, out var kept))
+            {
+                set.Points = kept.Points;
+                set.Ends   = kept.Ends;
+            }
+
+            set.Router = new BoxMapRouter(boxes, sits);
+            _routes[key] = set;
+            return set;
+        }
+
+        private static BoxMapRouter.End RouteEnd(RouteSet set, string box, double[] at, bool isFixed)
+            => new BoxMapRouter.End { Box = set.Index.TryGetValue(box, out var i) ? i : -1, X = at[0], Y = at[1], DX = at[2], DY = at[3], Fixed = isFixed };
+
+        private BoxMapRouter.Line TrunkLine(RouteSet set, Trunk t) => new BoxMapRouter.Line
+        {
+            Key = t.A + "|" + t.B,
+            A   = RouteEnd(set, t.A, End(t.A, t.B), IsOpen(t.A)),
+            B   = RouteEnd(set, t.B, End(t.B, t.A), IsOpen(t.B)),
+        };
+
+        private BoxMapRouter.Line BranchLine(RouteSet set, Branch br)
+        {
+            var pe = End(br.Box, br.Other);
+            var s  = Side(_pos[br.N], new Rect(pe[0] - 1, pe[1] - 1, 2, 2));
+
+            return new BoxMapRouter.Line
+            {
+                Key = BranchKey(br),
+                A   = RouteEnd(set, br.N, s, false),
+                B   = RouteEnd(set, br.Box, new[] { pe[0], pe[1], -pe[2], -pe[3] }, true),
+            };
+        }
+
+        // Finds every line that shows without a selection in one go, so that they keep clear of each other and stay where they
+        // are when something is selected. A line only a selection brings up is found on its own when it is drawn.
+        // An open box is left until its lines are on screen and big enough to
+        // be drawn: with everything open in a large map there are thousands.
+        private void RouteLines(Dictionary<string, Trunk> quiet, List<Branch> branches)
+        {
+            if (_routes is null || !ReferenceEquals(_routesFor, _pairs))
+            {
+                _routes    = new Dictionary<string, RouteSet>();
+                _routesFor = _pairs;
+                _routed    = new HashSet<string>();
+            }
+
+            var due = new HashSet<string>();
+            foreach (var t in quiet.Values) if (!_routed.Contains(t.Box) && Shows(t)) due.Add(t.Box);
+            foreach (var br in branches) if (!_routed.Contains(br.Box) && Shows(br)) due.Add(br.Box);
+
+            if (due.Count == 0) return;
+            foreach (var box in due) _routed.Add(box);
+
+            var groups = new Dictionary<RouteSet, List<BoxMapRouter.Line>>();
+
+            Action<RouteSet, BoxMapRouter.Line, string[]> add = (set, line, ends) =>
+            {
+                if (set.Points.ContainsKey(line.Key)) return;
+                set.Ends[line.Key] = ends;
+                if (!groups.TryGetValue(set, out var list)) groups[set] = list = new List<BoxMapRouter.Line>();
+                list.Add(line);
+            };
+
+            foreach (var t in quiet.Values)
+            {
+                if (!due.Contains(t.Box)) continue;
+                var set = Routes(t.Box, t.Box, t.Box);
+                add(set, TrunkLine(set, t), new[] { t.A, t.B });
+            }
+
+            foreach (var br in branches)
+            {
+                if (!due.Contains(br.Box) || !quiet.ContainsKey(br.Trunk)) continue;
+                var set = Routes(br.Box, _byId[br.N].Parent.Id, br.Box);
+                add(set, BranchLine(set, br), new[] { br.N, br.Box, br.Other });
+            }
+
+            foreach (var kv in groups)
+            {
+                kv.Key.Router.RouteAll(kv.Value);
+                foreach (var line in kv.Value) kv.Key.Points[line.Key] = line.Points;
+            }
+        }
+
+        private bool Shows(Trunk t) => BigEnough(_pos[t.A]) && BigEnough(_pos[t.B]) && InWindow(t.Box);
+
+        private bool Shows(Branch br) => !(_lazy && _pos[br.Box].W * _k < MIN_BRANCH_PX) && BigEnough(_pos[br.N]) && InWindow(br.Box);
+
+        private bool InWindow(string box) => !_lazy || _window is null || box == _root.Id || !_pos.TryGetValue(box, out var r) || Intersects(r, _window);
+
+        // While a box is dragged only its own lines are found again; the rest hold still until it is dropped.
+        private void RerouteMoved()
+        {
+            if (_routes is null) return;
+
+            var moved = new HashSet<string>(_movingIds);
+
+            foreach (var set in _routes.Values)
+            {
+                foreach (var key in set.Points.Keys.ToList())
+                {
+                    if (!set.Ends[key].Any(id => moved.Contains(id))) continue;
+                    set.Points.Remove(key);
+                    set.Ends.Remove(key);
+                }
+            }
+
+            _keptRoutes = _routes;
+            _routes     = null;
+        }
+
+        private static double[] PointsOf(RouteSet set, string key, string[] ends, Func<BoxMapRouter.Line> make)
+        {
+            if (set.Points.TryGetValue(key, out var points)) return points;
+
+            set.Ends[key] = ends;
+            var line = make();
+            points = set.Router.Route(line.A, line.B);
+            set.Points[key] = points;
+            return points;
+        }
+
+        // The path of a route with its corners taken off, and the middle of its longest stretch, where a label has the most
+        // room. Where there is no way through (boxes dragged over each other) the line is the curve between the two ends.
+        private static (string D, double MX, double MY) Path(double[] p, double[] a, double[] b)
+        {
+            if (p is null) return Curve(a[0], a[1], a[2], a[3], b[0], b[1], b[2], b[3]);
+
+            var    d = new StringBuilder("M" + F(p[0]) + "," + F(p[1]));
+            double longest = -1, mx = 0, my = 0;
+
+            for (int i = 2; i < p.Length; i += 2)
+            {
+                double x0 = p[i - 2], y0 = p[i - 1], x = p[i], y = p[i + 1];
+                var    length = Math.Abs(x - x0) + Math.Abs(y - y0);
+
+                if (length > longest) { longest = length; mx = (x + x0) / 2; my = (y + y0) / 2; }
+
+                if (i + 2 >= p.Length) { d.Append(" L").Append(F(x)).Append(",").Append(F(y)); break; }
+
+                double nx = p[i + 2], ny = p[i + 3];
+                var    next   = Math.Abs(nx - x) + Math.Abs(ny - y);
+                var    corner = Math.Min(8, Math.Min(length, next) / 2);
+
+                if (corner < 0.5) { d.Append(" L").Append(F(x)).Append(",").Append(F(y)); continue; }
+
+                d.Append(" L").Append(F(x - Math.Sign(x - x0) * corner)).Append(",").Append(F(y - Math.Sign(y - y0) * corner))
+                 .Append(" Q").Append(F(x)).Append(",").Append(F(y)).Append(" ").Append(F(x + Math.Sign(nx - x) * corner)).Append(",").Append(F(y + Math.Sign(ny - y) * corner));
+            }
+
+            return (d.ToString(), mx, my);
+        }
+
+        private bool OnScreen(double[] p, double[] a, double[] b)
+        {
+            if (p is null || !_lazy || _window is null) return OnScreen(a, b);
+
+            double l = p[0], r = p[0], t = p[1], m = p[1];
+
+            for (int i = 2; i < p.Length; i += 2)
+            {
+                l = Math.Min(l, p[i]);     r = Math.Max(r, p[i]);
+                t = Math.Min(t, p[i + 1]); m = Math.Max(m, p[i + 1]);
+            }
+
+            return Intersects(new Rect(l - 10, t - 10, r - l + 20, m - t + 20), _window);
+        }
+
         private void RenderEdges()
         {
             double W = 0, H = 0;
@@ -1259,13 +1483,17 @@ namespace Tesserae
             foreach (var t in allTrunks.Values) maxW[t.Box] = Math.Max(maxW.TryGetValue(t.Box, out var m) ? m : 0, t.W);
 
             var trunks = new Dictionary<string, Trunk>();
+            var always = new Dictionary<string, Trunk>();
 
             foreach (var kv in allTrunks)
             {
                 var t     = kv.Value;
-                var shown = hotTrunk(t) || (!IsQuiet(t.A) && !IsQuiet(t.B) && !(t.Box != _root.Id && t.W < maxW[t.Box] * 0.15));
-                if (shown) trunks[kv.Key] = t;
+                var shown = !IsQuiet(t.A) && !IsQuiet(t.B) && !(t.Box != _root.Id && t.W < maxW[t.Box] * 0.15);
+                if (shown) always[kv.Key] = t;
+                if (shown || hotTrunk(t)) trunks[kv.Key] = t;
             }
+
+            RouteLines(always, branches);
 
             var paths  = new StringBuilder();
             var dots   = new StringBuilder();
@@ -1276,15 +1504,18 @@ namespace Tesserae
             foreach (var br in branches)
             {
                 if (!trunks.TryGetValue(br.Trunk, out var trunk)) continue;
-                if (_lazy && _pos[br.Box].W * _k < MIN_BRANCH_PX) continue;
-                if (!BigEnough(_pos[br.N])) continue;
+                if (!Shows(br)) continue;
 
                 var pe = End(br.Box, br.Other);
                 var P  = new Rect(pe[0] - 1, pe[1] - 1, 2, 2);
                 var s  = Side(_pos[br.N], P);
-                if (!OnScreen(s, pe)) continue;
+                var to = new[] { pe[0], pe[1], -pe[2], -pe[3] };
 
-                var c  = Curve(s[0], s[1], s[2], s[3], pe[0], pe[1], -pe[2], -pe[3]);
+                var set   = Routes(br.Box, _byId[br.N].Parent.Id, br.Box);
+                var route = PointsOf(set, BranchKey(br), new[] { br.N, br.Box, br.Other }, () => BranchLine(set, br));
+                if (!OnScreen(route, s, to)) continue;
+
+                var c     = Path(route, s, to);
                 var isHot = hot && (br.N == _sel || br.Box == _sel || br.Other == _sel);
 
                 paths.Append("<path class=\"tss-boxmap-e tss-boxmap-branch").Append(isHot ? " tss-boxmap-hot" : "").Append("\" stroke-width=\"")
@@ -1295,17 +1526,20 @@ namespace Tesserae
 
             foreach (var t in trunks.Values)
             {
-                if (!BigEnough(_pos[t.A]) || !BigEnough(_pos[t.B])) continue;
+                if (!Shows(t)) continue;
 
                 var a = End(t.A, t.B);
                 var b = End(t.B, t.A);
-                if (!OnScreen(a, b)) continue;
 
-                var c = Curve(a[0], a[1], a[2], a[3], b[0], b[1], b[2], b[3]);
+                var set   = Routes(t.Box, t.Box, t.Box);
+                var route = PointsOf(set, t.A + "|" + t.B, new[] { t.A, t.B }, () => TrunkLine(set, t));
+                if (!OnScreen(route, a, b)) continue;
+
+                var c     = Path(route, a, b);
                 var isHot = hotTrunk(t);
 
                 paths.Append("<path class=\"tss-boxmap-e").Append(isHot ? " tss-boxmap-hot" : "").Append(t.W <= 2 ? " tss-boxmap-weak" : "")
-                     .Append("\" stroke-width=\"").Append(F(Math.Min(4, 1.1 + Math.Log(t.W, 2) * 0.45))).Append("\" d=\"").Append(c.D).Append("\"")
+                     .Append("\" stroke-width=\"").Append(F(Math.Min(3, 1.1 + Math.Log(t.W, 2) * 0.45))).Append("\" d=\"").Append(c.D).Append("\"")
                      .Append(t.BA > 0 ? " marker-start=\"url(#" + arrow + ")\"" : "")
                      .Append(t.AB > 0 ? " marker-end=\"url(#" + arrow + ")\"" : "")
                      .Append("/>");
@@ -1340,18 +1574,22 @@ namespace Tesserae
                         var B  = _pos[b];
                         var s1 = Side(A, B);
                         var s2 = Side(B, A);
-                        if (!BigEnough(A) || !BigEnough(B) || !OnScreen(s1, s2)) continue;
+                        if (!BigEnough(A) || !BigEnough(B)) continue;
+
+                        var set   = Routes(CommonBox(a, b), _byId[a].Parent.Id, _byId[b].Parent.Id);
+                        var route = PointsOf(set, "~" + a + "|" + b, new[] { a, b }, () => new BoxMapRouter.Line { A = RouteEnd(set, a, s1, false), B = RouteEnd(set, b, s2, false) });
+                        if (!OnScreen(route, s1, s2)) continue;
 
                         paths.Append("<path class=\"tss-boxmap-e ").Append(cls).Append("\" stroke-width=\"2.2\" d=\"")
-                             .Append(Curve(s1[0], s1[1], s1[2], s1[3], s2[0], s2[1], s2[2], s2[3]).D).Append("\"")
+                             .Append(Path(route, s1, s2).D).Append("\"")
                              .Append(cls == "tss-boxmap-new-link" ? " marker-end=\"url(#" + accent + ")\"" : "").Append("/>");
                     }
                 }
             }
 
             _svg.innerHTML = "<defs>"
-                           + "<marker id=\"" + accent + "\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path class=\"tss-boxmap-arrow-new\" d=\"M0,1 L9,5 L0,9 z\"/></marker>"
-                           + "<marker id=\"" + arrow + "\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path class=\"tss-boxmap-arrow\" d=\"M0,1 L9,5 L0,9 z\"/></marker>"
+                           + "<marker id=\"" + accent + "\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"11\" markerHeight=\"11\" markerUnits=\"userSpaceOnUse\" orient=\"auto-start-reverse\"><path class=\"tss-boxmap-arrow-new\" d=\"M0,1 L9,5 L0,9 z\"/></marker>"
+                           + "<marker id=\"" + arrow + "\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"11\" markerHeight=\"11\" markerUnits=\"userSpaceOnUse\" orient=\"auto-start-reverse\"><path class=\"tss-boxmap-arrow\" d=\"M0,1 L9,5 L0,9 z\"/></marker>"
                            + "</defs>" + paths + dots + labels;
         }
 
@@ -1564,7 +1802,8 @@ namespace Tesserae
                 b.type        = "button";
                 b.textContent = text;
                 b.title       = tip;
-                b.setAttribute("aria-label", tip);
+                // A word is the button's name as it stands; only a sign needs one
+                if (text.Length == 1) b.setAttribute("aria-label", tip);
                 b.addEventListener("click", (Action<Event>)(e => act()));
                 return b;
             };
@@ -1772,6 +2011,7 @@ namespace Tesserae
                     }
 
                     _last = p;
+                    RerouteMoved();
                     RenderEdges();
                     return;
                 }
@@ -1898,7 +2138,8 @@ namespace Tesserae
                 var par = _pos[_byId[_moving].Parent.Id];
                 _placed[_moving] = new Point(Math.Round(r.X - par.X), Math.Round(r.Y - par.Y));
                 SavePlaced();
-                _pos = Place();
+                _pos        = Place();
+                _keptRoutes = null;
                 RenderNodes();
                 RenderEdges();
             }

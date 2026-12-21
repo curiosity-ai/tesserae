@@ -117,6 +117,24 @@ namespace Tesserae
         }
     }
 
+    /// <summary>The colours of data that has none of its own, shared by everything that draws series.</summary>
+    internal static class ChartPalette
+    {
+        internal static string[] Series() => new[]
+        {
+            Entry(1, Theme.Colors.Blue600),
+            Entry(2, Theme.Colors.Green600),
+            Entry(3, Theme.Colors.Orange600),
+            Entry(4, Theme.Colors.Purple600),
+            Entry(5, Theme.Colors.Red600),
+            Entry(6, Theme.Colors.Teal600),
+            Entry(7, Theme.Colors.Yellow600),
+            Entry(8, Theme.Colors.Neutral600)
+        };
+
+        private static string Entry(int index, string fallback) => "var(--tss-chart-series-" + index + ", " + fallback + ")";
+    }
+
     /// <summary>
     /// Shared base for Tesserae's lightweight, dependency-free SVG charts. Handles the responsive SVG surface
     /// (sized 1:1 to its container via a <see cref="ResizeObserver"/>), the series/palette model, observable-driven
@@ -142,19 +160,7 @@ namespace Tesserae
         /// toolkit colour it always was, so a custom theme (see <see cref="ICustomTheme"/>) can recolour every
         /// chart's default series without touching a series an app coloured itself.
         /// </remarks>
-        protected static readonly string[] DefaultPalette =
-        {
-            SeriesColor(1, Theme.Colors.Blue600),
-            SeriesColor(2, Theme.Colors.Green600),
-            SeriesColor(3, Theme.Colors.Orange600),
-            SeriesColor(4, Theme.Colors.Purple600),
-            SeriesColor(5, Theme.Colors.Red600),
-            SeriesColor(6, Theme.Colors.Teal600),
-            SeriesColor(7, Theme.Colors.Yellow600),
-            SeriesColor(8, Theme.Colors.Neutral600)
-        };
-
-        private static string SeriesColor(int index, string fallback) => "var(--tss-chart-series-" + index + ", " + fallback + ")";
+        protected static readonly string[] DefaultPalette = ChartPalette.Series();
 
         /// <summary>The root container element.</summary>
         protected readonly HTMLElement _container;
@@ -225,6 +231,10 @@ namespace Tesserae
 
         private bool _renderQueued;
         private Button _exportButton;
+        private HTMLElement _actions;
+        private ChartDataView _dataView;
+        private bool _dataChanged;
+        private bool _formatsValues;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ChartBase{T}"/> class.
@@ -247,7 +257,7 @@ namespace Tesserae
             _container.appendChild(_svg);
             _plotSurface = _svg;
             AttachKeyboard();
-            _resizeObserver = new ResizeObserver((entries, obs) => QueueRender());
+            _resizeObserver = new ResizeObserver((entries, obs) => QueueLayout());
             _resizeObserver.observe(_container);
             DomObserver.WhenMounted(_container, QueueRender);
             DomObserver.WhenRemoved(_container, () =>
@@ -359,7 +369,7 @@ namespace Tesserae
         public T Title(string title) { _title = title; QueueRender(); return Self; }
 
         /// <summary>Sets the formatter used for values in tooltips and labels.</summary>
-        public T FormatValues(Func<double, string> formatter) { if (formatter != null) _valueFormatter = formatter; QueueRender(); return Self; }
+        public T FormatValues(Func<double, string> formatter) { if (formatter != null) { _valueFormatter = formatter; _formatsValues = true; } QueueRender(); return Self; }
 
         /// <summary>
         /// Shows a small download button in the chart's top-right corner (revealed on hover) that saves the
@@ -371,7 +381,7 @@ namespace Tesserae
             {
                 if (_exportButton is object)
                 {
-                    _container.removeChild(_exportButton.Render());
+                    _exportButton.Render().remove();
                     _exportButton = null;
                 }
                 return Self;
@@ -386,8 +396,96 @@ namespace Tesserae
 
             var el = _exportButton.Render();
             el.classList.add("tss-chart-export");
-            _container.appendChild(el);
+            EnsureActions().appendChild(el);
             return Self;
+        }
+
+        //One group for every button in the corner. It lies over the chart, so its arrival moves nothing.
+        private HTMLElement EnsureActions()
+        {
+            if (_actions is null)
+            {
+                _actions = Div(Att("tss-chart-actions"));
+                _container.appendChild(_actions);
+            }
+
+            return _actions;
+        }
+
+        /// <summary>
+        /// Shows a button in the chart's top-right corner (beside the one of <see cref="ExportButton"/>, revealed on hover)
+        /// that puts a table of the chart's data in place of the drawing, with a button to save it as CSV. The chart
+        /// keeps its size either way.
+        /// </summary>
+        public T DataTable(bool show = true, string fileName = null)
+        {
+            if (!show)
+            {
+                _dataView?.Remove();
+                _dataView = null;
+                return Self;
+            }
+
+            if (_dataView is object) return Self;
+
+            //Bound through a local so the handlers keep this chart as their receiver.
+            var chart = this;
+
+            _dataView = new ChartDataView(_container, EnsureActions(), () => chart.ReadData(), () => string.IsNullOrEmpty(chart._title) ? "Chart" : chart._title, () => chart.ExportCsv(fileName));
+            return Self;
+        }
+
+        /// <summary>
+        /// Saves the chart's data as a CSV file: a row per category or X position and a column per series, all of it
+        /// whatever the zoom, with numbers in full rather than as the chart formats them.
+        /// </summary>
+        public void ExportCsv(string fileName = null)
+        {
+            ReadData().Download(string.IsNullOrEmpty(fileName) ? (string.IsNullOrEmpty(_title) ? "chart" : _title) : fileName);
+        }
+
+        /// <summary>The chart's data as the table and the CSV file show it: a row per point, a column per series.</summary>
+        internal virtual ChartDataRows ReadData()
+        {
+            var rows = _series.Count == 0 ? 0 : _series.Max(s => s.Values.Length);
+            return SeriesRows("", rows, r => "#" + (r + 1));
+        }
+
+        /// <summary>A row per position in the series, named by the given function, and a column per series.</summary>
+        internal ChartDataRows SeriesRows(string rowHeader, int rowCount, Func<int, string> rowName)
+        {
+            var series = _series.ToArray();
+
+            return new ChartDataRows(SeriesColumns(rowHeader), rowCount,
+                (r, c) => c == 0 ? rowName(r) : SeriesValue(series[c - 1], r),
+                (r, c) => c == 0 ? rowName(r) : TableText(SeriesValue(series[c - 1], r)));
+        }
+
+        internal string[] SeriesColumns(string rowHeader)
+        {
+            var columns = new string[_series.Count + 1];
+            columns[0] = rowHeader;
+
+            for (int i = 0; i < _series.Count; i++)
+            {
+                columns[i + 1] = !string.IsNullOrEmpty(_series[i].Name) ? _series[i].Name : _series.Count == 1 ? "Value" : "Series " + (i + 1);
+            }
+
+            return columns;
+        }
+
+        internal static object SeriesValue(ChartSeries series, int index)
+        {
+            if (index < 0 || index >= series.Values.Length || double.IsNaN(series.Values[index])) return null;
+            return series.Values[index];
+        }
+
+        /// <summary>A value as the table shows it: as the application formats it, or in full, where the axis would abbreviate it.</summary>
+        internal string TableText(object value)
+        {
+            if (value is null) return "";
+            var number = Script.Write<double>("{0}", value);
+            return _formatsValues ? _valueFormatter(number) : Script.Write<string>("{0}.toLocaleString('en-US', { maximumFractionDigits: 6 })", number);
         }
 
         /// <summary>
@@ -802,6 +900,13 @@ namespace Tesserae
         /// <summary>Schedules a render on the next animation frame, coalescing bursts of changes.</summary>
         protected void QueueRender()
         {
+            _dataChanged = true;
+            QueueLayout();
+        }
+
+        //Drawn again for its size alone: the table over the chart, when there is one, stays as it is
+        private void QueueLayout()
+        {
             if (_renderQueued) return;
             _renderQueued = true;
             window.requestAnimationFrame(_ =>
@@ -813,6 +918,12 @@ namespace Tesserae
 
         private void Render(bool force)
         {
+            if (_dataChanged)
+            {
+                _dataChanged = false;
+                _dataView?.Refresh();
+            }
+
             var (w, h) = LayoutSize();
 
             if (w < 1 || h < 1) return; // not laid out yet; a later resize/mount will trigger us
@@ -1215,7 +1326,9 @@ namespace Tesserae
 
         /// <summary>
         /// Allows the user to zoom the X axis with the wheel, pan it by dragging, and reset to the full data
-        /// range by double-clicking. From the keyboard, + and - zoom, 0 resets and Shift with an arrow pans.
+        /// range by double-clicking. From the keyboard, + and - zoom, 0 resets and Shift with an arrow pans. On a
+        /// touch screen two fingers zoom, one moving sideways pans and a double tap resets; one moving up or down
+        /// scrolls the page as it does anywhere else.
         /// Only meaningful on a continuous X scale.
         /// <para>
         /// The wheel zooms only while Ctrl (Cmd on a Mac) is held; a plain wheel is left to whatever is
@@ -1438,6 +1551,65 @@ namespace Tesserae
             if (x < _plotLeft - 0.5 || x > _plotLeft + _plotWidth + 0.5) return null;
 
             return new Mark { Text = PointTooltip(series, column), X = x, Y = PixelY(series.Values[column]) };
+        }
+
+        /// <inheritdoc />
+        internal override ChartDataRows ReadData()
+        {
+            var header = !string.IsNullOrEmpty(_xAxisTitle) ? _xAxisTitle : _xIsTime ? "Time" : "";
+
+            if (_sharedX is null && !_series.Any(s => s.XValues != null))
+            {
+                var categories = _categories;
+                var count      = _series.Count == 0 ? 0 : _series.Max(s => s.Values.Length);
+                return SeriesRows(header, count, r => r < categories.Length ? categories[r] : "#" + (r + 1));
+            }
+
+            //Series on a continuous scale each have X positions of their own: a row per position any of them has. A
+            //position a series has twice takes two rows.
+            var series   = _series.ToArray();
+            var rowOf    = new Dictionary<string, int>();
+            var xs       = new List<double>();
+            var pointsOf = new List<int[]>();
+
+            for (int s = 0; s < series.Length; s++)
+            {
+                for (int i = 0; i < series[s].Values.Length; i++)
+                {
+                    var x   = XOf(series[s], i);
+                    var key = Script.Write<string>("String({0})", x);
+
+                    while (rowOf.TryGetValue(key, out var taken) && pointsOf[taken][s] >= 0) key += "'";
+
+                    if (!rowOf.TryGetValue(key, out var row))
+                    {
+                        var points = new int[series.Length];
+                        for (int p = 0; p < points.Length; p++) points[p] = -1;
+
+                        row        = xs.Count;
+                        rowOf[key] = row;
+                        xs.Add(x);
+                        pointsOf.Add(points);
+                    }
+
+                    pointsOf[row][s] = i;
+                }
+            }
+
+            var order = Enumerable.Range(0, xs.Count).OrderBy(r => xs[r]).ToArray();
+
+            return new ChartDataRows(SeriesColumns(header), order.Length,
+                (r, c) =>
+                {
+                    if (c > 0) return SeriesValue(series[c - 1], pointsOf[order[r]][c - 1]);
+                    return _xIsTime ? (object)LocalTimeText(xs[order[r]], "yyyy-MM-dd HH:mm:ss") : xs[order[r]];
+                },
+                (r, c) =>
+                {
+                    if (c > 0) return TableText(SeriesValue(series[c - 1], pointsOf[order[r]][c - 1]));
+                    var x = xs[order[r]];
+                    return _xIsTime ? LocalTimeText(x, _xTimeFormat ?? (x % 60 == 0 ? "yyyy-MM-dd HH:mm" : "yyyy-MM-dd HH:mm:ss")) : FormatXValue(x);
+                });
         }
 
         /// <inheritdoc />
@@ -1714,6 +1886,7 @@ namespace Tesserae
             _svg.appendChild(_overlay);
 
             if (_zoomable || _showSpikes) EnsureInteractions();
+            _container.UpdateClassIf(IsZoomable, "tss-chart-zoomable");
         }
 
         // Zoom clips a series to the plot rectangle; without it a panned line draws over the axis labels.
@@ -2020,10 +2193,25 @@ namespace Tesserae
             if (_xIsTime)
             {
                 var format = _xTimeFormat ?? AdaptiveTimeFormat(_viewXMax - _viewXMin);
-                return DateTimeOffset.FromUnixTimeSeconds(ClampToUnixSeconds(value)).ToLocalTime().ToString(format);
+                return LocalTimeText(value, format);
             }
 
             return _xFormatter is object ? _xFormatter(value) : value.ToString("0.##");
+        }
+
+        //From the parts of the local time the browser gives: ToLocalTime is an hour or more out for some hours either side
+        //of a change of the clock, which put "00:00" under three ticks in a row.
+        private static string LocalTimeText(double value, string format)
+        {
+            var date = Script.Write<object>("new Date({0} * 1000)", (double)ClampToUnixSeconds(value));
+
+            return new DateTime(
+                Math.Max(1, Math.Min(9999, Script.Write<int>("{0}.getFullYear()", date))),
+                Script.Write<int>("{0}.getMonth() + 1", date),
+                Script.Write<int>("{0}.getDate()", date),
+                Script.Write<int>("{0}.getHours()", date),
+                Script.Write<int>("{0}.getMinutes()", date),
+                Script.Write<int>("{0}.getSeconds()", date)).ToString(format);
         }
 
         // Year 1 and year 9999 as Unix seconds: FromUnixTimeSeconds throws outside them, and an axis label is
@@ -2052,7 +2240,6 @@ namespace Tesserae
 
         private void DrawGridAndAxes()
         {
-            var gridColor = Theme.Colors.Neutral500Alpha;
             var textColor = Theme.Default.Foreground;
 
             foreach (var value in _valueTicks)
@@ -2061,14 +2248,7 @@ namespace Tesserae
 
                 if (_showGrid)
                 {
-                    var line = El("line");
-                    Attr(line, "x1", _plotLeft);
-                    Attr(line, "y1", y);
-                    Attr(line, "x2", _plotLeft + _plotWidth);
-                    Attr(line, "y2", y);
-                    Attr(line, "stroke", gridColor);
-                    Attr(line, "stroke-width", 1);
-                    _svg.appendChild(line);
+                    DrawGridline(_plotLeft, y, _plotLeft + _plotWidth, y);
                 }
 
                 if (_showAxes)
@@ -2102,6 +2282,21 @@ namespace Tesserae
             Attr(axis, "stroke", textColor);
             Attr(axis, "stroke-width", 1);
             _svg.appendChild(axis);
+        }
+
+        //Quiet enough for the data to stand on. A theme sets the colour with the variable, or draws the line its own way
+        //through the class.
+        private void DrawGridline(double x1, double y1, double x2, double y2)
+        {
+            var line = El("line");
+            Attr(line, "class", "tss-chart-grid");
+            Attr(line, "x1", x1);
+            Attr(line, "y1", y1);
+            Attr(line, "x2", x2);
+            Attr(line, "y2", y2);
+            Attr(line, "stroke", "var(--tss-chart-grid-color, " + Theme.Default.Border + ")");
+            Attr(line, "stroke-width", 1);
+            _svg.appendChild(line);
         }
 
         private void DrawCategoryXLabels(string textColor)
@@ -2211,14 +2406,7 @@ namespace Tesserae
 
                 if (_showGrid)
                 {
-                    var line = El("line");
-                    Attr(line, "x1", x);
-                    Attr(line, "y1", _plotTop);
-                    Attr(line, "x2", x);
-                    Attr(line, "y2", _plotTop + _plotHeight);
-                    Attr(line, "stroke", Theme.Colors.Neutral500Alpha);
-                    Attr(line, "stroke-width", 1);
-                    _svg.appendChild(line);
+                    DrawGridline(x, _plotTop, x, _plotTop + _plotHeight);
                 }
 
                 var label = El("text");
@@ -2237,15 +2425,19 @@ namespace Tesserae
             }
         }
 
+        private const double HOUR = 3600;
+        private const double DAY  = 86400;
+        private const double YEAR = 31536000;
+
         // Wall-clock steps, so a time axis reads 30s / 5min / 6h rather than the 20s and 50s a decimal
         // 1/2/5 x 10^n progression would land on.
         private static readonly double[] TimeSteps =
         {
             1, 2, 5, 10, 15, 30,                            // seconds
             60, 120, 300, 600, 900, 1800,                   // minutes
-            3600, 7200, 10800, 21600, 43200,                // hours
-            86400, 172800, 604800, 1209600,                 // days and weeks
-            2592000, 7776000, 15552000, 31536000            // months and a year
+            HOUR, 7200, 10800, 21600, 43200,                // hours
+            DAY, 172800, 604800, 1209600,                   // days and weeks
+            2592000, 7776000, 15552000, YEAR                // months and a year: 1, 3, 6 and 12 of them
         };
 
         private List<double> TimeTicks(double min, double max, int maxCount)
@@ -2255,7 +2447,7 @@ namespace Tesserae
             if (span <= 0 || maxCount < 1) return new List<double>();
 
             var target = span / maxCount;
-            var step   = TimeSteps[TimeSteps.Length - 1];
+            var step   = Math.Max(1, NiceStep(target / YEAR)) * YEAR;
 
             for (int i = 0; i < TimeSteps.Length; i++)
             {
@@ -2268,17 +2460,103 @@ namespace Tesserae
 
             _lastTimeStep = step;
 
-            var result = new List<double>();
-            var start  = Math.Ceiling(min / step) * step;
+            //The labels are local times, so that is where the ticks have to fall: a day starts at local midnight, not at
+            //the multiple of 86400 that reads 02:00 in Berlin, and a month at its first rather than every 30 days.
+            if (step < DAY) return ClockTicks(min, max, step);
+            if (step < 2592000) return DayTicks(min, max, (int)(step / DAY));
 
-            for (var tick = start; tick <= max; tick += step)
+            return MonthTicks(min, max, step < YEAR ? (int)(step / 2592000) : (int)Math.Round(step / YEAR) * 12);
+        }
+
+        private const int MaxTicks = 200; // guards against a pathological step
+
+        // Every whole step of the local clock. Where the clock changes, a step it skips has no tick and one it repeats
+        // an hour later has two, both labelled with the time it was.
+        private static List<double> ClockTicks(double min, double max, double step)
+        {
+            var result = new List<double>();
+            var offset = LocalOffset(min);
+            var wall   = Math.Ceiling((min + offset) / step) * step;
+
+            while (result.Count < MaxTicks)
             {
-                result.Add(tick);
-                if (result.Count > 200) break;
+                var tick = wall - offset;
+
+                if (tick > max) break;
+
+                var actual = LocalOffset(tick);
+
+                if (actual != offset)
+                {
+                    //The first tick past a change of the clock. Read with the new offset it may still be a whole step (an
+                    //hourly tick always is); if not, the whole step is as far away as the clock moved, unless it was skipped.
+                    if ((tick + actual) % step != 0)
+                    {
+                        tick = wall - actual;
+
+                        if (LocalOffset(tick) != actual)
+                        {
+                            wall += step;
+                            continue;
+                        }
+                    }
+
+                    offset = actual;
+                    wall   = tick + actual;
+                }
+
+                if (tick >= min && tick <= max) result.Add(tick);
+
+                wall += step;
             }
 
             return result;
         }
+
+        // Every n-th local midnight, counted from a fixed Monday so that panning does not renumber them and weeks start on one.
+        private static List<double> DayTicks(double min, double max, int days)
+        {
+            var result = new List<double>();
+            var day    = Math.Floor((min + LocalOffset(min)) / DAY);
+
+            for (day -= (((day + 3) % days) + days) % days; result.Count < MaxTicks; day += days)
+            {
+                var tick = LocalMidnight(1970, 0, 1 + day);
+
+                if (tick > max) break;
+                if (tick >= min) result.Add(tick);
+            }
+
+            return result;
+        }
+
+        private static List<double> MonthTicks(double min, double max, int months)
+        {
+            var result = new List<double>();
+            var month  = Script.Write<double>("new Date({0} * 1000).getFullYear() * 12 + new Date({0} * 1000).getMonth()", min);
+
+            if (double.IsNaN(month)) return result;
+
+            for (month = Math.Floor(month / months) * months; result.Count < MaxTicks; month += months)
+            {
+                var tick = LocalMidnight(Math.Floor(month / 12), ((month % 12) + 12) % 12, 1);
+
+                if (double.IsNaN(tick) || tick > max) break;
+                if (tick >= min) result.Add(tick);
+            }
+
+            return result;
+        }
+
+        // Seconds the local clock is ahead of UTC at a Unix time.
+        private static double LocalOffset(double unixSeconds)
+        {
+            var offset = Script.Write<double>("-new Date({0} * 1000).getTimezoneOffset() * 60", unixSeconds);
+            return double.IsNaN(offset) ? 0 : offset;
+        }
+
+        // Unix time of a local midnight. The day may run past the end of the month, as Date allows.
+        private static double LocalMidnight(double year, double month, double day) => Script.Write<double>("new Date({0}, {1}, {2}).getTime() / 1000", year, month, day);
 
         /// <summary>
         /// Rounds a rough interval up to the nearest 1, 2 or 5 times a power of ten, which is what makes an axis
@@ -2416,6 +2694,8 @@ namespace Tesserae
                 ResetXRange();
             }));
 
+            AttachTouch();
+
             _svg.addEventListener("mousemove", (Action<Event>)(e =>
             {
                 if (!_showSpikes) return;
@@ -2542,6 +2822,152 @@ namespace Tesserae
             document.body.addEventListener("mousemove", onMove);
             document.body.addEventListener("mouseup", onUp);
         }
+
+        // ---------- Touch ----------
+
+        private const double TAP_DISTANCE    = 24;
+        private const double DOUBLE_TAP_MS   = 350;
+        private const double PINCH_MIN_REACH = 24; // fingers closer than this turn a wobble into a leap
+
+        private readonly Dictionary<int, double[]> _touches = new Dictionary<int, double[]>();
+
+        // The gesture under way: the X values that were under the fingers when it (or the finger before last) began.
+        private double _touchStartX;
+        private double _touchStartReach;
+        private double _touchStartSpan;
+        private double _touchAnchor;
+        private bool   _touchMoved;
+        private bool   _touchDown;
+        private double _lastTapAt;
+        private double _lastTapX;
+        private double _lastTapY;
+
+        //One finger moves the plot sideways, two zoom it. A finger going up or down is the page's: "touch-action: pan-y" has
+        //the browser take it, which reaches this as a pointercancel.
+        private void AttachTouch()
+        {
+            _svg.addEventListener("pointerdown",   (Action<Event>)(e => OnTouch(e, OnTouchDown)));
+            _svg.addEventListener("pointermove",   (Action<Event>)(e => OnTouch(e, OnTouchMove)));
+            _svg.addEventListener("pointerup",     (Action<Event>)(e => OnTouch(e, OnTouchUp)));
+            _svg.addEventListener("pointercancel", (Action<Event>)(e => OnTouch(e, OnTouchCancel)));
+
+            //"pan-y" still lets two fingers scroll the page, which would end a pinch made upright
+            _svg.addEventListener("touchstart", (Action<Event>)(e =>
+            {
+                if (IsZoomable && e.cancelable && Script.Write<int>("{0}.touches.length", e) > 1) e.preventDefault();
+            }), new AddEventListenerOptions { passive = false });
+        }
+
+        private bool IsZoomable => _zoomable && _continuousX;
+
+        private void OnTouch(Event e, Action<int, double, double> handler)
+        {
+            if (Script.Write<string>("{0}.pointerType", e) != "touch") return;
+
+            var id = Script.Write<int>("{0}.pointerId", e);
+            var me = e.As<MouseEvent>();
+            handler(id, me.clientX, me.clientY);
+        }
+
+        private void OnTouchDown(int id, double x, double y)
+        {
+            if (!IsZoomable || _touches.Count >= 2) return;
+
+            //On the drawing itself: the mark under the finger is replaced by the first frame of the gesture
+            Script.Write("try { {0}.setPointerCapture({1}); } catch (_) { }", _svg, id);
+
+            if (_touches.Count == 0)
+            {
+                _touchMoved = false;
+                _touchDown  = true;
+            }
+            else
+            {
+                _touchDown = false; // two fingers are not a tap
+            }
+
+            _touches[id] = new[] { x, y };
+            BeginTouchStep();
+        }
+
+        private void OnTouchMove(int id, double x, double y)
+        {
+            if (!_touches.TryGetValue(id, out var touch)) return;
+
+            touch[0] = x;
+            touch[1] = y;
+
+            var (middle, reach) = TouchShape();
+
+            //A finger that has not left its spot is a tap, and a tap is for the tooltip
+            if (!_touchMoved && _touches.Count == 1 && Math.Abs(middle - _touchStartX) < 4) return;
+
+            var span = _touches.Count == 2 ? ClampXSpan(_touchStartSpan * _touchStartReach / reach) : _touchStartSpan;
+            if (span <= 0) return;
+
+            _touchMoved = true;
+
+            var min = _touchAnchor - span * PlotShareAt(middle);
+            XRange(min, min + span);
+        }
+
+        private void OnTouchUp(int id, double x, double y)
+        {
+            if (!_touches.Remove(id)) return;
+
+            if (_touches.Count > 0)
+            {
+                BeginTouchStep(); // the finger that stayed goes on panning from where it is
+                return;
+            }
+
+            if (_touchMoved)
+            {
+                RaiseRangeChanged(isAutoRange: false);
+                return;
+            }
+
+            if (!_touchDown) return;
+
+            var now   = Script.Write<double>("performance.now()");
+            var again = now - _lastTapAt < DOUBLE_TAP_MS && Math.Abs(x - _lastTapX) < TAP_DISTANCE && Math.Abs(y - _lastTapY) < TAP_DISTANCE;
+
+            _lastTapAt = again ? 0 : now;
+            _lastTapX  = x;
+            _lastTapY  = y;
+
+            if (again && _hasExplicitRange) ResetXRange();
+        }
+
+        private void OnTouchCancel(int id, double x, double y)
+        {
+            if (!_touches.Remove(id) || _touches.Count > 0) return;
+            if (_touchMoved) RaiseRangeChanged(isAutoRange: false);
+        }
+
+        private void BeginTouchStep()
+        {
+            var (middle, reach) = TouchShape();
+
+            _touchStartX     = middle;
+            _touchStartReach = reach;
+            _touchStartSpan  = _viewXMax - _viewXMin;
+            _touchAnchor     = _viewXMin + _touchStartSpan * PlotShareAt(middle);
+        }
+
+        // The middle of the fingers along X, and how far apart they are in any direction.
+        private (double Middle, double Reach) TouchShape()
+        {
+            var points = _touches.Values.ToArray();
+            if (points.Length < 2) return (points[0][0], PINCH_MIN_REACH);
+
+            var dx = points[0][0] - points[1][0];
+            var dy = points[0][1] - points[1][1];
+            return ((points[0][0] + points[1][0]) / 2, Math.Max(PINCH_MIN_REACH, Math.Sqrt(dx * dx + dy * dy)));
+        }
+
+        // Where in the plot a pointer is, as a share of its width; outside it when the pointer is.
+        private double PlotShareAt(double clientX) => (ToLocalX(clientX) - _plotLeft) / Math.Max(1, _plotWidth);
 
         private void RaiseRangeChanged(bool isAutoRange)
         {

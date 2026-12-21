@@ -12,6 +12,7 @@
             "files": [
                 "tps/assets/css/tss.fonts.css",
                 "tps/assets/css/tss.common.css",
+                "tps/assets/css/tss.boxmap.css",
                 "tps/assets/css/tss.button.css",
                 "tps/assets/css/tss.listitemtext.css",
                 "tps/assets/css/tss.statefulitemrow.css",

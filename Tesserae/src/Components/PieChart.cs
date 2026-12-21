@@ -116,6 +116,21 @@ namespace Tesserae
         private string SliceColor(int i) => i == 0 && _series[0].Color != null ? _series[0].Color : _palette[i % _palette.Length];
 
         /// <inheritdoc />
+        internal override ChartDataRows ReadData()
+        {
+            var values = _series.Count > 0 ? _series[0] : new ChartSeries(null, new double[0]);
+            var labels = _labels;
+            var total  = values.Values.Where(v => !double.IsNaN(v)).Sum();
+
+            Func<int, string> label = i => i < labels.Length ? labels[i] : "#" + (i + 1);
+            Func<int, double> share = i => total > 0 && !double.IsNaN(values.Values[i]) ? values.Values[i] / total * 100 : 0;
+
+            return new ChartDataRows(new[] { "", string.IsNullOrEmpty(values.Name) ? "Value" : values.Name, "%" }, values.Values.Length,
+                (r, c) => c == 0 ? label(r) : c == 1 ? SeriesValue(values, r) : Math.Round(share(r) * 100) / 100,
+                (r, c) => c == 0 ? label(r) : c == 1 ? TableText(SeriesValue(values, r)) : share(r).ToString("0.#"));
+        }
+
+        /// <inheritdoc />
         protected override int MarkRows => _series.Count > 0 ? 1 : 0;
 
         private static string F(double v) => v.ToString("0.###");

@@ -28,6 +28,8 @@ namespace Tesserae.Tests.Samples
                .Series(new ChartSeries("Revenue", revenue), new ChartSeries("Costs", costs))
                .XAxis(months)
                .Legend()
+               .DataTable()
+               .ExportButton()
                .Title("Monthly revenue versus costs");
 
             var barChart = BarChart()
@@ -65,6 +67,8 @@ namespace Tesserae.Tests.Samples
                .Data(new double[] { 42, 27, 18, 13 })
                .Labels("Direct", "Search", "Social", "Referral")
                .Donut()
+               .Title("Visits by source")
+               .DataTable()
                .Legend();
 
             var gapsChart = LineChart()
@@ -86,7 +90,7 @@ namespace Tesserae.Tests.Samples
                         TextBlock("LineChart, BarChart, AreaChart, PieChart and HeatMap (and the BarList of ranked bars) render as responsive, dependency-free SVG that scales to its container, adapts to the light/dark theme, and is read by hovering or, once focused, with the arrow keys. Data can be supplied as plain values, as an observable that re-renders the chart on change, or as (x, y) pairs on a continuous scale that supports zoom, pan and a spikeline readout."))).SetTitle("Overview")))
                .Section(Stack().Children(
                     Card(VStack().WS().Children(
-                        SampleSubTitle("Line chart"),
+                        SampleSubTitle("Line chart, with its data one button away as a table and a CSV file"),
                         lineChart.H(280).WS())).SetTitle("LineChart")))
                .Section(Stack().Children(
                     Card(VStack().WS().Children(
@@ -180,6 +184,7 @@ namespace Tesserae.Tests.Samples
                .Rounded(3)
                .ShowValues()
                .FormatValues(v => v.ToString("0"))
+               .DataTable()
                .Legend()
                .OnCellClick(cell => readout.Text        = $"Cell: {cell.RowLabel} in {cell.ColumnLabel} — {cell.Value.ToString("0")} signups")
                .OnXLabelClick((i, label) => readout.Text = $"Month {i + 1}: {label}")
@@ -268,6 +273,7 @@ namespace Tesserae.Tests.Samples
                .ZoomLimits(minSpan: 10, maxSpan: 86_400)
                .Spikelines()
                .ExportButton(fileName: "cpu")
+               .DataTable(fileName: "cpu")
                .Legend();
 
             var ramChart = LineChart()
@@ -304,7 +310,7 @@ namespace Tesserae.Tests.Samples
                .Legend();
 
             return VStack().WS().Children(
-                SampleSubTitle("Ctrl + wheel to zoom, drag to pan, double-click to reset — both charts stay on the same timeline"),
+                SampleSubTitle("Ctrl + wheel or pinch to zoom, drag to pan, double-click to reset — both charts stay on the same timeline"),
                 cpuChart.H(200).WS(),
                 ramChart.H(200).WS().PT(8),
                 SampleSubTitle("A range the data does not cover still draws its axis, and still zooms and pans").PT(16),
