@@ -127,8 +127,7 @@ namespace Tesserae
 
                 foreach (var n in parent.children)
                 {
-                    n.classList.remove("tss-left", "tss-right");
-                    n.classList.add(left ? "tss-left" : "tss-right");
+                    n.SwapClasses(new[] { "tss-left", "tss-right" }, left ? "tss-left" : "tss-right");
                     left = !left;
                 }
             }

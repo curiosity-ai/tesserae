@@ -622,8 +622,7 @@ namespace Tesserae
             _drawer.CanLightDismiss  = dismissible;
             _drawer.CanDragToDismiss = dismissible;
 
-            _modal.classList.remove("tss-modal-animate");
-            _modal.classList.add("tss-modal-in-drawer");
+            _modal.SwapClasses(new[] { "tss-modal-animate" }, "tss-modal-in-drawer");
             _drawer.Content = Raw(_modal);
 
             RememberFocus(_modal);

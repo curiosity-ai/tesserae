@@ -130,8 +130,8 @@ namespace Tesserae
             el.style.background = entry.Color;
             Raw(el).Tooltip(entry.Label);
 
-            el.addEventListener("click",   _ => SelectColor(entry.Color, el));
-            el.addEventListener("keydown", e =>
+            DelegatedEvents.On(el, "click",   _ => SelectColor(entry.Color, el));
+            DelegatedEvents.On(el, "keydown", e =>
             {
                 var kb = e.As<KeyboardEvent>();
                 if (kb.key == "Enter" || kb.key == " ") { SelectColor(entry.Color, el); e.preventDefault(); }
@@ -145,30 +145,28 @@ namespace Tesserae
         {
             _value = color;
 
-            if (_selectedSwatch != null)
-            {
-                _selectedSwatch.classList.remove("tss-selected");
-                _selectedSwatch.removeAttribute("aria-checked");
-            }
+            //Only the swatch that loses the selection and the one that gains it are written.
+            if (_selectedSwatch != null && _selectedSwatch != sourceEl) MarkSelected(_selectedSwatch, false);
 
             _selectedSwatch = sourceEl;
 
-            if (sourceEl != null)
-            {
-                sourceEl.classList.add("tss-selected");
-                sourceEl.setAttribute("aria-checked", "true");
-            }
-
-            foreach (var s in _swatches)
-            {
-                if (s.Element != null && s.Element != sourceEl)
-                {
-                    s.Element.classList.remove("tss-selected");
-                    s.Element.removeAttribute("aria-checked");
-                }
-            }
+            if (sourceEl != null) MarkSelected(sourceEl, true);
 
             _valueChanged?.Invoke(_value);
+        }
+
+        private static void MarkSelected(HTMLElement swatch, bool selected)
+        {
+            swatch.UpdateClassIf(selected, "tss-selected");
+
+            if (selected)
+            {
+                if (swatch.getAttribute("aria-checked") != "true") swatch.setAttribute("aria-checked", "true");
+            }
+            else if (swatch.hasAttribute("aria-checked"))
+            {
+                swatch.removeAttribute("aria-checked");
+            }
         }
 
         private class SwatchEntry

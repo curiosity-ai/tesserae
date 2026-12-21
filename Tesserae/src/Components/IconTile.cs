@@ -157,11 +157,10 @@ namespace Tesserae
         /// </summary>
         public IconTile Tint(string color)
         {
-            InnerElement.classList.remove("tss-icontile-plain");
+            InnerElement.UpdateClassIf(string.IsNullOrEmpty(color), "tss-icontile-plain");
 
             if (string.IsNullOrEmpty(color))
             {
-                InnerElement.classList.add("tss-icontile-plain");
                 return this;
             }
 

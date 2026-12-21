@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Transpose.Signals;
 
 namespace Tesserae
 {
@@ -77,14 +78,31 @@ namespace Tesserae
         private readonly HTMLSpanElement           _dragLabelCount;
         private readonly List<TimeHistogramBucket> _sourceBuckets = new List<TimeHistogramBucket>();
         private readonly List<TimeHistogramBucket> _buckets       = new List<TimeHistogramBucket>();
-        private readonly List<HTMLDivElement>      _bars          = new List<HTMLDivElement>();
+        private readonly List<HTMLElement>         _bars          = new List<HTMLElement>();
         private readonly ResizeObserver            _resizeObserver;
 
         private DateTime[]                      _values = new DateTime[0];
         private int                             _appliedFit = -1;
         private int                             _maxBuckets;
-        private int                             _selectedStartIndex;
-        private int                             _selectedEndIndex;
+        // The selection and the displayed buckets are signals: a change writes them, and one render effect
+        // (Render) writes to the DOM only what differs from what it wrote last. Several writes in one event
+        // are one render, in a microtask.
+        private readonly State<int>  _start          = new State<int>(-1);
+        private readonly State<int>  _end            = new State<int>(-1);
+        private readonly State<int>  _bucketsVersion = new State<int>(0);
+        private readonly State<int>  _labelsVersion  = new State<int>(0);
+        private readonly State<bool> _dragging       = new State<bool>(false);
+        private readonly State<(DateTime from, DateTime to)> _rangeSignal = new State<(DateTime from, DateTime to)>((default(DateTime), default(DateTime)));
+        private Watch                            _render;
+        private int                              _renderedBucketsVersion = -1;
+        private (DateTime from, DateTime to, int count) _lastRaised;
+        private HTMLElement                      _hoveredBar;
+        private double                           _dragTrackLeft, _dragTrackWidth, _dragBarsTop, _dragBarsHeight, _dragContainerWidth;
+        private string                           _dragLabelText;
+        private double                           _dragLabelWidth;
+
+        private int _selectedStartIndex { get => _start.Peek(); set => _start.Value = value; }
+        private int _selectedEndIndex   { get => _end.Peek();   set => _end.Value   = value; }
         private bool                            _isEnabled = true;
         private bool                            _usesPrecomputedBuckets;
         private bool                            _showBucketTooltipOnHover = true;
@@ -92,7 +110,6 @@ namespace Tesserae
         private bool                            _usesCustomTimeRender;
         private Action<DateTime, DateTime, int> _rangeChanged;
         private Action                          _hideBarTooltip;
-        private bool                            _isDragging;
 
         private readonly SettableObservable<(DateTime from, DateTime to)> _observable
             = new SettableObservable<(DateTime from, DateTime to)>((default(DateTime), default(DateTime)));
@@ -130,6 +147,14 @@ namespace Tesserae
             HookKeyboardEvents(_leftThumb,  true);
             HookKeyboardEvents(_rightThumb, false);
 
+            // One pair of handlers for every bar, rather than two per bar rebuilt on each render.
+            DelegatedEvents.On(_histogram, "mouseover", e => HoverBar(BarOf(e.target)));
+            DelegatedEvents.On(_histogram, "mouseout",  e =>
+            {
+                var related = e.As<MouseEvent>().relatedTarget;
+                if (BarOf(related) != _hoveredBar) HoverBar(null);
+            });
+
             SetValues(values);
 
             // Re-bucket once the real width is known and whenever it changes, so the number of
@@ -160,6 +185,12 @@ namespace Tesserae
         /// Gets or sets the selected count.
         /// </summary>
         public int SelectedCount => HasSelection ? CountSelectedValues() : 0;
+
+        /// <summary>
+        /// The selected range as a signal: a binding that reads it reruns when the selection changes, whatever
+        /// changed it (a drag, a key, <see cref="SetRange"/>, new values).
+        /// </summary>
+        public IReadable<(DateTime from, DateTime to)> RangeSignal => _rangeSignal;
 
         private bool HasSelection => _buckets.Count > 0 && _selectedStartIndex >= 0 && _selectedEndIndex >= _selectedStartIndex;
 
@@ -219,7 +250,7 @@ namespace Tesserae
                 _selectedEndIndex = _selectedStartIndex;
             }
 
-            UpdateSelection(true);
+            SelectionChanged(true);
             return this;
         }
 
@@ -238,8 +269,7 @@ namespace Tesserae
             RebuildDisplayBuckets();
             _selectedStartIndex = _buckets.Count == 0 ? -1 : Math.Min(_selectedStartIndex,                              _buckets.Count - 1);
             _selectedEndIndex   = _buckets.Count == 0 ? -1 : Math.Min(Math.Max(_selectedEndIndex, _selectedStartIndex), _buckets.Count - 1);
-            RenderBuckets();
-            UpdateSelection(true);
+            SelectionChanged(true);
             return this;
         }
 
@@ -259,8 +289,7 @@ namespace Tesserae
         {
             _renderTime           = renderTime ?? DateTimeRangeRenderer.RenderTime;
             _usesCustomTimeRender = renderTime != null;
-            RenderBuckets();
-            UpdateSelection(false);
+            _labelsVersion.Value++;
             return this;
         }
 
@@ -278,8 +307,7 @@ namespace Tesserae
         public TimeHistogramPicker ShowBucketTooltipOnHover(bool value = true)
         {
             _showBucketTooltipOnHover = value;
-            RenderBuckets();
-            UpdateSelection(false);
+            if (!value) HoverBar(null);
             return this;
         }
 
@@ -290,23 +318,32 @@ namespace Tesserae
         {
             _isEnabled = !value;
             _container.UpdateClassIf(value, "tss-disabled");
-            _leftThumb.tabIndex  = _isEnabled ? 0 : -1;
-            _rightThumb.tabIndex = _isEnabled ? 0 : -1;
+            _labelsVersion.Value++;
             return this;
         }
 
         /// <summary>
         /// Renders the component's root HTML element.
         /// </summary>
-        public HTMLElement Render() => _container;
+        public HTMLElement Render()
+        {
+            // The effect starts at the first Render, so the settings chained after the constructor cost no
+            // DOM work of their own. It belongs to a root scope: it touches only this picker's own elements,
+            // so it must not stop when the picker is moved or mounted again.
+            if (_render is null)
+            {
+                Scope.Root("TimeHistogramPicker").Run(() => _render = new Watch(RenderChanges, name: "TimeHistogramPicker"));
+            }
+
+            return _container;
+        }
 
         private void ResetSelection()
         {
             RebuildDisplayBuckets();
             _selectedStartIndex = _buckets.Count == 0 ? -1 : 0;
             _selectedEndIndex   = _buckets.Count - 1;
-            RenderBuckets();
-            UpdateSelection(false);
+            SelectionChanged(false);
         }
 
         // Aggregates the full set of source buckets down to a number of display buckets that
@@ -317,6 +354,7 @@ namespace Tesserae
 
             var fit = ComputeFitBucketCount();
             _appliedFit = fit;
+            _bucketsVersion.Value++;
 
             if (_sourceBuckets.Count == 0)
             {
@@ -405,8 +443,7 @@ namespace Tesserae
                 _selectedEndIndex   = _buckets.Count - 1;
             }
 
-            RenderBuckets();
-            UpdateSelection(false);
+            SelectionChanged(false);
         }
 
         private void BuildBuckets()
@@ -480,59 +517,150 @@ namespace Tesserae
             return totalMilliseconds / _maxBuckets;
         }
 
-        private void RenderBuckets()
+        // The one place the picker writes to the DOM. It reads the signals above, so it reruns after any change,
+        // and each write is skipped when the element already shows the value.
+        private void RenderChanges()
         {
-            HideBarTooltip();
-            _histogram.RemoveChildElements();
-            _bars.Clear();
+            var bucketsVersion = _bucketsVersion.Value;
+            _ = _labelsVersion.Value;
+            var start    = _start.Value;
+            var end      = _end.Value;
+            var dragging = _dragging.Value;
 
-            _container.UpdateClassIf(_buckets.Count == 0, "tss-time-histogram-picker-empty-state");
-            _leftThumb.tabIndex  = _isEnabled && _buckets.Count > 0 ? 0 : -1;
-            _rightThumb.tabIndex = _isEnabled && _buckets.Count > 0 ? 0 : -1;
+            var bucketsChanged = bucketsVersion != _renderedBucketsVersion;
+            _renderedBucketsVersion = bucketsVersion;
 
-            if (_buckets.Count == 0)
+            SyncBars();
+
+            var hasSelection = HasSelection;
+
+            for (var i = 0; i < _bars.Count; i++)
             {
-                _axisStart.textContent = "";
-                _axisEnd.textContent   = "";
+                _bars[i].UpdateClassIf(hasSelection && i >= start && i <= end, "tss-selected");
+            }
+
+            var leftPercent  = hasSelection ? StartIndexToPercent(start) : 0;
+            var rightPercent = hasSelection ? EndIndexToPercent(end)     : 0;
+
+            SetStyle(_selection,  "left",  Percent(leftPercent));
+            SetStyle(_selection,  "width", Percent(Math.Max(0, rightPercent - leftPercent)));
+            SetStyle(_leftThumb,  "left",  Percent(leftPercent));
+            SetStyle(_rightThumb, "left",  Percent(rightPercent));
+
+            if (hasSelection)
+            {
+                var max = (_buckets.Count - 1).ToString();
+                UpdateThumb(_leftThumb,  max, start, RenderTime(SelectedFrom));
+                UpdateThumb(_rightThumb, max, end,   RenderTime(SelectedTo));
+            }
+
+            _container.UpdateClassIf(dragging, "tss-time-histogram-picker-dragging");
+
+            if (dragging && hasSelection)
+            {
+                UpdateDragOverlay(leftPercent, rightPercent);
+            }
+
+            if (bucketsChanged) HoverBar(null);
+        }
+
+        private static string Percent(double value) => $"{value:0.##}%";
+
+        private static void UpdateThumb(HTMLElement thumb, string max, int index, string text)
+        {
+            SetAttr(thumb, "aria-valuemin",  "0");
+            SetAttr(thumb, "aria-valuemax",  max);
+            SetAttr(thumb, "aria-valuenow",  index.ToString());
+            SetAttr(thumb, "aria-valuetext", text);
+            if (thumb.title != text) thumb.title = text;
+        }
+
+        private static void SetAttr(HTMLElement element, string name, string value)
+        {
+            if (element.getAttribute(name) != value) element.setAttribute(name, value);
+        }
+
+        // Keeps one bar element per displayed bucket, reusing the ones already there by position: a refit to a
+        // new width, new values or a new time format changes their height and label, and adds or removes only
+        // the bars at the end.
+        private void SyncBars()
+        {
+            var count = _buckets.Count;
+
+            _container.UpdateClassIf(count == 0, "tss-time-histogram-picker-empty-state");
+
+            var tabIndex = _isEnabled && count > 0 ? 0 : -1;
+            if (_leftThumb.tabIndex  != tabIndex) _leftThumb.tabIndex  = tabIndex;
+            if (_rightThumb.tabIndex != tabIndex) _rightThumb.tabIndex = tabIndex;
+
+            while (_bars.Count > count)
+            {
+                _bars[_bars.Count - 1].remove();
+                _bars.RemoveAt(_bars.Count - 1);
+            }
+
+            if (count == 0)
+            {
+                if (_axisStart.textContent != "") _axisStart.textContent = "";
+                if (_axisEnd.textContent   != "") _axisEnd.textContent   = "";
                 return;
             }
 
             var maxCount = Math.Max(1, _buckets.Max(b => b.Count));
 
-            for (var i = 0; i < _buckets.Count; i++)
+            for (var i = 0; i < count; i++)
             {
-                var bar       = Div(Att("tss-time-histogram-picker-bar"));
-                var height    = _buckets[i].Count == 0 ? 0 : Math.Max(2, (_buckets[i].Count / (double)maxCount) * 100);
-                var rangeText = RenderRange(_buckets[i].Start, _buckets[i].End);
-                var countText = _buckets[i].Count.ToString("n0");
-                bar.style.height = $"{height:0.##}%";
-                bar.setAttribute("aria-label", $"{rangeText}, {countText}");
+                HTMLElement bar;
 
-                if (_showBucketTooltipOnHover)
+                if (i < _bars.Count)
                 {
-                    HookBarTooltip(bar, rangeText, countText);
+                    bar = _bars[i];
                 }
-                _histogram.appendChild(bar);
-                _bars.Add(bar);
+                else
+                {
+                    bar = Div(Att("tss-time-histogram-picker-bar"));
+                    _histogram.appendChild(bar);
+                    _bars.Add(bar);
+                }
+
+                var bucket = _buckets[i];
+                var height = bucket.Count == 0 ? 0 : Math.Max(2, (bucket.Count / (double)maxCount) * 100);
+                SetStyle(bar, "height", $"{height:0.##}%");
+                SetAttr(bar, "aria-label", $"{RenderRange(bucket.Start, bucket.End)}, {bucket.Count:n0}");
             }
 
-            _axisStart.textContent = RenderTime(_buckets[0].Start);
-            _axisEnd.textContent   = RenderTime(_buckets[_buckets.Count - 1].End);
+            var axisStart = RenderTime(_buckets[0].Start);
+            var axisEnd   = RenderTime(_buckets[count - 1].End);
+            if (_axisStart.textContent != axisStart) _axisStart.textContent = axisStart;
+            if (_axisEnd.textContent   != axisEnd)   _axisEnd.textContent   = axisEnd;
         }
 
-        private void HookBarTooltip(HTMLElement bar, string rangeText, string countText)
+        private HTMLElement BarOf(object target)
         {
-            bar.onmouseenter = _ => ShowBarTooltip(bar, rangeText, countText);
-            bar.onmouseleave = _ => HideBarTooltip();
+            if (target is null || !Transpose.Script.Write<bool>("{0} instanceof Element", target)) return null;
+
+            var bar = target.As<HTMLElement>().closest(".tss-time-histogram-picker-bar");
+            return bar is object && _histogram.contains(bar) ? bar.As<HTMLElement>() : null;
         }
 
-        private void ShowBarTooltip(HTMLElement bar, string rangeText, string countText)
+        // Shows the tooltip of the bar under the pointer. The text is made here, when it is needed, not for every
+        // bar on every render.
+        private void HoverBar(HTMLElement bar)
         {
+            if (bar == _hoveredBar) return;
+
             HideBarTooltip();
+            _hoveredBar = bar;
 
+            if (bar is null || !_showBucketTooltipOnHover || _dragging.Peek()) return;
+
+            var index = _bars.IndexOf(bar);
+            if (index < 0 || index >= _buckets.Count) return;
+
+            var bucket  = _buckets[index];
             var tooltip = Div(Att("tss-time-histogram-picker-tooltip"),
-                Span(Att("tss-time-histogram-picker-tooltip-range", text: rangeText)),
-                Span(Att("tss-time-histogram-picker-tooltip-count", text: countText)));
+                Span(Att("tss-time-histogram-picker-tooltip-range", text: RenderRange(bucket.Start, bucket.End))),
+                Span(Att("tss-time-histogram-picker-tooltip-count", text: bucket.Count.ToString("n0"))));
             Tippy.ShowFor(bar, tooltip, out _hideBarTooltip, placement: TooltipPlacement.Top, delayShow: 0, delayHide: 0, maxWidth: 260, arrow: true);
         }
 
@@ -542,49 +670,26 @@ namespace Tesserae
             _hideBarTooltip = null;
         }
 
-        private void UpdateSelection(bool raiseChanged)
+        // Called after every change of the selection. The signal always follows it; the observable and the
+        // OnRangeChanged handlers hear only of a change a user or SetRange made, and only when the range is
+        // not the one they were told last.
+        private void SelectionChanged(bool raise)
         {
-            if (!HasSelection)
+            var current = (SelectedFrom, SelectedTo, SelectedCount);
+
+            _rangeSignal.Value = (current.Item1, current.Item2);
+
+            if (!raise)
             {
-                _selection.style.left  = "0%";
-                _selection.style.width = "0%";
-                _leftThumb.style.left  = "0%";
-                _rightThumb.style.left = "0%";
+                _lastRaised = current;
                 return;
             }
 
-            var leftPercent  = StartIndexToPercent(_selectedStartIndex);
-            var rightPercent = EndIndexToPercent(_selectedEndIndex);
-            _selection.style.left  = $"{leftPercent:0.##}%";
-            _selection.style.width = $"{Math.Max(0, rightPercent - leftPercent):0.##}%";
-            _leftThumb.style.left  = $"{leftPercent:0.##}%";
-            _rightThumb.style.left = $"{rightPercent:0.##}%";
-            _leftThumb.setAttribute("aria-valuemin",  "0");
-            _leftThumb.setAttribute("aria-valuemax",  (_buckets.Count - 1).ToString());
-            _leftThumb.setAttribute("aria-valuenow",  _selectedStartIndex.ToString());
-            _leftThumb.setAttribute("aria-valuetext", RenderTime(SelectedFrom));
-            _leftThumb.title = RenderTime(SelectedFrom);
-            _rightThumb.setAttribute("aria-valuemin",  "0");
-            _rightThumb.setAttribute("aria-valuemax",  (_buckets.Count - 1).ToString());
-            _rightThumb.setAttribute("aria-valuenow",  _selectedEndIndex.ToString());
-            _rightThumb.setAttribute("aria-valuetext", RenderTime(SelectedTo));
-            _rightThumb.title = RenderTime(SelectedTo);
+            if (current.Item1 == _lastRaised.from && current.Item2 == _lastRaised.to && current.Item3 == _lastRaised.count) return;
 
-            for (var i = 0; i < _bars.Count; i++)
-            {
-                _bars[i].UpdateClassIf(i >= _selectedStartIndex && i <= _selectedEndIndex, "tss-selected");
-            }
-
-            if (_isDragging)
-            {
-                UpdateDragOverlay(leftPercent, rightPercent);
-            }
-
-            if (raiseChanged)
-            {
-                _observable.Value = (SelectedFrom, SelectedTo);
-                _rangeChanged?.Invoke(SelectedFrom, SelectedTo, SelectedCount);
-            }
+            _lastRaised       = current;
+            _observable.Value = (current.Item1, current.Item2);
+            _rangeChanged?.Invoke(current.Item1, current.Item2, current.Item3);
         }
 
         /// <summary>
@@ -629,6 +734,7 @@ namespace Tesserae
                 }
 
                 rect               =  _track.getBoundingClientRect().As<DOMRect>();
+                MeasureForDrag();
                 window.onmousemove += Move;
                 window.onmouseup   += Stop;
                 BeginDragOverlay();
@@ -658,44 +764,56 @@ namespace Tesserae
 
         private void BeginDragOverlay()
         {
-            HideBarTooltip();
-            _isDragging = true;
-            _container.classList.add("tss-time-histogram-picker-dragging");
-            UpdateDragOverlay(StartIndexToPercent(_selectedStartIndex), EndIndexToPercent(_selectedEndIndex));
+            HoverBar(null);
+            _dragLabelText = null;
+            _dragging.Value = true;
         }
 
         private void EndDragOverlay()
         {
-            _isDragging = false;
-            _container.classList.remove("tss-time-histogram-picker-dragging");
+            _dragging.Value = false;
+        }
+
+        // The layout the overlay is placed against does not move while a thumb is dragged, so it is read once,
+        // when the drag starts, not on every move.
+        private void MeasureForDrag()
+        {
+            _dragTrackLeft      = _track.offsetLeft;
+            _dragTrackWidth     = _track.offsetWidth;
+            _dragBarsTop        = _histogram.offsetTop;
+            _dragBarsHeight     = _histogram.offsetHeight;
+            _dragContainerWidth = _container.clientWidth;
         }
 
         // Lays the band over the bars between the two thumbs and centres the label above it, kept
         // inside the chart so a range at either end is not cut off.
         private void UpdateDragOverlay(double leftPercent, double rightPercent)
         {
-            if (!HasSelection)
+            var text = RenderRange(SelectedFrom, SelectedTo);
+            var count = SelectedCount.ToString("n0");
+
+            if (_dragLabelRange.textContent != text)  _dragLabelRange.textContent = text;
+            if (_dragLabelCount.textContent != count) _dragLabelCount.textContent = count;
+
+            var bandLeft  = _dragTrackLeft + (leftPercent  / 100) * _dragTrackWidth;
+            var bandRight = _dragTrackLeft + (rightPercent / 100) * _dragTrackWidth;
+
+            SetStyle(_dragBand, "top",    $"{_dragBarsTop}px");
+            SetStyle(_dragBand, "height", $"{_dragBarsHeight}px");
+            SetStyle(_dragBand, "left",   $"{bandLeft:0.##}px");
+            SetStyle(_dragBand, "width",  $"{Math.Max(0, bandRight - bandLeft):0.##}px");
+
+            // The label's width changes only with its text, so it is measured only then.
+            var labelKey = text + "|" + count;
+            if (labelKey != _dragLabelText)
             {
-                return;
+                _dragLabelText  = labelKey;
+                _dragLabelWidth = _dragLabel.offsetWidth;
             }
 
-            _dragLabelRange.textContent = RenderRange(SelectedFrom, SelectedTo);
-            _dragLabelCount.textContent = SelectedCount.ToString("n0");
-
-            var trackLeft  = _track.offsetLeft;
-            var trackWidth = _track.offsetWidth;
-            var bandLeft   = trackLeft + (leftPercent  / 100) * trackWidth;
-            var bandRight  = trackLeft + (rightPercent / 100) * trackWidth;
-
-            _dragBand.style.top    = $"{_histogram.offsetTop}px";
-            _dragBand.style.height = $"{_histogram.offsetHeight}px";
-            _dragBand.style.left   = $"{bandLeft:0.##}px";
-            _dragBand.style.width  = $"{Math.Max(0, bandRight - bandLeft):0.##}px";
-
-            var labelWidth = _dragLabel.offsetWidth;
-            var labelLeft  = Math.Max(0, Math.Min(_container.clientWidth - labelWidth, (bandLeft + bandRight - labelWidth) / 2));
-            _dragLabel.style.top  = $"{_histogram.offsetTop}px";
-            _dragLabel.style.left = $"{labelLeft:0.##}px";
+            var labelLeft = Math.Max(0, Math.Min(_dragContainerWidth - _dragLabelWidth, (bandLeft + bandRight - _dragLabelWidth) / 2));
+            SetStyle(_dragLabel, "top",  $"{_dragBarsTop}px");
+            SetStyle(_dragLabel, "left", $"{labelLeft:0.##}px");
         }
 
         private void HookKeyboardEvents(HTMLDivElement thumb, bool isLeft)
@@ -728,7 +846,7 @@ namespace Tesserae
                     _selectedEndIndex = Clamp(_selectedEndIndex + delta, _selectedStartIndex, _buckets.Count - 1);
                 }
 
-                UpdateSelection(true);
+                SelectionChanged(true);
                 StopEvent(ev);
             });
         }
@@ -741,14 +859,18 @@ namespace Tesserae
 
             if (isLeft)
             {
-                _selectedStartIndex = Clamp(index, 0, _selectedEndIndex);
+                index = Clamp(index, 0, _selectedEndIndex);
+                if (index == _selectedStartIndex) return;
+                _selectedStartIndex = index;
             }
             else
             {
-                _selectedEndIndex = Clamp(index, _selectedStartIndex, _buckets.Count - 1);
+                index = Clamp(index, _selectedStartIndex, _buckets.Count - 1);
+                if (index == _selectedEndIndex) return;
+                _selectedEndIndex = index;
             }
 
-            UpdateSelection(true);
+            SelectionChanged(true);
         }
 
         private int FindBucketIndex(DateTime value, bool preferStart)

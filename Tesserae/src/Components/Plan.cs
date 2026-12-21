@@ -329,8 +329,7 @@ namespace Tesserae
             var ssEl = _startStopButton.Render();
             ssEl.classList.remove("tss-btn");
             ssEl.classList.remove("tss-btn-default");
-            ssEl.classList.remove("tss-default-component-margin");
-            ssEl.classList.add("tss-plan-startstop");
+            ssEl.SwapClasses(new[] { "tss-default-component-margin" }, "tss-plan-startstop");
 
             var progressRow = Div(Att("tss-plan-progress-row"), _progressEl, _pctEl, ssEl);
 
@@ -634,8 +633,7 @@ namespace Tesserae
             _innerElement.classList.remove("tss-plan-running");
             _innerElement.classList.remove("tss-plan-completed");
             _innerElement.classList.remove("tss-plan-failed");
-            _innerElement.classList.remove("tss-plan-canceled");
-            _innerElement.classList.add(PlanVisuals.StatusClass(status));
+            _innerElement.SwapClasses(new[] { "tss-plan-canceled" }, PlanVisuals.StatusClass(status));
         }
 
         private void ApplyBadge(PlanStatus status)
