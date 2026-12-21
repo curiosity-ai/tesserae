@@ -390,7 +390,7 @@ which keep their behaviour. The factories are in [UI.Signals.cs](Tesserae/src/Ba
 - **A sidebar item's binding belongs to the owner scope** it is created in (`ItemLifetime`, `__tssItemSignals`), as
   in SolidJS: items are not components and the sidebar renders them twice, and the gallery removes and adds the same
   item objects on a layout change, so a binding must not stop on removal.
-- - **No server rendering, by decision.** Components are C# objects built in the browser; there is no SSR,
+- **No server rendering, by decision.** Components are C# objects built in the browser; there is no SSR,
   no streaming HTML and no hydration, and none is planned. Do not add server copies of signal state.
 - Inside a `Tesserae.*` namespace, `Signals` names the namespace `Tesserae.Signals`; the code here calls the
   runtime as `Transpose.Signals.Signals` (alias `Sig`).
