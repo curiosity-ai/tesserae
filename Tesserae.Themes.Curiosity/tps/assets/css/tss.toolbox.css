@@ -1,0 +1,34 @@
+/* ==========================================================================
+   Curiosity theme - Toolbox
+   --------------------------------------------------------------------------
+   Marked like the Sidebar and Sidenav it usually sits beside: square cells
+   that hover to stone, the title and group headings in the mono voice, the
+   icon tile a square in a hairline frame (the brand's data mark), and the
+   hairline rules between groups and above the footer in the border colour.
+   ========================================================================== */
+
+body.tss-theme-curiosity .tss-toolbox-title,
+body.tss-theme-curiosity .tss-toolbox-group-header {
+    font-family: var(--tss-monospace-font-family);
+    letter-spacing: .08em;
+}
+
+body.tss-theme-curiosity .tss-toolbox-item,
+body.tss-theme-curiosity .tss-toolbox-group-header {
+    border-radius: 0;
+}
+
+body.tss-theme-curiosity .tss-toolbox-item-icon {
+    border-radius: 0;
+    box-shadow: inset 0 0 0 1px var(--tss-default-border-color);
+}
+
+body.tss-theme-curiosity .tss-toolbox-item:hover .tss-toolbox-item-icon {
+    color: var(--tss-default-foreground-color);
+    background: var(--tss-default-background-color);
+}
+
+body.tss-theme-curiosity .tss-toolbox-closed .tss-toolbox-group + .tss-toolbox-group,
+body.tss-theme-curiosity .tss-toolbox-footer {
+    border-top-color: var(--tss-default-border-color);
+}

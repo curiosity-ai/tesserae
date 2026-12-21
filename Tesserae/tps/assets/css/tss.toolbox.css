@@ -1,0 +1,293 @@
+/* Toolbox: a column of tools in folding groups. Open, a row per tool (icon, label, description); closed, a rail of
+   icons with the labels in tooltips and dividers between the groups. */
+
+.tss-toolbox {
+    --tss-toolbox-width: 260px;
+    --tss-toolbox-closed-width: 52px;
+    --tss-toolbox-icon-size: 32px;
+
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: var(--tss-toolbox-width);
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    color: var(--tss-default-foreground-color);
+    transition: width .16s ease;
+}
+
+.tss-toolbox.tss-toolbox-closed {
+    width: var(--tss-toolbox-closed-width);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tss-toolbox { transition: none; }
+}
+
+/* Header: the title and the open/close toggle. */
+.tss-toolbox-header {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 4px;
+    min-height: 36px;
+    padding: 4px 6px 4px 12px;
+}
+
+.tss-toolbox-title {
+    flex-grow: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: var(--tss-font-size-tiny, 11px);
+    font-weight: var(--tss-font-weight-semibold, 600);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--tss-secondary-foreground-color);
+}
+
+.tss-toolbox-toggle {
+    flex-shrink: 0;
+    margin-left: auto;
+}
+
+.tss-toolbox-closed .tss-toolbox-header {
+    justify-content: center;
+    padding: 4px 0;
+}
+
+.tss-toolbox-closed .tss-toolbox-title {
+    display: none;
+}
+
+.tss-toolbox-closed .tss-toolbox-toggle {
+    margin-left: 0;
+}
+
+.tss-toolbox-search {
+    flex-shrink: 0;
+    padding: 0 10px 8px 10px;
+}
+
+.tss-toolbox-closed .tss-toolbox-search,
+.tss-toolbox-closed .tss-toolbox-footer {
+    display: none !important;
+}
+
+/* The tools scroll; the header, search and footer stay. */
+.tss-toolbox-body {
+    flex-grow: 1;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 0 6px 8px 6px;
+}
+
+.tss-toolbox-closed .tss-toolbox-body {
+    padding: 0 6px 8px 6px;
+}
+
+/* Groups */
+.tss-toolbox-group + .tss-toolbox-group {
+    margin-top: 6px;
+}
+
+.tss-toolbox-group-hidden {
+    display: none;
+}
+
+.tss-toolbox-group-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px;
+    border: 0;
+    border-radius: var(--tss-border-radius-md, 6px);
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+    font-size: var(--tss-font-size-tiny, 11px);
+    font-weight: var(--tss-font-weight-semibold, 600);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--tss-secondary-foreground-color);
+    text-align: left;
+}
+
+.tss-toolbox-group-header:hover {
+    color: var(--tss-default-foreground-color);
+    background: var(--tss-default-background-hover-color);
+}
+
+.tss-toolbox-group-header:focus-visible {
+    outline: 2px solid var(--tss-primary-background-color);
+    outline-offset: -2px;
+}
+
+.tss-toolbox-group-caret {
+    font-size: 12px;
+    line-height: 1;
+    transition: transform .12s ease;
+}
+
+.tss-toolbox-group-collapsed .tss-toolbox-group-caret {
+    transform: rotate(-90deg);
+}
+
+.tss-toolbox-group-collapsed .tss-toolbox-group-items {
+    display: none;
+}
+
+.tss-toolbox-group-untitled > .tss-toolbox-group-header {
+    display: none;
+}
+
+/* Closed: no headers, every group unfolded, a divider between groups. */
+.tss-toolbox-closed .tss-toolbox-group-header {
+    display: none;
+}
+
+.tss-toolbox-closed .tss-toolbox-group-collapsed .tss-toolbox-group-items {
+    display: block;
+}
+
+.tss-toolbox-closed .tss-toolbox-group + .tss-toolbox-group {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--tss-default-separator-color, var(--tss-default-border-color));
+}
+
+/* Tools */
+.tss-toolbox-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-sizing: border-box;
+    padding: 5px 6px;
+    border-radius: var(--tss-border-radius-md, 6px);
+    cursor: pointer;
+    user-select: none;
+}
+
+.tss-toolbox-item:hover {
+    background: var(--tss-default-background-hover-color);
+}
+
+.tss-toolbox-item:active {
+    background: var(--tss-default-background-active-color);
+}
+
+.tss-toolbox-item:focus-visible {
+    outline: 2px solid var(--tss-primary-background-color);
+    outline-offset: -2px;
+}
+
+.tss-toolbox-item[draggable="true"] {
+    cursor: grab;
+}
+
+.tss-toolbox-item-dragging {
+    opacity: .5;
+}
+
+.tss-toolbox-item-hidden {
+    display: none;
+}
+
+.tss-toolbox-item-disabled {
+    opacity: .45;
+    cursor: default;
+}
+
+.tss-toolbox-item-disabled:hover {
+    background: transparent;
+}
+
+.tss-toolbox-item-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: var(--tss-toolbox-icon-size);
+    height: var(--tss-toolbox-icon-size);
+    border-radius: var(--tss-border-radius-md, 6px);
+    background: var(--tss-secondary-background-color);
+    color: var(--tss-default-foreground-color);
+    font-size: calc(var(--tss-toolbox-icon-size) * .5);
+    line-height: 1;
+}
+
+.tss-toolbox-item:hover .tss-toolbox-item-icon {
+    color: var(--tss-primary-background-color);
+}
+
+.tss-toolbox-item-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.tss-toolbox-item-label {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: var(--tss-font-size-small, 13px);
+    font-weight: var(--tss-font-weight-semibold, 600);
+}
+
+.tss-toolbox-item-description {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: var(--tss-font-size-tiny, 11px);
+    line-height: 1.35;
+    color: var(--tss-secondary-foreground-color);
+}
+
+.tss-toolbox-compact .tss-toolbox-item-description {
+    display: none !important;
+}
+
+.tss-toolbox-compact {
+    --tss-toolbox-icon-size: 26px;
+}
+
+.tss-toolbox-compact .tss-toolbox-item {
+    padding: 3px 6px;
+}
+
+.tss-toolbox-closed .tss-toolbox-item {
+    justify-content: center;
+    padding: 4px 0;
+}
+
+.tss-toolbox-closed .tss-toolbox-item-text {
+    display: none;
+}
+
+.tss-toolbox-item-preview {
+    padding-top: 8px;
+}
+
+.tss-toolbox-empty {
+    padding: 8px 12px;
+    font-size: var(--tss-font-size-small, 13px);
+    color: var(--tss-secondary-foreground-color);
+}
+
+.tss-toolbox-closed .tss-toolbox-empty {
+    display: none !important;
+}
+
+.tss-toolbox-footer {
+    flex-shrink: 0;
+    padding: 8px 12px;
+    border-top: 1px solid var(--tss-default-separator-color, var(--tss-default-border-color));
+    font-size: var(--tss-font-size-tiny, 11px);
+    color: var(--tss-secondary-foreground-color);
+}

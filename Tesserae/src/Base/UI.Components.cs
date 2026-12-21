@@ -1278,6 +1278,19 @@ namespace Tesserae
         public static IconTile IconTile(IComponent iconOrImage, string color = null) => new IconTile(iconOrImage, color);
 
         /// <summary>
+        /// Creates a new <see cref="Tesserae.Toolbox"/>: a column of tools to click or drag into a work area, in titled
+        /// groups that fold, open (icon, label and description per tool) or closed (a rail of icons with the labels in
+        /// tooltips). Fill it with <see cref="ToolboxGroup"/>s and <see cref="ToolboxItem"/>s.
+        /// </summary>
+        public static Toolbox Toolbox(params ToolboxGroup[] groups) => new Toolbox().Add(groups);
+
+        /// <summary>Creates a new <see cref="Tesserae.ToolboxGroup"/>: a titled, folding group of tools in a <see cref="Tesserae.Toolbox"/>.</summary>
+        public static ToolboxGroup ToolboxGroup(string title, params ToolboxItem[] items) => new ToolboxGroup(title, items);
+
+        /// <summary>Creates a new <see cref="Tesserae.ToolboxItem"/>: one tool in a <see cref="Tesserae.Toolbox"/>, with its icon, label and optional description.</summary>
+        public static ToolboxItem ToolboxItem(UIcons icon, string label, string description = null) => new ToolboxItem(icon, label, description);
+
+        /// <summary>
         /// Creates a new <see cref="Tesserae.ContributionBar"/>.
         /// </summary>
         public static ContributionBar ContributionBar() => new ContributionBar();
