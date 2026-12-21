@@ -29,7 +29,7 @@ namespace Tesserae
         /// </summary>
         public override TextBreadcrumb OnClick(ComponentEventHandler<TextBreadcrumb, MouseEvent> onClick, bool clearPrevious = true)
         {
-            if (!InnerElement.hasAttribute("role")) KeyboardNavigation.ActAsButton(InnerElement, role: "link");
+            if (InnerElement.getAttribute("role") != "link") KeyboardNavigation.ActAsButton(InnerElement, role: "link");
 
             return base.OnClick(onClick, clearPrevious);
         }
