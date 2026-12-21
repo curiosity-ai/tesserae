@@ -24,7 +24,7 @@ body.tss-theme-retroos {
 }
 
 /* Gridlines: dotted. */
-body.tss-theme-retroos .tss-chart line[stroke*="neutral-500-alpha"] {
+body.tss-theme-retroos .tss-chart line.tss-chart-grid {
     stroke: rgb(var(--tss-default-foreground-color-root));
     stroke-dasharray: 1 3;
 }

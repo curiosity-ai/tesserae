@@ -49,7 +49,7 @@ body.tss-theme-graustufe .tss-chart circle[fill^="var(--tss-chart-series"] {
 }
 
 /* Gridlines: hairlines. Axes: ink. */
-body.tss-theme-graustufe .tss-chart line[stroke*="neutral-500-alpha"] {
+body.tss-theme-graustufe .tss-chart line.tss-chart-grid {
     stroke: var(--tss-gs-11);
 }
 

@@ -43,7 +43,7 @@ body.tss-theme-rechenwerk .tss-chart rect {
 }
 
 /* Gridlines: hairlines in the separator. */
-body.tss-theme-rechenwerk .tss-chart line[stroke*="neutral-500-alpha"] {
+body.tss-theme-rechenwerk .tss-chart line.tss-chart-grid {
     stroke: rgb(var(--tss-default-separator-color-root));
 }
 

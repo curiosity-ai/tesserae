@@ -58,11 +58,11 @@ body.tss-theme-weniger.tss-dark-mode .tss-chart::before {
 }
 
 /* Gridlines: hairlines, the colour of the groove. */
-body.tss-theme-weniger .tss-chart line[stroke*="neutral-500-alpha"] {
+body.tss-theme-weniger .tss-chart line.tss-chart-grid {
     stroke: rgba(60, 54, 46, 0.12);
 }
 
-body.tss-theme-weniger.tss-dark-mode .tss-chart line[stroke*="neutral-500-alpha"] {
+body.tss-theme-weniger.tss-dark-mode .tss-chart line.tss-chart-grid {
     stroke: rgba(236, 234, 229, 0.08);
 }
 

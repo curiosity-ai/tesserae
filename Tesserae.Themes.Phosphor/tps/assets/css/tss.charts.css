@@ -45,7 +45,7 @@ body.tss-theme-phosphor.tss-dark-mode .tss-chart svg {
 }
 
 /* Gridlines: a dotted graticule. */
-body.tss-theme-phosphor .tss-chart line[stroke*="neutral-500-alpha"] {
+body.tss-theme-phosphor .tss-chart line.tss-chart-grid {
     stroke: rgba(var(--tss-ph-ink-root), 0.22);
     stroke-dasharray: 1 3;
 }

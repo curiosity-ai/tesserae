@@ -2052,7 +2052,6 @@ namespace Tesserae
 
         private void DrawGridAndAxes()
         {
-            var gridColor = Theme.Colors.Neutral500Alpha;
             var textColor = Theme.Default.Foreground;
 
             foreach (var value in _valueTicks)
@@ -2061,14 +2060,7 @@ namespace Tesserae
 
                 if (_showGrid)
                 {
-                    var line = El("line");
-                    Attr(line, "x1", _plotLeft);
-                    Attr(line, "y1", y);
-                    Attr(line, "x2", _plotLeft + _plotWidth);
-                    Attr(line, "y2", y);
-                    Attr(line, "stroke", gridColor);
-                    Attr(line, "stroke-width", 1);
-                    _svg.appendChild(line);
+                    DrawGridline(_plotLeft, y, _plotLeft + _plotWidth, y);
                 }
 
                 if (_showAxes)
@@ -2102,6 +2094,21 @@ namespace Tesserae
             Attr(axis, "stroke", textColor);
             Attr(axis, "stroke-width", 1);
             _svg.appendChild(axis);
+        }
+
+        //Quiet enough for the data to stand on. A theme sets the colour with the variable, or draws the line its own way
+        //through the class.
+        private void DrawGridline(double x1, double y1, double x2, double y2)
+        {
+            var line = El("line");
+            Attr(line, "class", "tss-chart-grid");
+            Attr(line, "x1", x1);
+            Attr(line, "y1", y1);
+            Attr(line, "x2", x2);
+            Attr(line, "y2", y2);
+            Attr(line, "stroke", "var(--tss-chart-grid-color, " + Theme.Default.Border + ")");
+            Attr(line, "stroke-width", 1);
+            _svg.appendChild(line);
         }
 
         private void DrawCategoryXLabels(string textColor)
@@ -2211,14 +2218,7 @@ namespace Tesserae
 
                 if (_showGrid)
                 {
-                    var line = El("line");
-                    Attr(line, "x1", x);
-                    Attr(line, "y1", _plotTop);
-                    Attr(line, "x2", x);
-                    Attr(line, "y2", _plotTop + _plotHeight);
-                    Attr(line, "stroke", Theme.Colors.Neutral500Alpha);
-                    Attr(line, "stroke-width", 1);
-                    _svg.appendChild(line);
+                    DrawGridline(x, _plotTop, x, _plotTop + _plotHeight);
                 }
 
                 var label = El("text");
