@@ -46,7 +46,7 @@ namespace Tesserae
             _textContainer = Div(Att("tss-contextcards-text"));
             _chevron       = I(UIcons.AngleDown, cssClass: "tss-contextcards-chevron");
 
-            _header = Div(Att("tss-contextcards-header", role: "button", ariaLabel: "Toggle context"),
+            _header = Div(Att("tss-contextcards-header", role: "button"),
                           _iconContainer, _textContainer, _chevron);
 
             // The "+N more" pill only exists for the compact row; the header chevron is the affordance
