@@ -25,6 +25,15 @@ into scope with `using static Tesserae.UI;`.
 - `.Draggable()` / `.Dark()` — drag handle / dark theme.
 - `.Height(UnitSize)` / `.MinHeight(UnitSize)` — sizing.
 
+## Keyboard and focus
+
+- In a prebuilt row, Enter answers with the primary button and Escape with the last one (Cancel, or No). On a focused
+  button, link, field or list, Enter does what it does there: with Cancel focused it cancels.
+- Closing it another way (`Hide()`, or light dismiss on `Ok`) runs the Escape callback, once.
+- The same `Dialog` can be shown again, and a dialog can be opened from another: only the top one takes the keys, and
+  the one underneath gets them back.
+- A screen reader reads the title as the dialog's name and the content as its description.
+
 ## Example
 
 ```csharp

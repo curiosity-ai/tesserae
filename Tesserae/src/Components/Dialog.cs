@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Threading.Tasks;
+using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -15,6 +17,15 @@ namespace Tesserae
         private readonly Modal _modal;
         private readonly string _scope;
         private readonly bool _centerContent;
+
+        // The answers the current showing takes: from the keyboard, and when it is dismissed without one of its buttons
+        private Action _onEnter;
+        private Action _onEscape;
+        private Action _onDismissed;
+        private string _scopeBeforeShow;
+        private double _listenTimeout;
+
+        private readonly Action<Event> _onKeyDown;
 
         /// <summary>
         /// Initializes a new instance of this class.
@@ -39,8 +50,10 @@ namespace Tesserae
 
             _scope = $"dialog-{RNG.Next()}";
 
-            _modal.OnShow(_ => Hotkeys.SetScope(_scope));
-            _modal.OnHide(_ => Hotkeys.DeleteScope(_scope));
+            _onKeyDown = OnKeyDown;
+
+            _modal.OnShow(_ => OnShown());
+            _modal.OnHide(_ => OnHidden());
         }
 
         /// <summary>
@@ -115,9 +128,11 @@ namespace Tesserae
             return this;
         }
 
+        // The primary button comes first, on the left, and the way out last - in the DOM as on screen, so Tab walks the
+        // row the way it reads.
         private static Stack GetButtonsStack()
         {
-            return Stack().NoDefaultMargin().HorizontalReverse().JustifyContent(ItemJustify.Evenly).WS();
+            return Stack().NoDefaultMargin().Horizontal().JustifyContent(ItemJustify.Evenly).WS();
         }
 
         /// <summary>
@@ -125,18 +140,8 @@ namespace Tesserae
         /// </summary>
         public void Ok(Action onOk, Func<Button, Button> btnOk = null)
         {
-            bool acted = false;
-
-            _modal
-               .LightDismiss()
-               .SetFooter(GetButtonsStack().Children(
-                    CreateButton("Ok", onOk, "Esc, Escape, Enter", modifier: btnOk, isPrimary: true, onActed: () => acted = true)
-                ))
-               .OnHide((_) =>
-               {
-                   if (!acted) { onOk(); }
-               })
-               .Show();
+            _modal.LightDismiss();
+            ShowWithButtons(enter: onOk, escape: onOk, CreateButton("Ok".t(), onOk, btnOk, isPrimary: true));
         }
 
         /// <summary>
@@ -144,18 +149,9 @@ namespace Tesserae
         /// </summary>
         public void OkCancel(Action onOk = null, Action onCancel = null, Func<Button, Button> btnOk = null, Func<Button, Button> btnCancel = null)
         {
-            bool acted = false;
-
-            _modal
-               .SetFooter(GetButtonsStack().Children(
-                    CreateButton("Cancel", onCancel, "Esc, Escape", modifier: btnCancel, isPrimary: false, onActed: () => acted = true),
-                    CreateButton("Ok", onOk, "Enter", modifier: btnOk, isPrimary: true, onActed: () => acted = true)
-                ))
-               .OnHide((_) =>
-                {
-                    if (!acted) { onCancel(); }
-                })
-               .Show();
+            ShowWithButtons(enter: onOk, escape: onCancel,
+                CreateButton("Ok".t(),     onOk,     btnOk,     isPrimary: true),
+                CreateButton("Cancel".t(), onCancel, btnCancel, isPrimary: false));
         }
 
         /// <summary>
@@ -163,18 +159,9 @@ namespace Tesserae
         /// </summary>
         public void YesNo(Action onYes = null, Action onNo = null, Func<Button, Button> btnYes = null, Func<Button, Button> btnNo = null)
         {
-            bool acted = false;
-
-            _modal
-               .SetFooter(GetButtonsStack().Children(
-                    CreateButton("No", onNo, "Esc, Escape", modifier: btnNo, isPrimary: false, onActed: () => acted = true),
-                    CreateButton("Yes", onYes, "Enter", modifier: btnYes, isPrimary: true, onActed: () => acted = true)
-                ))
-               .OnHide((_) =>
-                {
-                    if (!acted) { onNo(); }
-                })
-               .Show();
+            ShowWithButtons(enter: onYes, escape: onNo,
+                CreateButton("Yes".t(), onYes, btnYes, isPrimary: true),
+                CreateButton("No".t(),  onNo,  btnNo,  isPrimary: false));
         }
 
         /// <summary>
@@ -182,19 +169,10 @@ namespace Tesserae
         /// </summary>
         public void YesNoCancel(Action onYes = null, Action onNo = null, Action onCancel = null, Func<Button, Button> btnYes = null, Func<Button, Button> btnNo = null, Func<Button, Button> btnCancel = null)
         {
-            bool acted = false;
-
-            _modal
-               .SetFooter(GetButtonsStack().Children(
-                    CreateButton("Cancel", onCancel, "Esc, Escape", modifier: btnCancel, isPrimary: false, onActed: () => acted = true),
-                    CreateButton("No", onNo, bindToKeys: null, modifier: btnNo, isPrimary: false, onActed: () => acted = true),
-                    CreateButton("Yes", onYes, "Enter", modifier: btnYes, isPrimary: true, onActed: () => acted = true)
-                ))
-               .OnHide((_) =>
-                {
-                    if (!acted) { onCancel(); }
-                })
-               .Show();
+            ShowWithButtons(enter: onYes, escape: onCancel,
+                CreateButton("Yes".t(),    onYes,    btnYes,    isPrimary: true),
+                CreateButton("No".t(),     onNo,     btnNo,     isPrimary: false),
+                CreateButton("Cancel".t(), onCancel, btnCancel, isPrimary: false));
         }
 
         /// <summary>
@@ -202,18 +180,27 @@ namespace Tesserae
         /// </summary>
         public void RetryCancel(Action onRetry = null, Action onCancel = null, Func<Button, Button> btnRetry = null, Func<Button, Button> btnCancel = null)
         {
-            bool acted = false;
+            ShowWithButtons(enter: onRetry, escape: onCancel,
+                CreateButton("Retry".t(),  onRetry,  btnRetry,  isPrimary: true),
+                CreateButton("Cancel".t(), onCancel, btnCancel, isPrimary: false));
+        }
 
-            _modal
-               .SetFooter(GetButtonsStack().Children(
-                    CreateButton("Cancel", onCancel, "Esc, Escape", modifier: btnCancel, isPrimary: false, onActed: () => acted = true),
-                    CreateButton("Retry", onRetry, "Enter", modifier: btnRetry, isPrimary: true, onActed: () => acted = true)
-                ))
-               .OnHide((_) =>
-                {
-                    if (!acted) { onCancel(); }
-                })
-               .Show();
+        // Every showing starts from the answers it was given: a dialog can be shown again, and the previous showing's
+        // callbacks must not run for this one.
+        private void ShowWithButtons(Action enter, Action escape, params Button[] buttons)
+        {
+            _onEnter     = () => Answer(enter);
+            _onEscape    = () => Answer(escape);
+            _onDismissed = escape;
+
+            _modal.SetFooter(GetButtonsStack().Children(buttons)).Show();
+        }
+
+        private void Answer(Action onClick)
+        {
+            _onDismissed = null; //Answered, so hiding is not a dismissal
+            _modal.Hide();
+            onClick?.Invoke();
         }
 
         /// <summary>
@@ -294,16 +281,9 @@ namespace Tesserae
             Retry
         }
 
-        private Button CreateButton(string text, Action onClick, string bindToKeys, Func<Button, Button> modifier, bool isPrimary, Action onActed)
+        private Button CreateButton(string text, Action onClick, Func<Button, Button> modifier, bool isPrimary)
         {
-            var button = Button(text)
-               .AlignEnd()
-               .OnClick((_, __) =>
-                {
-                    onActed();
-                    _modal.Hide();
-                    onClick?.Invoke();
-                });
+            var button = Button(text).AlignEnd().OnClick((_, __) => Answer(onClick));
 
             if (isPrimary)
                 button.Primary();
@@ -311,18 +291,62 @@ namespace Tesserae
             if (modifier is object)
                 button = modifier(button);
 
-            if (!string.IsNullOrWhiteSpace(bindToKeys))
-            {
-                Hotkeys.Bind(bindToKeys, new Hotkeys.Option() { scope = _scope }, (e, _) =>
-                {
-                    StopEvent(e);
-                    onActed();
-                    _modal.Hide();
-                    onClick?.Invoke();
-                });
-            }
-
             return button;
+        }
+
+        private void OnShown()
+        {
+            _scopeBeforeShow = Hotkeys.GetScope();
+            Hotkeys.SetScope(_scope);
+
+            // After the event that opened the dialog is done with: a dialog shown from a keydown handler would
+            // otherwise be answered by that same Enter once it bubbles up to the document.
+            window.clearTimeout(_listenTimeout);
+            _listenTimeout = window.setTimeout(_ => document.addEventListener("keydown", _onKeyDown), 0);
+        }
+
+        private void OnHidden()
+        {
+            window.clearTimeout(_listenTimeout);
+            document.removeEventListener("keydown", _onKeyDown);
+
+            Hotkeys.DeleteScope(_scope);
+            // Back to the scope of whatever is underneath - another dialog, or the application's own
+            if (!string.IsNullOrEmpty(_scopeBeforeShow)) Hotkeys.SetScope(_scopeBeforeShow);
+
+            _onEnter  = null;
+            _onEscape = null;
+
+            var dismissed = _onDismissed;
+            _onDismissed = null;
+            dismissed?.Invoke();
+        }
+
+        private void OnKeyDown(Event ev)
+        {
+            var e = ev.As<KeyboardEvent>();
+
+            // Nor is a key held down since before the dialog opened an answer to it, or one an input method is using (229)
+            if (e.defaultPrevented || e.repeat || e.keyCode == 229) return;
+
+            // Something opened over the dialog (a menu, a dropdown, another dialog) has the keyboard
+            if (Layers.IsCovered(_modal.StylingContainer.closest(".tss-layer").As<HTMLElement>())) return;
+
+            var answer = e.key == "Escape" ? _onEscape
+                : e.key == "Enter" && !KeepsEnter(e.target.As<HTMLElement>()) ? _onEnter : null;
+
+            if (answer is null) return;
+
+            StopEvent(e);
+            answer();
+        }
+
+        // What Enter already means something on: pressing it with Cancel focused is Cancel, never the primary button.
+        private bool KeepsEnter(HTMLElement target)
+        {
+            if (target is null || target == _modal.StylingContainer || !_modal.StylingContainer.contains(target)) return false;
+
+            return target.isContentEditable || target.closest("button, a[href], input, select, textarea, summary, [role='button'], [role='combobox'], [role='listbox'], [role='menuitem'], [role='option']") is object;
         }
     }
 }
