@@ -543,12 +543,17 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Creates an &lt;img&gt; element.
+        /// Creates an &lt;img&gt; element, decorative (<c>alt=""</c>) until it is given an alternative text.
         /// </summary>
+        /// <remarks>
+        /// Without an <c>alt</c> attribute at all a screen reader reads the file name out of the URL, which is never
+        /// what an image says. Set <c>alt</c> on the element (or use <see cref="Tesserae.Image.Alt(string)"/>) when it carries meaning.
+        /// </remarks>
         public static HTMLImageElement Image(Attributes init)
         {
             var a = new HTMLImageElement();
             init?.InitImageElement(a);
+            if (!a.hasAttribute("alt")) a.setAttribute("alt", "");
             return a;
         }
 

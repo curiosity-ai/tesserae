@@ -44,7 +44,7 @@ namespace Tesserae
             _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
             _avatar.Play(PixelAvatarAnimation.SitIdle).GoToFrame(0).Pause();
 
-            InnerElement = Div(Att("tss-pixelavatar-badge", role: "img"), _avatar.Render());
+            InnerElement = Div(Att("tss-pixelavatar-badge"), _avatar.Render());
 
             Size(size);
         }
