@@ -138,3 +138,16 @@
     text-align: right;
     font-variant-numeric: tabular-nums;
 }
+
+/* A component as a heat map's label: its text ends in an ellipsis when the row or column is shorter than it. */
+.tss-heatmap-label > .tss-stack {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.tss-heatmap-label .tss-textblock {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
