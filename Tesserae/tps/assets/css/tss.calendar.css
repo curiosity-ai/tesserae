@@ -227,6 +227,11 @@ body.tss-dark-mode .tss-calendar {
     padding-right: 40px;
 }
 
+/* Our button takes more room than the browser's: a range's field keeps one width whatever date it holds (tss.daterange.css). */
+.tss-daterange-picker .tss-textbox-has-calendar > .tss-textbox {
+    min-width: calc(8em + 72px);
+}
+
 .tss-textbox-has-calendar > .tss-textbox::-webkit-calendar-picker-indicator {
     display: none;
 }

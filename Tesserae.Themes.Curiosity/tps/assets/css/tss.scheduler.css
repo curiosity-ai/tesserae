@@ -1,7 +1,7 @@
 /* ==========================================================================
    Curiosity theme - Scheduler
    --------------------------------------------------------------------------
-   Square blocks with the hairline edge every surface has here, the toolbar
+   Blocks with the radius token's corners and the hairline edge every surface has here, the toolbar
    title in the display face, and the day names, hour labels and captions in
    the mono uppercase label voice. The now line is Signal; today's number and
    name are text, which Signal is too light for (4.1:1), so they take the
@@ -10,12 +10,12 @@
    ========================================================================== */
 
 body.tss-theme-curiosity .tss-scheduler {
-    --tss-scheduler-radius: 0px;
+    --tss-scheduler-radius: var(--tss-border-radius-sm);
     --tss-scheduler-today-color: var(--tss-primary-background-color);
     --tss-scheduler-today-text-color: var(--tss-link-color);
     --tss-scheduler-now-color: var(--tss-cur-signal);
     --tss-scheduler-selection-color: var(--tss-default-foreground-color);
-    border-radius: 0;
+    border-radius: var(--tss-border-radius-md);
 }
 
 body.tss-theme-curiosity .tss-scheduler-title {
@@ -46,13 +46,13 @@ body.tss-theme-curiosity .tss-scheduler-agenda-dayname {
     font-size: var(--tss-font-size-tiny);
 }
 
-/* Today's number is a square, the brand's data mark, not a pill. */
+/* Today's number has the token's corners, square by default as the brand's data mark, not a pill. */
 body.tss-theme-curiosity .tss-scheduler-tg-daynum,
 body.tss-theme-curiosity .tss-scheduler-month-date,
 body.tss-theme-curiosity .tss-scheduler-now::before,
 body.tss-theme-curiosity .tss-scheduler-resource-chip,
 body.tss-theme-curiosity .tss-scheduler-chip-dot {
-    border-radius: 0;
+    border-radius: var(--tss-border-radius-sm);
 }
 
 body.tss-theme-curiosity .tss-scheduler-today > .tss-scheduler-tg-daynum,
@@ -62,7 +62,7 @@ body.tss-theme-curiosity .tss-scheduler-month-cell.tss-scheduler-today > .tss-sc
 }
 
 body.tss-theme-curiosity .tss-scheduler-ghost {
-    border-radius: 0;
+    border-radius: var(--tss-border-radius-sm);
     border-color: var(--tss-cur-signal);
     background: color-mix(in srgb, var(--tss-cur-signal) 14%, transparent);
     font-family: var(--tss-monospace-font-family);

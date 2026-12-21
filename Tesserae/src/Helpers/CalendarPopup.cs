@@ -52,7 +52,7 @@ namespace Tesserae
         /// Whether fields should leave their picking to the browser: on a phone or tablet its own picker is a full-size
         /// sheet made for a finger.
         /// </summary>
-        public static bool PrefersNative => Theme.IsMobile;
+        public static bool PrefersNative => Theme.IsMobile || !window.matchMedia("(any-pointer: fine)").matches; // A tablet does not say it is mobile
 
         /// <summary>Makes a date field open this popup.</summary>
         public void Attach(HTMLElement container, HTMLInputElement input, string buttonName)

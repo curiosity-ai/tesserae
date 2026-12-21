@@ -1001,6 +1001,13 @@ namespace Tesserae
             }
         }
 
+        // Pieces of text side by side are one word to whatever reads them ("Site survey09:00"), though they are drawn apart
+        private static void AppendApart(HTMLElement parent, HTMLElement child)
+        {
+            if (parent.firstChild != null) parent.appendChild(document.createTextNode(" "));
+            parent.appendChild(child);
+        }
+
         private Item AddItem(SchedulerAppointment a, HTMLElement element, object resourceId, Surface surface, SchedulerResource resource = null)
         {
             var item = new Item { Appointment = a, Element = element, ResourceId = resourceId, Surface = surface };
@@ -1057,7 +1064,7 @@ namespace Tesserae
             title.appendChild(Span(Att(text: a.Title)));
             content.appendChild(title);
 
-            if (showTime) content.appendChild(Div(Att("tss-scheduler-item-time", text: FormatRange(a))));
+            if (showTime) AppendApart(content, Div(Att("tss-scheduler-item-time", text: FormatRange(a))));
 
             return content;
         }
@@ -1471,7 +1478,7 @@ namespace Tesserae
                         chip.appendChild(Span(Att("tss-scheduler-chip-time", text: FormatTime(a.Start))));
                     }
 
-                    chip.appendChild(ItemContent(a, showTime: false));
+                    AppendApart(chip, ItemContent(a, showTime: false));
                     AddItem(a, chip, a.ResourceIds?.FirstOrDefault(), Surface.Days);
                     list.appendChild(chip);
                 }
@@ -1502,7 +1509,7 @@ namespace Tesserae
 
         private void BuildAgenda(DateTime from, DateTime to)
         {
-            var root  = Div(Att("tss-scheduler-agenda", role: "list"));
+            var root  = Div(Att("tss-scheduler-agenda"));
             var count = 0;
 
             for (var d = from; d < to; d = d.AddDays(1))
@@ -1523,7 +1530,6 @@ namespace Tesserae
                 foreach (var a in dayItems)
                 {
                     var row = Div(Att("tss-scheduler-agenda-row"));
-                    row.setAttribute("role", "listitem");
 
                     // A timed appointment that runs over midnight is listed on each of its days, with the part that
                     // falls on that day: from its start, until its end, or the whole day in between.
@@ -1540,8 +1546,8 @@ namespace Tesserae
 
                     var main = Div(Att("tss-scheduler-agenda-main"));
                     main.appendChild(ItemContent(a, showTime: false));
-                    if (_template is null && !string.IsNullOrEmpty(a.Description)) main.appendChild(Div(Att("tss-scheduler-agenda-description", text: a.Description)));
-                    row.appendChild(main);
+                    if (_template is null && !string.IsNullOrEmpty(a.Description)) AppendApart(main, Div(Att("tss-scheduler-agenda-description", text: a.Description)));
+                    AppendApart(row, main);
 
                     var names = (a.ResourceIds ?? new List<object>()).Select(id => _resources.FirstOrDefault(r => Equals(r.Id, id))).Where(r => r is object).ToList();
                     if (names.Count > 0)
@@ -1552,9 +1558,9 @@ namespace Tesserae
                             var tag = Span(Att("tss-scheduler-agenda-resource"));
                             tag.appendChild(ResourceChip(r));
                             tag.appendChild(Span(Att(text: r.Name)));
-                            res.appendChild(tag);
+                            AppendApart(res, tag);
                         }
-                        row.appendChild(res);
+                        AppendApart(row, res);
                     }
 
                     AddItem(a, row, a.ResourceIds?.FirstOrDefault(), Surface.Agenda);
