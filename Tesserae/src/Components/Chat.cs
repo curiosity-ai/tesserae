@@ -11,7 +11,7 @@ namespace Tesserae
     /// the moment the reader scrolls away, and offers a scroll-to-latest button to re-engage.
     /// </summary>
     [Transpose.Name("tss.ChatArea")]
-    public class ChatArea : IComponent
+    public class ChatArea : IComponent, IItemsHost<IComponentWithID>
     {
         /// <summary>
         /// Where the transcript settles when it is first populated (or re-populated after <see cref="Clear"/>).
@@ -284,6 +284,93 @@ namespace Tesserae
             }, 20);
 
             return this;
+        }
+
+        /// <summary>
+        /// Makes the transcript exactly <paramref name="items"/>, in that order. Items already shown keep their
+        /// element (they are matched by <see cref="IComponentWithID.Identifier"/>). New items at the end are added
+        /// as <see cref="Add(ChatMessage)"/> adds them, so the transcript follows a streamed reply; new items at the
+        /// start are added as <see cref="PrependRange"/> adds them, so the reader does not move; any other change
+        /// is a <see cref="RebuildPreservingScroll"/>. <c>chat.ForEach(messages, key, render)</c> calls it on every
+        /// change of a list.
+        /// </summary>
+        public void ReplaceItems(IReadOnlyList<IComponentWithID> items)
+        {
+            var next = new List<IComponentWithID>();
+            var ids  = new HashSet<string>();
+            foreach (var item in items ?? Array.Empty<IComponentWithID>())
+            {
+                if (item != null && ids.Add(item.Identifier)) next.Add(item);
+            }
+
+            var current = _messages.Value;
+
+            if (StartsWith(next, current, 0))
+            {
+                for (var i = current.Count; i < next.Count; i++) AddItem(next[i]);
+                return;
+            }
+
+            var head = next.Count - current.Count;
+            if (current.Count > 0 && head > 0 && StartsWith(next, current, head))
+            {
+                var beforeHeight = _scrollContainer.scrollHeight;
+                var beforeTop    = _scrollContainer.scrollTop;
+
+                for (var i = 0; i < head; i++)
+                {
+                    PrepareItem(next[i]);
+                    _messages.Insert(i, next[i]);
+                }
+
+                window.setTimeout((_) =>
+                {
+                    _scrollContainer.scrollTop = beforeTop + (_scrollContainer.scrollHeight - beforeHeight);
+                    UpdateScrollButton();
+                }, 10);
+                return;
+            }
+
+            RebuildPreservingScroll(() =>
+            {
+                foreach (var item in next) PrepareItem(item);
+                _messages.ReplaceAll(next);
+                _pendingAnchor   = null;
+                _reservedMessage = null;
+            });
+        }
+
+        // Whether `list` holds every item of `part`, in order, from `offset` on.
+        private static bool StartsWith(IReadOnlyList<IComponentWithID> list, IReadOnlyList<IComponentWithID> part, int offset)
+        {
+            if (offset + part.Count > list.Count) return false;
+            for (var i = 0; i < part.Count; i++)
+            {
+                if (!ReferenceEquals(list[offset + i], part[i])) return false;
+            }
+            return true;
+        }
+
+        private void AddItem(IComponentWithID item)
+        {
+            switch (item)
+            {
+                case ChatMessage message:     Add(message); break;
+                case ChatTimeDivider divider: Add(divider); break;
+                default:
+                    ReengageFollowIfNearBottom();
+                    _messages.Add(item);
+                    break;
+            }
+        }
+
+        private void PrepareItem(IComponentWithID item)
+        {
+            if (item is ChatMessage message)
+            {
+                if (_bubbleBackground != null && message.BubbleBackground == null) message.Background(_bubbleBackground);
+                message.SetParent(this);
+            }
         }
 
         /// <summary>

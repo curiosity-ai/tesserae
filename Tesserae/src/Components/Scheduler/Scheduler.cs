@@ -240,6 +240,18 @@ namespace Tesserae
             return Invalidate();
         }
 
+        /// <summary>
+        /// Shows the appointments of <paramref name="appointments"/> and draws again on every change of the list
+        /// (an add, a remove, a <c>ReplaceAll</c>). The binding starts when the scheduler is mounted and belongs to
+        /// the scheduler, like any <c>Bind</c>. An appointment changed in place is not a change of the list: replace
+        /// it in the list.
+        /// </summary>
+        public Scheduler Appointments(Transpose.Signals.StateList<SchedulerAppointment> appointments)
+        {
+            if (appointments is null) throw new ArgumentNullException(nameof(appointments));
+            return Tesserae.Signals.SignalExtensions.Bind(this, () => appointments.ToArray(), (s, list) => s.Appointments((IEnumerable<SchedulerAppointment>)list), "Appointments(StateList)");
+        }
+
         /// <summary>Replaces the appointments.</summary>
         public Scheduler Appointments(params SchedulerAppointment[] appointments) => Appointments((IEnumerable<SchedulerAppointment>)appointments);
 

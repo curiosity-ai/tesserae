@@ -280,6 +280,14 @@ only asks the sidebar for a place to stand.
 chatBar.AddContent(new SidebarComponent("history", chatHistory).Grow().NotSortable());
 ```
 
+## Items from signals
+
+- A group's items from a list: `nav.ForEach(pages, p => p.Id, p => new SidebarButton(p.Id, p.Icon, p.Title))`
+  (`SidebarNav` is an `IItemsHost<ISidebarItem>`; items are matched by identifier).
+- A property of an item: `button.Bind(() => current.Value == id, (b, on) => b.IsSelected = on)`. The binding
+  belongs to the owner scope it is called in, not to the sidebar, so the item can be removed and added again.
+- `sidebar.IsClosedSignal` follows the open and closed state. See `signals.md`.
+
 ## SidebarSearchBox
 
 `new SidebarSearchBox(id, placeholder)` is a search input for the header that

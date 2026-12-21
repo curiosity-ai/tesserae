@@ -11,8 +11,9 @@ namespace Tesserae
     /// debounced-input semantics.
     /// </summary>
     [Transpose.Name("tss.SearchBox")]
-    public class SearchBox : ComponentBase<SearchBox, HTMLInputElement>, ITextFormating, IHasBackgroundColor, ITabIndex, IRoundedStyle
+    public class SearchBox : ComponentBase<SearchBox, HTMLInputElement>, ITextFormating, IHasBackgroundColor, ITabIndex, IRoundedStyle, IBindableComponent<string>
     {
+        private readonly SettableObservable<string> _observable = new SettableObservable<string>(string.Empty);
         private readonly HTMLDivElement  _container;
         private readonly HTMLSpanElement _icon;
         private readonly HTMLElement     _iconContainer;
@@ -77,6 +78,8 @@ namespace Tesserae
             _progress    = Div(Att("tss-searchbox-progress"), _progressBar);
 
             _container = Div(Att("tss-searchbox-container"), _iconContainer, InnerElement, _status, _clearButton, _shortcutContainer, _progress);
+
+            SubscribeInputUpdated((_, __) => _observable.Value = Text);
 
             AttachChange();
             AttachInput();
@@ -230,6 +233,20 @@ namespace Tesserae
                 InnerElement.value = value;
                 RaiseOnInput(null);
             }
+        }
+
+        /// <summary>Returns an observable of the text, updated as the user types.</summary>
+        public IObservable<string> AsObservable() => _observable;
+
+        /// <summary>
+        /// Sets the text as part of a two-way binding. Raises no input event and runs no search; the box shows its
+        /// clear button as it does for typed text.
+        /// </summary>
+        public void SetBoundValue(string value)
+        {
+            InnerElement.value = value ?? string.Empty;
+            _observable.Value  = InnerElement.value;
+            UpdateHasText();
         }
 
         /// <summary>

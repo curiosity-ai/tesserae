@@ -44,6 +44,15 @@ The header is keyboard reachable and toggles on Enter/Space; it opens on a *tap*
 click, for the same reason `ToolsUsed` does — in a live transcript the content around it re-renders and
 scrolls under the pointer, so the browser can drop the click between press and release.
 
+## From a list (signals)
+
+```csharp
+ContextCards().ForEach(files, f => f.Id, f => ContextCard(f.Name).OnRemove(_ => files.Remove(f)))
+```
+
+`ContextCards` is an `IItemsHost<ContextCard>`. Remove the item from the list in `OnRemove`, or the
+next change of the list adds the card again. See `signals.md`.
+
 ## Example
 
 ```csharp
