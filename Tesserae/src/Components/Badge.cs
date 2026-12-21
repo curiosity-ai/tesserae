@@ -113,6 +113,26 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Gets or sets a value indicating whether the component is drawn quietly - see <see cref="Quiet"/>.
+        /// </summary>
+        public bool IsQuiet
+        {
+            get => InnerElement.classList.contains("tss-token-quiet");
+            set => InnerElement.UpdateClassIf(value, "tss-token-quiet");
+        }
+
+        /// <summary>
+        /// Draws the token as words rather than as a plate: no fill, no frame, the page's own lettering, and a small dot in
+        /// the tone's colour before it (none for a neutral one). For a status that stands beside what it is about, many
+        /// times on a page, where a filled badge each would shout over the content.
+        /// </summary>
+        public T Quiet(bool value = true)
+        {
+            IsQuiet = value;
+            return (T)this;
+        }
+
+        /// <summary>
         /// Sets the text of the component.
         /// </summary>
         public T SetText(string text)

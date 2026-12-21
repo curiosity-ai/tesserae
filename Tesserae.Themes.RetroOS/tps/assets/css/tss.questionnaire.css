@@ -76,3 +76,7 @@ body.tss-theme-retroos .tss-questionnaire-answered-badge {
     font-size: 15px;
     font-weight: var(--tss-font-weight-regular);
 }
+
+/* The recommended option and the ticked ones: a doubled ink frame, and ink with paper letters. */
+body.tss-theme-retroos .tss-questionnaire:not(.tss-questionnaire-answered) .tss-questionnaire-option-recommended { border-color: var(--tss-default-foreground-color); box-shadow: inset 0 0 0 1px var(--tss-default-foreground-color); }
+body.tss-theme-retroos .tss-questionnaire:not(.tss-questionnaire-answered) .tss-questionnaire-option-picked { background: var(--tss-default-foreground-color); color: var(--tss-default-background-color); }

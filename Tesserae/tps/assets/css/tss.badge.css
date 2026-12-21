@@ -150,3 +150,46 @@
 .tss-token.tss-token-clickable {
     cursor: pointer;
 }
+
+/* Quiet: the words alone, with a dot in the tone's colour. A theme gives its tokens a plate, capitals, a frame or a shadow
+   at weights of its own; a quiet token has none of them in any theme, so it is written above all of those (:not(#_)
+   weighs as much as an id and excludes nothing). */
+.tss-token.tss-token-quiet:not(#_) {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    text-shadow: none;
+    color: var(--tss-secondary-foreground-color);
+    font-family: inherit;
+    font-size: var(--tss-font-size-small);
+    font-weight: var(--tss-font-weight-regular);
+    font-variant: normal;
+    letter-spacing: normal;
+    text-transform: none;
+    outline: 0;
+}
+
+.tss-token.tss-token-quiet:is(.tss-token-primary, .tss-token-success, .tss-token-warning, .tss-token-danger, .tss-token-info):not(#_) {
+    color: var(--tss-default-foreground-color);
+}
+
+.tss-token.tss-token-quiet:is(.tss-token-primary, .tss-token-success, .tss-token-warning, .tss-token-danger, .tss-token-info):not(#_)::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--tss-token-quiet-dot);
+    /* Forced colours drop a background: the dot keeps an edge there. */
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+}
+
+.tss-token-quiet.tss-token-primary { --tss-token-quiet-dot: var(--tss-primary-background-color); }
+.tss-token-quiet.tss-token-success { --tss-token-quiet-dot: var(--tss-success-background-color); }
+.tss-token-quiet.tss-token-warning { --tss-token-quiet-dot: var(--tss-warning-background-color); }
+.tss-token-quiet.tss-token-danger  { --tss-token-quiet-dot: var(--tss-danger-background-color); }
+.tss-token-quiet.tss-token-info    { --tss-token-quiet-dot: var(--tss-link-color); }

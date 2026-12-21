@@ -197,6 +197,23 @@ namespace Tesserae
         }
     }
 
+    /// <summary>How a <see cref="ToolCall"/> stands.</summary>
+    [Transpose.Name("tss.ToolCallStatus")]
+    public enum ToolCallStatus
+    {
+        /// <summary>Nothing to say: the call is drawn plain.</summary>
+        None,
+
+        /// <summary>It runs: the toolkit's spinner takes the icon's place.</summary>
+        Running,
+
+        /// <summary>It ended well. Drawn plain, since that is what a call is expected to do.</summary>
+        Succeeded,
+
+        /// <summary>It failed: a warning sign takes the icon's place, and it and the name are drawn in the danger tone.</summary>
+        Failed
+    }
+
     /// <summary>
     /// Inline tool-call indicator that expands accordion-style to show the
     /// associated content. The content component is created lazily the first
@@ -329,8 +346,32 @@ namespace Tesserae
         public ToolCall SetIcon(UIcons icon)
         {
             _icon = icon;
+            if (Status == ToolCallStatus.Running || Status == ToolCallStatus.Failed) return this;
             ClearChildren(_iconContainer);
             _iconContainer.appendChild(I(icon));
+            return this;
+        }
+
+        /// <summary>Gets how the call stands.</summary>
+        public ToolCallStatus Status { get; private set; }
+
+        /// <summary>
+        /// Says how the call stands: a running one spins in the icon's place, a failed one has a warning sign there and the danger tone, and
+        /// a screen reader hears either. The icon set with <see cref="SetIcon"/> comes back once it ends.
+        /// </summary>
+        public ToolCall SetStatus(ToolCallStatus status)
+        {
+            Status = status;
+
+            InnerElement.UpdateClassIf(status == ToolCallStatus.Running, "tss-toolcall-running");
+            InnerElement.UpdateClassIf(status == ToolCallStatus.Failed, "tss-toolcall-failed");
+
+            ClearChildren(_iconContainer);
+            _iconContainer.appendChild(status == ToolCallStatus.Running ? Tesserae.Spinner.Ring() : I(status == ToolCallStatus.Failed ? UIcons.TriangleWarning : _icon));
+
+            _header.setAttribute("aria-label", status == ToolCallStatus.Running ? "Toggle tool call, running" : status == ToolCallStatus.Failed ? "Toggle tool call, failed" : "Toggle tool call");
+            _header.setAttribute("aria-busy", status == ToolCallStatus.Running ? "true" : "false");
+
             return this;
         }
 
