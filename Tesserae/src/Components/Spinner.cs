@@ -135,7 +135,7 @@ namespace Tesserae
             get
             {
                 var s = _container.classList.FirstOrDefault(x => x.StartsWith("tss-spinner-position-"));
-                if (s != null && Enum.TryParse(s, true, out LabelPosition result)) return result;
+                if (s != null && Enum.TryParse(s.Substring("tss-spinner-position-".Length), true, out LabelPosition result)) return result;
                 return LabelPosition.Right;
             }
             set
@@ -154,7 +154,7 @@ namespace Tesserae
             get
             {
                 var s = _container.classList.FirstOrDefault(x => x.StartsWith("tss-spinner-size-"));
-                if (s != null && Enum.TryParse(s, true, out CircleSize result)) return result;
+                if (s != null && Enum.TryParse(s.Substring("tss-spinner-size-".Length), true, out CircleSize result)) return result;
                 return CircleSize.Small;
             }
             set
