@@ -17,6 +17,12 @@ namespace Tesserae
         private readonly SettableObservable<T> _observable;
         private          IEqualityComparer<T>  _equalityComparer;
 
+        // The step's own name, since its index is all a screen reader has otherwise.
+        private void SpeakStep(int index)
+        {
+            if (index >= 0 && index < _steps.Length && _steps[index] != null) _slider.InnerElement.setAttribute("aria-valuetext", _steps[index].ToString());
+        }
+
         /// <summary>
         /// Initializes a new instance of the <see cref="StepsSlider{T}"/> class.
         /// </summary>
@@ -29,10 +35,13 @@ namespace Tesserae
             _equalityComparer = EqualityComparer<T>.Default;
             _observable       = new SettableObservable<T>(steps.Length > 0 ? steps[0] : default);
 
+            SpeakStep(0);
+
             // The wrapped Slider already publishes its int value via AsObservable(); project it
             // through _steps to surface T to subscribers / bindings.
             _slider.AsObservable().Subscribe(i =>
             {
+                SpeakStep(i);
                 if (i >= 0 && i < _steps.Length) _observable.Value = _steps[i];
             }, fireImmediately: false);
         }

@@ -62,6 +62,9 @@ namespace Tesserae
                 {
                     _label.classList.add("tss-disabled");
                 }
+
+                // The class only draws it: without the attribute Tab and Space still changed a disabled check box.
+                InnerElement.disabled = !value;
             }
         }
 

@@ -51,8 +51,14 @@ namespace Tesserae
             get => InnerElement.style.flexDirection == "row" ? ChoiceGroupOrientation.Horizontal : ChoiceGroupOrientation.Vertical;
             set
             {
-                if (value == ChoiceGroupOrientation.Horizontal) InnerElement.style.flexDirection = "row";
-                else InnerElement.style.flexDirection                                            = "column";
+                var isRow = value == ChoiceGroupOrientation.Horizontal;
+
+                InnerElement.style.flexDirection = isRow ? "row" : "column";
+
+                // In a row, options of different sizes share a centre line, and what does not fit goes on the next one.
+                InnerElement.style.alignItems = isRow ? "center" : "";
+                InnerElement.style.flexWrap   = isRow ? "wrap" : "";
+                _header.Render().style.alignSelf = isRow ? "center" : "baseline";
             }
         }
 
@@ -226,6 +232,9 @@ namespace Tesserae
                         {
                             _label.classList.add("tss-disabled");
                         }
+
+                        // The class only draws it: without the attribute the arrow keys still picked a disabled option.
+                        InnerElement.disabled = !value;
                     }
                 }
             }

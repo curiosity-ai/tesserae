@@ -89,6 +89,17 @@
             width: 8px;
         }
 
+/* The themes draw their own; without one the thumb is where the focus shows. */
+body:not(.tss-custom-theme) .tss-slider:focus-visible::-webkit-slider-thumb {
+    outline: 2px solid var(--tss-primary-border-color);
+    outline-offset: 2px;
+}
+
+body:not(.tss-custom-theme) .tss-slider:focus-visible::-moz-range-thumb {
+    outline: 2px solid var(--tss-primary-border-color);
+    outline-offset: 2px;
+}
+
 .tss-slider-fake-progress {
     border-radius: 4px 0px 0px 4px;
     background-color: var(--tss-slider-color);

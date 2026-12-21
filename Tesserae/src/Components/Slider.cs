@@ -79,6 +79,14 @@ namespace Tesserae
             _outerDiv = Div(Att("tss-slider-div"), _outerLabel);
         }
 
+        // The browser clamps the value into a new range, and the same value is another share of it.
+        private void OnRangeChanged()
+        {
+            InnerElement.setAttribute("aria-valuenow", Value.ToString());
+            if (_fakeDiv is object) UpdateFakeProgress();
+            _observable.Value = Value;
+        }
+
         private double UpdateFakeProgress()
         {
             double percent = ((double)(Value - Min) / (Max - Min)) * 100.0;
@@ -172,7 +180,12 @@ namespace Tesserae
         public int Min
         {
             get => int.Parse(InnerElement.min);
-            set => InnerElement.min = value.ToString();
+            set
+            {
+                InnerElement.min = value.ToString();
+                InnerElement.setAttribute("aria-valuemin", value.ToString());
+                OnRangeChanged();
+            }
         }
         /// <summary>
         /// Gets or sets the maximum value.
@@ -180,7 +193,12 @@ namespace Tesserae
         public int Max
         {
             get => int.Parse(InnerElement.max);
-            set => InnerElement.max = value.ToString();
+            set
+            {
+                InnerElement.max = value.ToString();
+                InnerElement.setAttribute("aria-valuemax", value.ToString());
+                OnRangeChanged();
+            }
         }
 
         /// <summary>
@@ -208,6 +226,9 @@ namespace Tesserae
                 {
                     InnerElement.classList.add("tss-disabled");
                 }
+
+                // The class only draws it: without the attribute the arrow keys still moved a disabled slider.
+                InnerElement.disabled = !value;
             }
         }
 

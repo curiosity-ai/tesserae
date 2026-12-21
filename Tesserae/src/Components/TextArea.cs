@@ -69,6 +69,8 @@ namespace Tesserae
                 {
                     InnerElement.classList.add("tss-disabled");
                 }
+
+                InnerElement.disabled = !value;
             }
         }
 
@@ -136,6 +138,8 @@ namespace Tesserae
                 {
                     _container.classList.remove("tss-invalid");
                 }
+
+                AccessibleName.SetInvalid(InnerElement, _errorSpan, value);
             }
         }
 
@@ -153,6 +157,8 @@ namespace Tesserae
                 {
                     _container.classList.remove("tss-required");
                 }
+
+                AccessibleName.SetRequired(InnerElement, value);
             }
         }
 
