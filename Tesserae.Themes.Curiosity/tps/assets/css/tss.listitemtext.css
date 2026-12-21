@@ -8,7 +8,7 @@
    ========================================================================== */
 
 body.tss-theme-curiosity .tss-listitemtext-icon {
-    border-radius: 0;
+    border-radius: var(--tss-border-radius-md);
 }
 
 body.tss-theme-curiosity :where(.tss-listitemtext-icon) {

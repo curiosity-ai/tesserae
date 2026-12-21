@@ -33,6 +33,11 @@ namespace Tesserae
         private readonly HTMLElement          _body;
         private readonly List<string>         _widths  = new List<string>();
         private readonly List<DataTableAlign> _aligns  = new List<DataTableAlign>();
+        private readonly List<string>         _titles  = new List<string>();
+        private          bool                 _stackWhenNarrow = true;
+
+        // As wide as this, a table that does not fit is still better scrolled than taken apart.
+        private const int StackBelow = 560;
 
         /// <summary>
         /// Initializes a new instance of this class.
@@ -43,6 +48,40 @@ namespace Tesserae
             _body   = Div(Att("tss-datatable-body", role: "rowgroup"));
 
             InnerElement = Div(Att("tss-datatable", role: "table"), _header, _body);
+
+            var resizeObserver = new ResizeObserver((entries, obs) => UpdateStacked());
+
+            DomObserver.WhenMounted(InnerElement, () =>
+            {
+                resizeObserver.observe(InnerElement);
+                UpdateStacked();
+                DomObserver.WhenRemoved(InnerElement, () => resizeObserver.unobserve(InnerElement));
+            });
+        }
+
+        /// <summary>
+        /// Whether the table is drawn as a list of rows on a narrow screen (the default) rather than scrolled
+        /// sideways: the first column becomes the row's title, the others a line each after their heading, and a last
+        /// column without a heading, which is where the actions are, sits at the end. It goes by the table's own width
+        /// and only when its columns do not fit, so one made to fit (<c>--tss-datatable-min-width</c>) stays a table.
+        /// </summary>
+        public DataTable StackWhenNarrow(bool value = true)
+        {
+            _stackWhenNarrow = value;
+            UpdateStacked();
+            return this;
+        }
+
+        private void UpdateStacked()
+        {
+            var width = InnerElement.clientWidth;
+
+            if (width <= 0 && _stackWhenNarrow) return; // Not laid out: nothing to go by yet
+
+            // The header keeps its minimum width while it is hidden, so it says what the columns need either way
+            if (!double.TryParse((window.getComputedStyle(_header).minWidth ?? "").Replace("px", ""), out var needed)) needed = 0;
+
+            InnerElement.UpdateClassIf(_stackWhenNarrow && width < needed && width < StackBelow, "tss-datatable-stacked");
         }
 
         /// <summary>
@@ -55,8 +94,9 @@ namespace Tesserae
         {
             _widths.Add(width is object ? width.ToString() : "minmax(0, 1fr)");
             _aligns.Add(align);
+            _titles.Add(title ?? string.Empty);
 
-            var cell = Div(Att("tss-datatable-cell tss-datatable-heading", role: "columnheader", text: title ?? string.Empty));
+            var cell = Div(Att("tss-datatable-cell tss-datatable-heading", role: string.IsNullOrEmpty(title) ? "cell" : "columnheader", text: title ?? string.Empty));
             ApplyAlign(cell, align);
             _header.appendChild(cell);
 
@@ -88,6 +128,10 @@ namespace Tesserae
             {
                 var cell = Div(Att("tss-datatable-cell", role: "cell"));
                 ApplyAlign(cell, i < _aligns.Count ? _aligns[i] : DataTableAlign.Start);
+
+                if (i > 0 && i < _titles.Count && _titles[i].Length > 0) cell.setAttribute("data-heading", _titles[i]);
+
+                cell.UpdateClassIf(cells[i] is null, "tss-datatable-cell-empty");
 
                 if (cells[i] is object)
                 {

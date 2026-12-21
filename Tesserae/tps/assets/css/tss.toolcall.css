@@ -62,6 +62,20 @@
     font-size: 12px;
 }
 
+.tss-toolcall-running > .tss-toolcall-header > .tss-toolcall-icon {
+    background: transparent;
+}
+
+.tss-toolcall-running > .tss-toolcall-header > .tss-toolcall-icon > .tss-spinner {
+    width: 14px;
+    height: 14px;
+}
+
+.tss-toolcall-failed > .tss-toolcall-header > .tss-toolcall-icon,
+.tss-toolcall-failed > .tss-toolcall-header > .tss-toolcall-text {
+    color: var(--tss-danger-background-color);
+}
+
 .tss-toolcall-text {
     flex: 1;
     overflow: hidden;

@@ -10,7 +10,7 @@
    ========================================================================== */
 
 body.tss-theme-curiosity .tss-questionnaire {
-    border-radius: 0;
+    border-radius: var(--tss-border-radius-lg);
     padding: 14px 16px;
 }
 
@@ -35,6 +35,11 @@ body.tss-theme-curiosity .tss-questionnaire-option:focus-visible {
     outline-offset: 2px;
 }
 
+/* A button like any other of the theme: a pill. */
+body.tss-theme-curiosity .tss-questionnaire-submit {
+    border-radius: var(--tss-border-radius-full);
+}
+
 body.tss-theme-curiosity .tss-questionnaire-answered .tss-questionnaire-option {
     opacity: .5;
 }
@@ -48,7 +53,7 @@ body.tss-theme-curiosity .tss-questionnaire-answered .tss-questionnaire-option.t
 }
 
 body.tss-theme-curiosity .tss-questionnaire-answered-badge {
-    border-radius: 0;
+    border-radius: var(--tss-border-radius-lg);
     background: var(--tss-default-background-hover-color);
     color: var(--tss-default-foreground-color);
     font-weight: var(--tss-font-weight-regular);

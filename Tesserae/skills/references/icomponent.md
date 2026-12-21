@@ -185,6 +185,7 @@ On validatable inputs: `.Validation(c => error-or-null)`, `.Error("msg")`,
   `wrap-a-javascript-library` for the teardown-and-re-arm recipe a component that
   owns a live instance needs.
 - `.ScrollIntoView()`.
+- `.DrawAttention()` — brings the component into view and draws a line around it that fades. For what a link or a search pointed at, not for decoration; nothing moves and the focus stays.
 - `.Do(Action<T>)` — run an arbitrary action on the component inside a chain.
 - `.Var(out T var)` — capture the component into a variable mid-chain.
 - `.ToToggle()` — wrap a `Button` as a `ToggleButton`.

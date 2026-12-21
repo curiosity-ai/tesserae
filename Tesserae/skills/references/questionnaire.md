@@ -24,6 +24,13 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - `.OnAnswered(Action<Questionnaire>)` — the user picked an option; read `.Answer` in the
   handler. **Not** raised by `SetAnswer`, so restoring a known answer never looks like the
   user answering again.
+- `.AllowOwnAnswer(string placeholder = "Your own answer")` — a field for an answer in the person's own
+  words, sent with Enter or the button beside it. With no options the question is a plain one.
+- `.Multiple(bool = true)` — several options may be ticked; the button sends them (with the own
+  words, if any). `.SubmitText(string)` renames that button ("Answer").
+- `.Recommended(string option)` — marks the option whoever asks would pick.
+- `.Picked` / `.OwnAnswer` — the options picked and the own words apart; `.Answer` joins them with ", ".
+- `.SetAnswer(IEnumerable<string> picked, string ownAnswer = null)` — restore several.
 - `.SetAnswer(string)` — put it in answered mode with that option chosen, for an answer
   that came back from the server or a reloaded transcript.
 - `.ClearAnswer()` — drop the answer and re-enable the buttons.
