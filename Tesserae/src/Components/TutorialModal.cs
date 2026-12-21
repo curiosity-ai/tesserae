@@ -69,6 +69,11 @@ namespace Tesserae
 
             _modal.StylingContainer.classList.add("tss-tutorial-modal");
 
+            // Its title is in the content, so the modal has no header to take a name from
+            var titleElement = _title.Render();
+            titleElement.id = "tss-tutorial-modal-title-" + Guid.NewGuid().ToString("N").Substring(0, 8);
+            _modal.StylingContainer.setAttribute("aria-labelledby", titleElement.id);
+
             Height(500.px());
             Width(800.px());
         }

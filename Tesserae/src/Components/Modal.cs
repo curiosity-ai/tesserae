@@ -111,8 +111,8 @@ namespace Tesserae
 
             _modalContent = Div(Att("tss-modal-content"));
             _modal = Div(Att("tss-modal", role: "dialog", styles: s => s.transform = "translate(0px,0px)"), _modalHeader, _modalContent, _modalFooter);
-            _modal.setAttribute("aria-modal", "true");
             _modalOverlay = Div(Att("tss-modal-overlay"));
+            KeepFocusOnPress(_modalOverlay);
             _contentHtml  = Div(Att("tss-modal-container"), _modalOverlay, _modal);
             IsNonBlocking = false; //blocking by default
 
@@ -122,18 +122,6 @@ namespace Tesserae
             InnerElement    = _modal;
             _modal.tabIndex = -1;
             AttachKeys();
-
-            // Look for [Esc] presses and hide the modal if one occurs - note that we don't know at this point whether this modal will have a close button (or be considered "light dismiss"-applicable, which is where clicking outside the modal can close the modal
-            // it - which is logic which we use here to decide whether the User must explicitly click the close button or if they can easily discard it via clicking away or hitting [Esc] <- 2020-05-01 DWR: Checking for light dismiss was Rafa's idea, we MIGHT also
-            // want to allow [Esc] support for modals with a close button that DON'T allow light dismiss in the future). So we'll hook up the key press now and then check the component's configuration if the event occurs. Also note that there is key PRESS event
-            // for [Esc] (unlike other buttons), only key DOWN and key UP and so we'll have to settle for using onKeyUp.
-            SubscribeKeyUp((_, e) =>
-            {
-                if ((e.keyCode == 27) && CanLightDismiss && WillShowCloseButton)
-                {
-                    Hide();
-                }
-            });
         }
 
         /// <summary>
@@ -374,6 +362,7 @@ namespace Tesserae
             set
             {
                 _contentHtml.UpdateClassIf(value, "tss-modal-modeless");
+                _modal.setAttribute("aria-modal", value ? "false" : "true");
 
                 // Modeless while open means the page behind may scroll again, and back the other way.
                 UpdatePageScrollLock();
@@ -392,6 +381,11 @@ namespace Tesserae
         {
             WillShowCloseButton = false;
             _modal.classList.add("tss-embedded");
+
+            // Part of the page now, not a dialog over it
+            _modal.setAttribute("role", "group");
+            _modal.removeAttribute("aria-modal");
+            NameDialog(_modal, _modalHeaderContents, _modalContent);
 
             // A perched avatar hangs above a floating modal, where nothing clips it. Embedded, the
             // modal is just a box in someone else's layout and whatever hosts it usually does clip,
@@ -562,7 +556,8 @@ namespace Tesserae
         {
             var tcs = new TaskCompletionSource<bool>();
 
-            OnHide((_) => tcs.SetResult(true));
+            // Only this showing's: the handler stays subscribed, and a modal shown again hides again
+            OnHide((_) => tcs.TrySetResult(true));
             Show();
 
             return tcs.Task;
@@ -623,6 +618,7 @@ namespace Tesserae
             _drawer.Content = Raw(_modal);
 
             RememberFocus(_modal);
+            NameSelf();
 
             _shownInDrawer = true;
             _drawer.Show();
@@ -648,11 +644,14 @@ namespace Tesserae
             _modal.style.transform = "translate(0px,0px)";
             if (AnimateOnShow) _modal.classList.add("tss-modal-animate");
             RememberFocus(_modal);
+            NameSelf();
             base.Show();
             _modal.focus(); // 2020-05-01 DWR: We need to put focus into the modal container in order to pick up keypresses
             _observable.Value = true;
             RaiseOnShow();
         }
+
+        private void NameSelf() => NameDialog(_modal, _modalHeaderContents, _modalContent, describe: _modal.classList.contains("tss-dialog"));
 
         /// <summary>
         /// Registers a callback invoked when the hide event fires.
@@ -740,10 +739,9 @@ namespace Tesserae
         {
             var trap = new FocusTrap(_contentHtml);
 
-            if (WillShowCloseButton)
-            {
-                trap.TrapEscape(() => OnCloseClick(null));
-            }
+            // Escape does what the close button does, so only while there is one to do it
+            trap.TrapEscape(() => OnCloseClick(null), () => WillShowCloseButton);
+
             return trap.Render();
         }
 

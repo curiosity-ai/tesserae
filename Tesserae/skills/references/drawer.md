@@ -27,6 +27,9 @@ scope with `using static Tesserae.UI;`.
 - `.Show()` / `.Hide(Action onHidden = null)` / `.OnHide(...)`; two-way bindable
   (`IBindableComponent<bool>`), like `Panel`.
 
+The sheet takes the focus as it opens, Tab stays inside it, Escape closes it whenever it can be dismissed at all, and the
+focus returns to what opened it.
+
 ## A Modal that becomes a drawer on mobile
 
 `Modal.DrawerOnMobile()` (see `modal.md`) shows the same modal inside a drawer while
