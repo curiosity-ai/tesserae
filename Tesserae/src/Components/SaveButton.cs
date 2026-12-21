@@ -23,6 +23,7 @@ namespace Tesserae
         private UIcons _iconSave = UIcons.Disk;
         private UIcons _iconSaveHover = UIcons.Disk;
         private State _state;
+        private string _message; // Of the current state, which hovering draws again
         private int _stateVersion;
         private bool _hovering;
         private bool _pendingPrimary = true;
@@ -61,7 +62,7 @@ namespace Tesserae
                 if (_state == State.PendingSave && !string.IsNullOrEmpty(_textSaveHover))
                 {
                     _hovering = true;
-                    SetState(_state);
+                    SetState(_state, _message);
                 }
             });
 
@@ -70,7 +71,7 @@ namespace Tesserae
                 if (_state == State.PendingSave)
                 {
                     _hovering = false;
-                    SetState(_state);
+                    SetState(_state, _message);
                 }
             });
 
@@ -103,7 +104,7 @@ namespace Tesserae
             _iconSave = saveIcon;
             _iconSaveHover = saveHoverIcon;
 
-            SetState(_state);
+            SetState(_state, _message);
 
             return this;
         }
@@ -114,7 +115,8 @@ namespace Tesserae
         public SaveButton SetState(State state, string message = null)
         {
             if (_state != state) _spinnerBox.classList.remove("tss-btn-spin-ring-done");
-            _state = state;
+            _state   = state;
+            _message = message;
             _stateVersion++;
             _sizerLabel.innerText = _textVerifying ?? "";
 
@@ -134,7 +136,7 @@ namespace Tesserae
                 case State.PendingSave:
                     _button.IsPrimary = _pendingPrimary;
                     icon = _hovering ? _iconSaveHover : _iconSave;
-                    text = _hovering ? _textSaveHover : _textSave;
+                    text = message ?? (_hovering ? _textSaveHover : _textSave);
                     break;
                 case State.Verifying:
                     _button.IsPrimary = true;
@@ -148,7 +150,7 @@ namespace Tesserae
                     break;
                 case State.Saved:
                     _button.IsSuccess = true;
-                    text = _textSaved;
+                    text = message ?? _textSaved;
                     break;
                 default:
                     _button.IsDanger = true;

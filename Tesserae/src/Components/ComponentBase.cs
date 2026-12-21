@@ -230,9 +230,12 @@ namespace Tesserae
                     UnsubscribeMouseOver((ComponentEventHandler<T, MouseEvent>)d);
                 }
 
-                foreach (Delegate d in _mouseOut.GetInvocationList())
+                if (_mouseOut is object)
                 {
-                    UnsubscribeMouseOut((ComponentEventHandler<T, MouseEvent>)d);
+                    foreach (Delegate d in _mouseOut.GetInvocationList())
+                    {
+                        UnsubscribeMouseOut((ComponentEventHandler<T, MouseEvent>)d);
+                    }
                 }
             }
 

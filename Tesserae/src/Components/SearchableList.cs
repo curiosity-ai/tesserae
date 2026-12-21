@@ -395,7 +395,9 @@ namespace Tesserae
             _virtualizedItemHeight = itemHeight;
             var container = _defered.Render();
             container.parentElement.addEventListener("scroll", (e) => RecomputeVisibleVirtualItems());
-            container.parentElement.addEventListener("resize", (e) => RecomputeVisibleVirtualItems());
+            // An element raises no resize event. Growing shows rows that were never drawn.
+            var sizes = new ResizeObserver((entries, obs) => RecomputeVisibleVirtualItems());
+            sizes.observe(container.parentElement);
             _defered.Refresh();
             RecomputeVisibleVirtualItems();
             return this;

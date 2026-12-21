@@ -124,7 +124,7 @@ namespace Tesserae
         /// Shows a progress bar filled to <paramref name="position"/> out of <paramref name="total"/>, in place of the spinner.
         /// The total has to be more than 0.
         /// </summary>
-        public ProgressModal Progress(int position, int total) => Progress(100f * position / total);
+        public ProgressModal Progress(int position, int total) => Progress(total > 0 ? 100f * position / total : 0f);
 
         /// <summary>
         /// Shows a progress bar with a moving band, in place of the spinner, for work whose length is not known.

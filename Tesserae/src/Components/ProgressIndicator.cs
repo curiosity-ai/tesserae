@@ -49,7 +49,7 @@ namespace Tesserae
         /// <summary>
         /// Fills the bar to <paramref name="position"/> out of <paramref name="total"/>. The total has to be more than 0.
         /// </summary>
-        public ProgressIndicator Progress(int position, int total) => Progress(100f * position / total);
+        public ProgressIndicator Progress(int position, int total) => Progress(total > 0 ? 100f * position / total : 0f);
 
         /// <summary>
         /// Fills the bar to a percentage from 0 to 100, not a fraction. Values outside that range are clamped.
