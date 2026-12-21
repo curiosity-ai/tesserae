@@ -39,7 +39,7 @@ namespace Tesserae.Tests.Samples
                         Avatar(initials: "MW").Size(AvatarSize.XLarge).Presence(AvatarPresence.Offline)),
                     SampleSubTitle("Compact"),
                     TextBlock("Compact() draws a 20px bubble with a presence dot in proportion, for an avatar inside a line of text, a list row or a chip. It wins over Size() while it is on. Avatar.InitialsFor(name) derives the initials from a name."),
-                    HStack().AlignItemsCenter().Children(
+                    HStack().AlignItemsCenter().Gap(4.px()).Wrap().Children(
                         Avatar(initials: Avatar.InitialsFor("Jordan Diaz")).Compact().Presence(AvatarPresence.Online),
                         TextBlock("Jordan Diaz").Small().ML(6).MR(16),
                         Avatar(initials: Avatar.InitialsFor("alex.smith@example.com")).Compact().Presence(AvatarPresence.Busy),

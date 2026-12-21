@@ -718,7 +718,7 @@ namespace Tesserae.Tests.Samples
 
         private static IComponent Swatch(string hex)
         {
-            return Raw(Div(Att("", styles: s =>
+            return Raw(Div(Att("", role: "img", styles: s =>
             {
                 s.width           = "18px";
                 s.height          = "18px";
