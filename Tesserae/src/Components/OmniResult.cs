@@ -412,8 +412,9 @@ namespace Tesserae
 
             var isEmpty = string.IsNullOrEmpty(id);
 
-            _idText.textContent      = isEmpty ? string.Empty : id;
-            _idContainer.style.display = isEmpty ? "none" : "";
+            var idText = isEmpty ? string.Empty : id;
+            if (_idText.textContent != idText) _idText.textContent = idText;
+            SetStyle(_idContainer, "display", isEmpty ? "none" : "");
 
             return this;
         }

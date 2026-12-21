@@ -173,7 +173,7 @@ namespace Tesserae
                     // message for good. It is armed again instead, for whenever the element does land.
                     if (!element.IsMounted())
                     {
-                        element.setAttribute(MountAttr, "");
+                        if (!element.hasAttribute(MountAttr)) element.setAttribute(MountAttr, "");
                         _elementsToTrackMountingOf.Add(entry);
 
                         //The observer stopped when the lists drained a moment ago, before this ran.
@@ -305,7 +305,7 @@ namespace Tesserae
                 return;
             }
 
-            target.setAttribute(MountAttr, "");
+            if (!target.hasAttribute(MountAttr)) target.setAttribute(MountAttr, "");
             _elementsToTrackMountingOf.Add(new ElementAndCallback(target, callback, "__tssMountCBs"));
             StartObservingIfNeeded();
         }
@@ -341,7 +341,7 @@ namespace Tesserae
                 return;
             }
 
-            target.setAttribute(UnmountAttr, "");
+            if (!target.hasAttribute(UnmountAttr)) target.setAttribute(UnmountAttr, "");
             _elementsToTrackRemovalOf.Add(new ElementAndCallback(target, callback, "__tssUnmountCBs"));
             StartObservingIfNeeded();
         }
