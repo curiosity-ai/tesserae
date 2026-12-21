@@ -26,7 +26,10 @@ namespace Tesserae
 
         private Func<double, string> _formatter = FormatCompact;
         private double               _max       = double.NaN;
-        private string               _color     = "var(--tss-primary-background-color)";
+        //The first chart series, as in every other chart: a theme whose primary is a surface (RetroOS) drew bars that could not be seen.
+        private const string DefaultColor = "var(--tss-chart-series-1, var(--tss-primary-background-color))";
+
+        private string               _color     = DefaultColor;
         private string               _thickness = "6px";
 
         /// <summary>
@@ -88,7 +91,7 @@ namespace Tesserae
         /// <summary>Sets the color of the bars that have none of their own. Any CSS color or theme variable.</summary>
         public BarList Color(string color)
         {
-            _color = string.IsNullOrEmpty(color) ? "var(--tss-primary-background-color)" : color;
+            _color = string.IsNullOrEmpty(color) ? DefaultColor : color;
             Redraw();
 
             return this;
