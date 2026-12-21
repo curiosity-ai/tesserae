@@ -39,7 +39,7 @@ namespace Tesserae
         // gets that back rather than having it cleared.
         private static string _bodyOverflowBeforeLock;
 
-        // Set on the element of every layer: closes it for a navigation, or answers false when it is to stay.
+        // Set on the element of every layer: answers false when it is to stay open, and closes it when passed true.
         private const string CloseProperty = "tssCloseLayer";
 
         /// <summary>
@@ -57,7 +57,7 @@ namespace Tesserae
         /// </summary>
         public static bool CloseOnNavigation { get; set; }
 
-        internal static void SetClose(HTMLElement element, Func<bool> close)
+        internal static void SetClose(HTMLElement element, Func<bool, bool> close)
         {
             if (element is object) element[CloseProperty] = close;
         }
@@ -78,7 +78,10 @@ namespace Tesserae
         /// <summary>
         /// Closes one of <see cref="Blocking"/>. False when it is already closed, or is one that stays open.
         /// </summary>
-        internal static bool TryClose(HTMLElement element) => element.classList.contains(PageScrollLockClass) && element[CloseProperty].As<Func<bool>>()();
+        internal static bool TryClose(HTMLElement element) => element.classList.contains(PageScrollLockClass) && element[CloseProperty].As<Func<bool, bool>>()(true);
+
+        /// <summary>Whether <see cref="TryClose"/> would close it, without closing it.</summary>
+        internal static bool CanClose(HTMLElement element) => element.classList.contains(PageScrollLockClass) && element[CloseProperty].As<Func<bool, bool>>()(false);
 
         /// <summary>
         /// Returns the z-index that puts a new layer above every open one, and lifts pinned elements above it. Assign the result

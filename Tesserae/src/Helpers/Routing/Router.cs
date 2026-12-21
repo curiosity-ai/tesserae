@@ -84,6 +84,10 @@ namespace Tesserae
         // The page asked for the entry it is on, after Back closed a layer rather than leave it.
         private static bool _returning;
 
+        // What Back is to close. It is closed only once the entry it was opened on is back: what runs as it closes may
+        // rewrite the URL (a page that keeps its state there), and must not rewrite the entry Back had moved to.
+        private static HTMLElement _closeOnReturn;
+
         /// <summary>
         /// Marks the entry on screen, and answers how far it is from the one that was there before: negative after
         /// Back, positive after Forward, 0 for a new entry or the same one.
@@ -698,9 +702,10 @@ namespace Tesserae
         /// </summary>
         private static bool CloseTopmostInstead(int moved, HTMLElement[] blocking)
         {
-            if (moved >= 0 || blocking.Length == 0 || UnsavedChangesGuard.HasUnsaved || !Layers.TryClose(blocking[0])) return false;
+            if (moved >= 0 || blocking.Length == 0 || UnsavedChangesGuard.HasUnsaved || !Layers.CanClose(blocking[0])) return false;
 
-            _returning = true;
+            _returning     = true;
+            _closeOnReturn = blocking[0];
             window.history.go(-moved);
             return true;
         }
@@ -716,6 +721,11 @@ namespace Tesserae
             if (_returning)
             {
                 _returning = false;
+
+                var layer = _closeOnReturn;
+                _closeOnReturn = null;
+
+                if (layer is object) Layers.TryClose(layer);
                 return;
             }
 
