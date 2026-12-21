@@ -63,6 +63,14 @@ remembers whatever the application had on the body and restores exactly that onc
 layer has gone, so several overlays can be open at once, in any closing order, and an app shell
 that declares "the body never scrolls" keeps that declaration.
 
+## Back and links
+
+`Layers.CloseOnNavigation = true;`, set once before `Router.Initialize()`, makes the browser's Back close the topmost
+open `Modal`, `Dialog`, `Panel` or `Drawer` and stay on the page, and a link to another route close all of them. It is
+off by default. A surface the user cannot dismiss and a non-blocking one stay open, as does one that called
+`.KeepOnNavigation()`; an editor `UnsavedChangesGuard` tracks is asked about first. Leave it off where an open modal is
+itself a route.
+
 ## Related
 
 - Modal — `modal.md`

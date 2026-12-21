@@ -5,6 +5,6 @@
    ========================================================================== */
 
 body.tss-theme-curiosity .tss-sectionstack-card {
-    border-radius: 0;
+    border-radius: var(--tss-border-radius-lg);
     box-shadow: 0 0 0 1px var(--tss-default-border-color);
 }

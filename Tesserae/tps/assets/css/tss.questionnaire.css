@@ -75,3 +75,57 @@
     white-space: pre-wrap;
     word-break: break-word;
 }
+
+/* The option whoever asks would pick, and the ones ticked so far where several may be. */
+.tss-questionnaire:not(.tss-questionnaire-answered) .tss-questionnaire-option-recommended {
+    border-color: var(--tss-primary-background-color);
+    font-weight: var(--tss-font-weight-semibold, 600);
+}
+
+.tss-questionnaire:not(.tss-questionnaire-answered) .tss-questionnaire-option-picked {
+    background: var(--tss-primary-background-color);
+    border-color: var(--tss-primary-border-color);
+    color: var(--tss-primary-foreground-color);
+}
+
+.tss-questionnaire-own {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.tss-questionnaire-input {
+    flex: 1 1 160px;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 6px 12px;
+    border: 1px solid var(--tss-default-border-color);
+    border-radius: var(--tss-border-radius-md);
+    background: var(--tss-default-background-color);
+    color: var(--tss-default-foreground-color);
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.tss-questionnaire-submit {
+    padding: 6px 14px;
+    border: 1px solid var(--tss-primary-border-color);
+    border-radius: var(--tss-border-radius-md);
+    background: var(--tss-primary-background-color);
+    color: var(--tss-primary-foreground-color);
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.tss-questionnaire-submit:disabled {
+    cursor: default;
+    opacity: 0.5;
+}
+
+.tss-questionnaire-input:focus-visible,
+.tss-questionnaire-submit:focus-visible,
+.tss-questionnaire-option:focus-visible {
+    outline: 2px solid var(--tss-primary-background-color);
+    outline-offset: 2px;
+}

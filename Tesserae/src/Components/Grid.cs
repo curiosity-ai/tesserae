@@ -131,6 +131,9 @@ namespace Tesserae
         /// </summary>
         public void Add(IComponent component)
         {
+            // A null is a part left out, as in Stack.Add.
+            if (component is null) return;
+
             _grid.appendChild(GetItem(component, true));
         }
 

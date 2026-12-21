@@ -1,7 +1,9 @@
-﻿using System;
+﻿using TNT;
+using System;
 using System.Collections.Generic;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -212,6 +214,23 @@ namespace Tesserae
         }
     }
 
+    /// <summary>How a <see cref="ToolCall"/> stands.</summary>
+    [Transpose.Name("tss.ToolCallStatus")]
+    public enum ToolCallStatus
+    {
+        /// <summary>Nothing to say: the call is drawn plain.</summary>
+        None,
+
+        /// <summary>It runs: the toolkit's spinner takes the icon's place.</summary>
+        Running,
+
+        /// <summary>It ended well. Drawn plain, since that is what a call is expected to do.</summary>
+        Succeeded,
+
+        /// <summary>It failed: a warning sign takes the icon's place, and it and the name are drawn in the danger tone.</summary>
+        Failed
+    }
+
     /// <summary>
     /// Inline tool-call indicator that expands accordion-style to show the
     /// associated content. The content component is created lazily the first
@@ -349,8 +368,52 @@ namespace Tesserae
         public ToolCall SetIcon(UIcons icon)
         {
             _icon = icon;
+            if (Status == ToolCallStatus.Running || Status == ToolCallStatus.Failed) return this;
             ClearChildren(_iconContainer);
             _iconContainer.appendChild(I(icon));
+            return this;
+        }
+
+        private static int _nextStatusId;
+
+        /// <summary>Gets how the call stands.</summary>
+        public ToolCallStatus Status { get; private set; }
+
+        /// <summary>
+        /// Says how the call stands: a running one spins in the icon's place, a failed one has a warning sign there and the danger tone, and
+        /// a screen reader hears either. The icon set with <see cref="SetIcon"/> comes back once it ends.
+        /// </summary>
+        public ToolCall SetStatus(ToolCallStatus status)
+        {
+            Status = status;
+
+            InnerElement.UpdateClassIf(status == ToolCallStatus.Running, "tss-toolcall-running");
+            InnerElement.UpdateClassIf(status == ToolCallStatus.Failed, "tss-toolcall-failed");
+
+            ClearChildren(_iconContainer);
+            _iconContainer.appendChild(status == ToolCallStatus.Running ? Tesserae.Spinner.Ring() : I(status == ToolCallStatus.Failed ? UIcons.TriangleWarning : _icon));
+
+            // Said beside the name rather than in it: the name is what the call is found by, and the header, which holds
+            // the actions too, is not a control.
+            var said = status == ToolCallStatus.Running ? "Running".t() : status == ToolCallStatus.Failed ? "Failed".t() : null;
+
+            if (said is object)
+            {
+                if (string.IsNullOrEmpty(_iconContainer.id)) _iconContainer.id = "tss-toolcall-status-" + (++_nextStatusId);
+
+                _iconContainer.setAttribute("role", "img");
+                _iconContainer.setAttribute("aria-label", said);
+                _textContainer.setAttribute("aria-describedby", _iconContainer.id);
+            }
+            else
+            {
+                _iconContainer.removeAttribute("role");
+                _iconContainer.removeAttribute("aria-label");
+                _textContainer.removeAttribute("aria-describedby");
+            }
+
+            _header.setAttribute("aria-busy", status == ToolCallStatus.Running ? "true" : "false");
+
             return this;
         }
 

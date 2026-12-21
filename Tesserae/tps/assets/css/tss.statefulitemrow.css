@@ -162,3 +162,84 @@
     flex: 0 1 auto;
     min-width: 0;
 }
+
+.tss-statefulitemrow-interactive:focus-visible {
+    outline: 2px solid var(--tss-primary-background-color);
+    outline-offset: -2px;
+}
+
+/* Read and unread -------------------------------------------------------------------------------- */
+
+.tss-statefulitemrow-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.tss-statefulitemrow-unread > .tss-statefulitemrow-dot {
+    background: var(--tss-primary-background-color);
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+}
+
+.tss-statefulitemrow-tracked:not(.tss-statefulitemrow-unread) .tss-statefulitemrow-title {
+    font-weight: var(--tss-font-weight-regular);
+}
+
+/* Menu ------------------------------------------------------------------------------------------- */
+
+.tss-statefulitemrow-hasmenu {
+    position: relative;
+}
+
+/* Over the trailing content rather than beside it: the row keeps its width, and says one thing at a time. */
+.tss-statefulitemrow-menu {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--tss-border-radius-sm);
+    background: transparent;
+    color: var(--tss-default-foreground-color);
+    cursor: pointer;
+    opacity: 0;
+}
+
+.tss-statefulitemrow-menu:hover {
+    background: var(--tss-default-background-hover-color);
+}
+
+.tss-statefulitemrow-menu:focus-visible {
+    outline: 2px solid var(--tss-primary-background-color);
+    outline-offset: 1px;
+}
+
+@media (hover: hover) {
+    .tss-statefulitemrow-hasmenu:hover .tss-statefulitemrow-menu,
+    .tss-statefulitemrow-hasmenu:focus-within .tss-statefulitemrow-menu {
+        opacity: 1;
+    }
+
+    .tss-statefulitemrow-hasmenu:hover .tss-statefulitemrow-trailing,
+    .tss-statefulitemrow-hasmenu:focus-within .tss-statefulitemrow-trailing {
+        visibility: hidden;
+    }
+}
+
+/* No hover to reveal it with: the menu stands beside the trailing content. */
+@media (hover: none) {
+    .tss-statefulitemrow-menu {
+        position: static;
+        flex: none;
+        transform: none;
+        opacity: 1;
+    }
+}

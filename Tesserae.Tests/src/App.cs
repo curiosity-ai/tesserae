@@ -499,6 +499,7 @@ namespace Tesserae.Tests
                 sidebar.ShowContent();
             });
 
+            Layers.CloseOnNavigation = true; // Back closes an open modal, and following a link does not leave it over the next page
             Router.Initialize();
             Router.Refresh(onDone: Router.ForceMatchCurrent); // We need to forcibly match the route at first loading since we want the just-registered routes to be matched against the current URL without us *changing* that URL
         }

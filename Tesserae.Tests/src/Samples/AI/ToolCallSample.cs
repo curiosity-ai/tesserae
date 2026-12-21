@@ -120,6 +120,12 @@ namespace Tesserae.Tests.Samples
                            .AddSecondaryAction("Retry", () => Toast().Information("Retrying..."), UIcons.Refresh)
                            .AddSecondaryAction("Copy output", () => Toast().Information("Copied")),
 
+                        SampleSubTitle("How a call stands"),
+                        VStack().WS().Children(
+                            ToolCall(UIcons.Terminal, "dotnet build", () => TextBlock("Restoring packages...")).SetStatus(ToolCallStatus.Running),
+                            ToolCall(UIcons.Terminal, "dotnet test", () => TextBlock("12 passed")).SetStatus(ToolCallStatus.Succeeded),
+                            ToolCall(UIcons.Terminal, "npm run lint", () => TextBlock("3 problems")).SetStatus(ToolCallStatus.Failed)),
+
                         SampleSubTitle("Live progress while a call runs"),
                         TextBlock("A ToolCall can carry a LiveProgress line on its header row: SetProgress writes into the line already on screen, so a stream of updates never re-renders the call and never replays an animation. Hovering the line shows its full text; expanding the call still opens the content full width underneath."),
                         _runningCall,
