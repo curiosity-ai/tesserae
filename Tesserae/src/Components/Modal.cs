@@ -838,7 +838,7 @@ namespace Tesserae
                 catch
                 {
                     var m = regexShort.Match(translation);
-                    return new TranslationPoint(double.Parse(m.Groups[1].Value), double.Parse(m.Groups[1].Value));
+                    return new TranslationPoint(double.Parse(m.Groups[1].Value)); // translate(x) leaves y at 0
                 }
             }
 
