@@ -270,7 +270,7 @@ namespace Tesserae
 
             var title     = TextBlock(item.Title ?? string.Empty).SemiBold().Small();
             var message   = TextBlock(item.Message ?? string.Empty).Small().Foreground(Theme.Secondary.Foreground);
-            var timeText  = TextBlock(FormatTime(item.Timestamp)).XSmall().Foreground(Theme.Secondary.Foreground);
+            var timeText  = RelativeTime(new DateTimeOffset(item.Timestamp)).Formatter(_ => FormatTime(item.Timestamp)).XSmall().Secondary();
 
             var card = Card(
                 VStack().WS().Gap(4.px()).Children(
@@ -324,9 +324,9 @@ namespace Tesserae
         private static string FormatTime(DateTime dt)
         {
             var diff = DateTime.Now - dt;
-            if (diff.TotalMinutes < 1)  return "just now";
-            if (diff.TotalHours   < 1)  return $"{(int)diff.TotalMinutes}m ago";
-            if (diff.TotalDays    < 1)  return $"{(int)diff.TotalHours}h ago";
+            if (diff.TotalMinutes < 1)  return "just now".t();
+            if (diff.TotalHours   < 1)  return t($"{(int)diff.TotalMinutes}m ago");
+            if (diff.TotalDays    < 1)  return t($"{(int)diff.TotalHours}h ago");
             return dt.ToString("MMM d");
         }
     }
