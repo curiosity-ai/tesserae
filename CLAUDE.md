@@ -603,9 +603,10 @@ mutation and recalculate style. In code that runs per pointer move or per item i
   is built the first time and kept, with its state applied by one subscription made once, not per render.
   `SidebarNav` used to build both forms anew, through a `DeferSync` with a spinner, on every open and close
   of the rail, and applied its state twice per render; `SidebarButton` and `SidebarIdentityRow` removed their
-  rail tooltips and set them again on every close. A tooltip on a kept element is set once: `Tooltip(...)` re-arms itself when the element
-  leaves the page, and called again before the first hover it replaces the waiting handler rather than
-  queueing one more.
+  rail tooltips and set them again on every close, and a group's arrow set a new tooltip on every toggle. A
+  tooltip on a kept element is set once: `Tooltip(...)` re-arms itself when the element leaves the page, and
+  called again before the first hover it replaces the waiting handler rather than queueing one more. A tooltip
+  whose text follows a state is a `TextBlock` passed to `Tooltip(IComponent)` once, with its text changed in place.
 
 `Tesserae.Bench/playwright/dom-writes.js` is the gate: it fails on a no-op write or a window/document
 listener left behind. Add a scenario when you make a component interactive.
