@@ -20,6 +20,8 @@ A visual node-based editor. Define node types with typed input/output interfaces
 - `.GetState()` / `.GetJsonState(bool formated = false)` / `.SetState(json or NodeViewGraphState)` — persistence.
 - `NodeView.State()` — a `StateBuilder` to construct graphs programmatically.
 
+In a view narrower than 640px the node palette is closed behind a `+` button, and a tap on an entry adds the node in the middle of the view. In a wider one an entry is dragged in, or added with Enter.
+
 Interface builders (`NodeView.Interfaces`): `TextInterface`, `TextInputInterface`, `IntegerInterface`, `NumberInterface`, `CheckboxInterface`, `SelectInterface`, `SliderInterface`, `ButtonInterface`, `PortInterface(name, allowMultipleConnections = false)` (a bare port: its name, no control).
 
 ## Live graphs (a viewer the program draws)

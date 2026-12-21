@@ -91,7 +91,8 @@ a picker), `IsLoaded`, `Stylesheets`, and `OnActivated()` / `OnDeactivated()` ho
 3. CSS files named after the Tesserae stylesheet they restyle (`tss.button.css`,
    `tss.dropdown.css`, …) plus a `tss.common.css` that redefines the `--tss-*`
    variables. A few things a component would otherwise write inline read a variable a theme can
-   set instead: chart series without an explicit colour (`--tss-chart-series-1` … `-8`),
+   set instead: chart series without an explicit colour (`--tss-chart-series-1` … `-8`), chart gridlines (`--tss-chart-grid-color`; the lines also carry
+   `.tss-chart-grid`),
    MarkHighlighter matches (`--tss-mark-color` / `--tss-mark-text-color`, the system Mark
    colours when unset) and the focused one (`--tss-mark-focus-color`), and an initials-only
    Avatar, which is drawn by `.tss-avatar.tss-avatar-generated` from `--tss-avatar-hue`.

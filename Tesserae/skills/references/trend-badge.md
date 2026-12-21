@@ -21,6 +21,8 @@ the change and which way is better. Bring factories into scope with `using stati
 - `.Sentiment(TrendSentiment)` / `.Good()` / `.Bad()` / `.Neutral()` — the colour.
 - `.SetText(string)` — change the text.
 
+The arrow is read out as its direction, so the text needs no sign.
+
 ## Example
 
 ```csharp
@@ -34,5 +36,5 @@ TrendBadge("0.8pp", TrendDirection.Up).Neutral();                     // context
 ## Related
 
 - DataTable — `data-table.md`
-- Metric (`.Change(...)` takes a TrendBadge) — `metric.md`
+- Metric (`.Change(change, text)` draws one) — `metric.md`
 - Sparkline — `sparkline.md`
