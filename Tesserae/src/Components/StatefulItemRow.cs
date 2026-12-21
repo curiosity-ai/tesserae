@@ -1,3 +1,4 @@
+using System;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 
@@ -58,6 +59,7 @@ namespace Tesserae
         private readonly HTMLElement _trailingContainer;
 
         private RowTone _tone = RowTone.None;
+        private bool    _isPressable;
 
         /// <summary>
         /// Initializes a new instance of this class, with the given leading visual - which may be left out
@@ -79,6 +81,19 @@ namespace Tesserae
 
             AttachClick();
             AttachContextMenu();
+
+            InnerElement.addEventListener("keydown", e =>
+            {
+                var keyboardEvent = e.As<KeyboardEvent>();
+
+                // A key pressed on something inside the row is that control's own.
+                if (!_isPressable || keyboardEvent.target != InnerElement) return;
+
+                if (keyboardEvent.key != "Enter" && keyboardEvent.key != " ") return;
+
+                StopEvent(keyboardEvent);
+                InnerElement.click();
+            });
         }
 
         /// <summary>
@@ -171,6 +186,8 @@ namespace Tesserae
 
             _trailingContainer.style.display = _trailingContainer.childElementCount == 0 ? "none" : "";
 
+            UpdateRole();
+
             return this;
         }
 
@@ -240,6 +257,42 @@ namespace Tesserae
             InnerElement.UpdateClassIf(value, "tss-statefulitemrow-interactive");
             return this;
         }
+
+        /// <summary>
+        /// Registers a callback invoked when the row is clicked, or when Enter or Space is pressed while it has focus.
+        /// The row becomes a tab stop and shows that it can be clicked, as <see cref="Interactive"/> does.
+        /// </summary>
+        public override StatefulItemRow OnClick(ComponentEventHandler<StatefulItemRow, MouseEvent> onClick, bool clearPrevious = true)
+        {
+            base.OnClick(onClick, clearPrevious);
+
+            _isPressable          = true;
+            InnerElement.tabIndex = 0;
+
+            UpdateRole();
+
+            return Interactive();
+        }
+
+        // A button may hold no controls, so a row with some at its end is a group named after its title.
+        private void UpdateRole()
+        {
+            if (!_isPressable) return;
+
+            if (_trailingContainer.childElementCount == 0)
+            {
+                InnerElement.setAttribute("role", "button");
+                InnerElement.removeAttribute("aria-labelledby");
+                return;
+            }
+
+            if (string.IsNullOrEmpty(_title.id)) _title.id = "tss-statefulitemrow-title-" + (++_nextTitleId);
+
+            InnerElement.setAttribute("role", "group");
+            InnerElement.setAttribute("aria-labelledby", _title.id);
+        }
+
+        private static int _nextTitleId;
 
         /// <summary>Runs the given action when the row is clicked.</summary>
         public StatefulItemRow OnClick(System.Action action) => OnClick((_, __) => action());
