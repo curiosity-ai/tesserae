@@ -1215,7 +1215,9 @@ namespace Tesserae
 
         /// <summary>
         /// Allows the user to zoom the X axis with the wheel, pan it by dragging, and reset to the full data
-        /// range by double-clicking. From the keyboard, + and - zoom, 0 resets and Shift with an arrow pans.
+        /// range by double-clicking. From the keyboard, + and - zoom, 0 resets and Shift with an arrow pans. On a
+        /// touch screen two fingers zoom, one moving sideways pans and a double tap resets; one moving up or down
+        /// scrolls the page as it does anywhere else.
         /// Only meaningful on a continuous X scale.
         /// <para>
         /// The wheel zooms only while Ctrl (Cmd on a Mac) is held; a plain wheel is left to whatever is
@@ -1714,6 +1716,7 @@ namespace Tesserae
             _svg.appendChild(_overlay);
 
             if (_zoomable || _showSpikes) EnsureInteractions();
+            _container.UpdateClassIf(IsZoomable, "tss-chart-zoomable");
         }
 
         // Zoom clips a series to the plot rectangle; without it a panned line draws over the axis labels.
@@ -2416,6 +2419,8 @@ namespace Tesserae
                 ResetXRange();
             }));
 
+            AttachTouch();
+
             _svg.addEventListener("mousemove", (Action<Event>)(e =>
             {
                 if (!_showSpikes) return;
@@ -2542,6 +2547,152 @@ namespace Tesserae
             document.body.addEventListener("mousemove", onMove);
             document.body.addEventListener("mouseup", onUp);
         }
+
+        // ---------- Touch ----------
+
+        private const double TAP_DISTANCE    = 24;
+        private const double DOUBLE_TAP_MS   = 350;
+        private const double PINCH_MIN_REACH = 24; // fingers closer than this turn a wobble into a leap
+
+        private readonly Dictionary<int, double[]> _touches = new Dictionary<int, double[]>();
+
+        // The gesture under way: the X values that were under the fingers when it (or the finger before last) began.
+        private double _touchStartX;
+        private double _touchStartReach;
+        private double _touchStartSpan;
+        private double _touchAnchor;
+        private bool   _touchMoved;
+        private bool   _touchDown;
+        private double _lastTapAt;
+        private double _lastTapX;
+        private double _lastTapY;
+
+        //One finger moves the plot sideways, two zoom it. A finger going up or down is the page's: "touch-action: pan-y" has
+        //the browser take it, which reaches this as a pointercancel.
+        private void AttachTouch()
+        {
+            _svg.addEventListener("pointerdown",   (Action<Event>)(e => OnTouch(e, OnTouchDown)));
+            _svg.addEventListener("pointermove",   (Action<Event>)(e => OnTouch(e, OnTouchMove)));
+            _svg.addEventListener("pointerup",     (Action<Event>)(e => OnTouch(e, OnTouchUp)));
+            _svg.addEventListener("pointercancel", (Action<Event>)(e => OnTouch(e, OnTouchCancel)));
+
+            //"pan-y" still lets two fingers scroll the page, which would end a pinch made upright
+            _svg.addEventListener("touchstart", (Action<Event>)(e =>
+            {
+                if (IsZoomable && e.cancelable && Script.Write<int>("{0}.touches.length", e) > 1) e.preventDefault();
+            }), new AddEventListenerOptions { passive = false });
+        }
+
+        private bool IsZoomable => _zoomable && _continuousX;
+
+        private void OnTouch(Event e, Action<int, double, double> handler)
+        {
+            if (Script.Write<string>("{0}.pointerType", e) != "touch") return;
+
+            var id = Script.Write<int>("{0}.pointerId", e);
+            var me = e.As<MouseEvent>();
+            handler(id, me.clientX, me.clientY);
+        }
+
+        private void OnTouchDown(int id, double x, double y)
+        {
+            if (!IsZoomable || _touches.Count >= 2) return;
+
+            //On the drawing itself: the mark under the finger is replaced by the first frame of the gesture
+            Script.Write("try { {0}.setPointerCapture({1}); } catch (_) { }", _svg, id);
+
+            if (_touches.Count == 0)
+            {
+                _touchMoved = false;
+                _touchDown  = true;
+            }
+            else
+            {
+                _touchDown = false; // two fingers are not a tap
+            }
+
+            _touches[id] = new[] { x, y };
+            BeginTouchStep();
+        }
+
+        private void OnTouchMove(int id, double x, double y)
+        {
+            if (!_touches.TryGetValue(id, out var touch)) return;
+
+            touch[0] = x;
+            touch[1] = y;
+
+            var (middle, reach) = TouchShape();
+
+            //A finger that has not left its spot is a tap, and a tap is for the tooltip
+            if (!_touchMoved && _touches.Count == 1 && Math.Abs(middle - _touchStartX) < 4) return;
+
+            var span = _touches.Count == 2 ? ClampXSpan(_touchStartSpan * _touchStartReach / reach) : _touchStartSpan;
+            if (span <= 0) return;
+
+            _touchMoved = true;
+
+            var min = _touchAnchor - span * PlotShareAt(middle);
+            XRange(min, min + span);
+        }
+
+        private void OnTouchUp(int id, double x, double y)
+        {
+            if (!_touches.Remove(id)) return;
+
+            if (_touches.Count > 0)
+            {
+                BeginTouchStep(); // the finger that stayed goes on panning from where it is
+                return;
+            }
+
+            if (_touchMoved)
+            {
+                RaiseRangeChanged(isAutoRange: false);
+                return;
+            }
+
+            if (!_touchDown) return;
+
+            var now   = Script.Write<double>("performance.now()");
+            var again = now - _lastTapAt < DOUBLE_TAP_MS && Math.Abs(x - _lastTapX) < TAP_DISTANCE && Math.Abs(y - _lastTapY) < TAP_DISTANCE;
+
+            _lastTapAt = again ? 0 : now;
+            _lastTapX  = x;
+            _lastTapY  = y;
+
+            if (again && _hasExplicitRange) ResetXRange();
+        }
+
+        private void OnTouchCancel(int id, double x, double y)
+        {
+            if (!_touches.Remove(id) || _touches.Count > 0) return;
+            if (_touchMoved) RaiseRangeChanged(isAutoRange: false);
+        }
+
+        private void BeginTouchStep()
+        {
+            var (middle, reach) = TouchShape();
+
+            _touchStartX     = middle;
+            _touchStartReach = reach;
+            _touchStartSpan  = _viewXMax - _viewXMin;
+            _touchAnchor     = _viewXMin + _touchStartSpan * PlotShareAt(middle);
+        }
+
+        // The middle of the fingers along X, and how far apart they are in any direction.
+        private (double Middle, double Reach) TouchShape()
+        {
+            var points = _touches.Values.ToArray();
+            if (points.Length < 2) return (points[0][0], PINCH_MIN_REACH);
+
+            var dx = points[0][0] - points[1][0];
+            var dy = points[0][1] - points[1][1];
+            return ((points[0][0] + points[1][0]) / 2, Math.Max(PINCH_MIN_REACH, Math.Sqrt(dx * dx + dy * dy)));
+        }
+
+        // Where in the plot a pointer is, as a share of its width; outside it when the pointer is.
+        private double PlotShareAt(double clientX) => (ToLocalX(clientX) - _plotLeft) / Math.Max(1, _plotWidth);
 
         private void RaiseRangeChanged(bool isAutoRange)
         {

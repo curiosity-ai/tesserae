@@ -47,6 +47,11 @@
     white-space: nowrap;
 }
 
+/* A chart that zooms: the browser keeps the finger that goes up or down, the rest is the chart's. */
+.tss-chart-zoomable > svg {
+    touch-action: pan-y;
+}
+
 /* Over the chart's corner, so its arrival moves nothing. It also shows while it has the focus, and always where
    there is no pointer to hover with. */
 .tss-chart > .tss-chart-export {
