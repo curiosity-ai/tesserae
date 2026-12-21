@@ -29,12 +29,12 @@ namespace Tesserae.Tests.Samples
                     ),
                     SampleSubTitle("Metrics with Change Indicator"),
                     HStack().Children(
-                        Card(Metric("Requests", "688.46k").Change(HStack().AlignItemsCenter().PT(16).Children(Icon(UIcons.ArrowDown).Foreground(Theme.Colors.Red600).S(), TextBlock("-0.4%").Foreground(Theme.Colors.Red600)))).W(250.px()),
-                        Card(Metric("Tokens", "10.57B").Change(HStack().AlignItemsCenter().PT(16).Children(Icon(UIcons.ArrowDown).Foreground(Theme.Colors.Red600).S(), TextBlock("-0.32%").Foreground(Theme.Colors.Red600)))).W(250.px())
+                        Card(Metric("Requests", "688.46k").Change(-0.4, "0.4%")).W(250.px()),
+                        Card(Metric("Tokens", "10.57B").Change(-0.32, "0.32%")).W(250.px())
                     ),
                     SampleSubTitle("Card With Header & Tags"),
                     HStack().Children(
-                        Card(HStack().Children(Metric("Requests", "688.46k").Change(HStack().AlignItemsCenter().PT(16).Children(Icon(UIcons.ArrowDown).Foreground(Theme.Colors.Red600).S(), TextBlock("-0.4%").Foreground(Theme.Colors.Red600))).W(250.px()), Metric("Tokens", "10.57B").Change(HStack().AlignItemsCenter().PT(16).Children(Icon(UIcons.ArrowDown).Foreground(Theme.Colors.Red600).S(), TextBlock("-0.32%").Foreground(Theme.Colors.Red600))).W(250.px()))).SetTitle("Metrics")
+                        Card(HStack().Children(Metric("Requests", "688.46k").Change(-0.4, "0.4%").W(250.px()), Metric("Tokens", "10.57B").Change(-0.32, "0.32%").W(250.px()))).SetTitle("Metrics")
                     ),
                     SampleSubTitle("With Tooltips inside title"),
                     HStack().Children(
@@ -43,8 +43,8 @@ namespace Tesserae.Tests.Samples
                     ),
                     SampleSubTitle("Metrics with Sparkline Charts"),
                     HStack().Children(
-                        Card(Metric("Web traffic", "1,234,567").Chart(Sparkline(new double[] { 10, 20, 15, 30, 25, 40, 35, 50 })).Change(HStack().AlignItemsCenter().PT(16).Children(Icon(UIcons.ArrowUp).Foreground(Theme.Colors.Green600).S(), TextBlock("+12.3%").Foreground(Theme.Colors.Green600)))).W(250.px()),
-                        Card(Metric("Worker invocations", "14,352").Chart(Sparkline(new double[] { 50, 45, 40, 48, 30, 20, 15, 10 }, color: "var(--tss-danger-background-color)")).Change(HStack().AlignItemsCenter().PT(16).Children(Icon(UIcons.ArrowDown).Foreground(Theme.Colors.Red600).S(), TextBlock("-5.1%").Foreground(Theme.Colors.Red600)))).W(250.px())
+                        Card(Metric("Web traffic", "1,234,567").Chart(Sparkline(new double[] { 10, 20, 15, 30, 25, 40, 35, 50 })).Change(12.3, "12.3%")).W(250.px()),
+                        Card(Metric("Worker invocations", "14,352").Chart(Sparkline(new double[] { 50, 45, 40, 48, 30, 20, 15, 10 }, color: "var(--tss-danger-background-color)")).Change(-5.1, "5.1%")).W(250.px())
                     )
                )).SetTitle("Usage")))
                .FlatSection(Stack().Children(Icons()))
@@ -73,12 +73,8 @@ namespace Tesserae.Tests.Samples
         // Worse is red and better is green, whichever way the arrow points: for a latency, up is bad.
         private static Metric LargeMetric(string title, string value, string change, bool worse, double[] trend)
         {
-            var color = worse ? Theme.Colors.Red600 : Theme.Colors.Green600;
-
             return Metric(title, value).Large()
-               .Change(HStack().AlignItemsCenter().Gap(4.px()).Children(
-                    Icon(worse ? UIcons.ArrowUp : UIcons.ArrowDown, size: TextSize.Small).Foreground(color),
-                    TextBlock(change).Foreground(color)))
+               .Change(change, worse ? TrendDirection.Up : TrendDirection.Down, worse ? TrendSentiment.Bad : TrendSentiment.Good)
                .Chart(Sparkline(trend, width: 400, height: 56));
         }
 
@@ -93,13 +89,13 @@ namespace Tesserae.Tests.Samples
                 HStack().WS().Wrap().Gap(16.px()).Children(
                     Card(Metric("Requests", "1.1k").Compact()).W(280.px()),
                     Card(Metric("Cost", "$0.09").Compact()
-                       .Change(HStack().AlignItemsCenter().Children(Icon(UIcons.ArrowDown).Foreground(Theme.Colors.Red600).S(), TextBlock("-0.4%").Foreground(Theme.Colors.Red600)))).W(280.px()),
+                       .Change(-0.4, "0.4%")).W(280.px()),
                     Card(Metric("Coverage", "83%").Compact().SetIcon(UIcons.ClipboardListCheck, Theme.Colors.Blue600)).W(280.px())),
                 SampleSubTitle("Compact, value first"),
                 HStack().WS().Wrap().Gap(16.px()).Children(
                     Card(Metric("open tickets", "42").Compact().ValueFirst()).W(280.px()),
                     Card(Metric("overdue", "7").Compact().ValueFirst()
-                       .Change(HStack().AlignItemsCenter().Children(Icon(UIcons.ArrowUp).Foreground(Theme.Colors.Red600).S(), TextBlock("+2").Foreground(Theme.Colors.Red600)))).W(280.px()),
+                       .Change(2, "2", higherIsBetter: false)).W(280.px()),
                     Card(Metric("team members", "18").Compact().ValueFirst().SetIcon(UIcons.Users, Theme.Colors.Teal600)).W(280.px())),
                 SampleSubTitle("A filled value"),
                 HStack().WS().Wrap().Gap(16.px()).Children(
@@ -178,9 +174,7 @@ namespace Tesserae.Tests.Samples
 
             return Metric(TextBlock("Rejection by DOV").Tiny().SemiBold().Foreground(Theme.Secondary.Foreground), TextBlock("11%").XXLarge().Bold())
                .ChangeInHeader()
-               .Change(HStack().AlignItemsCenter().Gap(4.px()).Children(
-                    Icon(UIcons.ArrowTrendDown, size: TextSize.Small).Foreground(Theme.Colors.Green600),
-                    TextBlock("-3pt").Small().SemiBold().Foreground(Theme.Colors.Green600)))
+               .Change(-3, "3pt", higherIsBetter: false)
                .Chart(bar);
         }
 
@@ -197,9 +191,7 @@ namespace Tesserae.Tests.Samples
             return Metric(TextBlock("Coverage").Tiny().SemiBold().Foreground(Theme.Secondary.Foreground), TextBlock("83%").XXLarge().Bold())
                .SetIcon(UIcons.ClipboardListCheck, Theme.Colors.Blue600)
                .ChangeInHeader()
-               .Change(HStack().AlignItemsCenter().Gap(4.px()).Children(
-                    Icon(UIcons.ArrowTrendUp, size: TextSize.Small).Foreground(Theme.Colors.Green600),
-                    TextBlock("+6pt").Small().SemiBold().Foreground(Theme.Colors.Green600)))
+               .Change(6, "6pt")
                .Chart(bar);
         }
 
