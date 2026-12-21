@@ -200,14 +200,14 @@ namespace Tesserae
             into.appendChild(copy);
         }
 
-        /// <summary>Returns <paramref name="value"/> when it is a plain colour (<c>#rgb</c>, <c>rgb()</c>, <c>hsl()</c>, a name, a <c>var(--name)</c>), else null.</summary>
+        /// <summary>Returns <paramref name="value"/> when it is a plain colour (<c>#rgb</c>, <c>rgb()</c>, <c>hsl()</c>, a name, a <c>var(--name)</c>, a <c>color-mix()</c> of those), else null.</summary>
         internal static string SafeColor(string value)
         {
             if (string.IsNullOrWhiteSpace(value)) return null;
 
             value = value.Trim();
 
-            var ok = Script.Write<bool>(@"/^(#[0-9a-f]+|[a-z]+|(rgb|hsl|oklch|hwb)a?\([0-9a-z\s.,%\/+-]*\)|var\(--[a-z0-9_-]+\))$/i.test({0})", value);
+            var ok = Script.Write<bool>(@"/^(#[0-9a-f]+|[a-z]+|(rgb|hsl|oklch|hwb)a?\([0-9a-z\s.,%\/+-]*\)|var\(--[a-z0-9_-]+\)|color-mix\((?:[0-9a-z#\s.,%-]|var\(--[a-z0-9_-]+\))+\))$/i.test({0})", value);
 
             return ok ? value : null;
         }
