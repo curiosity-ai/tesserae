@@ -31,7 +31,8 @@ var saved = localStorage.getItem("layout");
 if (saved is object) dock.LoadLayout(saved);
 ```
 
-Give the panel a height: it fills the box it is given.
+Give the panel a height: it fills the box it is given. A pane or document that scrolls and holds nothing to focus is a Tab
+stop, so the arrow keys scroll it.
 
 ## DockPane (`UI.DockPane(id, title, content)`)
 

@@ -37,6 +37,7 @@ Bring factories into scope with `using static Tesserae.UI;`.
   another language or for `1 to 25 of 118`.
 - `.AlwaysVisible()` / `.ShowForSinglePage` — render even when everything fits on one page.
 - `.WithFirstLastButtons()` / `.ShowFirstLastButtons` — add the jump-to-end chevrons.
+- `.AriaLabel("Orders, pages")` — the landmark's name, `Pagination` by default. Give a second one on the same page its own.
 - `.AsListFooter()` — the footer treatment: a rule along the top and padding matching the rows
   above. `SearchableList.WithPagination` / `SearchableGroupedList.WithPagination` apply it for you.
 

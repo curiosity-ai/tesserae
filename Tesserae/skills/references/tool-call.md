@@ -56,6 +56,9 @@ it had built. Progress reaches such a host only through a rebuild, so the update
 call needs one too — clear the progress in the state the layout is built from and diff once more, or
 the line on screen keeps the last text it was given.
 
+A text cut short by an ellipsis shows in full on hover. `ToolCallInspect` has a copy button beside "Arguments" and
+"Response", which copies the text as it was given.
+
 `ToolsUsed`:
 
 - `.Add(ToolCall)` / `.AddRange(...)` / `.Add(icon, text, factory)` — add tools.

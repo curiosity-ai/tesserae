@@ -33,6 +33,9 @@ var current = UI.Theme.CustomTheme;                        // null when none is 
   resolve to the last one. Raises `UI.Theme.OnThemeChanged`.
 - `UI.Theme.ClearCustomTheme()` — same as `SetCustomTheme(null)`.
 - `UI.Theme.CustomTheme` — the theme currently selected.
+- `--tss-overlay-veil` is the background of the veil behind every overlay (`Modal`, `Dialog`, `Panel`, `Drawer`, `ModalStack`, the
+  command palette). Set it once, light and dark, rather than restyling each overlay; `.Dark()` and `.Light()` on an overlay
+  still pick theirs.
 - Dark mode is orthogonal: `UI.Theme.Dark()` / `Light()` keep working, and a theme styles
   both (`body.<root>.tss-dark-mode`).
 - Your own colours still win. A custom theme redefines the `--tss-*` variables on the body,

@@ -13,7 +13,7 @@ A bell icon with an unread badge; clicking it opens a side `Panel` listing notif
 
 ## Key configuration
 
-- `.LoadItems(Func<Task<NotificationItem[]>>)` — async loader called when the panel opens.
+- `.LoadItems(Func<Task<NotificationItem[]>>)` — async loader called when the panel opens. When it throws, the panel says so with a Retry button that calls it again.
 - `.BadgeCount(IObservable<int>)` — bind the unread badge to an observable.
 - `.SetBadgeCount(int)` — set the badge directly.
 - `.OnMarkRead(Action<string>)` — fires with an item `Id` when marked read.
