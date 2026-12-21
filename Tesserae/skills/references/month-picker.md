@@ -10,9 +10,8 @@ is a typed `(int year, int month)` tuple, avoiding manual string parsing.
 
 ## Create
 
-`new MonthPicker((int year, int month)? monthAndYear)` — pass an initial value or
-`null` for empty. This component is constructed directly (not via a `UI.` factory).
-Typically wrapped in a `Label`.
+`UI.MonthPicker((int year, int month)? monthAndYear = null)` — pass an initial value or
+`null` for empty. Typically wrapped in a `Label`.
 
 ## Key configuration
 
@@ -28,7 +27,7 @@ Typically wrapped in a `Label`.
 using System;
 using static Tesserae.UI;
 
-var picker = new MonthPicker((DateTime.Today.Year, DateTime.Today.Month))
+var picker = MonthPicker((DateTime.Today.Year, DateTime.Today.Month))
     .SetMin((DateTime.Today.Year - 1, 1))
     .SetMax((DateTime.Today.Year + 1, 12))
     .OnChange((s, e) => Toast().Information($"Selected: {s.Month.year}-{s.Month.month:D2}"));

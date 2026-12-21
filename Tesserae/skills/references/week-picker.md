@@ -9,7 +9,7 @@ Wraps the native HTML `<input type="week">`. The selection is exposed as a typed
 
 ## Create
 
-`new WeekPicker((int year, int weekNumber)? week)` — construct directly (no `UI.` factory). Pass an initial week or `null`.
+`UI.WeekPicker((int year, int weekNumber)? week = null)`. Pass an initial week or `null`.
 
 ## Key configuration
 
@@ -23,7 +23,7 @@ Wraps the native HTML `<input type="week">`. The selection is exposed as a typed
 ```csharp
 using static Tesserae.UI;
 
-var picker = new WeekPicker((DateTime.Today.Year, 1))
+var picker = WeekPicker((DateTime.Today.Year, 1))
     .SetMin((DateTime.Today.Year, 1))
     .SetMax((DateTime.Today.Year, 52))
     .OnChange((s, e) =>

@@ -131,6 +131,11 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Sets the icon of the component.
+        /// </summary>
+        public T SetIcon(UIcons icon, UIconsWeight weight = UIconsWeight.Regular) => SetIcon(Tesserae.Icon.Transform(icon, weight));
+
+        /// <summary>
         /// Puts a small status dot before the text - the legend swatch of a filter pill, a state marker
         /// ("19 on track"). The dot takes the given CSS color, or the text's own color when none is given.
         /// </summary>

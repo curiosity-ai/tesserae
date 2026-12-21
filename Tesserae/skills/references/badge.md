@@ -24,7 +24,7 @@ Shape/style:
 - `.Pill(bool = true)` — rounded pill shape.
 - `.Outline(bool = true)` / `.Filled(bool = true)` — mutually exclusive fill styles.
 - `.Tint(string color)` — tint with any CSS colour (a translucent fill and border, text mixed with the page foreground so it reads in light and dark), the way an issue tracker draws a user-coloured label: `Tag("bug").Pill().Tint("#d73a4a")`. `null` removes it.
-- `.SetIcon(string)` — leading icon (use `Icon.Transform(UIcons.X, UIconsWeight.Regular)`).
+- `.SetIcon(UIcons, UIconsWeight = Regular)` — leading icon. `.SetIcon(string)` takes a CSS class instead (`Tesserae.Icon.Transform(...)`, an emoji).
 - `.SetText(string)` — change the label.
 - `.Dot(string color = null)` / `.NoDot()` — a small status dot before the text, in the given CSS colour (or the text's own colour): `Chip("19 on track").Pill().Dot(Theme.Colors.Green700)`.
 - `.Background(string)` / `.Foreground(string)` — override colors.
@@ -43,7 +43,7 @@ using static Tesserae.UI;
 
 var row = HStack().Children(
     Badge("Primary").Primary(),
-    Tag("Metadata").SetIcon(Tesserae.Icon.Transform(UIcons.Tags, UIconsWeight.Regular)).Outline(),
+    Tag("Metadata").SetIcon(UIcons.Tags).Outline(),
     Chip("Removable").Filled().OnRemove(c => Toast().Success("Removed")));
 ```
 

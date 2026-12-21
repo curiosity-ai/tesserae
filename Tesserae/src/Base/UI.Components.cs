@@ -1104,6 +1104,21 @@ namespace Tesserae
         public static DatePicker DatePicker(DateTime? dateTime = null) => new DatePicker(dateTime);
 
         /// <summary>
+        /// Creates a <see cref="Tesserae.TimePicker"/> component.
+        /// </summary>
+        public static TimePicker TimePicker(DateTimeOffset? time = null) => new TimePicker(time);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.MonthPicker"/> component.
+        /// </summary>
+        public static MonthPicker MonthPicker((int year, int month)? monthAndYear = null) => new MonthPicker(monthAndYear);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.WeekPicker"/> component.
+        /// </summary>
+        public static WeekPicker WeekPicker((int year, int weekNumber)? week = null) => new WeekPicker(week);
+
+        /// <summary>
         /// Creates a <see cref="Tesserae.NumberPicker"/> component.
         /// </summary>
         public static NumberPicker NumberPicker(int defaultValue = 0) => new NumberPicker(defaultValue);
@@ -1794,6 +1809,21 @@ namespace Tesserae
         /// identity in a saved layout; dock it with <c>.Left()</c>, <c>.Right()</c>, <c>.Top()</c> or <c>.Bottom()</c>.
         /// </summary>
         public static DockPane DockPane(string id, string title, IComponent content) => new DockPane(id, title, content);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.Tree"/> component.
+        /// </summary>
+        public static Tree Tree(params Tree.Item[] items) => new Tree().Items(items);
+
+        /// <summary>
+        /// Creates an <see cref="Tesserae.ObservableStack{T}"/>: a stack that renders one component per item of an observable list.
+        /// </summary>
+        public static ObservableStack<T> ObservableStack<T>(IObservable<IReadOnlyList<T>> source, Func<T, IComponent> renderItem, Stack host = null) where T : class => new ObservableStack<T>(source, renderItem, host);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.KeyedObservableStack"/>: a stack that follows an observable list and updates only the items that changed.
+        /// </summary>
+        public static KeyedObservableStack KeyedObservableStack(ObservableList<IComponentWithID> items, Stack.Orientation orientation = Tesserae.Stack.Orientation.Vertical, bool debounce = true) => new KeyedObservableStack(items, orientation, debounce);
 
         /// <summary>
         /// Creates a <see cref="Tesserae.VirtualizedList"/> component.
