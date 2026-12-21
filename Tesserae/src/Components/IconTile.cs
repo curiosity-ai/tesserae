@@ -66,6 +66,7 @@ namespace Tesserae
         public IconTile SetIcon(UIcons icon, string color = null, UIconsWeight weight = UIconsWeight.Regular)
         {
             ClearChildren(InnerElement);
+            InnerElement.classList.remove("tss-icontile-lettered");
 
             InnerElement.appendChild(I(icon, weight, "tss-icontile-glyph"));
 
@@ -83,6 +84,7 @@ namespace Tesserae
         public IconTile SetIcon(string text, string color = null, TextSize? size = null)
         {
             ClearChildren(InnerElement);
+            InnerElement.classList.add("tss-icontile-lettered");
 
             var className = size.HasValue ? $"tss-icontile-text {size.Value}" : "tss-icontile-text";
 
@@ -108,6 +110,7 @@ namespace Tesserae
         public IconTile SetIcon(IComponent iconOrImage, string color = null)
         {
             ClearChildren(InnerElement);
+            InnerElement.classList.remove("tss-icontile-lettered");
 
             if (iconOrImage != null) InnerElement.appendChild(iconOrImage.Render());
 

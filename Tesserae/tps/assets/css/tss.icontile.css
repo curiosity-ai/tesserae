@@ -20,6 +20,12 @@
     color: var(--tss-icontile-foreground, var(--tss-default-foreground-color));
 }
 
+/* A file type spelled out is read as text, and the tile's own colour on a pale wash of it is 2.1 to 3:1.
+   The letters go toward ink and keep the hue; a glyph keeps the colour it was given. */
+.tss-icontile.tss-icontile-lettered {
+    color: color-mix(in srgb, var(--tss-icontile-foreground, var(--tss-default-foreground-color)) 55%, var(--tss-default-foreground-color));
+}
+
 .tss-dark-mode .tss-icontile {
     background: var(--tss-icontile-background-dark, var(--tss-secondary-background-color));
     color: var(--tss-icontile-foreground-dark, var(--tss-default-foreground-color));

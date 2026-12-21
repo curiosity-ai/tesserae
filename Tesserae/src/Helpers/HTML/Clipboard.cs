@@ -16,14 +16,9 @@ namespace Tesserae
                 {
                     if (t.IsFaulted)
                     {
-                        if (showMessage)
-                        {
-                            Toast().Error("", $"Error copying: {t.Exception}");
-                        }
-                        else
-                        {
-                            console.log($"Error copying: {t.Exception}");
-                        }
+                        console.log($"Error copying: {t.Exception}");
+
+                        if (showMessage) Toast().Error("", "Could not copy");
                     }
                     else if (showMessage)
                     {
