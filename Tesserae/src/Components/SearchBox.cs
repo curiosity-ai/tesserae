@@ -521,7 +521,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to underlined.
+        /// Draws only a line under the field instead of a full border.
         /// </summary>
         public SearchBox Underlined()
         {

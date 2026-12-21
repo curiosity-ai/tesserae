@@ -25,6 +25,7 @@ namespace Tesserae
         {
             private readonly HTMLElement              _innerComponent;
             private readonly bool                     _isSeparator;
+            private readonly bool                     _isLink;
             internal         ContextMenu              _subMenu;
             private event ComponentEventHandler<Item> PossiblyOpenSubMenu;
             internal bool                             CurrentlyMouseovered = false;
@@ -75,6 +76,22 @@ namespace Tesserae
                 // A div is not focusable on its own, and the arrow keys walk the rows by tab index - without
                 // this a menu made of component rows had nothing to focus and the walk threw.
                 InnerElement.tabIndex = 0;
+
+                AttachClick();
+                InnerElement.addEventListener("mouseenter", OnItemMouseEnter);
+                InnerElement.addEventListener("mouseleave", OnItemMouseLeave);
+            }
+
+            // A row that is itself the link, showing content that holds no control. A plain click runs the handler instead
+            // of following the link; a modified or middle click is the browser's.
+            internal Item(HTMLAnchorElement link, HTMLElement content)
+            {
+                _isLink      = true;
+                InnerElement = link;
+                link.classList.add("tss-contextmenu-item");
+                link.setAttribute("role", "menuitem");
+                link.appendChild(content);
+                link.tabIndex = 0;
 
                 AttachClick();
                 InnerElement.addEventListener("mouseenter", OnItemMouseEnter);
@@ -245,6 +262,12 @@ namespace Tesserae
             // a text row is a button and is clicked natively.
             internal bool ActivateFromKeyboard()
             {
+                if (_isLink)
+                {
+                    InnerElement.click(); // a link answers Enter by itself, but not Space
+                    return true;
+                }
+
                 if (_innerComponent is null || _isSeparator) return false;
 
                 _innerComponent.click();

@@ -66,7 +66,7 @@ namespace Tesserae.Tests.Samples
                     VStack().Children(
                         TextBlock("Default Text").Large().Glow(),
                         TextBlock("Danger Text").Large().Danger().Glow(),
-                        TextBlock("Foreground Color").Large().Foreground(Theme.Colors.Purple600).Glow(),
+                        TextBlock("Foreground Color").Large().Foreground("color-mix(in oklab, var(--tss-colors-purple-600) 65%, var(--tss-default-foreground-color))").Glow(),
                         TextBlock("Custom Glow").Large().Glow(Theme.Colors.Lime300)
                     ),
                     SampleSubTitle("Live Text"),

@@ -10,10 +10,6 @@
    text-xs semibold gray-500, shortcuts soft gray kbd badges.
    ========================================================================== */
 
-body.tss-theme-indigo .tss-commandpalette-overlay {
-    background: var(--tss-overlay-light);
-}
-
 body.tss-theme-indigo .tss-commandpalette-animator {
     background: var(--tss-ig-surface);
     border: 0;

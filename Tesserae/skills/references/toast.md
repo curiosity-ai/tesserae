@@ -41,6 +41,12 @@ z-index of your own.
 
 Floating toasts start below a banner at the same edge.
 
+## How many at once
+
+Five toasts show per corner (`Toast.MaxVisible`, 0 for no limit); the rest wait, errors first, and each gets its full
+time once it shows. One with `.NoDismiss()`, or longer than a minute, neither waits nor counts. The same text message
+fired again while its toast is up adds to a `×2` on that toast instead of stacking a copy.
+
 ## Announced
 
 A toast is read out by screen readers as it appears: errors and warnings at once, the others at the next pause. To

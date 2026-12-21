@@ -10,8 +10,8 @@ container is too narrow it collapses middle crumbs behind a "..." overflow menu.
 
 ## Create
 
-`Breadcrumb()` — returns a `Breadcrumb`. Add crumbs with `Crumb(string)` (a link-styled
-`Button`) inside `.Items(...)`. Bring factories into scope with `using static Tesserae.UI;`.
+`Breadcrumb()` — returns a `Breadcrumb`. Add crumbs with `Crumb(string text, string href = null)` (a link-styled
+`Button`; with an `href` a real link, in the overflow menu too) inside `.Items(...)`. Bring factories into scope with `using static Tesserae.UI;`.
 
 ## Key configuration
 
@@ -21,6 +21,7 @@ container is too narrow it collapses middle crumbs behind a "..." overflow menu.
 - `.SetOverflowIndex(int)` — index after which crumbs may collapse into the overflow menu. When even that does not fit, the last crumb wins over the ones before the index.
 - `.MaximumItemsToDisplay` — the most crumbs to show, whatever the width.
 - The last crumb is announced as the current page, and the "more" button is a Tab stop.
+- `.AriaLabel("Folder path")` — the landmark's name, `Breadcrumb` by default. Give a second one on the same page its own.
 - `.Small()` — compact spacing.
 - `.MaxWidth(unitSize)` — constrain width to trigger collapsing.
 - `.Add(IComponent)` / `.Clear()` / `.Replace(new, old)` — mutate items.

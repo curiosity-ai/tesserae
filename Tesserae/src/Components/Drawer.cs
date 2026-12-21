@@ -149,6 +149,38 @@ namespace Tesserae
         public string Background { get => _drawer.style.background; set => _drawer.style.background = value; }
 
         /// <summary>
+        /// Gets or sets whether the page behind is dimmed with the dark veil instead of the theme's default one.
+        /// </summary>
+        public bool IsDark
+        {
+            get => _contentHtml.classList.contains("tss-dark");
+            set
+            {
+                _contentHtml.classList.remove("tss-light");
+                _contentHtml.UpdateClassIf(value, "tss-dark");
+            }
+        }
+
+        /// <summary>
+        /// Dims the page with the dark veil, whatever the theme's default is.
+        /// </summary>
+        public Drawer Dark()
+        {
+            IsDark = true;
+            return this;
+        }
+
+        /// <summary>
+        /// Dims the page with the light veil, whatever the theme's default is.
+        /// </summary>
+        public Drawer Light()
+        {
+            IsDark = false;
+            _contentHtml.classList.add("tss-light");
+            return this;
+        }
+
+        /// <summary>
         /// A drawer blocks the page behind it.
         /// </summary>
         protected override bool LocksPageScroll => true;

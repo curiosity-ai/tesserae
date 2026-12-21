@@ -227,7 +227,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the max buckets on the component.
+        /// Sets the most bars the histogram draws, 80 by default and at least 1. A narrow picker draws fewer.
         /// </summary>
         public TimeHistogramPicker MaxBuckets(int maxBuckets)
         {

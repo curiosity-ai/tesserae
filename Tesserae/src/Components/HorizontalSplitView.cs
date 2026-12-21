@@ -61,7 +61,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to resizable.
+        /// Lets the user move the splitter by dragging it or with the arrow keys. <paramref name="onResizeEnd"/> receives the
+        /// resized pane's height in pixels.
         /// </summary>
         public HorizontalSplitView Resizable(Action<int> onResizeEnd = null)
         {
@@ -177,11 +178,21 @@ namespace Tesserae
         /// </summary>
         public HorizontalSplitView SplitInMiddle()
         {
-            _bottomComponent.MaxHeight = "";
-            _topComponent.MaxHeight    = "";
+            Reset(_topComponent);
+            Reset(_bottomComponent);
             _splitContainer.classList.remove("tss-split-top");
             _splitContainer.classList.remove("tss-split-bottom");
             return this;
+        }
+
+        // Half of the space, as in the constructor: this also takes away what TopIsSmaller and the like, or a drag, left on it.
+        private static void Reset(Raw pane)
+        {
+            pane.Height      = "10px";
+            pane.MinHeight   = "";
+            pane.MaxHeight   = "";
+            pane.FlexGrow   = "1";
+            pane.FlexShrink = "";
         }
 
         /// <summary>

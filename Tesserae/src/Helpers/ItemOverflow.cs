@@ -151,10 +151,61 @@ namespace Tesserae
                 clone.classList.remove(_collapseClass);
                 KeyboardNavigation.StripTabSemantics(clone);
 
+                if (LinkOf(entry.Content) is HTMLAnchorElement link) return LinkRow(link, clone, entry.Content);
+
                 return ContextMenuItem(Raw(clone)).OnClick((s, e) => entry.Content.click());
             }).ToArray();
 
             ContextMenu().Items(items).ShowFor(_more);
+        }
+
+        private static HTMLAnchorElement LinkOf(HTMLElement content)
+        {
+            var link = content.tagName == "A" ? content : content.querySelector("a[href]").As<HTMLElement>();
+
+            return link != null && link.hasAttribute("href") ? link.As<HTMLAnchorElement>() : null;
+        }
+
+        // An item that is a link stays one in the menu, so it opens in a new tab and shows its address there too. A plain
+        // click is still the item's own, which may be one an application answers itself.
+        private static ContextMenu.Item LinkRow(HTMLAnchorElement link, HTMLElement clone, HTMLElement content)
+        {
+            var row = A(Att(href: link.getAttribute("href")));
+
+            foreach (var name in new[] { "target", "rel", "download" })
+            {
+                if (link.hasAttribute(name)) row.setAttribute(name, link.getAttribute(name));
+            }
+
+            return new ContextMenu.Item(row, AsPicture(clone)).OnClick((s, e) =>
+            {
+                if (IsModifiedLinkClick(row, e)) return;
+
+                e.preventDefault();
+
+                if (content.contains(link)) link.click();
+            });
+        }
+
+        // The clone without the link in it: a link cannot hold another.
+        private static HTMLElement AsPicture(HTMLElement clone)
+        {
+            foreach (var inner in clone.querySelectorAll("a").ToList()) AsSpan(inner.As<HTMLElement>());
+
+            return clone.tagName == "A" ? AsSpan(clone) : clone;
+        }
+
+        private static HTMLElement AsSpan(HTMLElement link)
+        {
+            var span = Span(Att(link.className));
+
+            span.style.cssText = link.style.cssText;
+
+            while (link.firstChild != null) span.appendChild(link.firstChild);
+
+            link.parentElement?.replaceChild(span, link);
+
+            return span;
         }
 
         // A container sized by its content is exactly as wide as its items, and widths rounded one by one add up to more than

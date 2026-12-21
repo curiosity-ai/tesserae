@@ -6,10 +6,6 @@
    dither. It is there at once; it does not rise.
    ========================================================================== */
 
-body.tss-theme-graustufe .tss-drawer-container.tss-drawer-open {
-    background: var(--tss-gs-bayer-25);
-}
-
 body.tss-theme-graustufe .tss-drawer {
     background-color: var(--tss-gs-15);
     border-radius: 0;

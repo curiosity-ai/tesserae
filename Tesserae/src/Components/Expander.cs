@@ -162,7 +162,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the option icon on the component.
+        /// Shows an icon in a 32px box before the title. The colours are CSS values; empty keeps the theme's.
         /// </summary>
         public Expander OptionIcon(UIcons icon, string color = "", string background = "")
         {
@@ -183,7 +183,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the chevron right on the component.
+        /// Moves the chevron from the start of the header to its end.
         /// </summary>
         public Expander ChevronRight()
         {
@@ -192,7 +192,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Expands the component.
+        /// Opens the section, or closes it with false.
         /// </summary>
         public Expander Expanded(bool value = true)
         {

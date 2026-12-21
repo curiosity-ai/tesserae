@@ -7,14 +7,6 @@
    container itself carries no filter).
    ========================================================================== */
 
-body.tss-theme-glas .tss-panel-container {
-    background-color: var(--tss-overlay-light);
-}
-
-body.tss-theme-glas .tss-panel-container.tss-dark {
-    background-color: var(--tss-overlay-dark);
-}
-
 body.tss-theme-glas .tss-panel-container:not(.tss-panel-modeless)::before {
     content: "";
     position: absolute;

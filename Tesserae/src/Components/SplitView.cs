@@ -174,7 +174,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the panel style for the split view.
+        /// Casts a shadow from the smaller pane over the other one. It needs <c>LeftIsSmaller</c> or <c>RightIsSmaller</c>.
         /// </summary>
         /// <returns>The current instance.</returns>
         public SplitView PanelStyle()
@@ -202,11 +202,21 @@ namespace Tesserae
         /// <returns>The current instance.</returns>
         public SplitView SplitInMiddle()
         {
-            _rightComponent.MaxWidth = "";
-            _leftComponent.MaxWidth  = "";
+            Reset(_leftComponent);
+            Reset(_rightComponent);
             _splitContainer.classList.remove("tss-split-left");
             _splitContainer.classList.remove("tss-split-right");
             return this;
+        }
+
+        // Half of the space, as in the constructor: this also takes away what LeftIsSmaller and the like, or a drag, left on it.
+        private static void Reset(Raw pane)
+        {
+            pane.Width      = "10px";
+            pane.MinWidth   = "";
+            pane.MaxWidth   = "";
+            pane.FlexGrow   = "1";
+            pane.FlexShrink = "";
         }
 
         /// <summary>

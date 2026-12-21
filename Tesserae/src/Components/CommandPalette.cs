@@ -79,15 +79,18 @@ namespace Tesserae
         public event Action<CommandPaletteResult> ResultActivated;
 
         /// <summary>
-        /// Enables the global shortcut on the component.
+        /// Whether Ctrl/Cmd plus <see cref="GlobalShortcutKey"/> toggles the palette from anywhere on the page except a text
+        /// field. On by default.
         /// </summary>
         public bool EnableGlobalShortcut { get; set; } = true;
         /// <summary>
-        /// Enables the global action shortcuts on the component.
+        /// Whether the actions' own <see cref="CommandPaletteAction.Shortcut"/> keys work while the palette is closed. On by
+        /// default; never while typing in a field.
         /// </summary>
         public bool EnableGlobalActionShortcuts { get; set; } = true;
         /// <summary>
-        /// Hides the on action.
+        /// Whether the palette closes once an action or a result has run. On by default. Opening an action's children never
+        /// closes it.
         /// </summary>
         public bool HideOnAction { get; set; } = true;
 
@@ -1156,15 +1159,16 @@ namespace Tesserae
         /// </summary>
         public string Subtitle { get; set; }
         /// <summary>
-        /// Gets or sets the keywords.
+        /// Extra words the search matches besides the name, subtitle and section. They are not shown.
         /// </summary>
         public string Keywords { get; set; }
         /// <summary>
-        /// Gets or sets the section.
+        /// The heading the action is listed under. Also matched by the search.
         /// </summary>
         public string Section { get; set; }
         /// <summary>
-        /// Gets or sets the parent id.
+        /// The <see cref="Id"/> of the action this one is nested under. It is listed once that action is opened; null puts it at
+        /// the top level.
         /// </summary>
         public string ParentId { get; set; }
         /// <summary>

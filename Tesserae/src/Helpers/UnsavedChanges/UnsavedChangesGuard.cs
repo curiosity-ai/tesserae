@@ -185,7 +185,6 @@ namespace Tesserae
                 var response = await Dialog(
                         title: TextBlock("Unsaved changes".t()).SemiBold(),
                         content: TextBlock(DescribeUnsaved(unsaved)))
-                   .Dark()
                    .YesNoCancelAsync(
                         btnYes: b =>
                         {

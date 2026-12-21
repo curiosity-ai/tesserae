@@ -44,7 +44,7 @@ HubHeader(IObservable<string> title, string href = null)
 - Everything `SectionStack` has: `.Section(c, grow: true)` takes the remaining height (lists, split views),
   `.Title(...)` adds another title row.
 
-The last crumb carries `aria-current="page"`; the trail is `role="navigation"` labelled `Breadcrumb`.
+The last crumb carries `aria-current="page"`; the trail is `role="navigation"`, named `Breadcrumb` and the root crumb's text.
 
 ## CSS hooks
 

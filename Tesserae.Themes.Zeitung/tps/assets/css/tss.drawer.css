@@ -6,14 +6,6 @@
    its handle; the title a headline, the close mark a square ghost button.
    ========================================================================== */
 
-body.tss-theme-zeitung .tss-drawer-container.tss-drawer-open {
-    background-color: rgba(241, 237, 227, 0.6);
-}
-
-body.tss-theme-zeitung.tss-dark-mode .tss-drawer-container.tss-drawer-open {
-    background-color: rgba(0, 0, 0, 0.6);
-}
-
 body.tss-theme-zeitung .tss-drawer {
     background: var(--tss-zt-paper);
     border-radius: 0;

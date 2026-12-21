@@ -54,7 +54,7 @@ namespace Tesserae
 
 
         /// <summary>
-        /// Shows the embedded.
+        /// Returns the content for placing inside the page, instead of opening it as a modal over it.
         /// </summary>
         public IComponent ShowEmbedded()
         {
@@ -71,7 +71,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to message.
+        /// Sets the line under the progress. Call it again to report the current step.
         /// </summary>
         public ProgressModal Message(string message)
         {
@@ -80,7 +80,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to message.
+        /// Shows a component under the progress, replacing the previous message.
         /// </summary>
         public ProgressModal Message(IComponent message)
         {
@@ -89,7 +89,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Gets or sets the title of the component.
+        /// Sets the heading above the progress.
         /// </summary>
         public ProgressModal Title(string title)
         {
@@ -98,7 +98,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Gets or sets the title of the component.
+        /// Uses a component as the heading above the progress.
         /// </summary>
         public ProgressModal Title(IComponent title)
         {
@@ -107,7 +107,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to progress.
+        /// Shows a progress bar filled to a percentage from 0 to 100, in place of the spinner.
         /// </summary>
         public ProgressModal Progress(float percent)
         {
@@ -121,12 +121,13 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to progress.
+        /// Shows a progress bar filled to <paramref name="position"/> out of <paramref name="total"/>, in place of the spinner.
+        /// The total has to be more than 0.
         /// </summary>
-        public ProgressModal Progress(int position, int total) => Progress(100f * position / total);
+        public ProgressModal Progress(int position, int total) => Progress(total > 0 ? 100f * position / total : 0f);
 
         /// <summary>
-        /// Configures the progress indeterminated on the component.
+        /// Shows a progress bar with a moving band, in place of the spinner, for work whose length is not known.
         /// </summary>
         public ProgressModal ProgressIndeterminated()
         {
@@ -140,7 +141,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the progress spin on the component.
+        /// Shows the spinner, which is what the modal starts with, in place of the progress bar.
         /// </summary>
         public ProgressModal ProgressSpin()
         {

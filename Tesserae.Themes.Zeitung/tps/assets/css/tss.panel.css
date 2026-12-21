@@ -8,16 +8,8 @@
    modal.
    ========================================================================== */
 
-body.tss-theme-zeitung .tss-panel-container {
-    background-color: rgba(241, 237, 227, 0.6);
-}
-
 body.tss-theme-zeitung .tss-panel-container.tss-dark {
     background-color: rgba(24, 22, 20, 0.45);
-}
-
-body.tss-theme-zeitung.tss-dark-mode .tss-panel-container {
-    background-color: rgba(18, 17, 15, 0.6);
 }
 
 body.tss-theme-zeitung.tss-dark-mode .tss-panel-container.tss-dark {

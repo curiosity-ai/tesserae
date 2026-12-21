@@ -12,10 +12,6 @@ body.tss-theme-graustufe .tss-modalstack-trail-step {
 }
 
 
-body.tss-theme-graustufe .tss-modalstack-scrim {
-    background: var(--tss-gs-bayer-25);
-}
-
 body.tss-theme-graustufe .tss-modalstack-sheets > .tss-modalstack-sheet {
     border-image: var(--tss-gs-edge-lg);
 }

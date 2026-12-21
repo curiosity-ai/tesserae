@@ -17,11 +17,6 @@
 body.tss-theme-glas .tss-modal-container {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    background-color: var(--tss-overlay-light);
-}
-
-body.tss-theme-glas .tss-modal-container.tss-dark {
-    background-color: var(--tss-overlay-dark);
 }
 
 body.tss-theme-glas .tss-modal-container:not(.tss-modal-modeless)::before {

@@ -9,6 +9,11 @@
    No zoom-in animation: a window appears in one frame.
    ========================================================================== */
 
+/* The veil behind every overlay: modals, panels, drawers, the command palette. */
+body.tss-theme-retroos {
+    --tss-overlay-veil: var(--tss-retro-dither);
+}
+
 body.tss-theme-retroos .tss-modal-container,
 body.tss-theme-retroos .tss-modal-container.tss-dark {
     background: var(--tss-retro-dither);

@@ -21,6 +21,10 @@ attributes on any `IComponent`. Bring factories into scope with
   text, no `aria-label` and no `aria-labelledby` also sets `aria-label="Delete"` - otherwise a screen
   reader (or a test) sees an unnamed button. It is decided when the tooltip is set: give a control
   that gains text later an explicit `.AriaLabel(...)`.
+  An element with no role that only draws something (a `div` avatar, a dot) cannot have a name, so its tooltip makes it an
+  image (`role="img"`) with that name, for as long as it holds no text and no control.
+- **A clickable surface holds a button, it is not one.** `Card`, `ResourceCard` and `ContextCard` with an `OnClick` are Tab
+  stops through a button inside them, so the buttons and links they hold stay reachable.
 
 - **Overlays are named and keep the focus.** A `Modal`, `Dialog`, `Panel` or `Drawer` is announced by its title, holds Tab
   inside, closes on Escape one at a time, and gives the focus back to what opened it.

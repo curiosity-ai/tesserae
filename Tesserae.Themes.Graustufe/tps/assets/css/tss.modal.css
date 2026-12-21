@@ -8,8 +8,9 @@
    book face. It appears at once, with no zoom.
    ========================================================================== */
 
-body.tss-theme-graustufe .tss-modal-container {
-    background: var(--tss-gs-bayer-25);
+/* The veil behind every overlay: modals, panels, drawers, the command palette. */
+body.tss-theme-graustufe {
+    --tss-overlay-veil: var(--tss-gs-bayer-25);
 }
 
 body.tss-theme-graustufe .tss-modal-container.tss-dark {

@@ -491,7 +491,8 @@ a {
     transition: opacity .15s ease-in-out;
 }
 
-.tss-btn.tss-btn-icononhover:hover > i {
+.tss-btn.tss-btn-icononhover:hover > i,
+.tss-btn.tss-btn-icononhover:focus-visible > i {
     opacity: 1;
 }
 

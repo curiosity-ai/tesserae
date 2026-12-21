@@ -34,13 +34,14 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the trap escape on the component.
+        /// Runs the callback when Escape is pressed inside, unless a menu or another layer is open on top. Usually closes the
+        /// surface.
         /// </summary>
         public FocusTrap TrapEscape(Action onEscape) => TrapEscape(onEscape, null);
 
         /// <summary>
-        /// Configures the trap escape on the component, answered only while a condition holds: otherwise the key is left
-        /// for whatever else listens for it.
+        /// Runs the callback when Escape is pressed inside, but only while a condition holds: otherwise the key is left for
+        /// whatever else listens for it.
         /// </summary>
         /// <param name="onEscape">What Escape does.</param>
         /// <param name="when">Asked on every press; null is always.</param>
@@ -52,7 +53,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the trap enter on the component.
+        /// Runs the callback when Enter is pressed anywhere inside, instead of what Enter would do there: a focused button is not
+        /// clicked.
         /// </summary>
         public FocusTrap TrapEnter(Action onEnter)
         {

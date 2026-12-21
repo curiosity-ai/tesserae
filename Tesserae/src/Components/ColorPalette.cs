@@ -12,7 +12,7 @@ namespace Tesserae
     public sealed class ColorPalette : ComponentBase<ColorPalette, HTMLElement>
     {
         /// <summary>
-        /// Configures the component to define.
+        /// Pairs a CSS colour with the name shown for it, to pass to the palette.
         /// </summary>
         public static ColorAndLabel Define(string label, string color) => new ColorAndLabel() { Color = color, Label = label };
         public class ColorAndLabel

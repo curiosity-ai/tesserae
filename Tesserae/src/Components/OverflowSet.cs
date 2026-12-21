@@ -20,7 +20,8 @@ namespace Tesserae
 
 
         /// <summary>
-        /// Gets or sets the maximum items to display.
+        /// The most items shown before the rest go into the "more" menu, whatever the width. 0 or less leaves it to the width
+        /// alone.
         /// </summary>
         public int MaximumItemsToDisplay
         {
@@ -34,7 +35,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Gets or sets the overflow index.
+        /// Zero-based index of the last item that never goes into the "more" menu. -1 lets every item go.
         /// </summary>
         public int OverflowIndex
         {

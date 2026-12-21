@@ -102,12 +102,13 @@ namespace Tesserae
         public int? MaximumAllowedSelections { get; }
 
         /// <summary>
-        /// Gets or sets the duplicate selections allowed.
+        /// Whether an item can be picked again after it was selected. Off by default, which leaves selected items out of the
+        /// suggestions.
         /// </summary>
         public bool DuplicateSelectionsAllowed { get; }
 
         /// <summary>
-        /// Gets or sets the suggestions tolerance.
+        /// How many characters the user has to type before suggestions appear. The default 0 also suggests for an empty field.
         /// </summary>
         public int SuggestionsTolerance { get; }
 
@@ -500,7 +501,7 @@ namespace Tesserae
             /// </summary>
             public ItemPickedEvent(TPickerItem item) => Item = item;
             /// <summary>
-            /// Adds the given item to the component.
+            /// The item the event is about.
             /// </summary>
             public TPickerItem Item { get; }
         }

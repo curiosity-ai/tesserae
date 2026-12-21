@@ -8,12 +8,6 @@
    icon tile a disc.
    ========================================================================== */
 
-body.tss-theme-memphis .tss-commandpalette-overlay {
-    background-color: var(--tss-overlay-light);
-    background-image: radial-gradient(circle, rgba(var(--tss-mp-line-root), 0.16) 1.4px, transparent 1.8px);
-    background-size: 9px 9px;
-}
-
 body.tss-theme-memphis .tss-commandpalette-animator {
     background: rgb(var(--tss-secondary-background-color-root));
     border: var(--tss-mp-bw-bold) solid var(--tss-mp-line);

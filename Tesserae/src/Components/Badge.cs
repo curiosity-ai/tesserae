@@ -215,7 +215,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to pill.
+        /// Rounds the ends into a full pill shape.
         /// </summary>
         public T Pill(bool value = true)
         {
@@ -224,7 +224,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to outline.
+        /// Draws a border in the tone's colour with no fill. Turns <see cref="Filled"/> off.
         /// </summary>
         public T Outline(bool value = true)
         {
@@ -237,7 +237,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to filled.
+        /// Fills the background with the secondary background colour. Turns <see cref="Outline"/> off.
         /// </summary>
         public T Filled(bool value = true)
         {
@@ -288,7 +288,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to tone.
+        /// Colours the token by meaning. It replaces the previous tone; the default is <see cref="BadgeTone.Neutral"/>.
         /// </summary>
         public T Tone(BadgeTone tone)
         {
@@ -319,7 +319,7 @@ namespace Tesserae
         /// </summary>
         public T Info()    => Tone(BadgeTone.Info);
         /// <summary>
-        /// Configures the component to neutral.
+        /// Goes back to the default grey, removing any tone set before.
         /// </summary>
         public T Neutral() => Tone(BadgeTone.Neutral);
         /// <summary>
@@ -348,7 +348,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to removable.
+        /// Shows or hides an x button at the end. The button only raises the remove callback: taking the token off the page is up
+        /// to you.
         /// </summary>
         public T Removable(bool value = true)
         {

@@ -197,6 +197,8 @@ namespace Tesserae
                     _beforeNavigated?.Invoke(this, pbne);
                     if (pbne.Canceled) return this;
 
+                    var previousID = _currentSelectedID;
+
                     _currentSelectedID = id;
 
                     HTMLElement selectedTitle = null;
@@ -240,7 +242,7 @@ namespace Tesserae
 
                     _observable.Value = _currentSelectedID;
 
-                    var pne = new PivotNavigateEvent(_currentSelectedID, id);
+                    var pne = new PivotNavigateEvent(_currentSelectedID, id, previousID);
                     _navigated?.Invoke(this, pne);
                 }
             }
@@ -459,7 +461,13 @@ namespace Tesserae
 
         public sealed class PivotNavigateEvent : PivotEvent
         {
-            internal PivotNavigateEvent(string currentPivot, string targetPivot) : base(currentPivot, targetPivot) { }
+            internal PivotNavigateEvent(string currentPivot, string targetPivot, string previousPivot) : base(currentPivot, targetPivot) => PreviousPivot = previousPivot;
+
+            /// <summary>
+            /// Gets the id of the tab that was open before this one, or null for the first tab shown. <c>CurrentPivot</c> is
+            /// already the new tab when this event is raised.
+            /// </summary>
+            public string PreviousPivot { get; }
         }
 
         public class PivotBeforeNavigateEvent : PivotEvent

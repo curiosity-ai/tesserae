@@ -138,7 +138,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to choices.
+        /// Appends options after the existing ones.
         /// </summary>
         public ChoiceGroup Choices(params ChoiceGroup.Choice[] children)
         {
@@ -147,7 +147,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to horizontal.
+        /// Lays the options out in a row that wraps, with the header in the same line.
         /// </summary>
         public ChoiceGroup Horizontal()
         {
@@ -155,7 +155,7 @@ namespace Tesserae
             return this;
         }
         /// <summary>
-        /// Configures the component to vertical.
+        /// Lays the options out one under the other, below the header.
         /// </summary>
         public ChoiceGroup Vertical()
         {
@@ -402,7 +402,7 @@ namespace Tesserae
             }
 
             /// <summary>
-            /// Configures the selected if on the component.
+            /// Selects the option when <paramref name="shouldSelect"/> is true. False leaves it as it is; it does not deselect.
             /// </summary>
             public Choice SelectedIf(bool shouldSelect)
             {

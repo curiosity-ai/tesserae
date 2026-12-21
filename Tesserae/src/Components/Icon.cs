@@ -82,7 +82,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to transform.
+        /// Returns the CSS class that draws an icon in the given weight, for APIs that take a class name.
         /// </summary>
         public static string Transform(UIcons icon, UIconsWeight weight)
         {

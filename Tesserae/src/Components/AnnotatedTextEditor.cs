@@ -215,7 +215,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Gets or sets the entities.
+        /// The entities the last annotator run found, which are the ones highlighted now.
         /// </summary>
         public Entity[] Entities => _currentEntities;
 
@@ -299,7 +299,8 @@ namespace Tesserae
             return this;
         }
         /// <summary>
-        /// Configures the read only on the component.
+        /// Stops the user editing the text, which stays selectable and highlighted. Use <see cref="Disabled"/> to grey the editor
+        /// out.
         /// </summary>
         public AnnotatedTextEditor ReadOnly(bool value = true)
         {
@@ -400,7 +401,8 @@ namespace Tesserae
         public void Attach(ComponentEventHandler<AnnotatedTextEditor> handler) => Field.Attach(() => handler(this));
 
         /// <summary>
-        /// Configures the trigger annotate on the component.
+        /// Runs the annotator again on the current text after the debounce delay. Editing the text already does this; call it
+        /// when what the annotator depends on has changed.
         /// </summary>
         public void TriggerAnnotate()
         {

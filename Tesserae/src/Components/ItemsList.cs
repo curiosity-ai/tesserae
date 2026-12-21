@@ -23,7 +23,7 @@ namespace Tesserae
         public ItemsList(IComponent[] items, params UnitSize[] columns) : this(new ObservableList<IComponent>(initialValues: items ?? new IComponent[0]), columns) { }
 
         /// <summary>
-        /// Adds the given items to the component.
+        /// The items shown. Adding to or removing from this collection updates the list.
         /// </summary>
         public ObservableList<IComponent> Items { get; }
 

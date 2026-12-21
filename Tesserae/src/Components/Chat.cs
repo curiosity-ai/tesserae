@@ -629,7 +629,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to animated.
+        /// Fades new text in as the content is replaced, for a reply that streams in. Off by default.
         /// </summary>
         public ChatMessage Animated()
         {
@@ -678,7 +678,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to show no remove button.
+        /// Removes the x button from the bubble. The same as <c>Removable(false)</c>.
         /// </summary>
         public ChatMessage NoRemove() => Removable(false);
 
@@ -729,7 +729,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the left aligned on the component.
+        /// Puts the bubble on the left, the side for the other party's messages.
         /// </summary>
         public ChatMessage LeftAligned()
         {
@@ -739,7 +739,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the right aligned on the component.
+        /// Puts the bubble on the right with a tinted background, the side for the user's own messages.
         /// </summary>
         public ChatMessage RightAligned()
         {
@@ -825,7 +825,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the keep visible on the component.
+        /// Scrolls the chat to its end after this message has grown. Does nothing while the reader has scrolled up, or before the
+        /// message is in a chat.
         /// </summary>
         public void KeepVisible()
         {

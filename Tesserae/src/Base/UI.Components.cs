@@ -1090,7 +1090,7 @@ namespace Tesserae
         /// <summary>
         /// Creates a crumb for breadcrumbs.
         /// </summary>
-        public static Button Crumb(string text = string.Empty) => new Button(text).NoBorder().NoBackground();
+        public static Button Crumb(string text = string.Empty, string href = null) => new Button(text, href).NoBorder().NoBackground();
 
         /// <summary>
         /// Creates a <see cref="Tesserae.OverflowSet"/> component.
