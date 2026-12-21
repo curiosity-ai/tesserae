@@ -32,13 +32,13 @@
     padding: 0;
 }
 
-/* Some of the rows: a dash where the tick would be. */
-.tss-selection-check.tss-selection-check.tss-selection-check input:indeterminate ~ .tss-checkbox-mark {
-    background-color: var(--tss-primary-background-color);
-    border-color: var(--tss-primary-background-color);
+/* Some of the rows: a dash where the tick would be. As heavy as a theme's rules for the ordinary states, whichever it is. */
+.tss-selection-check.tss-selection-check.tss-selection-check.tss-selection-check.tss-selection-check.tss-selection-check.tss-selection-check input:indeterminate ~ .tss-checkbox-mark {
+    background: var(--tss-selection-mark, var(--tss-primary-background-color));
+    border-color: var(--tss-selection-mark-border, var(--tss-selection-mark, var(--tss-primary-background-color)));
 }
 
-.tss-selection-check.tss-selection-check.tss-selection-check input:indeterminate ~ .tss-checkbox-mark::after {
+.tss-selection-check.tss-selection-check.tss-selection-check.tss-selection-check.tss-selection-check.tss-selection-check.tss-selection-check input:indeterminate ~ .tss-checkbox-mark::after {
     content: "";
     display: block;
     left: 4px;
@@ -49,7 +49,7 @@
     margin: 0;
     border: 0;
     border-radius: 0;
-    background: var(--tss-primary-foreground-color);
+    background: var(--tss-selection-dash, var(--tss-primary-foreground-color));
     transform: none;
     opacity: 1;
 }
@@ -202,4 +202,21 @@
 
 .tss-datatable-stacked.tss-datatable-selectable > .tss-datatable-header > .tss-selection-cell::after {
     content: attr(data-label);
+}
+
+/* In a narrow strip the count is only the number, which leaves the actions the room; the whole phrase is still what a
+   screen reader is told. */
+.tss-selectionbar-host {
+    container-type: inline-size;
+}
+
+@container (max-width: 400px) {
+    .tss-selectionbar > .tss-selectionbar-count {
+        font-size: 0;
+    }
+
+    .tss-selectionbar > .tss-selectionbar-count::before {
+        content: attr(data-count);
+        font-size: var(--tss-font-size-small);
+    }
 }

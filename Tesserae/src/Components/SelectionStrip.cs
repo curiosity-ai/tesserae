@@ -58,6 +58,7 @@ namespace Tesserae
             }
 
             _count.textContent = CountText(count);
+            _count.setAttribute("data-count", count.ToString());
             _live.textContent  = count > 0 || Element.classList.contains("tss-selectionbar-active") ? CountText(count) : string.Empty;
 
             Element.UpdateClassIf(count > 0, "tss-selectionbar-active");

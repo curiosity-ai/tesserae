@@ -47,8 +47,7 @@ body.tss-theme-indigo .tss-detailslist-list-item-container:hover {
     background-color: var(--tss-default-background-hover-color);
 }
 
-body.tss-theme-indigo .tss-detailslist-list-item-container.tss-selected,
-body.tss-theme-indigo .tss-detailslist-list-item-container[aria-selected="true"] {
-    background-color: var(--tss-ig-accent-soft);
-    box-shadow: none;
+/* A selected row, here and in a DataTable (tss.rowselection.css draws it). */
+body.tss-theme-indigo {
+    --tss-row-selected-background: var(--tss-ig-accent-soft);
 }

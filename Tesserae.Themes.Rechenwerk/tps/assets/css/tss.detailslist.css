@@ -84,3 +84,26 @@ body.tss-theme-rechenwerk .tss-detailslist-list-item-container:hover {
     background-color: rgb(var(--tss-default-background-hover-color-root));
     box-shadow: inset 4px 0 0 0 var(--tss-rw-signal);
 }
+
+/* The select-all sits on the band, so it is drawn in the band's own two colours. */
+body.tss-theme-rechenwerk .tss-selection-cell.tss-detailslist-column-header .tss-selection-check.tss-selection-check input ~ .tss-checkbox-mark,
+body.tss-theme-rechenwerk .tss-selection-cell.tss-datatable-heading .tss-selection-check.tss-selection-check input ~ .tss-checkbox-mark {
+    background: transparent;
+    border-color: var(--tss-rw-bar-foreground);
+}
+
+body.tss-theme-rechenwerk .tss-selection-cell.tss-detailslist-column-header .tss-selection-check.tss-selection-check input:checked ~ .tss-checkbox-mark,
+body.tss-theme-rechenwerk .tss-selection-cell.tss-datatable-heading .tss-selection-check.tss-selection-check input:checked ~ .tss-checkbox-mark {
+    background: var(--tss-rw-bar-foreground);
+}
+
+body.tss-theme-rechenwerk .tss-selection-cell.tss-detailslist-column-header .tss-selection-check.tss-selection-check input ~ .tss-checkbox-mark::after,
+body.tss-theme-rechenwerk .tss-selection-cell.tss-datatable-heading .tss-selection-check.tss-selection-check input ~ .tss-checkbox-mark::after {
+    border-color: var(--tss-rw-bar-background);
+}
+
+body.tss-theme-rechenwerk .tss-detailslist-column-header > .tss-selection-check,
+body.tss-theme-rechenwerk .tss-datatable-heading > .tss-selection-check {
+    --tss-selection-mark: var(--tss-rw-bar-foreground);
+    --tss-selection-dash: var(--tss-rw-bar-background);
+}
