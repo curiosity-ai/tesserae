@@ -124,7 +124,8 @@
                 "tps/assets/css/tss.codediff.css",
                 "tps/assets/css/tss.ai.css",
                 "tps/assets/css/tss.baklava.css",
-                "tps/assets/css/tss.charts.css"
+                "tps/assets/css/tss.charts.css",
+                "tps/assets/css/tss.barlist.css"
             ],
             "output": "assets/css"
         },
