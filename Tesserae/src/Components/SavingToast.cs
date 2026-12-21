@@ -30,7 +30,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to saving.
+        /// Shows the toast with a moving progress bar. It stays until <see cref="Saved"/> or <see cref="Error"/> is called.
         /// </summary>
         public SavingToast Saving(string message = null, string title = "Saving...")
         {
@@ -47,7 +47,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to saved.
+        /// Swaps the toast to a success message, which closes after <see cref="MinimumDisplayTime"/>.
         /// </summary>
         public SavingToast Saved(string message = null, string title = "Saved")
         {
@@ -59,7 +59,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Gets or sets the validation error message displayed beneath the component.
+        /// Swaps the toast to an error message, which closes after <see cref="MinimumDisplayTime"/> or, with
+        /// <paramref name="untilDismissed"/>, stays until the user closes it.
         /// </summary>
         public SavingToast Error(string message = null, string title = "Error", bool untilDismissed = false)
         {

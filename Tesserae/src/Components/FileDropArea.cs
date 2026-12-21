@@ -391,7 +391,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to multiple.
+        /// Accepts several files at once. By default only one can be picked.
         /// </summary>
         public FileDropArea Multiple()
         {

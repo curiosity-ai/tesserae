@@ -47,12 +47,12 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to progress.
+        /// Fills the bar to <paramref name="position"/> out of <paramref name="total"/>. The total has to be more than 0.
         /// </summary>
         public ProgressIndicator Progress(int position, int total) => Progress(100f * position / total);
 
         /// <summary>
-        /// Configures the component to progress.
+        /// Fills the bar to a percentage from 0 to 100, not a fraction. Values outside that range are clamped.
         /// </summary>
         public ProgressIndicator Progress(float percent)
         {
@@ -68,7 +68,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to indeterminated.
+        /// Runs a moving band across the bar, for work whose length is not known. <c>Progress</c> goes back to a filled bar.
         /// </summary>
         public ProgressIndicator Indeterminated()
         {

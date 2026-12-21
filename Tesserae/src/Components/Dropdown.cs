@@ -1936,7 +1936,7 @@ namespace Tesserae
             }
 
             /// <summary>
-            /// Configures the component to header.
+            /// Shows the item as a heading for the ones below it. It cannot be picked.
             /// </summary>
             public Item Header()
             {
@@ -1945,7 +1945,7 @@ namespace Tesserae
             }
 
             /// <summary>
-            /// Configures the component to divider.
+            /// Shows the item as a line between groups. It cannot be picked.
             /// </summary>
             public Item Divider()
             {
@@ -1972,7 +1972,7 @@ namespace Tesserae
             }
 
             /// <summary>
-            /// Configures the selected if on the component.
+            /// Selects the item when <paramref name="shouldSelect"/> is true. False leaves it as it is; it does not deselect.
             /// </summary>
             public Item SelectedIf(bool shouldSelect)
             {
@@ -1984,7 +1984,7 @@ namespace Tesserae
             }
 
             /// <summary>
-            /// Sets the data of the component.
+            /// Attaches a value of your own to the item, such as the object it stands for. Read it back with <c>GetDataAs</c>.
             /// </summary>
             public Item SetData<T>(T data)
             {
@@ -2012,7 +2012,7 @@ namespace Tesserae
             }
 
             /// <summary>
-            /// Registers a callback invoked when the before selected event fires.
+            /// Asks the callback before the item is selected, by the user or from code. Returning false keeps it from being selected.
             /// </summary>
             public Item OnBeforeSelected(BeforeSelectEventHandler<Item> onBeforeSelect)
             {

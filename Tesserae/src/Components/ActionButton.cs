@@ -13,19 +13,21 @@ namespace Tesserae
     public class ActionButton : IComponent, IHasBackgroundColor
     {
         /// <summary>
-        /// Gets or sets the container.
+        /// The root element: the label half and the icon half side by side.
         /// </summary>
         public HTMLDivElement    Container          { get; protected set; }
         /// <summary>
-        /// Gets or sets the display button.
+        /// The label half of the control, which raises <see cref="OnClickDisplay"/>.
         /// </summary>
         public HTMLDivElement    DisplayButton      { get; protected set; }
         /// <summary>
-        /// Gets or sets the action btn.
+        /// The icon half of the control, which raises <see cref="OnClickAction"/>. Screen readers hear "More options" until it
+        /// has a tooltip.
         /// </summary>
         public HTMLButtonElement ActionBtn          { get; protected set; }
         /// <summary>
-        /// Gets or sets the action btn component.
+        /// <see cref="ActionBtn"/> as a component, so extension methods such as <c>Tooltip</c> can be applied to the icon half
+        /// alone.
         /// </summary>
         public IComponent        ActionBtnComponent { get; protected set; }
 
@@ -156,7 +158,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Registers a callback invoked when the click display event fires.
+        /// Runs the callback when the label half is clicked. It replaces earlier ones unless <paramref name="clearPrevious"/> is
+        /// false.
         /// </summary>
         public virtual ActionButton OnClickDisplay(ActionButtonEventHandler<HTMLDivElement, MouseEvent> onClick, bool clearPrevious = true)
         {
@@ -174,7 +177,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Registers a callback invoked when the click action event fires.
+        /// Runs the callback when the icon half is clicked. It replaces earlier ones unless <paramref name="clearPrevious"/> is
+        /// false.
         /// </summary>
         public virtual ActionButton OnClickAction(ActionButtonEventHandler<HTMLButtonElement, MouseEvent> onClick, bool clearPrevious = true)
         {
@@ -192,7 +196,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the modify action button on the component.
+        /// Hands the icon half to <paramref name="modify"/> straight away, for example to give it a tooltip of its own.
         /// </summary>
         public ActionButton ModifyActionButton(Action<IComponent> modify)
         {

@@ -60,7 +60,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the sort components on the component.
+        /// Reorders the cached components by the comparison. Nothing on screen moves until they are rendered again.
         /// </summary>
         public ComponentCache<TComponent> SortComponents(Comparison<TComponent> comparison)
         {
@@ -73,7 +73,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the reverse component order on the component.
+        /// Reverses the order of the cached components. Nothing on screen moves until they are rendered again.
         /// </summary>
         public ComponentCache<TComponent> ReverseComponentOrder()
         {

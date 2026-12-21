@@ -174,7 +174,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the panel style for the split view.
+        /// Casts a shadow from the smaller pane over the other one. It needs <c>LeftIsSmaller</c> or <c>RightIsSmaller</c>.
         /// </summary>
         /// <returns>The current instance.</returns>
         public SplitView PanelStyle()

@@ -175,7 +175,7 @@ namespace Tesserae
         public void SetBoundValue(int value) => SetStep(value);
 
         /// <summary>
-        /// Configures the component to next.
+        /// Goes to the next step. Does nothing on the last one.
         /// </summary>
         public Stepper Next()
         {
@@ -183,7 +183,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to previous.
+        /// Goes to the previous step. Does nothing on the first one.
         /// </summary>
         public Stepper Previous()
         {

@@ -209,7 +209,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to presence.
+        /// Shows a coloured dot on the avatar, with the state as its accessible name. <see cref="AvatarPresence.None"/>, the
+        /// default, hides it.
         /// </summary>
         public Avatar Presence(AvatarPresence presence)
         {

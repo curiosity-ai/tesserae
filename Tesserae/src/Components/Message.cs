@@ -49,7 +49,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to icon.
+        /// Shows an icon beside the title and text, replacing any earlier one. Without a <paramref name="color"/> it follows the
+        /// variant.
         /// </summary>
         public Message Icon(UIcons icon, string color = null, TextSize size = TextSize.Large)
         {
@@ -60,7 +61,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to icon.
+        /// Shows an image in the icon's place, replacing any earlier one.
         /// </summary>
         public Message Icon(Image image)
         {
@@ -70,7 +71,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Gets or sets the title of the component.
+        /// Sets the heading.
         /// </summary>
         public Message Title(string title)
         {
@@ -79,7 +80,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Gets or sets the title of the component.
+        /// Uses a component as the heading.
         /// </summary>
         public Message Title(IComponent title)
         {
@@ -108,7 +109,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to note.
+        /// Adds a secondary line below the text, or replaces the one already there.
         /// </summary>
         public Message Note(string note)
         {
@@ -119,7 +120,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to note.
+        /// Adds a component below the text as a note, or replaces the one already there.
         /// </summary>
         public Message Note(IComponent note)
         {
@@ -144,7 +145,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to variant.
+        /// Colours the message by meaning: info, success, warning or error. The default is neutral.
         /// </summary>
         public Message Variant(MessageVariant variant)
         {

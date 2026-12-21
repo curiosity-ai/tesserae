@@ -41,7 +41,7 @@ namespace Tesserae
         /// </summary>
         public bool                       PropagateStylesToWrapper => true;
         /// <summary>
-        /// Adds the given items to the component.
+        /// The items shown. Adding to or removing from this collection updates the list.
         /// </summary>
         public ObservableList<IComponent> Items                      { get; }
 
@@ -141,7 +141,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the inline search box using the supplied callback.
+        /// Hands the list's search box to <paramref name="sb"/>, for example to set its placeholder.
         /// </summary>
         public SearchableGroupedList<T> SearchBox(Action<SearchBox> sb)
         {
@@ -237,7 +237,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to virtualize.
+        /// Renders only the rows near the visible area, for long lists. Every row has to be <paramref name="itemHeight"/> high,
+        /// in pixels.
         /// </summary>
         public SearchableGroupedList<T> Virtualize(UnitSize itemHeight)
         {

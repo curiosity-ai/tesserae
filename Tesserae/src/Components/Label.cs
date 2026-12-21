@@ -118,7 +118,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the min label width of the component.
+        /// Gives the label text a minimum width, so that the fields of several inline labels line up.
         /// </summary>
         public Label SetMinLabelWidth(UnitSize unitSize)
         {

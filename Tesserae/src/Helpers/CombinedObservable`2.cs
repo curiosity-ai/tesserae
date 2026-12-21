@@ -37,7 +37,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to observe.
+        /// Calls back now with the current values, and again after either of the two changes.
         /// </summary>
         public void Observe(ObservableEvent.ValueChanged<(T1 first, T2 second)>              valueGetter) => Observe(valueGetter, callbackImmediately: true);
         /// <summary>

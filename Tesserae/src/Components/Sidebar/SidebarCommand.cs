@@ -58,7 +58,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the command to hook into the parent's context menu event.
+        /// Makes a right click on the sidebar item do what a click on this command does. Only the item's first command marked
+        /// like this counts.
         /// </summary>
         /// <returns>The current instance of the type.</returns>
         public SidebarCommand HookToParentContextMenu()
@@ -165,7 +166,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the command to show a menu when clicked.
+        /// Opens a menu of sidebar items on a click. The generator runs on every click, so the menu can follow the current state.
         /// </summary>
         /// <param name="generator">A function that generates the sidebar items for the menu.</param>
         /// <returns>The current instance of the type.</returns>

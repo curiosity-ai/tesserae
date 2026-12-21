@@ -151,7 +151,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the pad slides on the component.
+        /// Adds 32px of space at the left and right of every slide, so that content does not sit under the arrows.
         /// </summary>
         public Carousel PadSlides()
         {
@@ -202,7 +202,7 @@ namespace Tesserae
         public void SetBoundValue(int value) => SetIndex(value);
 
         /// <summary>
-        /// Configures the component to next.
+        /// Moves to the next slide. Does nothing on the last one: the carousel does not wrap around.
         /// </summary>
         public Carousel Next()
         {
@@ -210,7 +210,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to previous.
+        /// Moves to the previous slide. Does nothing on the first one.
         /// </summary>
         public Carousel Previous()
         {

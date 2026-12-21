@@ -9,7 +9,8 @@ namespace Tesserae
     public static class SegmentedPivotExtensions
     {
         /// <summary>
-        /// Configures the segmented pivot on the component.
+        /// Adds a tab. Its content is built when the tab is opened: every time, or once and then kept with
+        /// <paramref name="cached"/>. <paramref name="id"/> is what selects it from code.
         /// </summary>
         public static SegmentedPivot SegmentedPivot(this SegmentedPivot pivot, string id, Func<IComponent> titleCreator, Func<IComponent> contentCreator, bool cached = false)
         {

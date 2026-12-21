@@ -91,7 +91,7 @@ namespace Tesserae
         /// </summary>
         public CommandBar Items(params IComponent[] items) => AddItems(items);
         /// <summary>
-        /// Configures the far items on the component.
+        /// Appends items at the far end of the bar. The same as <see cref="AddFarItems"/>.
         /// </summary>
         public CommandBar FarItems(params IComponent[] items) => AddFarItems(items);
 

@@ -573,11 +573,11 @@ namespace Tesserae
         private class CronStruct
         {
             /// <summary>
-            /// Configures the component to minute.
+            /// The minute of the hour the schedule runs at, 0 to 59.
             /// </summary>
             public int Minute;
             /// <summary>
-            /// Configures the component to hour.
+            /// The hour of the day the schedule runs at, 0 to 23.
             /// </summary>
             public int Hour;
             /// <summary>

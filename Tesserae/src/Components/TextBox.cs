@@ -25,14 +25,14 @@ namespace Tesserae
             DictationTargets.Register(Render(), this);
         }
 
-        /// <summary>Gets or sets the placeholder text.</summary>
+        /// <summary>The hint shown while the field is empty. It disappears on typing, so it does not replace a label.</summary>
         public string Placeholder
         {
             get => InnerElement.placeholder;
             set => InnerElement.placeholder = value;
         }
 
-        /// <summary>Gets or sets whether the text box is read-only.</summary>
+        /// <summary>Whether the text can be selected and copied but not changed. The field stays focusable, unlike a disabled one.</summary>
         public bool IsReadOnly
         {
             get => InnerElement.hasAttribute("readonly");
@@ -77,7 +77,7 @@ namespace Tesserae
             }
         }
 
-        /// <summary>Gets or sets the text size.</summary>
+        /// <summary>The font size of the text. The default is <see cref="TextSize.Small"/>.</summary>
         public virtual TextSize Size
         {
             get => ITextFormatingExtensions.FromClassList(InnerElement, TextSize.Small);
@@ -88,7 +88,7 @@ namespace Tesserae
             }
         }
 
-        /// <summary>Gets or sets the text weight.</summary>
+        /// <summary>The font weight of the text. The default is <see cref="TextWeight.Regular"/>.</summary>
         public virtual TextWeight Weight
         {
             get => ITextFormatingExtensions.FromClassList(InnerElement, TextWeight.Regular);
@@ -99,7 +99,7 @@ namespace Tesserae
             }
         }
 
-        /// <summary>Gets or sets the text alignment.</summary>
+        /// <summary>Where the text sits in the field. The default is the left.</summary>
         public TextAlign TextAlign
         {
             get
@@ -128,7 +128,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the placeholder text.
+        /// Sets the hint shown while the field is empty. It disappears on typing, so it does not replace a label.
         /// </summary>
         /// <param name="placeholder">The placeholder text.</param>
         /// <returns>The current instance.</returns>
@@ -159,7 +159,7 @@ namespace Tesserae
 
         private InitialRichText _initialValue;
 
-        /// <summary>Sets the text box as read-only.</summary>
+        /// <summary>Lets the user select and copy the text but not change it. Use <c>Disabled</c> to grey the field out.</summary>
         public TextBox ReadOnly()
         {
             IsReadOnly = true;

@@ -42,12 +42,12 @@ namespace Tesserae
         /// </summary>
         public  bool              PropagateStylesToWrapper => true;
         /// <summary>
-        /// Adds the given items to the component.
+        /// The items shown. Adding to or removing from this collection updates the list.
         /// </summary>
         public  ObservableList<T> Items                      { get; }
 
         /// <summary>
-        /// Shows the not matching items.
+        /// Whether items that do not match the search stay in the list, dimmed, instead of being left out. Off by default.
         /// </summary>
         public bool ShowNotMatchingItems { get; set; }
         /// <summary>
@@ -229,7 +229,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the inline search box using the supplied callback.
+        /// Hands the list's search box to <paramref name="sb"/>, for example to set its placeholder.
         /// </summary>
         public SearchableList<T> SearchBox(Action<SearchBox> sb)
         {
@@ -345,7 +345,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Hides the search box if less than.
+        /// Hides the search box while the list has fewer than <paramref name="items"/> items. It stays visible while it holds a
+        /// search.
         /// </summary>
         public SearchableList<T> HideSearchBoxIfLessThan(int items)
         {
@@ -354,7 +355,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Shows the not matching.
+        /// Keeps items that do not match the search in the list, dimmed, instead of leaving them out.
         /// </summary>
         public SearchableList<T> ShowNotMatching()
         {
@@ -386,7 +387,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to virtualize.
+        /// Renders only the rows near the visible area, for long lists. Every row has to be <paramref name="itemHeight"/> high,
+        /// in pixels.
         /// </summary>
         public SearchableList<T> Virtualize(UnitSize itemHeight)
         {

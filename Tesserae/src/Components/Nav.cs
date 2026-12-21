@@ -102,7 +102,7 @@ namespace Tesserae
             }
         }
         /// <summary>
-        /// Configures the component to links.
+        /// Appends top-level links after the existing ones.
         /// </summary>
         public Nav Links(params Nav.NavLink[] children)
         {
@@ -624,7 +624,8 @@ namespace Tesserae
             }
 
             /// <summary>
-            /// Returns a value indicating whether the component can select and expand.
+            /// Lets a link that has children be selected itself: the first click selects it, the next ones expand or collapse it. By
+            /// default a click only expands.
             /// </summary>
             public NavLink CanSelectAndExpand()
             {
@@ -695,7 +696,7 @@ namespace Tesserae
             }
 
             /// <summary>
-            /// Configures the component to links.
+            /// Appends links nested under this one, shown when it is expanded.
             /// </summary>
             public NavLink Links(params Nav.NavLink[] children)
             {
