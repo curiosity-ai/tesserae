@@ -85,8 +85,9 @@ namespace Tesserae.Tests.Samples
                     .SetTags(Badge(Capability))
                     .SetDescription(Description)
                     .SetDate(Date)
+                    .OnClick((_, __) => Toast().Information(Title))
                     .SetFooter(Button("Terms", href: "https://example.com/terms").Class("tss-btn-link"))
-                    .SetFooterCommands(Button("Copy ID").SetIcon(UIcons.Copy).NoBorder().NoBackground());
+                    .SetFooterCommands(Button("Copy ID").SetIcon(UIcons.Copy).NoBorder().NoBackground().OnClick(() => Clipboard.Copy(Title)));
             }
 
             // Renders the provider's logo (from assets/img/providers/{provider}.svg) instead of its name.

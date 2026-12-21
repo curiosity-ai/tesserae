@@ -191,7 +191,7 @@ namespace Tesserae
 
                 Fill(rootStack, VStack().S().AlignItems(ItemAlign.Center).JustifyContent(ItemJustify.Center).Gap(12.px()).Children(
                     TextBlock(message),
-                    Button("Retry".t()).OnClick(() =>
+                    Button("Retry".t()).Primary().OnClick(() =>
                     {
                         Load(rootStack);
                         _panel?.FocusInto(); //The button that had the focus is gone
