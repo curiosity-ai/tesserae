@@ -436,7 +436,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to show no remove button.
+        /// Removes the x button. The same as <c>Removable(false)</c>.
         /// </summary>
         public ContextCard NoRemove() => Removable(false);
 

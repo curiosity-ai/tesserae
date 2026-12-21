@@ -78,7 +78,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Gets or sets the title of the component.
+        /// Uses a component as the dialog's title.
         /// </summary>
         public Dialog Title(IComponent title)
         {

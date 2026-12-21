@@ -176,7 +176,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the read only on the component.
+        /// Stops cards and columns being moved, and drops a move in progress. Pass false to allow it again.
         /// </summary>
         public TaskBoard ReadOnly(bool isReadOnly = true)
         {
@@ -257,7 +257,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Registers a callback invoked when the column drop event fires.
+        /// Runs the callback when a column drag ends, even if the column is back where it was. It replaces an earlier one.
         /// </summary>
         public TaskBoard OnColumnDrop(Action<SortableEvent> onColumnDrop)
         {
@@ -266,7 +266,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Registers a callback invoked when the column update event fires.
+        /// Runs the callback when a drag has changed the order of the columns. It replaces an earlier one.
         /// </summary>
         public TaskBoard OnColumnUpdate(Action<SortableEvent> onColumnUpdate)
         {
@@ -275,7 +275,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the row mode on the component.
+        /// Stacks the columns one under the other and scrolls the board up and down, instead of placing them side by side.
         /// </summary>
         public TaskBoard RowMode(bool isRowMode = true)
         {
@@ -702,7 +702,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Registers a callback invoked when the card drop event fires.
+        /// Runs the callback when the drag of a card from this column ends, wherever it lands. It replaces an earlier one.
         /// </summary>
         public TaskBoardColumn OnCardDrop(Action<SortableEvent> onCardDrop)
         {
@@ -711,7 +711,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Registers a callback invoked when the card add event fires.
+        /// Runs the callback when a card arrives from another column. It replaces an earlier one.
         /// </summary>
         public TaskBoardColumn OnCardAdd(Action<SortableEvent> onCardAdd)
         {
@@ -720,7 +720,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Registers a callback invoked when the card remove event fires.
+        /// Runs the callback when a card leaves for another column. It replaces an earlier one.
         /// </summary>
         public TaskBoardColumn OnCardRemove(Action<SortableEvent> onCardRemove)
         {
@@ -729,7 +729,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Registers a callback invoked when the card update event fires.
+        /// Runs the callback when a card has changed place within this column. It replaces an earlier one.
         /// </summary>
         public TaskBoardColumn OnCardUpdate(Action<SortableEvent> onCardUpdate)
         {
@@ -1002,7 +1002,7 @@ namespace Tesserae
         public bool IsLocked => _container.classList.contains(LockedClass);
 
         /// <summary>
-        /// Configures the component to header.
+        /// Shows a component above the card's content, replacing any earlier header.
         /// </summary>
         public TaskBoardCard Header(IComponent headerContent)
         {
@@ -1024,7 +1024,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to footer.
+        /// Shows a component below the card's content, under a thin line, replacing any earlier footer.
         /// </summary>
         public TaskBoardCard Footer(IComponent footerContent)
         {

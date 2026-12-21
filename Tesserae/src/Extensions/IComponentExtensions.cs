@@ -90,56 +90,62 @@ namespace Tesserae
             return component;
         }
 
-        /// <summary>Sets stretch alignment for the component.</summary>
+        /// <summary>
+        /// Stretches the component across its stack, whatever the stack's own alignment: full width in a column, full height in a
+        /// row.
+        /// </summary>
         public static T AlignStretch<T>(this T component) where T : IComponent
         {
             Stack.SetAlign(component, ItemAlign.Stretch);
             return component;
         }
 
-        /// <summary>Sets baseline alignment for the component.</summary>
+        /// <summary>Lines the component's text up with the baseline of its neighbours in a row, whatever the stack's own alignment.</summary>
         public static T AlignBaseline<T>(this T component) where T : IComponent
         {
             Stack.SetAlign(component, ItemAlign.Baseline);
             return component;
         }
 
-        /// <summary>Sets start alignment for the component.</summary>
+        /// <summary>Puts the component at the start of the stack's cross axis: the left in a column, the top in a row.</summary>
         public static T AlignStart<T>(this T component) where T : IComponent
         {
             Stack.SetAlign(component, ItemAlign.Start);
             return component;
         }
 
-        /// <summary>Sets center alignment for the component.</summary>
+        /// <summary>Centres the component on the stack's cross axis: sideways in a column, up and down in a row.</summary>
         public static T AlignCenter<T>(this T component) where T : IComponent
         {
             Stack.SetAlign(component, ItemAlign.Center);
             return component;
         }
 
-        /// <summary>Sets end alignment for the component.</summary>
+        /// <summary>Puts the component at the end of the stack's cross axis: the right in a column, the bottom in a row.</summary>
         public static T AlignEnd<T>(this T component) where T : IComponent
         {
             Stack.SetAlign(component, ItemAlign.End);
             return component;
         }
 
-        /// <summary>Sets start justification for the component.</summary>
+        /// <summary>Puts the component at the start of its <c>Grid</c> cell (<c>justify-self</c>). It has no effect in a stack.</summary>
         public static T JustifyStart<T>(this T component) where T : IComponent
         {
             Stack.SetJustify(component, ItemJustify.Start);
             return component;
         }
 
-        /// <summary>Sets center justification for the component.</summary>
+        /// <summary>
+        /// Centres the component sideways in its <c>Grid</c> cell (<c>justify-self</c>). It has no effect in a stack; use
+        /// <c>AlignCenter</c> there.
+        /// </summary>
         public static T JustifyCenter<T>(this T component) where T : IComponent
         {
             Stack.SetJustify(component, ItemJustify.Center);
             return component;
         }
 
-        /// <summary>Sets end justification for the component.</summary>
+        /// <summary>Puts the component at the end of its <c>Grid</c> cell (<c>justify-self</c>). It has no effect in a stack.</summary>
         public static T JustifyEnd<T>(this T component) where T : IComponent
         {
             Stack.SetJustify(component, ItemJustify.End);
@@ -222,14 +228,17 @@ namespace Tesserae
             return component;
         }
 
-        /// <summary>Sets the width of the component to auto.</summary>
+        /// <summary>Lets the content or the container decide the width, undoing an explicit one.</summary>
         public static T WidthAuto<T>(this T component) where T : IComponent
         {
             Stack.SetWidth(component, UnitSize.Auto());
             return component;
         }
 
-        /// <summary>Sets the width of the component.</summary>
+        /// <summary>
+        /// Gives the component a fixed width. An explicit width wins over the component's own minimum, but not over
+        /// <c>MinWidth</c>.
+        /// </summary>
         public static T Width<T>(this T component, UnitSize unitSize) where T : IComponent
         {
             Stack.SetWidth(component, unitSize);
@@ -250,21 +259,24 @@ namespace Tesserae
             return component;
         }
 
-        /// <summary>Sets the width of the component to 100%.</summary>
+        /// <summary>Makes the component as wide as its container (100%). To share a row with others, use <c>Grow</c> instead.</summary>
         public static T WidthStretch<T>(this T component) where T : IComponent
         {
             Stack.SetWidth(component, 100.percent());
             return component;
         }
 
-        /// <summary>Sets the height of the component to auto.</summary>
+        /// <summary>Lets the content or the container decide the height, undoing an explicit one.</summary>
         public static T HeightAuto<T>(this T component) where T : IComponent
         {
             Stack.SetHeight(component, UnitSize.Auto());
             return component;
         }
 
-        /// <summary>Sets the height of the component.</summary>
+        /// <summary>
+        /// Gives the component a fixed height. An explicit height wins over the component's own minimum, but not over
+        /// <c>MinHeight</c>.
+        /// </summary>
         public static T Height<T>(this T component, UnitSize unitSize) where T : IComponent
         {
             Stack.SetHeight(component, unitSize);
@@ -285,7 +297,7 @@ namespace Tesserae
             return component;
         }
 
-        /// <summary>Sets the height of the component to 100%.</summary>
+        /// <summary>Makes the component as high as its container (100%), which needs a height of its own for this to work.</summary>
         public static T HeightStretch<T>(this T component) where T : IComponent
         {
             Stack.SetHeight(component, 100.percent());
@@ -660,7 +672,7 @@ namespace Tesserae
         }
 
 
-        /// <summary>Sets the tab index for the component.</summary>
+        /// <summary>Sets the place in the Tab order: 0 for the natural one, -1 to leave the component out of it. Avoid positive numbers.</summary>
         public static T TabIndex<T>(this T component, int tabIndex) where T : IComponent
         {
             if (component is ITabIndex hasTabIndex)

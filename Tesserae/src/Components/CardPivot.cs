@@ -54,7 +54,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Registers a callback invoked when the before navigate event fires.
+        /// Runs the callback before the tab changes. Cancel the event to stay on the current tab.
         /// </summary>
         public CardPivot OnBeforeNavigate(PivotEventHandler<PivotBeforeNavigateEvent> onBeforeNavigate)
         {
@@ -63,7 +63,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Registers a callback invoked when the navigate event fires.
+        /// Runs the callback after the tab has changed, by the user or from code.
         /// </summary>
         public CardPivot OnNavigate(PivotEventHandler<PivotNavigateEvent> onNavigate)
         {
@@ -101,7 +101,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to select.
+        /// Opens the tab with this id; an unknown id is ignored. <paramref name="refresh"/> opens it again when it is already
+        /// open.
         /// </summary>
         public CardPivot Select(string id, bool refresh = false)
         {
@@ -221,7 +222,7 @@ namespace Tesserae
             public string Id { get; }
 
             /// <summary>
-            /// Configures the create title on the component.
+            /// Builds the component shown as the tab's title.
             /// </summary>
             public IComponent CreateTitle() => _titleCreator();
 
@@ -271,11 +272,11 @@ namespace Tesserae
                 TargetPivot  = targetPivot;
             }
             /// <summary>
-            /// Gets or sets the current pivot.
+            /// The id of the tab open when the event is raised: before navigating the one being left, after it already the new one.
             /// </summary>
             public string CurrentPivot { get; }
             /// <summary>
-            /// Gets or sets the target pivot.
+            /// The id of the tab being opened.
             /// </summary>
             public string TargetPivot { get; }
         }

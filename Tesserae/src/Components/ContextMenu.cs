@@ -73,7 +73,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Adds the given item to the component.
+        /// Appends an item. Choosing it runs its callback and closes the menu.
         /// </summary>
         public void Add(Item component)
         {
@@ -117,7 +117,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Shows the component.
+        /// Always throws: a menu needs a place to open at. Use <c>ShowFor</c> or <see cref="ShowAt"/>.
         /// </summary>
         public override ContextMenu Show()
         {
@@ -193,7 +193,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Shows the for.
+        /// Opens the menu next to a component, with the distances in pixels. It closes when the component leaves the page.
         /// </summary>
         public void ShowFor(IComponent component, int distanceX = 1, int distanceY = 1)
         {
@@ -269,7 +269,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Shows the at.
+        /// Opens the menu at a point in the window, in pixels, for example where a right click happened. It moves to the other
+        /// side of the point when it would not fit.
         /// </summary>
         public void ShowAt(int x, int y, int minWidth)
         {
@@ -345,7 +346,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Shows the for.
+        /// Opens the menu next to an element, with the distances in pixels.
         /// </summary>
         public void ShowFor(HTMLElement element, int distanceX = 1, int distanceY = 1)
         {
@@ -651,7 +652,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Hides the component.
+        /// Closes the menu and gives the focus back to where it was before it opened.
         /// </summary>
         public override void Hide(Action onHidden = null)
         {
@@ -679,7 +680,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Adds the given items to the component.
+        /// Appends items after the existing ones.
         /// </summary>
         public ContextMenu Items(params Item[] children)
         {

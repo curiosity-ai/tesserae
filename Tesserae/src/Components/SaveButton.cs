@@ -181,11 +181,13 @@ namespace Tesserae
 
         
         /// <summary>
-        /// Disables the button: there are no changes to save. This is the state it starts in.
+        /// Disables the button: there are no changes to save. This is the state it starts in. <paramref name="message"/> replaces
+        /// the label.
         /// </summary>
         public SaveButton NothingToSave(string message = null) => SetState(State.NothingToSave, message);
         /// <summary>
         /// Enables the button: there are changes to save. Only in this state does a click run the <c>OnClick</c> callback.
+        /// <paramref name="message"/> replaces the label.
         /// </summary>
         public SaveButton Pending(string message = null) => SetState(State.PendingSave, message);
         /// <summary>
@@ -198,7 +200,7 @@ namespace Tesserae
         /// </summary>
         public SaveButton Saving(string message = null) => SetState(State.Saving, message);
         /// <summary>
-        /// Shows a check mark in the success colour. The button stays like this until the next state is set.
+        /// Shows a check mark in the success colour until the next state is set. <paramref name="message"/> replaces the label.
         /// </summary>
         public SaveButton Saved(string message = null) => SetState(State.Saved, message);
         /// <summary>

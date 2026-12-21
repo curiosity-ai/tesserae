@@ -47,7 +47,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Fills the bar to <paramref name="position"/> out of <paramref name="total"/>. The total has to be more than 0.
+        /// Fills the bar to <paramref name="position"/> out of <paramref name="total"/>. A total of 0 counts as 0%.
         /// </summary>
         public ProgressIndicator Progress(int position, int total) => Progress(total > 0 ? 100f * position / total : 0f);
 

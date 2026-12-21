@@ -125,7 +125,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the header of the component.
+        /// Shows a component as the title, replacing the previous one, and makes the header visible.
         /// </summary>
         public Modal SetHeader(IComponent header)
         {
@@ -140,7 +140,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the footer of the component.
+        /// Shows a component at the foot of the modal, replacing the previous one, and makes the footer visible.
         /// </summary>
         public Modal SetFooter(IComponent footer)
         {
@@ -155,7 +155,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the header commands of the component.
+        /// Replaces the commands on the right of the header, and makes the header visible.
         /// </summary>
         public Modal SetHeaderCommands(params IComponent[] commands)
         {
@@ -174,7 +174,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the footer commands of the component.
+        /// Replaces the commands on the right of the footer, and makes the footer visible.
         /// </summary>
         public Modal SetFooterCommands(params IComponent[] commands)
         {
@@ -193,7 +193,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the left header commands of the component.
+        /// Replaces the commands on the left of the header, and makes the header visible.
         /// </summary>
         public Modal SetLeftHeaderCommands(params IComponent[] commands)
         {
@@ -212,7 +212,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the left footer commands of the component.
+        /// Replaces the commands on the left of the footer, and makes the footer visible.
         /// </summary>
         public Modal SetLeftFooterCommands(params IComponent[] commands)
         {
@@ -380,7 +380,7 @@ namespace Tesserae
         protected override bool IsDismissible => CanLightDismiss || WillShowCloseButton || _modal.classList.contains("tss-dialog");
 
         /// <summary>
-        /// Shows the embedded.
+        /// Returns the modal as a part of the page, without the close button and the overlay behind it, for placing in a layout.
         /// </summary>
         public IComponent ShowEmbedded()
         {
@@ -528,7 +528,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Shows the at.
+        /// Opens the modal at a distance from the window's edges; an edge left null is free. On a phone it opens as a drawer if
+        /// <c>DrawerOnMobile</c> is set.
         /// </summary>
         public void ShowAt(UnitSize fromTop = null, UnitSize fromLeft = null, UnitSize fromRight = null, UnitSize fromBottom = null)
         {
@@ -565,7 +566,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Shows the async.
+        /// Opens the modal and returns a task that completes when it is closed.
         /// </summary>
         public Task ShowAsync()
         {
@@ -825,7 +826,7 @@ namespace Tesserae
             public double Y;
 
             /// <summary>
-            /// Configures the component to from.
+            /// Reads a CSS <c>translate(…)</c> in pixels back into a point.
             /// </summary>
             public static TranslationPoint From(string translation)
             {
@@ -837,12 +838,13 @@ namespace Tesserae
                 catch
                 {
                     var m = regexShort.Match(translation);
-                    return new TranslationPoint(double.Parse(m.Groups[1].Value), double.Parse(m.Groups[1].Value));
+                    return new TranslationPoint(double.Parse(m.Groups[1].Value)); // translate(x) leaves y at 0
                 }
             }
 
             /// <summary>
-            /// Configures the component to to.
+            /// Writes the translation back as CSS, kept within the window so that an element of this size cannot be dragged out of
+            /// sight.
             /// </summary>
             public string To(DOMRect rect)
             {
