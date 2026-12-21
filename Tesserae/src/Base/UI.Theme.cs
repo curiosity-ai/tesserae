@@ -478,7 +478,8 @@ namespace Tesserae
                 /// <summary>
                 /// CSS variable reference for the color marked text is drawn in (the terms an OmniResult
                 /// marks in an excerpt, and the badge naming what matched). Set it with
-                /// <see cref="SetHighlight"/>.
+                /// <see cref="SetHighlight"/>. An accent for marks and fills: a theme may pick one too light for small
+                /// text, for which <c>var(--tss-link-color)</c> is the readable choice.
                 /// </summary>
                 public const string Highlight      = "var(--tss-highlight-color)";
             }

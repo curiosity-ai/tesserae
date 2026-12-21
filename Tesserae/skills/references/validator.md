@@ -5,7 +5,7 @@ description: Coordinates validation across multiple form components, tracking us
 
 # Validator
 
-Centralizes validation for components implementing `ICanValidate` (e.g. `TextBox`, `Dropdown`, `FileSelector`). It only shows errors for fields the user has touched — until a full revalidation (form submit) is forced. Register rules via each component's `.Validation(...)` method passing the validator.
+Centralizes validation for components implementing `ICanValidate`, which every input that holds a value does: text boxes and areas, `Dropdown`, `Picker`, `CheckBox`, `Toggle`, `ChoiceGroup`, `IconToggle`, `Slider`, `StepsSlider`, `Rating`, `TagsInput`, `NumberPicker`, `ColorPicker`, the date and time pickers, `DateRangePicker`, `TimeHistogramPicker`, `GridPicker`, `CronEditor`, `EditableLabel` / `EditableArea`, `FileSelector`, `FileDropArea`, `SquireEditor` and `AnnotatedTextEditor`. It only shows errors for fields the user has touched — until a full revalidation (form submit) is forced. Register rules via each component's `.Validation(...)` method passing the validator.
 
 ## Create
 
@@ -22,6 +22,9 @@ Centralizes validation for components implementing `ICanValidate` (e.g. `TextBox
 - `.Debounce(delayInMs)` / `.Debounce(delayInMs, maxDelayInMs)`.
 - A component given `.Validation(...)` reserves the line for its error message from the start (root class `tss-has-validation`), so a message appearing or clearing never moves the fields below it. The line is one line: a longer message is ellipsized, with the full text as its tooltip. An error set by hand with `.Error()` + `.IsInvalid()` only takes its line while it shows.
 
+- A rule runs when the user, or a setter called from code, changes the value. A value written by `.Bind(...)` does not start one, but it does run it again while a message is showing.
+- An invalid control says so to assistive technology (`aria-invalid`, described by its message). Disabled looks the same on every input: `.Disabled()` / `.IsEnabled`.
+
 Built-in rule helpers live on `Validation` (e.g. `Validation.NonZeroPositiveInteger(tb)`).
 
 ## Example
@@ -37,6 +40,9 @@ name.Validation(tb => string.IsNullOrWhiteSpace(tb.Text) ? "Name cannot be empty
 
 var age = TextBox("").Required();
 age.Validation(tb => Validation.NonZeroPositiveInteger(tb) ?? "Age must be a positive integer", validator);
+
+var plan = ChoiceGroup("Plan").Choices(Choice("Free"), Choice("Team")).Required()
+    .Validation(g => g.SelectedOption is null ? "Choose a plan" : null, validator);
 
 var submit = Button("Validate").OnClick((s, b) => validator.Revalidate());
 ```

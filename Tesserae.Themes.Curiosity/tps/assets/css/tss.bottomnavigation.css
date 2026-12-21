@@ -57,14 +57,14 @@ body.tss-theme-curiosity .tss-bottomnav-item.tss-bottomnav-selected:focus-visibl
 
 body.tss-theme-curiosity .tss-bottomnav-badge {
     border-radius: 0;
-    background: var(--tss-cur-signal);
-    color: #fff;
+    background: var(--tss-primary-background-color);
+    color: var(--tss-primary-foreground-color);
     font-family: var(--tss-monospace-font-family);
 }
 
 body.tss-theme-curiosity .tss-bottomnav-badge.tss-bottomnav-badge-warning {
     background: var(--tss-warning-background-color);
-    color: var(--tss-default-foreground-color);
+    color: var(--tss-warning-foreground-color);
 }
 
 body.tss-theme-curiosity .tss-bottomnav-badge.tss-bottomnav-badge-dot {

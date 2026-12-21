@@ -48,23 +48,9 @@ namespace Tesserae
                     Attr(path, "d", BuildPath(series, run));
                     _plotSurface.appendChild(path);
                 }
-
-                if (_showPoints && series.Values.Length <= MaxMarkersPerSeries)
-                {
-                    for (int i = 0; i < series.Values.Length; i++)
-                    {
-                        if (double.IsNaN(series.Values[i])) continue;
-
-                        var circle = El("circle");
-                        Attr(circle, "cx", SeriesPointX(series, i));
-                        Attr(circle, "cy", PixelY(series.Values[i]));
-                        Attr(circle, "r", 3);
-                        Attr(circle, "fill", color);
-                        AttachPointTooltip(circle, TooltipFor(series, i));
-                        _plotSurface.appendChild(circle);
-                    }
-                }
             }
+
+            if (_showPoints) DrawPoints();
         }
 
         private string BuildPath(ChartSeries series, List<int> run)
@@ -82,14 +68,7 @@ namespace Tesserae
             return d;
         }
 
-        private string TooltipFor(ChartSeries series, int i)
-        {
-            var label = _continuousX
-                ? FormatXValue(XOf(series, i))
-                : (i < _categories.Length ? _categories[i] : "#" + (i + 1));
-
-            var name = string.IsNullOrEmpty(series.Name) ? "" : series.Name + " — ";
-            return $"{name}{label}: {_valueFormatter(series.Values[i])}";
-        }
+        /// <inheritdoc />
+        protected override Mark MarkAt(int row, int column) => PointMarkAt(row, column);
     }
 }

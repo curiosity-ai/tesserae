@@ -1,0 +1,26 @@
+/* ==========================================================================
+   Curiosity theme - Calendar
+   --------------------------------------------------------------------------
+   Square days, from the radius token, with the call blue on the picked one.
+   The weekday names take the mono uppercase label voice, as the Scheduler's
+   do, and today's bar the link colour, which holds up on ink too.
+   ========================================================================== */
+
+body.tss-theme-curiosity .tss-calendar {
+    --tss-calendar-today-color: var(--tss-link-color);
+}
+
+body.tss-theme-curiosity.tss-dark-mode .tss-calendar {
+    --tss-calendar-range-color: color-mix(in srgb, var(--tss-link-color) 22%, transparent);
+}
+
+body.tss-theme-curiosity .tss-calendar-title {
+    letter-spacing: -.01em;
+}
+
+body.tss-theme-curiosity .tss-calendar-weekday {
+    font-family: var(--tss-monospace-font-family);
+    font-size: var(--tss-font-size-tiny);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}

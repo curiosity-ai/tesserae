@@ -12,7 +12,7 @@ namespace Tesserae
     /// day-of-week) as separate inputs.
     /// </summary>
     [Transpose.Name("tss.CronEditor")]
-    public sealed class CronEditor : ComponentBase<CronEditor, HTMLDivElement>, IBindableComponent<(string cron, bool enabled)>
+    public sealed class CronEditor : ComponentBase<CronEditor, HTMLDivElement>, IBindableComponent<(string cron, bool enabled)>, ICanValidate<CronEditor>
     {
         private string _cron;
         private bool _enabled;
@@ -46,20 +46,32 @@ namespace Tesserae
             get => (_cron, _enabled);
             set
             {
-                if (_cron != value.cron || _enabled != value.enabled)
-                {
-                    _cron = value.cron;
-                    _enabled = value.enabled;
-                    _enableCheckBox.SetIcon(_enabled ? UIcons.ToggleOn : UIcons.ToggleOff);
-                    _observable.Value = value;
-                    _onChange?.Invoke(this);
-                    RenderDescription();
-                    if (_isOpen)
-                    {
-                        UpdateEditorState();
-                    }
-                }
+                if (SetValue(value)) _field?.RaiseChanged();
             }
+        }
+
+        private bool SetValue((string cron, bool enabled) value)
+        {
+            if (_cron == value.cron && _enabled == value.enabled) return false;
+
+            _cron = value.cron;
+            _enabled = value.enabled;
+            _enableCheckBox.SetIcon(_enabled ? UIcons.ToggleOn : UIcons.ToggleOff);
+            _observable.Value = value;
+            _onChange?.Invoke(this);
+            RenderDescription();
+            if (_isOpen)
+            {
+                UpdateEditorState();
+            }
+
+            return true;
+        }
+
+        private void RaiseChanged()
+        {
+            _onChange?.Invoke(this);
+            _field?.RaiseChanged();
         }
 
         /// <summary>
@@ -78,7 +90,7 @@ namespace Tesserae
             _editorContainer = Div(Att("tss-cron-open"));
             _editorContainer.style.display = "none";
 
-            _enableCheckBox = Button().Tooltip(_enabled ? "Enabled, click to disable" : "Disabled, click to enable").SetIcon(_enabled ? UIcons.ToggleOn : UIcons.ToggleOff).OnClick(() => EnabledChanged());
+            _enableCheckBox = Button().InField().Tooltip(_enabled ? "Enabled, click to disable" : "Disabled, click to enable").SetIcon(_enabled ? UIcons.ToggleOn : UIcons.ToggleOff).OnClick(() => EnabledChanged());
 
             InitializeSimpleEditor();
             InitializeCustomEditor();
@@ -142,14 +154,79 @@ namespace Tesserae
         /// <summary>
         /// Programmatically updates the cron expression and enabled state as part of a two-way binding.
         /// </summary>
-        public void SetBoundValue((string cron, bool enabled) value) => Value = value;
+        public void SetBoundValue((string cron, bool enabled) value)
+        {
+            SetValue(value);
+            _field?.RaiseBound();
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is interactive (enabled).
+        /// </summary>
+        public bool IsEnabled
+        {
+            get => _isControlEnabled;
+            set
+            {
+                _isControlEnabled = value;
+
+                if (!value) Close();
+
+                InnerElement.UpdateClassIf(!value, "tss-disabled");
+                InnerElement.setAttribute("role", "group");
+
+                if (value) InnerElement.removeAttribute("aria-disabled");
+                else InnerElement.setAttribute("aria-disabled", "true");
+
+                RenderDescription();
+            }
+        }
+
+        /// <summary>
+        /// Disables the editor itself. Whether the schedule runs is <see cref="Value"/>'s <c>enabled</c>, which this leaves alone.
+        /// </summary>
+        public CronEditor Disabled(bool value = true)
+        {
+            IsEnabled = !value;
+            return this;
+        }
+
+        private bool _isControlEnabled = true;
+
+        private FieldValidation _field;
+
+        private FieldValidation Field => _field ?? (_field = new FieldValidation(InnerElement, new HTMLElement[] { InnerElement }));
+
+        /// <summary>
+        /// Gets or sets the validation error message displayed beneath the component.
+        /// </summary>
+        public string Error
+        {
+            get => Field.Error;
+            set => Field.Error = value;
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is currently in an invalid state.
+        /// </summary>
+        public bool IsInvalid
+        {
+            get => Field.IsInvalid;
+            set => Field.IsInvalid = value;
+        }
+
+        /// <summary>
+        /// Attaches a handler to the component's value-changed event. This is what validation listens to.
+        /// </summary>
+        public void Attach(ComponentEventHandler<CronEditor> handler) => Field.Attach(() => handler(this));
+
 
         private void EnabledChanged()
         {
             _enabled = !_enabled;
             _enableCheckBox.Tooltip(_enabled ? "Enabled, click to disable" : "Disabled, click to enable").SetIcon(_enabled ? UIcons.ToggleOn : UIcons.ToggleOff);
             _observable.Value = (_cron, _enabled);
-            _onChange?.Invoke(this);
+            RaiseChanged();
             RenderDescription();
             if (_isOpen)
             {
@@ -180,7 +257,7 @@ namespace Tesserae
             _daysStack = HStack().Children(_dayCheckBoxes.Cast<IComponent>().ToArray()).Class("tss-cron-days");
             if (!_daysEnabled) _daysStack.Collapse();
 
-            _switchToCustomButton = Button().SetIcon(UIcons.Pencil).Class("tss-cron-btn-icon").NoBorder().NoBackground()
+            _switchToCustomButton = Button().InField().SetIcon(UIcons.Pencil).Class("tss-cron-btn-icon").NoBorder().NoBackground()
                                     .OnClick((s, e) => SwitchToCustom());
         }
 
@@ -205,16 +282,16 @@ namespace Tesserae
             _customCronInput.OnInput((s, e) =>
             {
                 _cron = _customCronInput.Text;
-                _onChange?.Invoke(this);
+                RaiseChanged();
                 RenderDescription();
             });
 
-            _switchToSimpleButton = Button("Back to simple schedule editor").SetIcon(UIcons.AngleRight).OnClick((s, e) => SwitchToSimple());
+            _switchToSimpleButton = Button("Back to simple schedule editor").InField().SetIcon(UIcons.AngleRight).OnClick((s, e) => SwitchToSimple());
         }
 
         private void Open()
         {
-            if (_isOpen) return;
+            if (_isOpen || !_isControlEnabled) return;
             _isOpen = true;
             _descContainer.style.display = "none";
             _editorContainer.style.display = "flex";
@@ -303,7 +380,7 @@ namespace Tesserae
                 row.appendChild(_timeDropdown.Render());
                 row.appendChild(Span(Att("tss-cron-label"), TextBlock(" UTC").Render()));
 
-                var wrappedRow = Button().ReplaceContent(HStack().AlignItemsCenter().NoDefaultMargin().Children(Icon(UIcons.AngleUp).PR(16), Icon(UIcons.Clock).PR(8), Raw(row)));
+                var wrappedRow = Button().InField().ReplaceContent(HStack().AlignItemsCenter().NoDefaultMargin().Children(Icon(UIcons.AngleUp).PR(16), Icon(UIcons.Clock).PR(8), Raw(row)));
                 
                 wrappedRow.OnClick(() => Close());
 
@@ -355,7 +432,7 @@ namespace Tesserae
             }
             UpdateEditorState();
             _observable.Value = (_cron, _enabled);
-            _onChange?.Invoke(this);
+            RaiseChanged();
             RenderDescription();
         }
 
@@ -397,7 +474,7 @@ namespace Tesserae
             _cron = $"{m} {h} * * {dayPart}";
 
             _observable.Value = (_cron, _enabled);
-            _onChange?.Invoke(this);
+            RaiseChanged();
             RenderDescription();
         }
 
@@ -432,7 +509,8 @@ namespace Tesserae
             stack.Add(TextBlock(text));
             stack.Add(Icon(UIcons.AngleDown).PL(16));
 
-            var wrappedRow = Button().ReplaceContent(stack);
+            var wrappedRow = Button().InField().ReplaceContent(stack).Disabled(!_isControlEnabled);
+            _enableCheckBox.Disabled(!_isControlEnabled);
                 
             _descContainer.RemoveChildElements();
 
@@ -495,11 +573,11 @@ namespace Tesserae
         private class CronStruct
         {
             /// <summary>
-            /// Configures the component to minute.
+            /// The minute of the hour the schedule runs at, 0 to 59.
             /// </summary>
             public int Minute;
             /// <summary>
-            /// Configures the component to hour.
+            /// The hour of the day the schedule runs at, 0 to 23.
             /// </summary>
             public int Hour;
             /// <summary>

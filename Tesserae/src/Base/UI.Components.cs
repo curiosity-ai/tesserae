@@ -391,6 +391,26 @@ namespace Tesserae
         public static InlineLabel InlineLabel(System.Func<InlineLabel, System.Threading.Tasks.Task> load) => new InlineLabel(load);
 
         /// <summary>
+        /// Creates a <see cref="Tesserae.CopyButton"/> that copies the given text and shows whether it worked.
+        /// </summary>
+        public static CopyButton CopyButton(string value) => new CopyButton(value);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.CopyButton"/> that copies what the function returns at the moment of the click.
+        /// </summary>
+        public static CopyButton CopyButton(Func<string> value) => new CopyButton(value);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.CopyField"/>: a read-only value (an id, a URL, an API key) with a copy button.
+        /// </summary>
+        public static CopyField CopyField(string value = null) => new CopyField(value);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.RelativeTime"/>: "3 minutes ago", kept current, with the full date in its tooltip.
+        /// </summary>
+        public static RelativeTime RelativeTime(DateTimeOffset time) => new RelativeTime(time);
+
+        /// <summary>
         /// Creates a <see cref="Tesserae.CommandBar"/> component.
         /// </summary>
         public static CommandBar CommandBar(params IComponent[] items) => new CommandBar(items);
@@ -1070,7 +1090,7 @@ namespace Tesserae
         /// <summary>
         /// Creates a crumb for breadcrumbs.
         /// </summary>
-        public static Button Crumb(string text = string.Empty) => new Button(text).NoBorder().NoBackground();
+        public static Button Crumb(string text = string.Empty, string href = null) => new Button(text, href).NoBorder().NoBackground();
 
         /// <summary>
         /// Creates a <see cref="Tesserae.OverflowSet"/> component.
@@ -1104,9 +1124,30 @@ namespace Tesserae
         public static DateTimePicker DateTimePicker(DateTime? dateTime = null) => new DateTimePicker(dateTime);
 
         /// <summary>
+        /// Creates a <see cref="Tesserae.Calendar"/>: a month grid for picking a date or, with <c>.Range()</c>, a range of dates.
+        /// </summary>
+        /// <param name="date">Optional date already picked.</param>
+        public static Calendar Calendar(DateTime? date = null) => new Calendar(date);
+
+        /// <summary>
         /// Creates a <see cref="Tesserae.DatePicker"/> component.
         /// </summary>
         public static DatePicker DatePicker(DateTime? dateTime = null) => new DatePicker(dateTime);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.TimePicker"/> component.
+        /// </summary>
+        public static TimePicker TimePicker(DateTimeOffset? time = null) => new TimePicker(time);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.MonthPicker"/> component.
+        /// </summary>
+        public static MonthPicker MonthPicker((int year, int month)? monthAndYear = null) => new MonthPicker(monthAndYear);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.WeekPicker"/> component.
+        /// </summary>
+        public static WeekPicker WeekPicker((int year, int weekNumber)? week = null) => new WeekPicker(week);
 
         /// <summary>
         /// Creates a <see cref="Tesserae.NumberPicker"/> component.
@@ -1122,6 +1163,26 @@ namespace Tesserae
         /// Creates a <see cref="Tesserae.GridPicker"/> component.
         /// </summary>
         public static GridPicker GridPicker(string[] columnNames, string[] rowNames, int states, int[][] initialStates, Action<Button, int, int> formatState, UnitSize[] columns = null, UnitSize rowHeight = null) => new GridPicker(columnNames, rowNames, states, initialStates, formatState, columns, rowHeight);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.FacetPanel"/>: the fields a list of results can be narrowed by, with counts, beside the list.
+        /// </summary>
+        public static FacetPanel FacetPanel(params Facet[] facets) => new FacetPanel(facets);
+
+        /// <summary>
+        /// Creates one group of a <see cref="Tesserae.FacetPanel"/>.
+        /// </summary>
+        public static Facet Facet(string id, string name) => new Facet(id, name);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.FilterBar"/>: the filters in force, as removable chips above the results.
+        /// </summary>
+        public static FilterBar FilterBar(params FilterBarItem[] items) => new FilterBar(items);
+
+        /// <summary>
+        /// Creates a filter for a <see cref="Tesserae.FilterBar"/>, drawn as "field: value".
+        /// </summary>
+        public static FilterBarItem FilterBarItem(string id, string field, string value, UIcons? icon = null) => new FilterBarItem(id, field, value, icon);
 
         /// <summary>
         /// Creates a <see cref="Tesserae.SearchBox"/> component.
@@ -1148,7 +1209,7 @@ namespace Tesserae
         /// <summary>
         /// Creates a <see cref="Tesserae.Slider"/> component.
         /// </summary>
-        public static Slider Slider(int val = 0, int min = 0, int max = 100, int step = 10) => new Slider(val, min, max, step);
+        public static Slider Slider(int val = 0, int min = 0, int max = 100, int step = 1) => new Slider(val, min, max, step);
 
         /// <summary>
         /// Creates a <see cref="Tesserae.TimeHistogramPicker"/> component.
@@ -1454,6 +1515,11 @@ namespace Tesserae
         /// Creates a <see cref="Tesserae.Message"/> component.
         /// </summary>
         public static Message Message(string title = null, string message = null) => new Message(title, message);
+
+        /// <summary>
+        /// Creates an <see cref="Tesserae.EmptyState"/> component: an icon, one short line and one action, for a list or a panel with nothing in it.
+        /// </summary>
+        public static EmptyState EmptyState(string text, UIcons? icon = null) => new EmptyState(text, icon);
 
         /// <summary>
         /// Creates a <see cref="Tesserae.Banner"/>: a notice strip with an icon tile, a title and message, an
@@ -1816,6 +1882,21 @@ namespace Tesserae
         public static DockPane DockPane(string id, string title, IComponent content) => new DockPane(id, title, content);
 
         /// <summary>
+        /// Creates a <see cref="Tesserae.Tree"/> component.
+        /// </summary>
+        public static Tree Tree(params Tree.Item[] items) => new Tree().Items(items);
+
+        /// <summary>
+        /// Creates an <see cref="Tesserae.ObservableStack{T}"/>: a stack that renders one component per item of an observable list.
+        /// </summary>
+        public static ObservableStack<T> ObservableStack<T>(IObservable<IReadOnlyList<T>> source, Func<T, IComponent> renderItem, Stack host = null) where T : class => new ObservableStack<T>(source, renderItem, host);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.KeyedObservableStack"/>: a stack that follows an observable list and updates only the items that changed.
+        /// </summary>
+        public static KeyedObservableStack KeyedObservableStack(ObservableList<IComponentWithID> items, Stack.Orientation orientation = Tesserae.Stack.Orientation.Vertical, bool debounce = true) => new KeyedObservableStack(items, orientation, debounce);
+
+        /// <summary>
         /// Creates a <see cref="Tesserae.VirtualizedList"/> component.
         /// </summary>
         public static VirtualizedList VirtualizedList(int rowsPerPage = 4, int columnsPerRow = 4) => new VirtualizedList(rowsPerPage, columnsPerRow);
@@ -1875,11 +1956,11 @@ namespace Tesserae
         /// <summary>
         /// Creates a <see cref="Tesserae.DetailsListIconColumn"/> component.
         /// </summary>
-        public static DetailsListIconColumn IconColumn(Icon icon, UnitSize width, bool     enableColumnSorting = false, string sortingKey          = null,  Action onColumnClick = null)                              => new DetailsListIconColumn(icon, width, null,     enableColumnSorting, sortingKey, onColumnClick);
+        public static DetailsListIconColumn IconColumn(Icon icon, UnitSize width, bool     enableColumnSorting = false, string sortingKey          = null,  Action onColumnClick = null, string title = null)                              => new DetailsListIconColumn(icon, width, null,     enableColumnSorting, sortingKey, onColumnClick, title);
         /// <summary>
         /// Creates a <see cref="Tesserae.DetailsListIconColumn"/> component.
         /// </summary>
-        public static DetailsListIconColumn IconColumn(Icon icon, UnitSize width, UnitSize maxWidth,                    bool   enableColumnSorting = false, string sortingKey    = null, Action onColumnClick = null) => new DetailsListIconColumn(icon, width, maxWidth, enableColumnSorting, sortingKey, onColumnClick);
+        public static DetailsListIconColumn IconColumn(Icon icon, UnitSize width, UnitSize maxWidth,                    bool   enableColumnSorting = false, string sortingKey    = null, Action onColumnClick = null, string title = null) => new DetailsListIconColumn(icon, width, maxWidth, enableColumnSorting, sortingKey, onColumnClick, title);
 
         /// <summary>
         /// Creates a <see cref="Tesserae.DetailsListColumn"/> component.

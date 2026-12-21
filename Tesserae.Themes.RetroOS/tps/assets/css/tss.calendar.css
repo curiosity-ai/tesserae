@@ -1,0 +1,32 @@
+/* ==========================================================================
+   RetroOS theme - Calendar
+   --------------------------------------------------------------------------
+   The picked day is an inverted square, as today's number is in the
+   Scheduler, and a range is a run of dithered days with ink rules above and
+   below: the numbers stand on small paper plates, since type on a dither
+   cannot be read.
+   ========================================================================== */
+
+body.tss-theme-retroos .tss-calendar {
+    --tss-calendar-radius: 0px;
+    --tss-calendar-selected-color: var(--tss-retro-ink);
+    --tss-calendar-selected-text-color: var(--tss-retro-paper);
+    --tss-calendar-range-text-color: var(--tss-retro-ink);
+    --tss-calendar-today-color: var(--tss-retro-ink);
+}
+
+body.tss-theme-retroos .tss-calendar-in-range {
+    background: var(--tss-retro-dither-light);
+    box-shadow: inset 0 1px 0 0 var(--tss-retro-ink), inset 0 -1px 0 0 var(--tss-retro-ink);
+}
+
+body.tss-theme-retroos .tss-calendar-in-range:not(.tss-calendar-selected) > .tss-calendar-number {
+    width: 24px;
+    height: 24px;
+    margin: 6px auto;
+    background: var(--tss-retro-paper);
+}
+
+body.tss-theme-retroos .tss-calendar-in-range:not(.tss-calendar-selected) > .tss-calendar-number::after {
+    bottom: 1px;
+}

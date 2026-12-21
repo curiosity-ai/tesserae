@@ -11,7 +11,7 @@ namespace Tesserae
     /// A drop target that accepts files dragged from the operating system, with hover and validation feedback.
     /// </summary>
     [Transpose.Name("tss.FileDropArea")]
-    public sealed class FileDropArea : IComponent
+    public sealed class FileDropArea : IComponent, ICanValidate<FileDropArea>
     {
         private event FilesDroppedHandler FilesDropped;
 
@@ -28,7 +28,7 @@ namespace Tesserae
         /// </summary>
         public FileDropArea()
         {
-            _fileInput = FileInput(Att("tss-file-input"));
+            _fileInput = FileInput(Att("tss-file-input", ariaLabel: "Choose files"));
 
             _container = CreateDefaultDropArea();
 
@@ -40,7 +40,7 @@ namespace Tesserae
         /// </summary>
         public FileDropArea(IComponent component)
         {
-            _fileInput = FileInput(Att("tss-file-input"));
+            _fileInput = FileInput(Att("tss-file-input", ariaLabel: "Choose files"));
 
             _container = CreateWrappedDropArea(component);
 
@@ -51,11 +51,67 @@ namespace Tesserae
         {
             if (_fileInput.files.length == 0) return;
 
-            FilesDropped?.Invoke(this,
-                IsMultiple
-                    ? _fileInput.files.ToArray()
-                    : new[] { _fileInput.files.First() });
+            Report(IsMultiple
+                ? _fileInput.files.ToArray()
+                : new[] { _fileInput.files.First() });
         }
+
+        private void Report(File[] files)
+        {
+            FilesDropped?.Invoke(this, files);
+            _field?.RaiseChanged();
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is interactive (enabled).
+        /// </summary>
+        public bool IsEnabled
+        {
+            get => !_fileInput.disabled;
+            set
+            {
+                _fileInput.disabled = !value;
+                _container.UpdateClassIf(!value, "tss-disabled");
+
+                if (!value) _container.classList.remove("tss-dropping");
+            }
+        }
+
+        /// <summary>
+        /// Disables the component: files can be neither picked nor dropped.
+        /// </summary>
+        public FileDropArea Disabled(bool value = true)
+        {
+            IsEnabled = !value;
+            return this;
+        }
+
+        private FieldValidation _field;
+
+        private FieldValidation Field => _field ?? (_field = new FieldValidation(_container, new HTMLElement[] { _fileInput }, inside: _container.classList.contains("tss-filedroparea")));
+
+        /// <summary>
+        /// Gets or sets the validation error message displayed beneath the component.
+        /// </summary>
+        public string Error
+        {
+            get => Field.Error;
+            set => Field.Error = value;
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is currently in an invalid state.
+        /// </summary>
+        public bool IsInvalid
+        {
+            get => Field.IsInvalid;
+            set => Field.IsInvalid = value;
+        }
+
+        /// <summary>
+        /// Attaches a handler to the component's files-dropped event. This is what validation listens to; the component keeps no files, so the rule judges what the application kept.
+        /// </summary>
+        public void Attach(ComponentEventHandler<FileDropArea> handler) => Field.Attach(() => handler(this));
 
         /// <summary>
         /// Sets the content rendered inside the surface.
@@ -70,6 +126,8 @@ namespace Tesserae
         /// </summary>
         public void OpenFileSelection()
         {
+            if (!IsEnabled) return;
+
             _fileInput.click();
         }
 
@@ -114,6 +172,7 @@ namespace Tesserae
             wrapper.ondragenter = (e) =>
             {
                 StopEvent(e);
+                if (!IsEnabled) return;
                 dragCounter++;
                 wrapper.classList.add("tss-dropping");
             };
@@ -170,7 +229,7 @@ namespace Tesserae
             dropArea.ondragover = (e) =>
             {
                 StopEvent(e);
-                dropArea.classList.add("tss-dropping");
+                if (IsEnabled) dropArea.classList.add("tss-dropping");
             };
 
             dropArea.ondragleave = (e) =>
@@ -196,6 +255,9 @@ namespace Tesserae
         // are walked until nothing is left to read, and only then is the handler told, once.
         private void OnDropped(DragEvent e)
         {
+            // The drop is still taken: left to the browser, it would open the file instead of the page.
+            if (!IsEnabled) return;
+
             var entries = new List<object>();
 
             foreach (var item in e.dataTransfer.items)
@@ -228,7 +290,7 @@ namespace Tesserae
 
                 if (files.Length == 0) return;
 
-                FilesDropped?.Invoke(this, IsMultiple ? files : new[] { files[0] });
+                Report(IsMultiple ? files : new[] { files[0] });
             };
 
             Action<object> visit = null;
@@ -329,7 +391,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to multiple.
+        /// Accepts several files at once. By default only one can be picked.
         /// </summary>
         public FileDropArea Multiple()
         {

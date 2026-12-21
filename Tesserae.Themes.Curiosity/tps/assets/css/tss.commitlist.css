@@ -60,11 +60,6 @@ body.tss-theme-curiosity .tss-commitlist-time {
     font-family: var(--tss-monospace-font-family);
 }
 
-body.tss-theme-curiosity .tss-commitlist .tss-commitlist-copied,
-body.tss-theme-curiosity .tss-commitlist .tss-commitlist-copied:hover {
-    color: var(--tss-highlight-color);
-}
-
 @container tss-commitlist (max-width: 600px) {
     body.tss-theme-curiosity .tss-commitlist-day::before {
         left: 5.5px;

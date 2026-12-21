@@ -9,7 +9,7 @@ A vertically-stacked tree of `Tree.Item` nodes. Nodes expand/collapse to reveal 
 
 ## Create
 
-`new Tree()` — construct directly (no `UI.` factory). Add nodes with `.Items(...)`.
+`UI.Tree(params Tree.Item[] items)`, or `new Tree()` and `.Items(...)`.
 `new Tree.Item(string text = null, UIcons? icon = null, params TreeCommand[] commands)` — a node.
 `using static Tesserae.UI;` for `UIcons` and helpers.
 
@@ -23,7 +23,7 @@ A vertically-stacked tree of `Tree.Item` nodes. Nodes expand/collapse to reveal 
 - `.NotSelectable()` — take selection away again, unselecting whatever was selected.
 - `.CascadeSelection(bool = true)` — selecting a folder selects everything inside it, unselecting it unselects them, and a folder only part of which is picked is drawn half-selected (`IsPartiallySelected`).
 - `.Compact(bool = true)` — compact density (22px rows, 13px text, 8px indent), matching a code editor's file explorer. On a phone (`body.tss-mobile`) every row is a 44px touch target whatever the density, so a compact tree is only compact on a desktop.
-- `.OnSelected((s, item) => ...)` — fires when the selected item changes; `SelectedItem` holds the last one picked.
+- `.OnSelect((s, item) => ...)` (or `.OnSelected`, the same) — fires when the selected item changes; `SelectedItem` holds the last one picked.
 - `.OnSelectionChanged((s, items) => ...)` — fires with everything selected; one call per gesture, even when a range or a cascade moved many rows.
 - `.ClearSelection()` / `.SelectAll()` — move the whole selection from code; `SelectedItems` reads it back, in tree order.
 - `.Clear()` / `.Replace(newItem, oldItem)` — manage nodes.
@@ -36,7 +36,8 @@ A vertically-stacked tree of `Tree.Item` nodes. Nodes expand/collapse to reveal 
 - `.ItemsAsync(async () => Tree.Item[])` — lazy-load children on first expand (shows a spinner).
 - `.Expanded(bool = true)` / `.Selected(bool = true)` — initial state.
 - `.Selectable(bool = true)` — say whether the row can be picked at all; one that cannot shows no checkbox and is skipped by ranges, cascades and `SelectAll`.
-- `.OnSelected(...)` / `.OnSelectionChanged((item, isSelected) => ...)` / `.OnExpanded(...)` / `.OnCollapsed(...)` — node events.
+- `.SetText(string)` / `.SetIcon(UIcons?)` — change the row; a null icon takes it away.
+- `.OnSelect(...)` (or `.OnSelected`) / `.OnSelectionChanged((item, isSelected) => ...)` / `.OnExpanded(...)` / `.OnCollapsed(...)` — node events.
 - `.CommandsAlwaysVisible(bool)` — keep row commands visible (not hover-only).
 
 `TreeCommand` (a row command, `new TreeCommand(UIcons.Trash)`): `.SetText(...)`, `.Tooltip(...)`, `.OnClick(...)`, and the tone `.Primary()` / `.Success()` / `.Warning()` / `.Danger()`.

@@ -145,6 +145,11 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Runs <paramref name="onSelect"/> with the item that was selected. The same as <see cref="OnSelected"/>.
+        /// </summary>
+        public Tree OnSelect(ComponentEventHandler<Tree, Item> onSelect) => OnSelected(onSelect);
+
+        /// <summary>
         /// Registers a callback invoked whenever the selection changes, with every selected item. A gesture
         /// that moves several items at once - a range, or a cascade into a folder's contents - runs it once.
         /// </summary>
@@ -952,6 +957,24 @@ namespace Tesserae
                 }
             }
 
+            /// <summary>
+            /// Changes the text of the row.
+            /// </summary>
+            public Item SetText(string text)
+            {
+                Text = text;
+                return this;
+            }
+
+            /// <summary>
+            /// Changes the icon in front of the text. Null takes it away.
+            /// </summary>
+            public Item SetIcon(UIcons? icon)
+            {
+                Icon = icon;
+                return this;
+            }
+
             private const string ItemMarker = "__tssTreeItem";
 
             /// <summary>The item whose row the element is, or null.</summary>
@@ -1544,6 +1567,11 @@ namespace Tesserae
                 SelectedItem += onSelected;
                 return this;
             }
+
+            /// <summary>
+            /// Runs <paramref name="onSelect"/> when this item is selected. The same as <see cref="OnSelected"/>.
+            /// </summary>
+            public Item OnSelect(ComponentEventHandler<Item> onSelect) => OnSelected(onSelect);
 
             /// <summary>
             /// Registers a callback invoked whenever the item is selected or unselected, with the new state.

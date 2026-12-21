@@ -4,6 +4,7 @@ using System.Text;
 using Transpose;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -108,10 +109,21 @@ namespace Tesserae
             _html        = html;
             InnerElement = IFrame(Att("tss-sandbox"));
             InnerElement.style.border = "none";
+            Title("Embedded content".t());
         }
 
         /// <summary>The underlying iframe element. Only safe to reach into when <see cref="AllowSameOrigin"/> is set.</summary>
         public HTMLIFrameElement IFrameElement => InnerElement;
+
+        /// <summary>
+        /// Names the frame for assistive technology, which offers it as a place to go into: say what is in it
+        /// ("Preview", "Invoice"). "Embedded content" until set.
+        /// </summary>
+        public Sandbox Title(string title)
+        {
+            InnerElement.title = title ?? string.Empty;
+            return this;
+        }
 
         #region Content
 

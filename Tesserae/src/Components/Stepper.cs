@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -58,8 +59,8 @@ namespace Tesserae
             _footer     = Div(Att("tss-stepper-footer"));
             _observable = new SettableObservable<int>(0);
 
-            _prevButton = UI.Button(Att("tss-stepper-nav", text: "Back", type: "button"));
-            _nextButton = UI.Button(Att("tss-stepper-nav", text: "Next", type: "button"));
+            _prevButton = UI.Button(Att("tss-stepper-nav", text: "Back".t(), type: "button"));
+            _nextButton = UI.Button(Att("tss-stepper-nav", text: "Next".t(), type: "button"));
 
             _prevButton.addEventListener("click", _ => Previous());
             _nextButton.addEventListener("click", _ => Next());
@@ -131,6 +132,11 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Runs <paramref name="onChange"/> when another step becomes the current one. The same as <see cref="OnStepChange"/>.
+        /// </summary>
+        public Stepper OnChange(Action<Stepper> onChange) => OnStepChange(onChange);
+
+        /// <summary>
         /// Sets the step of the component.
         /// </summary>
         public Stepper SetStep(int index, bool raiseEvent = true)
@@ -174,7 +180,7 @@ namespace Tesserae
         public void SetBoundValue(int value) => SetStep(value);
 
         /// <summary>
-        /// Configures the component to next.
+        /// Goes to the next step. Does nothing on the last one.
         /// </summary>
         public Stepper Next()
         {
@@ -182,7 +188,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to previous.
+        /// Goes to the previous step. Does nothing on the first one.
         /// </summary>
         public Stepper Previous()
         {
@@ -191,6 +197,9 @@ namespace Tesserae
 
         private void UpdateHeader()
         {
+            // The strip is rebuilt on every change, which would drop the focus of whoever moved it from the keyboard.
+            var hadFocus = _header.contains(document.activeElement);
+
             ClearChildren(_header);
 
             for (var i = 0; i < _steps.Count; i++)
@@ -217,12 +226,16 @@ namespace Tesserae
                 if (i == _currentIndex)
                 {
                     stepItem.classList.add("tss-stepper-active");
+                    stepItem.setAttribute("aria-current", "step");
                 }
 
                 var stepIndex = i;
                 stepItem.addEventListener("click", _ => SetStep(stepIndex));
+                KeyboardNavigation.ActAsButton(stepItem);
 
                 _header.appendChild(stepItem);
+
+                if (hadFocus && i == _currentIndex) stepItem.focus();
             }
         }
 

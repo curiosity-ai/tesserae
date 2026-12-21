@@ -90,7 +90,7 @@ body.tss-theme-washi .tss-dropdown-popup:not(.tss-no-focus) > .tss-dropdown-item
 }
 
 /* The chosen row of a single select: its words in ink, a short vermilion stroke before them. */
-body.tss-theme-washi .tss-dropdown-popup:not(.tss-dropdown-multi) > .tss-dropdown-item.tss-selected {
+body.tss-theme-washi .tss-dropdown-items:not(.tss-dropdown-multi) > .tss-dropdown-item.tss-selected {
     background: var(--tss-wa-shu-wash);
     font-weight: 500;
 }

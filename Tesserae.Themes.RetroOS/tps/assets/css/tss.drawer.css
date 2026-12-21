@@ -12,10 +12,6 @@ body.tss-theme-retroos .tss-drawer-container {
     transition: none;
 }
 
-body.tss-theme-retroos .tss-drawer-container.tss-drawer-open {
-    background: var(--tss-retro-dither);
-}
-
 body.tss-theme-retroos .tss-drawer {
     background-color: rgb(var(--tss-default-background-color-root));
     color: rgb(var(--tss-default-foreground-color-root));

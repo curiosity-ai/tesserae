@@ -35,7 +35,7 @@ body.tss-theme-curiosity {
     --tss-cur-slate: #2A2F38;
     --tss-cur-ash: #8A9099;
     --tss-cur-mute: #6B7280;
-    --tss-cur-mute-ink: #616774;
+    --tss-cur-mute-ink: #595F6B;
     --tss-cur-ink-2: #C5C9CE;
     --tss-cur-signal: #2F6BFF;
     --tss-cur-deep: #0029E7;
@@ -56,14 +56,14 @@ body.tss-theme-curiosity {
     --tss-default-background-color-root: 244, 244, 242;   /* paper */
     --tss-default-foreground-color-root: 17, 20, 24;      /* ink */
     --tss-secondary-background-color-root: 236, 237, 235; /* half a step from paper to stone */
-    --tss-secondary-foreground-color-root: 97, 103, 116;  /* mute-ink, 5.1:1 on paper */
+    --tss-secondary-foreground-color-root: 89, 95, 107;   /* mute-ink, 5.8:1 on paper and still 4.6:1 on a tinted row or card */
     --tss-sidebar-background-color-root: 244, 244, 242;
     --tss-disabled-background-color-root: 236, 237, 235;
     --tss-disabled-foreground-color-root: 138, 144, 153;  /* ash */
     --tss-default-border-color-root: 222, 224, 223;       /* line: the hairline */
     --tss-dark-border-color-root: 138, 144, 153;          /* ash: a control's own edge */
     --tss-default-separator-color-root: 222, 224, 223;
-    --tss-invalid-border-color-root: 196, 43, 28;
+    --tss-invalid-border-color-root: 181, 38, 24;
     --tss-default-background-hover-color-root: 230, 232, 232;  /* stone: hover shifts one tone */
     --tss-default-foreground-hover-color-root: 17, 20, 24;
     --tss-default-background-active-color-root: 222, 224, 223;
@@ -80,26 +80,26 @@ body.tss-theme-curiosity {
     --tss-primary-foreground-hover-color-root: 244, 244, 242;
     --tss-primary-background-active-color-root: 42, 47, 56;
     --tss-primary-foreground-active-color-root: 244, 244, 242;
-    --tss-warning-background-color-root: 160, 95, 0;      /* ochre: 5.1:1 under a white label, 4.6:1 as text on paper */
+    --tss-warning-background-color-root: 138, 82, 0;      /* ochre: 5.8:1 on paper as text, 5.1:1 on its own tint */
     --tss-warning-foreground-color-root: 255, 255, 255;
-    --tss-warning-border-color-root: 160, 95, 0;
-    --tss-warning-background-hover-color-root: 138, 82, 0;
+    --tss-warning-border-color-root: 138, 82, 0;
+    --tss-warning-background-hover-color-root: 112, 66, 0;
     --tss-warning-foreground-hover-color-root: 255, 255, 255;
-    --tss-warning-background-active-color-root: 112, 66, 0;
+    --tss-warning-background-active-color-root: 90, 53, 0;
     --tss-warning-foreground-active-color-root: 255, 255, 255;
-    --tss-danger-background-color-root: 196, 43, 28;
+    --tss-danger-background-color-root: 181, 38, 24;      /* 5.9:1 on paper as text, 5:1 on its own tint: status colours are read as text as often as they fill */
     --tss-danger-foreground-color-root: 255, 255, 255;
-    --tss-danger-border-color-root: 196, 43, 28;
-    --tss-danger-background-hover-color-root: 160, 33, 20;
+    --tss-danger-border-color-root: 181, 38, 24;
+    --tss-danger-background-hover-color-root: 150, 31, 19;
     --tss-danger-foreground-hover-color-root: 255, 255, 255;
-    --tss-danger-background-active-color-root: 134, 28, 17;
+    --tss-danger-background-active-color-root: 122, 25, 15;
     --tss-danger-foreground-active-color-root: 255, 255, 255;
-    --tss-success-background-color-root: 21, 122, 60;
+    --tss-success-background-color-root: 18, 106, 52;     /* 6.1:1 on paper as text, 5.3:1 on its own tint */
     --tss-success-foreground-color-root: 255, 255, 255;
-    --tss-success-border-color-root: 21, 122, 60;
-    --tss-success-background-hover-color-root: 16, 99, 48;
+    --tss-success-border-color-root: 18, 106, 52;
+    --tss-success-background-hover-color-root: 14, 86, 42;
     --tss-success-foreground-hover-color-root: 255, 255, 255;
-    --tss-success-background-active-color-root: 12, 84, 40;
+    --tss-success-background-active-color-root: 11, 70, 34;
     --tss-success-foreground-active-color-root: 255, 255, 255;
     /* Tesserae paints the filled part of a slider with slider-color and the rest with slider-active. */
     --tss-slider-color-root: 0, 41, 231;
@@ -134,10 +134,10 @@ body.tss-theme-curiosity {
     --tss-border-radius-xl: 0px;
     --tss-border-radius-full: 9999px;
 
-    /* Focus is tone, never the Signal: ink on paper, paper on ink. */
+    /* Focus is tone, never the Signal: ink on paper, paper on ink. No Tesserae component reads the ring
+       tokens any more; they are kept in step for an application's own CSS. */
     --tss-ring-offset-width: 2px;
     --tss-ring-offset-color: rgb(var(--tss-default-background-color-root));
-    --tss-ring-color: rgb(var(--tss-default-foreground-color-root));
     --tss-ring-opacity: 1;
 
     --tss-scrollbar-track-color: transparent;
@@ -198,7 +198,7 @@ body.tss-theme-curiosity {
     --tss-slider-color: rgb(var(--tss-slider-color-root));
     --tss-slider-active-color: rgb(var(--tss-slider-active-color-root));
     --tss-slider-disabled-color: rgb(var(--tss-slider-disabled-color-root));
-    --tss-ring-color: rgba(var(--tss-primary-background-color-root), 0.5);
+    --tss-ring-color: rgb(var(--tss-default-foreground-color-root));
 }
 
 body.tss-theme-curiosity.tss-dark-mode {
@@ -247,20 +247,20 @@ body.tss-theme-curiosity.tss-dark-mode {
     --tss-warning-foreground-hover-color-root: 17, 20, 24;
     --tss-warning-background-active-color-root: 196, 126, 22;
     --tss-warning-foreground-active-color-root: 17, 20, 24;
-    --tss-danger-background-color-root: 226, 72, 56;
-    --tss-danger-foreground-color-root: 255, 255, 255;
-    --tss-danger-border-color-root: 226, 72, 56;
-    --tss-danger-background-hover-color-root: 196, 43, 28;
-    --tss-danger-foreground-hover-color-root: 255, 255, 255;
-    --tss-danger-background-active-color-root: 160, 33, 20;
-    --tss-danger-foreground-active-color-root: 255, 255, 255;
-    --tss-success-background-color-root: 36, 150, 80;
-    --tss-success-foreground-color-root: 255, 255, 255;
-    --tss-success-border-color-root: 36, 150, 80;
-    --tss-success-background-hover-color-root: 21, 122, 60;
-    --tss-success-foreground-hover-color-root: 255, 255, 255;
-    --tss-success-background-active-color-root: 16, 99, 48;
-    --tss-success-foreground-active-color-root: 255, 255, 255;
+    --tss-danger-background-color-root: 240, 102, 90;    /* as text on ink 5.9:1; a fill carries an ink label, as warning does, since no one red gives both white on it and itself on ink 4.5:1 */
+    --tss-danger-foreground-color-root: 17, 20, 24;
+    --tss-danger-border-color-root: 240, 102, 90;
+    --tss-danger-background-hover-color-root: 255, 133, 120;
+    --tss-danger-foreground-hover-color-root: 17, 20, 24;
+    --tss-danger-background-active-color-root: 222, 86, 74;
+    --tss-danger-foreground-active-color-root: 17, 20, 24;
+    --tss-success-background-color-root: 63, 181, 109;    /* 7:1 on ink, ink label on the fill */
+    --tss-success-foreground-color-root: 17, 20, 24;
+    --tss-success-border-color-root: 63, 181, 109;
+    --tss-success-background-hover-color-root: 94, 202, 136;
+    --tss-success-foreground-hover-color-root: 17, 20, 24;
+    --tss-success-background-active-color-root: 48, 158, 92;
+    --tss-success-foreground-active-color-root: 17, 20, 24;
     --tss-slider-color-root: 47, 107, 255;
     --tss-slider-active-color-root: 42, 47, 56;
     --tss-slider-disabled-color-root: 27, 31, 37;
@@ -318,7 +318,7 @@ body.tss-theme-curiosity.tss-dark-mode {
     --tss-slider-color: rgb(var(--tss-slider-color-root));
     --tss-slider-active-color: rgb(var(--tss-slider-active-color-root));
     --tss-slider-disabled-color: rgb(var(--tss-slider-disabled-color-root));
-    --tss-ring-color: rgba(var(--tss-primary-background-color-root), 0.5);
+    --tss-ring-color: rgb(var(--tss-default-foreground-color-root));
 }
 
 body.tss-theme-curiosity {

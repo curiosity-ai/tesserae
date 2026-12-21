@@ -33,6 +33,12 @@ namespace Tesserae.Tests.Samples
                         Button("Open YesNoCancel").OnClick((c, ev) => Dialog("Sample Dialog").YesNoCancel(() => response.Text("Clicked Yes"), () => response.Text("Clicked No"), () => response.Text("Clicked Cancel"))),
                         Button("Open Ok").OnClick((c,          ev) => Dialog("Sample Dialog").Ok(() => response.Text("Clicked Ok"))),
                         Button("Open RetryCancel").OnClick((c, ev) => Dialog("Sample Dialog").RetryCancel(() => response.Text("Clicked Retry"), () => response.Text("Clicked Cancel")))),
+                    Button("Open a one-field form").OnClick((c, ev) =>
+                    {
+                        var name = TextBox().SetPlaceholder("Folder name");
+
+                        Dialog(name, TextBlock("New folder").SemiBold()).SubmitOnEnter().OkCancel(() => response.Text($"Created {name.Text}"), () => response.Text("Clicked Cancel"), ok => ok.SetText("Create"));
+                    }),
                     Button("Open YesNo with dark overlay").OnClick((c,       ev) => Dialog("Sample Dialog").Dark().YesNo(() => response.Text("Clicked Yes"), () => response.Text("Clicked No"), y => y.Success().SetText("Yes!"), n => n.Danger().SetText("Nope"))),
                     Button("Open YesNoCancel with dark overlay").OnClick((c, ev) => Dialog("Sample Dialog").Dark().YesNoCancel(() => response.Text("Clicked Yes"), () => response.Text("Clicked No"), () => response.Text("Clicked Cancel"))),
                     Button("Open Ok with dark overlay").OnClick((c,          ev) => Dialog("Sample Dialog").Dark().Ok(() => response.Text("Clicked Ok"))),

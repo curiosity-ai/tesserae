@@ -1,5 +1,6 @@
 .tss-gantt {
     --tss-gantt-label-width: 240px;
+    --tss-gantt-label-max-width: 100vw;
     --tss-gantt-row-height: 44px;
     --tss-gantt-track-min-width: 480px;
     --tss-gantt-cell-padding: 16px;
@@ -18,8 +19,8 @@
 
 .tss-gantt-grid {
     display: grid;
-    grid-template-columns: var(--tss-gantt-label-width) minmax(var(--tss-gantt-track-min-width), 1fr);
-    min-width: calc(var(--tss-gantt-label-width) + var(--tss-gantt-track-min-width));
+    grid-template-columns: min(var(--tss-gantt-label-width), var(--tss-gantt-label-max-width)) minmax(var(--tss-gantt-track-min-width), 1fr);
+    min-width: calc(min(var(--tss-gantt-label-width), var(--tss-gantt-label-max-width)) + var(--tss-gantt-track-min-width));
     position: relative;
 }
 
@@ -44,6 +45,7 @@
 }
 
 .tss-gantt-header-label {
+    font-size: var(--tss-font-size-small);
     font-weight: 600;
 }
 
@@ -192,6 +194,18 @@
 
 .tss-gantt-bar-clickable {
     cursor: pointer;
+}
+
+.tss-gantt-bar-clickable:focus-visible {
+    outline: 2px solid var(--tss-primary-background-color);
+    outline-offset: 2px;
+}
+
+/* On a phone the pinned label column would leave the timeline a sliver to scroll in. */
+@media (max-width: 640px) {
+    .tss-gantt {
+        --tss-gantt-label-max-width: 36vw;
+    }
 }
 
 .tss-gantt-bar-striped {

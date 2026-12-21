@@ -71,8 +71,14 @@ body.tss-theme-curiosity .tss-textbox-error {
     text-transform: uppercase;
 }
 
+/* Only a field with a box insets its text; the message of the others starts where the control does. */
+body.tss-theme-curiosity :is(.tss-checkbox-container, .tss-toggle-container, .tss-rating, .tss-slider-div, .tss-choice-group, .tss-icon-toggle, .tss-editablelabel, .tss-gridpicker, .tss-time-histogram-picker) > .tss-field-message {
+    padding-left: 0;
+}
+
+/* A smaller radius is still the same box beside the others, so its text keeps their inset. */
 body.tss-theme-curiosity .tss-textbox-container.tss-rounded-md .tss-textbox {
-    padding: 0 12px;
+    padding-left: 16px;
 }
 
 /* A table in rendered text is a hairline grid with a mono header, as the brand draws its tables. */

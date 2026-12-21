@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Linq;
 using static Tesserae.UI;
+using static TNT.T;
 using static Transpose.Core.dom;
 
 namespace Tesserae
@@ -20,6 +22,18 @@ namespace Tesserae
 
             AttachClick();
         }
+
+        /// <summary>
+        /// Registers a callback invoked when the level is clicked, which also makes it a link the keyboard can reach. The
+        /// current level usually has none.
+        /// </summary>
+        public override TextBreadcrumb OnClick(ComponentEventHandler<TextBreadcrumb, MouseEvent> onClick, bool clearPrevious = true)
+        {
+            if (InnerElement.getAttribute("role") != "link") KeyboardNavigation.ActAsButton(InnerElement, role: "link");
+
+            return base.OnClick(onClick, clearPrevious);
+        }
+
         /// <summary>
         /// Renders the component.
         /// </summary>
@@ -36,14 +50,18 @@ namespace Tesserae
     [Transpose.Name("tss.TextBreadcrumbs")]
     public class TextBreadcrumbs : IComponent, IContainer<TextBreadcrumbs, TextBreadcrumb>, ITextFormating, IHasForegroundColor
     {
-        private readonly HTMLElement InnerElement;
+        private readonly HTMLElement  InnerElement;
+        private readonly ItemOverflow _overflow;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="TextBreadcrumbs"/> class.
         /// </summary>
         public TextBreadcrumbs()
         {
-            InnerElement = Div(Att("tss-textbreadcrumb-container tss-fontsize-small tss-fontweight-regular"));
+            InnerElement = Nav(Att("tss-textbreadcrumb-container tss-fontsize-small tss-fontweight-regular", ariaLabel: "Breadcrumb".t()));
+
+            _overflow = new ItemOverflow(InnerElement, "tss-textbreadcrumb-collapse", "tss-textbreadcrumb-more", fromEnd: false, entries: ReadEntries, wrapMore: more =>
+                Div(Att("tss-textbreadcrumb-wrap tss-textbreadcrumb-wrap-more"), Span(Att("tss-textbreadcrumb-sep"), I(Att())), more));
         }
 
         /// <summary>
@@ -52,6 +70,7 @@ namespace Tesserae
         public void Clear()
         {
             ClearChildren(InnerElement);
+            _overflow.Recompute();
         }
 
         /// <summary>
@@ -61,7 +80,10 @@ namespace Tesserae
         /// <param name="oldComponent">The old breadcrumb.</param>
         public void Replace(TextBreadcrumb newComponent, TextBreadcrumb oldComponent)
         {
-            InnerElement.replaceChild(newComponent.Render(), oldComponent.Render());
+            // Each level sits in a wrapper of its own, with its separator
+            var old = oldComponent.Render();
+            old.parentElement.replaceChild(newComponent.Render(), old);
+            _overflow.Recompute();
         }
 
         /// <summary>
@@ -88,6 +110,24 @@ namespace Tesserae
                 );
             }
 
+            _overflow.Recompute();
+        }
+
+        private System.Collections.Generic.List<ItemOverflow.Entry> ReadEntries()
+        {
+            var entries = InnerElement.children
+               .Select(c => c.As<HTMLElement>())
+               .Where(c => !c.classList.contains("tss-textbreadcrumb-wrap-more"))
+               .Select(c => new ItemOverflow.Entry() { Element = c, Content = c.querySelector(".tss-textbreadcrumb").As<HTMLElement>() })
+               .ToList();
+
+            for (var i = 0; i < entries.Count; i++)
+            {
+                if (i == entries.Count - 1) entries[i].Content.setAttribute("aria-current", "page");
+                else entries[i].Content.removeAttribute("aria-current");
+            }
+
+            return entries;
         }
 
         /// <summary>
@@ -133,7 +173,15 @@ namespace Tesserae
         }
 
         /// <summary>Gets or sets the text alignment.</summary>
-        public TextAlign TextAlign { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
+        public TextAlign TextAlign
+        {
+            get => ITextFormatingExtensions.FromClassList(InnerElement, TextAlign.Left);
+            set
+            {
+                InnerElement.classList.remove(TextAlign.ToString());
+                InnerElement.classList.add(value.ToString());
+            }
+        }
 
         /// <summary>Gets or sets the foreground color.</summary>
         public string Foreground { get => InnerElement.style.color; set => InnerElement.style.color = value; }

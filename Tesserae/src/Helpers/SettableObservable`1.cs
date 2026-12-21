@@ -28,7 +28,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to update.
+        /// Changes the current value in place, such as adding to a list it holds, and then notifies observers. Assigning the same
+        /// object to <see cref="Value"/> would not notify them.
         /// </summary>
         public void Update(Action<T> action)
         {

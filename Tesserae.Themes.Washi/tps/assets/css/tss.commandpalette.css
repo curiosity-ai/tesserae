@@ -7,14 +7,6 @@
    key tabs.
    ========================================================================== */
 
-body.tss-theme-washi .tss-commandpalette-overlay {
-    background: var(--tss-overlay-light);
-}
-
-body.tss-theme-washi.tss-dark-mode .tss-commandpalette-overlay {
-    background: var(--tss-overlay-dark);
-}
-
 body.tss-theme-washi .tss-commandpalette-animator {
     background-color: rgb(var(--tss-secondary-background-color-root));
     background-image: var(--tss-wa-grain);

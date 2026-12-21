@@ -37,3 +37,23 @@
 .tss-rating-readonly .tss-rating-star:hover {
     transform: none;
 }
+
+
+/* Display(3.5): the filled star's left half over the empty star, in the colour a filled one has. */
+.tss-rating-star.tss-rating-star-half {
+    position: relative;
+}
+
+.tss-rating-star.tss-rating-star-half::before {
+    content: "★" / "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 50%;
+    overflow: hidden;
+    color: var(--tss-rating-half-color);
+}
+
+.tss-rating.tss-disabled .tss-rating-star.tss-rating-star-half::before {
+    color: var(--tss-disabled-foreground-color);
+}

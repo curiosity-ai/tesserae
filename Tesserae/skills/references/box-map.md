@@ -13,6 +13,10 @@ box. Arrows between two open boxes are bundled into one thick trunk between
 their outermost differing parents, with a gateway dot where the trunk crosses a
 box's border and thin branches inside it, so a busy codebase still reads.
 
+Arrows run in straight lines with right angles and go around the boxes. An open
+box with more than 150 direct children draws direct lines and curves instead,
+which can pass behind boxes.
+
 It is pannable and zoomable (drag the background, wheel or pinch; `0`/`f` fits,
 `+`/`-` zoom, Escape clears the selection) and boxes can be dragged; a dragged
 box keeps its place across relayouts, and `.RememberPositions(key)` keeps it

@@ -76,6 +76,20 @@ namespace Tesserae.Tests.Samples
                 })
                 .OnClearAll(() => unreadCount.Value = 0);
 
+            var attempts = 0;
+            var failing  = NotificationCenter()
+               .LoadItems(async () =>
+                {
+                    await Task.Delay(500);
+
+                    if (attempts++ % 2 == 0) throw new InvalidOperationException("The sample's first request always fails");
+
+                    return new[]
+                    {
+                        new NotificationCenter.NotificationItem { Id = "1", Title = "Back online", Message = "The second request went through.", Timestamp = DateTime.Now, Tone = NotificationCenter.NotificationTone.Success }
+                    };
+                });
+
             _content = SectionStack().Secondary()
                .SampleTitle(typeof(NotificationCenterSample), UIcons.Bell, "A bell button that opens a panel of recent notifications")
                .FlatSection(Stack().Children(
@@ -93,6 +107,8 @@ namespace Tesserae.Tests.Samples
                         center,
                         TextBlock("← Click the bell").Small().Foreground(Theme.Secondary.Foreground)
                     ),
+                    SampleSubTitle("When loading fails"),
+                    failing,
                     SampleSubTitle("Badge Control"),
                     HStack().AlignItems(ItemAlign.Center).Gap(8.px()).Children(
                         Button("Add notification").OnClick(() => unreadCount.Value++),

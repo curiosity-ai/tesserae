@@ -18,6 +18,13 @@ namespace Tesserae
         /// </summary>
         public static Position DefaultPosition { get; set; } = Position.TopRight;
 
+        /// <summary>
+        /// Gets or sets how many toasts one corner of the page shows at a time: 5 unless set. The ones past that wait and
+        /// come up as the others leave, errors first; none is dropped. A toast that stays until it is told to go (<see cref="NoDismiss"/>, or a
+        /// <see cref="Duration"/> over a minute) neither waits nor counts, so it never holds the others up. Zero shows all of them.
+        /// </summary>
+        public static int MaxVisible { get; set; } = 5;
+
         private Type     _type = Type.Information;
         private Position _pos { get; set; } = DefaultPosition;
         private bool     _banner = false;
@@ -55,6 +62,14 @@ namespace Tesserae
         private                 Action                            _hookedCallerHandler;
         private                 double                            _height    = 0;
         private static readonly Dictionary<Position, List<Toast>> OpenToasts = new Dictionary<Position, List<Toast>>();
+        private static readonly Dictionary<Position, List<Toast>> WaitingToasts = new Dictionary<Position, List<Toast>>();
+
+        private const int SLOT_DURATION = 60000; //Past this a toast is there to stay, and holding a place for it would hold up the others for good
+
+        private bool        _isWaiting;
+        private string      _plainText; //What it says when that is nothing but text, which is when it can be counted as a repeat
+        private Toast       _repeatOf;
+        private List<Toast> _repeats;
 
 
         private          int            _timeoutDuration = 5000;
@@ -356,8 +371,9 @@ namespace Tesserae
         {
             if (banner is null) return this;
 
-            _type    = TypeFor(banner.CurrentStyle);
-            _content = banner;
+            _type      = TypeFor(banner.CurrentStyle);
+            _plainText = null;
+            _content   = banner;
 
             Fire();
 
@@ -368,12 +384,32 @@ namespace Tesserae
         /// Gets the <see cref="Tesserae.Banner"/> this toast is showing, so a caller that used one of the
         /// string helpers can still reach the strip it built - to add an action to it, say.
         /// </summary>
-        public Banner Content => _content;
+        public Banner Content
+        {
+            get
+            {
+                // The caller is about to make this one its own (an Undo of its own, say), so it cannot stand for another
+                _plainText = null;
+
+                if (_repeatOf is object)
+                {
+                    StopRepeating();
+                    Present();
+                }
+                else
+                {
+                    ReleaseRepeats();
+                }
+
+                return _content;
+            }
+        }
 
         private Toast ShowAs(Type type, string title, string message)
         {
-            _type    = type;
-            _content = BuildBanner(type).SetTitle(title).SetText(message);
+            _type      = type;
+            _plainText = $"{title}\n{message}";
+            _content   = BuildBanner(type).SetTitle(title).SetText(message);
 
             Fire();
 
@@ -382,8 +418,9 @@ namespace Tesserae
 
         private Toast ShowAs(Type type, IComponent title, IComponent message)
         {
-            _type    = type;
-            _content = BuildBanner(type).SetTitle(title).SetText(message);
+            _type      = type;
+            _plainText = null;
+            _content   = BuildBanner(type).SetTitle(title).SetText(message);
 
             Fire();
 
@@ -462,17 +499,11 @@ namespace Tesserae
         {
             _contentHtml.className = "tss-toast tss-toast-" + _type + " tss-toast-" + _pos;
 
+            ReleaseRepeats(); //It says something else now, and they still say what they said
+
             RenderContent();
 
-            _toastContainer.onmouseenter = (e) =>
-            {
-                ClearTimeout();
-            };
-
-            _toastContainer.onmouseleave = (e) =>
-            {
-                ResetTimeout();
-            };
+            HoldWhileInUse();
 
             if (_dismissOnClick)
             {
@@ -492,11 +523,7 @@ namespace Tesserae
                 kv.Value.Remove(this);
             }
 
-            if (!OpenToasts.TryGetValue(_simPos, out var list))
-            {
-                list                = new List<Toast>();
-                OpenToasts[_simPos] = list;
-            }
+            var list = ToastsAt(OpenToasts, _simPos);
 
             if (!list.Contains(this))
             {
@@ -505,6 +532,7 @@ namespace Tesserae
 
             RefreshPositioning();
             ResetTimeout();
+            ShowWaiting(); //It may have moved to another corner, or be there to stay now
         }
 
         private void Fire()
@@ -515,14 +543,14 @@ namespace Tesserae
             }
             else
             {
+                StopRepeating();
+                ReleaseRepeats();
+
                 _contentHtml = Div(Att("tss-toast tss-toast-" + _type + " tss-toast-" + _pos), _toastContainer);
 
                 RenderContent();
 
-                _toastContainer.onmouseenter = (e) =>
-                {
-                    ClearTimeout();
-                };
+                HoldWhileInUse();
 
                 if (_dismissOnClick)
                 {
@@ -533,21 +561,12 @@ namespace Tesserae
                     };
                 }
 
-                _toastContainer.onmouseleave = (e) =>
-                {
-                    ResetTimeout();
-                };
-
-                if (!OpenToasts.TryGetValue(_simPos, out var list))
-                {
-                    list                = new List<Toast>();
-                    OpenToasts[_simPos] = list;
-                }
-
                 var textContent = _toastContainer.textContent;
 
-                foreach (var otherToast in list.ToArray())
+                foreach (var otherToast in ToastsAt(OpenToasts, _simPos).Concat(ToastsAt(WaitingToasts, _simPos)).ToArray())
                 {
+                    if (otherToast == this) continue;
+
                     if (otherToast._toastContainer.textContent == textContent)
                     {
                         if (_overwrite)
@@ -561,21 +580,149 @@ namespace Tesserae
                     }
                 }
 
-                list.Add(this);
-
-                RefreshPositioning();
-
-                if (_banner)
-                {
-                    ShowAsBanner();
-                }
-                else
-                {
-                    Show();
-                }
-
-                ResetTimeout();
+                if (!RepeatsAnother()) Present();
             }
+        }
+
+        // Puts it on the page, or in the queue when its corner is full
+        private void Present()
+        {
+            var open    = ToastsAt(OpenToasts, _simPos);
+            var waiting = ToastsAt(WaitingToasts, _simPos);
+
+            if (TakesASlot && MaxVisible > 0 && open.Count(t => t.TakesASlot) >= MaxVisible)
+            {
+                // Fired again while it waits, it keeps its place
+                if (!waiting.Contains(this)) waiting.Add(this);
+
+                _isWaiting = true;
+                ClearTimeout(); //Its time starts when it is seen
+                return;
+            }
+
+            StopWaiting();
+            open.Add(this);
+
+            RefreshPositioning();
+
+            if (_banner)
+            {
+                ShowAsBanner();
+            }
+            else
+            {
+                Show();
+            }
+
+            ResetTimeout();
+        }
+
+        private bool TakesASlot => !_banner && _dismissOnClick && _timeoutDuration <= SLOT_DURATION;
+
+        private static List<Toast> ToastsAt(Dictionary<Position, List<Toast>> toasts, Position position)
+        {
+            if (!toasts.TryGetValue(position, out var list))
+            {
+                list             = new List<Toast>();
+                toasts[position] = list;
+            }
+
+            return list;
+        }
+
+        private void StopWaiting()
+        {
+            _isWaiting = false;
+
+            foreach (var kv in WaitingToasts)
+            {
+                kv.Value.Remove(this);
+            }
+        }
+
+        // Fills the places that came free
+        private static void ShowWaiting()
+        {
+            foreach (var position in WaitingToasts.Keys.ToArray())
+            {
+                var waiting = WaitingToasts[position];
+
+                while (waiting.Count > 0)
+                {
+                    var next = waiting.FirstOrDefault(t => t._type == Type.Error) ?? waiting[0];
+
+                    next.Present();
+
+                    if (next._isWaiting) break; //Still full
+                }
+            }
+        }
+
+        // The same words as a toast that is still up, or still waiting: that one counts it, rather than the page saying it
+        // twice. Only for a toast that is nothing but its text, so no action, icon or progress of either is lost.
+        private bool RepeatsAnother()
+        {
+            if (!CanBeCounted) return false;
+
+            var original = ToastsAt(OpenToasts, _simPos).Concat(ToastsAt(WaitingToasts, _simPos))
+               .FirstOrDefault(t => t != this && t.CanBeCounted && t._type == _type && t._plainText == _plainText && t._toastContainer.className == _toastContainer.className);
+
+            if (original is null) return false;
+
+            StopWaiting();
+            ClearTimeout();
+
+            _repeatOf         = original;
+            original._repeats = original._repeats ?? new List<Toast>();
+            original._repeats.Add(this);
+            original._timeoutDuration = Math.Max(original._timeoutDuration, _timeoutDuration);
+
+            original.ShowRepeats();
+
+            // It has just been said again, so it starts its time again, unless somebody is holding it
+            if (!original._toastContainer.matches(":hover") && !original._toastContainer.contains(document.activeElement)) original.ResetTimeout();
+
+            return true;
+        }
+
+        private bool CanBeCounted => TakesASlot && !_overwrite && _plainText is object && _timeText is null && !_timeMoment.HasValue;
+
+        private void ShowRepeats()
+        {
+            _content.SetRepeats(_repeats is null ? 1 : _repeats.Count + 1);
+            RefreshPositioning();
+        }
+
+        private void StopRepeating()
+        {
+            var original = _repeatOf;
+
+            if (original is null) return;
+
+            _repeatOf = null;
+            original._repeats.Remove(this);
+            original.ShowRepeats();
+        }
+
+        // The toast that stood for them is gone or says something else: the first of them stands for the rest
+        private void ReleaseRepeats()
+        {
+            var repeats = _repeats;
+            _repeats = null;
+
+            if (repeats is null || repeats.Count == 0) return;
+
+            _content?.SetRepeats(1);
+
+            var first = repeats[0];
+            repeats.RemoveAt(0);
+
+            foreach (var repeat in repeats) repeat._repeatOf = first;
+
+            first._repeatOf = null;
+            first._repeats  = repeats;
+            first.ShowRepeats();
+            first.Present();
         }
 
         /// <summary>
@@ -594,6 +741,46 @@ namespace Tesserae
             HookDismiss();
 
             _toastContainer.appendChild(_content.Render());
+
+            Announce();
+        }
+
+        private string _announced;
+        private bool   _holdsOnFocus;
+
+        // Floated at the end of the page, a toast is never come across by reading on: what it says is announced, once per
+        // text, since a toast that is fired again to change its look has nothing new to say.
+        private void Announce()
+        {
+            var rendered = _content.Render();
+            var texts    = new[] { ".tss-banner-title", ".tss-banner-badge", ".tss-banner-text" }
+               .Select(part => rendered.querySelector(part).As<HTMLElement>())
+               .Where(part => part is object && !string.IsNullOrWhiteSpace(part.textContent))
+               .Select(part => part.textContent.Trim());
+
+            var message = string.Join(". ", texts);
+
+            if (message == _announced) return;
+            _announced = message;
+
+            Announcer.Announce(message, assertive: _type == Type.Error || _type == Type.Warning);
+        }
+
+        // Nothing is dismissed from under whoever is reading it: the clock stops while the pointer or the focus is on it
+        private void HoldWhileInUse()
+        {
+            _toastContainer.onmouseenter = (e) => ClearTimeout();
+
+            _toastContainer.onmouseleave = (e) =>
+            {
+                if (!_toastContainer.contains(document.activeElement)) ResetTimeout();
+            };
+
+            if (_holdsOnFocus) return;
+            _holdsOnFocus = true;
+
+            _toastContainer.addEventListener("focusin",  _ => ClearTimeout());
+            _toastContainer.addEventListener("focusout", _ => { if (_contentHtml.IsMounted()) ResetTimeout(); });
         }
 
         /// <summary>
@@ -625,7 +812,8 @@ namespace Tesserae
             _content.OnDismiss(() =>
             {
                 callerHandler?.Invoke();
-                Hide();
+                ClearTimeout();
+                RemoveAndHide();
             }, hide: false);
         }
 
@@ -681,7 +869,7 @@ namespace Tesserae
             {
                 foreach (var kv in OpenToasts)
                 {
-                    double sum = 0;
+                    double sum = BannerHeight(top: kv.Key != Position.BottomRight && kv.Key != Position.BottomCenter && kv.Key != Position.BottomLeft && kv.Key != Position.BottomFull);
 
                     foreach (var t in kv.Value)
                     {
@@ -713,13 +901,30 @@ namespace Tesserae
             },15);
         }
 
+        // A full-width banner has taken a strip off that edge of the page, and the toasts start below it
+        private static double BannerHeight(bool top)
+        {
+            double height = 0;
+
+            foreach (var kv in OpenToasts)
+            {
+                foreach (var toast in kv.Value)
+                {
+                    if (!toast._banner || (toast._pos == Position.BottomFull) == top) continue;
+
+                    toast.Measure();
+                    height = Math.Max(height, toast._height);
+                }
+            }
+
+            return height;
+        }
+
         private void Measure()
         {
-            if (_height == 0)
-            {
-                var rect = (DOMRect)_toastContainer.getBoundingClientRect();
-                _height = rect.height;
-            }
+            // Every time: a toast fired again with a longer message is taller than it was
+            var rect = (DOMRect)_toastContainer.getBoundingClientRect();
+            _height = rect.height;
         }
 
         private void ClearTimeout()
@@ -734,6 +939,9 @@ namespace Tesserae
         private void ResetTimeout()
         {
             ClearTimeout();
+
+            if (_isWaiting || _repeatOf is object) return; //Not on the page
+
             _timeoutHandle = window.setTimeout((_) => RemoveAndHide(), _timeoutDuration);
         }
 
@@ -744,7 +952,24 @@ namespace Tesserae
         public override void Hide(Action onHidden = null)
         {
             ClearTimeout();
+
+            if (_isWaiting || _repeatOf is object)
+            {
+                StopWaiting();
+                StopRepeating();
+                ReleaseRepeats();
+                onHidden?.Invoke();
+                return;
+            }
+
+            // Whoever fired this one takes it back, and that says nothing about the ones it was standing for
+            var repeats = _repeats;
+            _repeats = null;
+
             RemoveAndHide(onHidden);
+
+            _repeats = repeats;
+            ReleaseRepeats();
         }
 
         /// <summary>
@@ -757,7 +982,21 @@ namespace Tesserae
 
         private void RemoveAndHide(Action onHidden = null)
         {
-            OpenToasts[_simPos].Remove(this);
+            // Dismissed or timed out: seen, and so were the ones it was standing for
+            if (_repeats is object)
+            {
+                foreach (var repeat in _repeats) repeat._repeatOf = null;
+                _repeats = null;
+            }
+
+            StopWaiting();
+            StopRepeating();
+
+            // Every list rather than the one its position names now: it can be hidden before it was ever shown, or moved since
+            foreach (var kv in OpenToasts)
+            {
+                kv.Value.Remove(this);
+            }
 
             switch (_simPos)
             {
@@ -776,6 +1015,7 @@ namespace Tesserae
             }
             base.Hide(onHidden);
             RefreshPositioning();
+            ShowWaiting();
         }
 
         /// <summary>

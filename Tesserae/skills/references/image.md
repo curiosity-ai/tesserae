@@ -19,7 +19,9 @@ Size with the shared `.Width(...)` / `.Height(...)` helpers (e.g. `.Width(128.px
 - `.Cover()` / `.Contain()` / `.Fill()` / `.ScaleDown()` / `.NoFit()` — `object-fit` mode.
 - `.Position(string objectPosition)` — CSS `object-position` (e.g. `"center top"`).
 - `.Circle()` / `.Circle(int pixels)` — circular crop, or a fixed corner radius.
-- `.Source` — get/set the `src` after creation.
+- `.Source` / `.SetSource(string)` — get/set the `src` after creation.
+- `.Alt(string text)` / `.AlternativeText` — what a screen reader reads, and what shows when the
+  load fails. Without it the image is decorative (`alt=""`), which is right beside a caption or a name.
 - `.Background` — CSS background behind a transparent image.
 - `.Cursor` — CSS cursor.
 
@@ -28,7 +30,7 @@ Size with the shared `.Width(...)` / `.Height(...)` helpers (e.g. `.Width(128.px
 ```csharp
 using static Tesserae.UI;
 
-var logo = Image("/assets/logo.png").Width(128.px()).Height(128.px());
+var logo = Image("/assets/logo.png").Alt("Acme").Width(128.px()).Height(128.px());
 
 var avatar = Image("/avatars/jane.jpg", fallback: "/avatars/default.png")
     .Cover()

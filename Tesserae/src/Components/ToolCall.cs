@@ -1,7 +1,9 @@
-﻿using System;
+﻿using TNT;
+using System;
 using System.Collections.Generic;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -33,6 +35,21 @@ namespace Tesserae
             if (!string.IsNullOrEmpty(tooltip)) Raw(button).Tooltip(tooltip);
 
             return button;
+        }
+
+        // Enter and Space on the element that carries the button role, and only on it: a key pressed on an
+        // action beside it belongs to the action.
+        internal static void OnActivationKey(HTMLElement element, Action activate)
+        {
+            element.addEventListener("keydown", ev =>
+            {
+                var ke = ev.As<KeyboardEvent>();
+
+                if (ke.key != "Enter" && ke.key != " ") return;
+
+                StopEvent(ev);
+                activate();
+            });
         }
 
         // The actions hang outside the chip, so the chip gives up their width: a chip that fills its
@@ -247,12 +264,19 @@ namespace Tesserae
             _text           = text ?? string.Empty;
             _contentFactory = contentFactory;
 
+            OverflowTooltip.EnsureListening(); //A long command ends in an ellipsis: resting on it shows the rest
+
             _iconContainer = Div(Att("tss-toolcall-icon"), I(icon));
-            _textContainer = Div(Att("tss-toolcall-text", text: _text));
+            _textContainer = Div(Att("tss-toolcall-text " + OverflowTooltip.OptInClass, text: _text));
             _chevron       = I(UIcons.AngleDown, cssClass: "tss-toolcall-chevron");
 
-            _header = Div(Att("tss-toolcall-header", role: "button", ariaLabel: "Toggle tool call"),
+            // The text is the button, not the whole header: the call is then named by what it says, and the
+            // actions and live progress beside it are not nested inside a button. A click anywhere on the
+            // header still toggles.
+            _header = Div(Att("tss-toolcall-header"),
                           _iconContainer, _textContainer, _chevron);
+
+            ToolCallActions.OnActivationKey(_textContainer, () => { if (CanExpand) Toggle(); });
 
             _content = Div(Att("tss-toolcall-content"));
             _content.style.display = "none";
@@ -288,7 +312,7 @@ namespace Tesserae
         /// </summary>
         public bool    IsExpanded      => _isExpanded;
         /// <summary>
-        /// Returns a value indicating whether the component has the given content.
+        /// Whether there are details to show when the row is expanded.
         /// </summary>
         public bool    HasContent      => _contentFactory != null;
 
@@ -307,7 +331,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the content of the component.
+        /// Sets the details shown when the row is expanded. They are built the first time it opens.
         /// </summary>
         public ToolCall SetContent(Func<IComponent> contentFactory)
         {
@@ -323,7 +347,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the content of the component.
+        /// Sets the details shown when the row is expanded. Null removes them, and the row can no longer be expanded.
         /// </summary>
         public ToolCall SetContent(IComponent content)
         {
@@ -341,7 +365,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the icon of the component.
+        /// Sets the icon at the start of the row. While the call is running or has failed, its status is shown there instead.
         /// </summary>
         public ToolCall SetIcon(UIcons icon)
         {
@@ -351,6 +375,8 @@ namespace Tesserae
             _iconContainer.appendChild(I(icon));
             return this;
         }
+
+        private static int _nextStatusId;
 
         /// <summary>Gets how the call stands.</summary>
         public ToolCallStatus Status { get; private set; }
@@ -369,7 +395,25 @@ namespace Tesserae
             ClearChildren(_iconContainer);
             _iconContainer.appendChild(status == ToolCallStatus.Running ? Tesserae.Spinner.Ring() : I(status == ToolCallStatus.Failed ? UIcons.TriangleWarning : _icon));
 
-            _header.setAttribute("aria-label", status == ToolCallStatus.Running ? "Toggle tool call, running" : status == ToolCallStatus.Failed ? "Toggle tool call, failed" : "Toggle tool call");
+            // Said beside the name rather than in it: the name is what the call is found by, and the header, which holds
+            // the actions too, is not a control.
+            var said = status == ToolCallStatus.Running ? "Running".t() : status == ToolCallStatus.Failed ? "Failed".t() : null;
+
+            if (said is object)
+            {
+                if (string.IsNullOrEmpty(_iconContainer.id)) _iconContainer.id = "tss-toolcall-status-" + (++_nextStatusId);
+
+                _iconContainer.setAttribute("role", "img");
+                _iconContainer.setAttribute("aria-label", said);
+                _textContainer.setAttribute("aria-describedby", _iconContainer.id);
+            }
+            else
+            {
+                _iconContainer.removeAttribute("role");
+                _iconContainer.removeAttribute("aria-label");
+                _textContainer.removeAttribute("aria-describedby");
+            }
+
             _header.setAttribute("aria-busy", status == ToolCallStatus.Running ? "true" : "false");
 
             return this;
@@ -522,7 +566,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the not expandable on the component.
+        /// Stops the row being expanded, closing it if it is open, even when it has details.
         /// </summary>
         public ToolCall NotExpandable()
         {
@@ -532,7 +576,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Expands the component.
+        /// Opens the details, or closes them with false. Without details nothing opens.
         /// </summary>
         public ToolCall Expanded(bool value = true)
         {
@@ -599,7 +643,7 @@ namespace Tesserae
         {
             InnerElement.UpdateClassIf(_isExpanded, "tss-expanded");
             _content.style.display = _isExpanded ? "block" : "none";
-            _header.setAttribute("aria-expanded", _isExpanded ? "true" : "false");
+            if (CanExpand) _textContainer.setAttribute("aria-expanded", _isExpanded ? "true" : "false");
         }
 
         private void UpdateExpandableUI()
@@ -608,6 +652,20 @@ namespace Tesserae
             _chevron.style.display = canExpand ? "" : "none";
             _header.UpdateClassIf(!canExpand, "tss-toolcall-not-expandable");
             if (!canExpand && _isExpanded) Collapse();
+
+            if (canExpand)
+            {
+                _textContainer.setAttribute("role", "button");
+                _textContainer.setAttribute("tabindex", "0");
+                _textContainer.setAttribute("aria-expanded", _isExpanded ? "true" : "false");
+            }
+            else
+            {
+                // A call with nothing to open is a plain line of the transcript, not a dead tab stop.
+                _textContainer.removeAttribute("role");
+                _textContainer.removeAttribute("tabindex");
+                _textContainer.removeAttribute("aria-expanded");
+            }
         }
 
         /// <summary>
@@ -655,6 +713,7 @@ namespace Tesserae
         private          HTMLElement      _detailIconHolder;
         private          HTMLElement      _backButton;
         private          HTMLElement      _titleEl;
+        private          HTMLElement      _openedRow;
 
         private event Action<ToolsUsed> Toggled;
 
@@ -665,11 +724,15 @@ namespace Tesserae
         {
             _tools = new List<ToolCall>();
 
+            OverflowTooltip.EnsureListening();
+
             _summaryIcon    = Div(Att("tss-toolsused-icon"), I(_summaryIconKind));
-            _summaryText    = Div(Att("tss-toolsused-text"));
+            _summaryText    = Div(Att("tss-toolsused-text " + OverflowTooltip.OptInClass, role: "button"));
             _summaryChevron = I(UIcons.AngleRight, cssClass: "tss-toolsused-chevron");
 
-            _header = Div(Att("tss-toolsused-header", role: "button", ariaLabel: "Show tools used"),
+            // The summary text is the button, so the group is named by what it says ("Ran 4 commands") and its
+            // actions are not nested inside it. A tap anywhere on the header still opens it.
+            _header = Div(Att("tss-toolsused-header"),
                           _summaryIcon, _summaryText, _summaryChevron);
 
             // Only ever filled in inline mode, but the element is always there so the list has a place to
@@ -688,18 +751,10 @@ namespace Tesserae
             // not fold it back up.
             Raw(_header).OnTapped(() => Toggle());
 
-            _header.tabIndex = 0;
+            _summaryText.tabIndex = 0;
+            _summaryText.setAttribute("aria-haspopup", "dialog");
 
-            _header.addEventListener("keydown", ev =>
-            {
-                var ke = ev.As<KeyboardEvent>();
-
-                if (ke.key == "Enter" || ke.key == " ")
-                {
-                    StopEvent(ev);
-                    Toggle();
-                }
-            });
+            ToolCallActions.OnActivationKey(_summaryText, () => Toggle());
 
             if (tools != null)
             {
@@ -764,7 +819,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the summary of the component.
+        /// Sets the summary line. Empty or null goes back to counting: "Used 3 tools".
         /// </summary>
         public ToolsUsed SetSummary(string label)
         {
@@ -785,7 +840,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the title of the component.
+        /// Sets the heading of the modal that lists the tools. The default is "Tools used".
         /// </summary>
         public ToolsUsed SetTitle(string title)
         {
@@ -811,10 +866,14 @@ namespace Tesserae
             // Sideways for "this opens somewhere else", down-and-rotating for a disclosure that happens
             // right here.
             _summaryChevron.className = $"{Tesserae.Icon.Transform(value ? UIcons.AngleDown : UIcons.AngleRight, UIconsWeight.Regular)} tss-toolsused-chevron";
-            _header.setAttribute("aria-label", value ? "Toggle tools used" : "Show tools used");
 
-            if (!value)
+            if (value)
             {
+                _summaryText.removeAttribute("aria-haspopup");
+            }
+            else
+            {
+                _summaryText.setAttribute("aria-haspopup", "dialog");
                 _isExpanded = false;
                 ClearChildren(_inlineList);
             }
@@ -1017,7 +1076,8 @@ namespace Tesserae
         private void UpdateExpandedState()
         {
             InnerElement.UpdateClassIf(_isExpanded, "tss-expanded");
-            _header.setAttribute("aria-expanded", _isExpanded ? "true" : "false");
+            if (_inline) _summaryText.setAttribute("aria-expanded", _isExpanded ? "true" : "false");
+            else         _summaryText.removeAttribute("aria-expanded");
             _inlineList.style.display = _isExpanded ? "" : "none";
         }
 
@@ -1038,7 +1098,7 @@ namespace Tesserae
             if (_modal != null) return;
 
             _titleEl          = Div(Att("tss-toolsused-modal-title"));
-            _detailTitle      = Div(Att("tss-toolsused-modal-detail-title"));
+            _detailTitle      = Div(Att("tss-toolsused-modal-detail-title " + OverflowTooltip.OptInClass));
             _detailIconHolder = Div(Att("tss-toolsused-modal-detail-icon"));
             _detailIconHolder.style.display = "none";
 
@@ -1076,12 +1136,14 @@ namespace Tesserae
                 var tool = _tools[i];
 
                 var iconEl  = Div(Att("tss-toolsused-list-icon"), I(tool.Icon));
-                var labelEl = Div(Att("tss-toolsused-list-text", text: tool.Text));
+                var labelEl = Div(Att("tss-toolsused-list-text " + OverflowTooltip.OptInClass, text: tool.Text));
                 var chevron = I(UIcons.AngleRight, cssClass: "tss-toolsused-list-chevron");
                 var row     = Div(Att("tss-toolsused-list-row", role: "button"), iconEl, labelEl, chevron);
 
                 var capturedTool = tool;
-                row.addEventListener("click", _ => ShowDetail(capturedTool));
+                row.tabIndex = 0;
+                row.addEventListener("click", _ => ShowDetail(capturedTool, row));
+                ToolCallActions.OnActivationKey(row, () => ShowDetail(capturedTool, row));
 
                 _listPanel.appendChild(row);
             }
@@ -1091,6 +1153,15 @@ namespace Tesserae
         {
             ClearChildren(_detailContent);
             _slider.classList.remove("tss-toolsused-show-detail");
+
+            // The panel slid out of view stays in the document, so it is taken out of the tab order by hand.
+            _listPanel.removeAttribute("inert");
+            _detailPanel.setAttribute("inert", "");
+
+            // Back where the reader came from: the back button they pressed is about to be hidden.
+            if (_openedRow is object && _openedRow.isConnected && document.activeElement == _backButton) Transpose.Script.Write("{0}.focus({ preventScroll: true })", _openedRow);
+            _openedRow = null;
+
             _backButton.style.visibility       = "hidden";
             _detailIconHolder.style.display    = "none";
             ClearChildren(_detailIconHolder);
@@ -1104,7 +1175,7 @@ namespace Tesserae
             }
         }
 
-        private void ShowDetail(ToolCall tool)
+        private void ShowDetail(ToolCall tool, HTMLElement row)
         {
             ClearChildren(_detailContent);
 
@@ -1126,6 +1197,11 @@ namespace Tesserae
 
             _backButton.style.visibility = "visible";
             _slider.classList.add("tss-toolsused-show-detail");
+            _detailPanel.removeAttribute("inert");
+
+            _openedRow = row;
+            _backButton.focus();
+            _listPanel.setAttribute("inert", "");
         }
 
         /// <summary>

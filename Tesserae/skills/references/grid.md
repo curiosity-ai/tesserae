@@ -23,6 +23,8 @@ Bring factories into scope with `using static Tesserae.UI;`.
 
 - `.Add(IComponent)` — add a child (its element becomes the grid item, tagged `tss-stack-item`; `null` is skipped).
 - `.Columns(params UnitSize[])` / `.Rows(UnitSize[])` — (re)define tracks.
+- `.MinColumnWidth(UnitSize)` — the columns follow the width: as many equal ones as fit without one getting narrower. The
+  number of columns given is the most there will be; without any there is no maximum. Masonry and the lists have the same method.
 - `.Gap(UnitSize)` / `.RowGap(...)` / `.ColumnGap(...)` — spacing.
 - `.AutoRows(UnitSize)` / `.AutoColumn(UnitSize)` / `.FlowColumn()` — implicit tracks and flow.
 - `.AlignItems(ItemAlign)` / `.AlignItemsCenter()` / `.AlignContent(...)` / `.JustifyItems(ItemJustify)` / `.JustifyContent(...)`.
@@ -52,8 +54,8 @@ var grid = Grid(columns: new[] { 1.fr(), 1.fr(), 200.px() }).Gap(8.px());
 grid.Add(Button().SetText("Header").WS().Primary().GridColumnStretch().GridRow(1, 2));
 Enumerable.Range(1, 10).ForEach(v => grid.Add(Button().SetText($"Item {v}")));
 
-// responsive auto-fit:
-var responsive = Grid(new UnitSize("repeat(auto-fit, minmax(min(200px, 100%), 1fr))")).Gap(8.px());
+// three columns where they fit, fewer on a narrow page:
+var responsive = Grid(1.fr(), 1.fr(), 1.fr()).MinColumnWidth(200.px()).Gap(8.px());
 ```
 
 ## Related

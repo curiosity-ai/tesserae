@@ -55,10 +55,14 @@
 }
 
 .tss-metric-change {
-    margin-left: 8px;
     display: flex;
     align-items: center;
     font-size: var(--tss-font-size-small);
+}
+
+/* The badge under the value; on the title's line, the value's (Large) or a one-line metric it needs no room above. */
+.tss-metric:not(.tss-metric-compact) .tss-metric-body > .tss-metric-change > .tss-trendbadge {
+    margin-top: 8px;
 }
 
 /* ValueFirst(): the number on top and the words under it - "5 / In my scope" rather than the other way
@@ -73,6 +77,15 @@
 
 .tss-metric-value-first .tss-metric-title {
     margin-bottom: 0;
+}
+
+/* The chart and the change stay under both. */
+.tss-metric-value-first .tss-metric-chart {
+    order: 3;
+}
+
+.tss-metric-value-first .tss-metric-change {
+    order: 4;
 }
 
 /* ChangeInHeader(): the trend pulled up level with the title and pushed to the far end of its line. */

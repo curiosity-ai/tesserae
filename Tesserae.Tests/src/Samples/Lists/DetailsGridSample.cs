@@ -54,7 +54,7 @@ namespace Tesserae.Tests.Samples
                     .Row("Owner",  HStack().AlignItemsCenter().Children(Avatar(initials: "PN").Size(AvatarSize.Small).MR(8), TextBlock("Pius Neuhaus")))
                     .Row("Status", Badge("Approved").Pill().Success())
                     .Row("Source", InlineLabel("curiosity-ai/tesserae").SetIcon(UIcons.Globe).SetHref("https://github.com/curiosity-ai/tesserae", openInNewTab: true))
-                    .Row("Labels", HStack().Children(Badge("brakes").Pill().MR(4), Badge("calibration").Pill()))
+                    .Row("Labels", HStack().Wrap().Children(Badge("brakes").Pill().MR(4), Badge("calibration").Pill()))
                     .MaxWidth(480.px()));
         }
 

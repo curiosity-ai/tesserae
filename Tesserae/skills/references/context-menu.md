@@ -20,6 +20,7 @@ submenus, with arrow-key navigation and Esc to dismiss.
 - `.Items(params Item[])` — add the menu entries.
 - `ContextMenuItem("Text")` / `ContextMenuItem(IComponent)` — an entry.
 - `.OnClick((s, e) => ...)` or `.OnClick(() => ...)` — item click handler.
+- `.SetText(string)` — change an entry's text; it replaces an icon the entry shows.
 - `.Divider()` / `.Header()` — turn an item into a divider or section header.
 - `.Disabled(bool = true)` — disable an item.
 - `.SubMenu(ContextMenu cm)` — attach a nested menu that opens on hover or ArrowRight; nest as deep as needed.
@@ -50,6 +51,8 @@ submenus, with arrow-key navigation and Esc to dismiss.
   counts, so a menu shown under one does not take the caret.
 - When the menu closes (Escape, an item chosen, a click outside) the focus goes back to whatever had
   it when the menu opened, if the focus is not already somewhere else on purpose.
+
+- `ShowFor` marks the button it opens from as having a menu (`aria-haspopup`, `aria-expanded` while it is open); nothing to set.
 
 ## Example
 

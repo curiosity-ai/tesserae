@@ -54,6 +54,13 @@ namespace Tesserae
             }
         }
 
+        /// <summary>Changes the Mermaid source and redraws the diagram.</summary>
+        public Mermaid SetSource(string source)
+        {
+            Source = source;
+            return this;
+        }
+
         /// <summary>Gets whether the diagram's SVG is sanitized before it is inserted.</summary>
         public bool IsSanitized => _sanitize;
 

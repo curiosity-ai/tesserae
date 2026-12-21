@@ -14,7 +14,7 @@ body.tss-theme-memphis .tss-chart {
     font-family: var(--tss-sansserif-font-family);
 }
 
-body.tss-theme-memphis .tss-chart line[stroke*="neutral-500-alpha"] {
+body.tss-theme-memphis .tss-chart line.tss-chart-grid {
     stroke: rgba(var(--tss-mp-line-root), 0.22);
     stroke-dasharray: 2 4;
 }

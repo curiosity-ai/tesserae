@@ -76,7 +76,7 @@ namespace Tesserae.Tests.Samples
                         ).MT(8),
                         Label("A textbox").SetContent(TextBox()).MT(8),
                         Label("A link").SetContent(Button("Visit curiosity.ai", href: "https://curiosity.ai").Class("tss-btn-link")).MT(8),
-                        Label("Highlighted text").SetContent(TextBlock("what matched").SemiBold().Foreground(Theme.Default.Highlight)).MT(8))
+                        Label("Highlighted text").SetContent(TextBlock("what matched").Large().Foreground(Theme.Default.Highlight)).MT(8))
                     )
                 )).SetTitle("Usage")))
                .SeeAlso(typeof(ThemeColorsSample), typeof(ColorsSample), typeof(ColorPaletteSample), typeof(GradientsSample), typeof(ColorPickerSample));

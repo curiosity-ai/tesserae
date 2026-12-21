@@ -20,6 +20,7 @@ Multiple `columns` → grid layout for items; otherwise a stack.
 
 ## Key configuration
 
+- `.MinColumnWidth(UnitSize)` — the columns follow the width of each group: as many equal ones as fit without one getting narrower, at most as many as `columns` (no maximum with one or none). Use it for anything also seen on a phone.
 - `.WithNoResultsMessage(Func<IComponent>)` — placeholder when nothing matches.
 - `.WithGroupOrdering(IComparer<string>)` — control group display order (default alphabetical).
 - `.WithPagination(int pageSize)` — paginate filtered results. Adds a `Pagination` footer below

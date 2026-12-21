@@ -112,3 +112,15 @@ body.tss-theme-kontrast .tss-contextcard-compact .tss-contextcard-badge {
         border-color: CanvasText;
     }
 }
+
+/* The text is the button, the card takes the ring: one two-tone ring, around all of it. */
+body.tss-theme-kontrast .tss-contextcard:has(> .tss-contextcard-text:focus-visible) {
+    outline: var(--tss-kt-ring-width) solid var(--tss-kt-focus-outer);
+    outline-offset: var(--tss-kt-ring-gap);
+    box-shadow: 0 0 0 var(--tss-kt-ring-gap) var(--tss-kt-focus-inner);
+}
+
+body.tss-theme-kontrast .tss-contextcard > .tss-contextcard-text:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+}

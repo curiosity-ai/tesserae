@@ -17,3 +17,12 @@ body.tss-theme-glas .tippy-box[data-theme~='tss-popover'] > .tippy-content > .ts
     -webkit-backdrop-filter: var(--tss-gl-blur-thick);
     backdrop-filter: var(--tss-gl-blur-thick);
 }
+
+/* A card in a popover floats over the page's text, which its usual thin fill lets through: it takes the menu's
+   thick material. A card with a header sets its own fill as !important. */
+body.tss-theme-glas .tss-popover > .tss-card-container > .tss-card {
+    background: var(--tss-gl-pane-thick) !important;
+    box-shadow: var(--tss-gl-surface-float) !important;
+    -webkit-backdrop-filter: var(--tss-gl-blur-thick);
+    backdrop-filter: var(--tss-gl-blur-thick);
+}

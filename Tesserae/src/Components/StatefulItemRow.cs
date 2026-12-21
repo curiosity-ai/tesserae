@@ -57,12 +57,15 @@ namespace Tesserae
         private readonly HTMLElement _subtitle;
         private readonly HTMLElement _content;
         private readonly HTMLElement _trailingContainer;
+        private readonly HTMLElement _end;
 
         private RowTone _tone = RowTone.None;
+        private bool    _isPressable;
+        private RowTone _toneBeforeSelected = RowTone.None;
+        private bool    _isSelected;
         private Func<ContextMenu.Item[]> _menu;
         private HTMLElement _menuButton;
         private HTMLElement _dot;
-        private bool _keyboard;
 
         /// <summary>
         /// Initializes a new instance of this class, with the given leading visual - which may be left out
@@ -76,14 +79,32 @@ namespace Tesserae
             _content           = Div(Att("tss-statefulitemrow-content"), _title, _subtitle);
             _trailingContainer = Div(Att("tss-statefulitemrow-trailing"));
 
-            InnerElement = Div(Att("tss-statefulitemrow"), _leadingContainer, _content, _trailingContainer);
+            _end               = Div(Att("tss-statefulitemrow-end"), _trailingContainer);
+
+            // The text and the trailing controls share a box of their own, so that controls that no longer fit beside the text
+            // go under it and not under the leading visual.
+            InnerElement = Div(Att("tss-statefulitemrow"), _leadingContainer, Div(Att("tss-statefulitemrow-main"), _content, _end));
 
             SetLeading(leading);
             SetTitle((string)null);
             SetSubtitle((string)null);
+            UpdateEnd();
 
             AttachClick();
             AttachContextMenu();
+
+            InnerElement.addEventListener("keydown", e =>
+            {
+                var keyboardEvent = e.As<KeyboardEvent>();
+
+                // A key pressed on something inside the row is that control's own.
+                if (!_isPressable || keyboardEvent.target != InnerElement) return;
+
+                if (keyboardEvent.key != "Enter" && keyboardEvent.key != " ") return;
+
+                StopEvent(keyboardEvent);
+                InnerElement.click();
+            });
         }
 
         /// <summary>
@@ -174,7 +195,8 @@ namespace Tesserae
                 }
             }
 
-            _trailingContainer.style.display = _trailingContainer.childElementCount == 0 ? "none" : "";
+            UpdateEnd();
+            UpdateRole();
 
             return this;
         }
@@ -245,33 +267,20 @@ namespace Tesserae
         {
             InnerElement.UpdateClassIf(value, "tss-statefulitemrow-interactive");
 
+            _isPressable = value;
+
             if (value)
             {
-                InnerElement.setAttribute("role", "button");
                 InnerElement.tabIndex = 0;
             }
             else
             {
                 InnerElement.removeAttribute("role");
+                InnerElement.removeAttribute("aria-labelledby");
                 InnerElement.removeAttribute("tabindex");
             }
 
-            if (value && !_keyboard)
-            {
-                _keyboard = true;
-
-                InnerElement.addEventListener("keydown", ev =>
-                {
-                    var e = ev.As<KeyboardEvent>();
-
-                    // A control inside the row answers its own keys.
-                    if (ev.target.As<HTMLElement>() != InnerElement || !InnerElement.classList.contains("tss-statefulitemrow-interactive")) return;
-                    if (e.key != "Enter" && e.key != " ") return;
-
-                    StopEvent(ev);
-                    InnerElement.click();
-                });
-            }
+            UpdateRole();
 
             return this;
         }
@@ -294,10 +303,13 @@ namespace Tesserae
             return this;
         }
 
-        /// <summary>Marks the row as the one that is open, in the primary tone and to a screen reader.</summary>
+        /// <summary>Marks the row as the one that is open, in the primary tone and to a screen reader. False gives back the tone it had.</summary>
         public StatefulItemRow Selected(bool value = true)
         {
-            Tone(value ? RowTone.Primary : RowTone.None);
+            if (value && !_isSelected) _toneBeforeSelected = _tone;
+            if (value || _isSelected) Tone(value ? RowTone.Primary : _toneBeforeSelected);
+
+            _isSelected = value;
 
             if (value) InnerElement.setAttribute("aria-current", "true");
             else InnerElement.removeAttribute("aria-current");
@@ -319,6 +331,8 @@ namespace Tesserae
             {
                 _menuButton?.remove();
                 _menuButton = null;
+                UpdateEnd();
+                UpdateRole();
                 return this;
             }
 
@@ -337,10 +351,51 @@ namespace Tesserae
                 ContextMenu().Items(entries).ShowFor(_menuButton);
             });
 
-            InnerElement.appendChild(_menuButton);
+            _end.appendChild(_menuButton);
+            UpdateEnd();
+            UpdateRole();
 
             return this;
         }
+
+        /// <summary>
+        /// Registers a callback invoked when the row is clicked, or when Enter or Space is pressed while it has focus.
+        /// The row becomes a tab stop and shows that it can be clicked, as <see cref="Interactive"/> does.
+        /// </summary>
+        public override StatefulItemRow OnClick(ComponentEventHandler<StatefulItemRow, MouseEvent> onClick, bool clearPrevious = true)
+        {
+            base.OnClick(onClick, clearPrevious);
+
+            return Interactive();
+        }
+
+        private void UpdateEnd()
+        {
+            var isEmpty = _trailingContainer.childElementCount == 0;
+
+            _trailingContainer.style.display = isEmpty ? "none" : "";
+            _end.style.display               = isEmpty && _menuButton is null ? "none" : "";
+        }
+
+        // A button may hold no controls, so a row with some at its end is a group named after its title.
+        private void UpdateRole()
+        {
+            if (!_isPressable) return;
+
+            if (_trailingContainer.childElementCount == 0 && _menuButton is null)
+            {
+                InnerElement.setAttribute("role", "button");
+                InnerElement.removeAttribute("aria-labelledby");
+                return;
+            }
+
+            if (string.IsNullOrEmpty(_title.id)) _title.id = "tss-statefulitemrow-title-" + (++_nextTitleId);
+
+            InnerElement.setAttribute("role", "group");
+            InnerElement.setAttribute("aria-labelledby", _title.id);
+        }
+
+        private static int _nextTitleId;
 
         /// <summary>Runs the given action when the row is clicked.</summary>
         public StatefulItemRow OnClick(System.Action action) => OnClick((_, __) => action());

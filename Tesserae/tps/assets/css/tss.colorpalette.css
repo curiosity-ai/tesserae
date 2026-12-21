@@ -29,7 +29,7 @@
     }
 
     .tss-colorpalette-swatch.tss-selected {
-        box-shadow: 0 0 0 2px var(--tss-primary-background-color), 0 0 0 4px var(--tss-default-background-color);
+        box-shadow: 0 0 0 2px var(--tss-default-background-color), 0 0 0 4px var(--tss-primary-background-color);
     }
 
 .tss-colorpalette-custom-input {

@@ -22,7 +22,7 @@ public static readonly TimeSpan DefaultGap;   // 1 hour
 ```csharp
 for (int i = 0; i < messages.Length; i++)
 {
-    if (i == 0 || ChatTimeDivider.IsGap(messages[i - 1].Time, messages[i].Time, TimeSpan.FromHours(1)))
+    if (i == 0 || Tesserae.ChatTimeDivider.IsGap(messages[i - 1].Time, messages[i].Time, TimeSpan.FromHours(1)))
     {
         transcript.Add(ChatTimeDivider(messages[i].Time));
     }

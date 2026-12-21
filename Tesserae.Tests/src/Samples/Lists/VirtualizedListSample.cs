@@ -30,7 +30,7 @@ namespace Tesserae.Tests.Samples
                         VirtualizedList().WithListItems(GetALotOfItems()).Height(400.px()).MB(32),
                         SampleSubTitle("Empty State"),
                         VirtualizedList()
-                           .WithEmptyMessage(() => BackgroundArea(Card(TextBlock("No items available"))).WS().HS().MinHeight(100.px()))
+                           .WithEmptyMessage(() => EmptyState("No items", UIcons.List))
                            .WithListItems(Enumerable.Empty<IComponent>())
                            .Height(150.px())
                     )).SetTitle("Usage")))
@@ -41,7 +41,7 @@ namespace Tesserae.Tests.Samples
 
         private IEnumerable<SampleVirtualizedItem> GetALotOfItems()
         {
-            return Enumerable.Range(1, 5000).Select(n => new SampleVirtualizedItem($"Virtualized Item {n}"));
+            return Enumerable.Range(1, 5000).Select(n => new SampleVirtualizedItem($"Item {n}"));
         }
 
         public sealed class SampleVirtualizedItem : IComponent

@@ -51,9 +51,19 @@ call `.MarkdownMode(false)` afterwards for the full toolbar.
 - `.ToolbarStart(components...)` — put your own controls before the formatting buttons.
 - `.Borderless()` — no frame, for an editor that is the page (a note).
 - `.TabIndex(i)`, `.Focus()`, `.Blur()`, `MoveCursorToStart()/End()`.
-- Commands: `Bold()`, `Italic()`, `MakeLink(url)`, `SetHeading(1..6 | 0)`, `MakeUnorderedList()`, `Code()`, `Undo()`, … and
-  `HasFormat("B")`. `Squire` exposes the underlying instance after `Ready`.
+- Commands act on the selection and do nothing before `Ready`. They return nothing, so they do not chain:
+  - Inline: `Bold()`, `Italic()`, `Underline()`, `Strikethrough()`, `Code()` and the matching `RemoveBold()`,
+    `RemoveItalic()`, `RemoveUnderline()`, `RemoveStrikethrough()`, `RemoveCode()`; `RemoveAllFormatting()`.
+  - Font: `SetFontFace(font)`, `SetFontSize(px)`, `SetTextColor(color)`, `SetHighlightColor(color)`.
+  - Blocks: `SetHeading(1..6 | 0)`, `SetTextAlignment("left" | "center" | "right" | "justify")`, `MakeUnorderedList()`,
+    `MakeOrderedList()`, `RemoveList()`, `IncreaseListLevel()` / `DecreaseListLevel()`,
+    `IncreaseQuoteLevel()` / `DecreaseQuoteLevel()`.
+  - Insert: `MakeLink(url)`, `RemoveLink()`, `InsertImage(src)`.
+  - History: `Undo()`, `Redo()`.
+- `HasFormat("B")` — whether the selection is inside that element. `Squire` exposes the underlying instance after `Ready`.
 - Events: `InputChanged`, `Changed`, `SelectionChanged`, `KeyDown`, `KeyUp`, `KeyPress`.
+- `.Disabled(bool = true)` / `.IsEnabled` — disable the control. Code can still change it.
+- `.Validation(c => error-or-null, validator)` — a rule, its message on a reserved line below; see `validator.md`.
 
 ## Collaboration
 

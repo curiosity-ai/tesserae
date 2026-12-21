@@ -21,6 +21,7 @@
     --tss-scheduler-offhours-color: rgba(var(--tss-default-foreground-color-root), 0.03);
     --tss-scheduler-work-color: var(--tss-default-background-color);
     --tss-scheduler-today-color: var(--tss-primary-background-color);
+    --tss-scheduler-today-text-color: color-mix(in srgb, var(--tss-scheduler-today-color) 60%, var(--tss-default-foreground-color));
     --tss-scheduler-now-color: var(--tss-danger-background-color);
     --tss-scheduler-selection-color: var(--tss-default-foreground-color);
     --tss-scheduler-item-tint: 18%;
@@ -220,6 +221,11 @@
 
 .tss-scheduler-readonly .tss-scheduler-item {
     cursor: default;
+}
+
+/* The time is small and muted, and the block behind it is tinted: it takes most of the text's colour to stay 4.5:1. */
+.tss-scheduler-event .tss-scheduler-item-time {
+    color: color-mix(in srgb, var(--tss-default-foreground-color) 70%, var(--tss-secondary-foreground-color));
 }
 
 /* Resize edges: a few pixels at each end, shown on hover and on the selection. */
@@ -433,7 +439,7 @@
 
 .tss-scheduler-today > .tss-scheduler-tg-dayname,
 .tss-scheduler-today > .tss-scheduler-tl-daylabel > .tss-scheduler-tg-dayname {
-    color: var(--tss-scheduler-today-color);
+    color: var(--tss-scheduler-today-text-color);
 }
 
 .tss-scheduler-clickable {
@@ -763,7 +769,7 @@
 
 .tss-scheduler-agenda-day.tss-scheduler-today .tss-scheduler-agenda-daynum,
 .tss-scheduler-agenda-day.tss-scheduler-today .tss-scheduler-agenda-dayname {
-    color: var(--tss-scheduler-today-color);
+    color: var(--tss-scheduler-today-text-color);
 }
 
 .tss-scheduler-agenda-rows {

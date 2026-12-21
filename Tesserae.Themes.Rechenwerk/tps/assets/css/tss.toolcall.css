@@ -119,7 +119,8 @@ body.tss-theme-rechenwerk .tss-toolcall-action:hover {
 
 body.tss-theme-rechenwerk .tss-toolcall-action:focus-visible,
 body.tss-theme-rechenwerk .tss-toolcall-secondary-action:focus-visible,
-body.tss-theme-rechenwerk .tss-toolsused-header:focus-visible {
+body.tss-theme-rechenwerk .tss-toolcall-header:has(> .tss-toolcall-text:focus-visible),
+body.tss-theme-rechenwerk .tss-toolsused-header:has(> .tss-toolsused-text:focus-visible) {
     outline: 2px solid var(--tss-rw-signal);
 }
 

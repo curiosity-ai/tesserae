@@ -433,6 +433,13 @@ namespace Tesserae
             Action<string, HTMLElement> onRender = (id, el) => Decorate(id, el);
             Script.Write("{0}.hooks.renderNode.subscribe({1}, function (d) { if (d && d.node && d.el) { {2}(d.node.id, d.el); } return d; })", _viewModel, _owner, onRender);
 
+            // A field in a node is named by a title alone, which is a tooltip rather than a name to a screen reader
+            Action<string, HTMLElement> onInterface = (name, el) =>
+            {
+                foreach (HTMLElement field in el.querySelectorAll("input[title], textarea[title], select[title]")) field.setAttribute("aria-label", field.title);
+            };
+            Script.Write("{0}.hooks.renderInterface.subscribe({1}, function (d) { if (d && d.intf && d.el) { {2}(d.intf.name, d.el); } return d; })", _viewModel, _owner, onInterface);
+
             _owner.addEventListener("pointerdown", (Action<Event>)(e =>
             {
                 var me = e.As<MouseEvent>();
@@ -498,6 +505,7 @@ namespace Tesserae
                 settings.contextMenu = _editableContextMenu;
                 settings.zoomToFit   = _editableZoomToFit;
                 settings.toolbar     = _editableToolbar;
+                ApplyZoomPadding();
             }
 
             window.setTimeout(_ => ReplaceToolbarIcons(), 15);

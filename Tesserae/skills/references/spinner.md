@@ -16,7 +16,8 @@ determinate progress arc.
 
 ## Key configuration
 
-- `.XSmall()` / `.Small()` / `.Medium()` / `.Large()` — size (also `.Size`).
+- `.XSmall()` / `.Small()` / `.Medium()` / `.Large()` — size (also `.Size` and `.Size(ComponentSize)`).
+- `.Tone(ComponentTone)` — its success, warning or danger colour from a value; `Neutral` and `Info` draw the primary one.
 - `.Left()` / `.Right()` / `.Above()` / `.Below()` — label position
   (also `.Position`).
 - `.SetText(text)` / `.Text` — the label.

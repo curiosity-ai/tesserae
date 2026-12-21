@@ -1,4 +1,5 @@
 ﻿using Transpose;
+using System;
 using System.Linq;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
@@ -11,10 +12,16 @@ namespace Tesserae
     [Transpose.Name("tss.Masonry")]
     public class Masonry : IContainer<Masonry, IComponent>, IHasBackgroundColor, IHasMarginPadding, ISpecialCaseStyling
     {
-        private readonly string      _percent;
+        // Every item reads its width from the masonry, so a change of the column count is one write.
+        private const string COLUMN_WIDTH = "var(--tss-masonry-column)";
+
+        private readonly int         _columns;
         private readonly HTMLElement _masonry;
         private readonly object      _masonryObj;
         private readonly int         _gutter;
+        private          UnitSize    _minColumnWidth;
+        private          int         _columnCount;
+        private          bool        _isObserved;
 
         /// <summary>
         /// Gets or sets the CSS background of the component.
@@ -44,10 +51,11 @@ namespace Tesserae
         /// </summary>
         public Masonry(int columns, int gutter = 10)
         {
-            _percent    = $"calc({(100f / columns):0.00}% - {gutter}px)";
-            _masonry    = Div(Att("tss-masonry"));
-            _masonryObj = Script.Write<object>("new Masonry({0}, { itemSelector: '.tss-masonry-item', columnWidth: '.tss-masonry-item', gutter: {1}, percentPosition: true })", _masonry, gutter);
+            _columns    = columns;
             _gutter     = gutter;
+            _masonry    = Div(Att("tss-masonry"));
+            SetColumnCount(columns);
+            _masonryObj = Script.Write<object>("new Masonry({0}, { itemSelector: '.tss-masonry-item', columnWidth: '.tss-masonry-item', gutter: {1}, percentPosition: true })", _masonry, gutter);
             DomObserver.WhenMounted(_masonry, () => Layout());
         }
 
@@ -61,6 +69,81 @@ namespace Tesserae
             _masonry.appendChild(el);
             Script.Write("{0}.appended({1})", _masonryObj, el);
             Layout();
+        }
+
+        /// <summary>
+        /// Lets the number of columns follow the width of the masonry: as many as fit without one getting narrower than
+        /// <paramref name="width"/>, up to the number it was created with. Null goes back to that number.
+        /// </summary>
+        public Masonry MinColumnWidth(UnitSize width)
+        {
+            _minColumnWidth = width;
+
+            if (!_isObserved)
+            {
+                _isObserved = true;
+
+                // It measures itself, not the window: in a side panel it is as narrow as on a phone.
+                var observer = new ResizeObserver((entries, obs) => UpdateColumnCount());
+
+                DomObserver.WhenMounted(_masonry, () => Observe(observer));
+            }
+
+            UpdateColumnCount();
+            return this;
+        }
+
+        private void Observe(ResizeObserver observer)
+        {
+            observer.observe(_masonry);
+
+            DomObserver.WhenRemoved(_masonry, () =>
+            {
+                observer.unobserve(_masonry);
+                DomObserver.WhenMounted(_masonry, () => Observe(observer));
+            });
+        }
+
+        private void UpdateColumnCount()
+        {
+            var count = _columns;
+
+            if (_minColumnWidth is object)
+            {
+                var available = _masonry.clientWidth;
+
+                if (available == 0) return; // not laid out yet
+
+                count = Math.Max(1, Math.Min(_columns, (int)Math.Floor(available / (MinColumnPixels() + _gutter))));
+            }
+
+            if (count == _columnCount) return;
+
+            SetColumnCount(count);
+            Layout();
+        }
+
+        private double MinColumnPixels()
+        {
+            if (_minColumnWidth.Unit == Unit.Pixels) return _minColumnWidth.Size;
+
+            var probe = Div(Att(styles: s =>
+            {
+                s.position   = "absolute";
+                s.visibility = "hidden";
+                s.width      = _minColumnWidth.ToString();
+            }));
+
+            _masonry.appendChild(probe);
+            var pixels = probe.offsetWidth;
+            _masonry.removeChild(probe);
+            return pixels;
+        }
+
+        private void SetColumnCount(int count)
+        {
+            _columnCount = count;
+            _masonry.style.setProperty("--tss-masonry-column", $"calc({(100f / count):0.00}% - {_gutter}px)");
         }
 
         private void Layout()
@@ -94,7 +177,7 @@ namespace Tesserae
                     item = Div(Att("tss-masonry-item", styles: s =>
                     {
                         s.alignSelf  = "auto";
-                        s.width      = _percent;
+                        s.width      = COLUMN_WIDTH;
                         s.height     = "auto";
                         s.flexShrink = "1";
                     }), component.Render());
@@ -104,6 +187,10 @@ namespace Tesserae
                     if (forceAdd)
                     {
                         CopyStylesDefinedWithExtension(rendered, item);
+
+                        // A component that fills its container fills its column, not the row: hoisted as it is, the
+                        // 100% would make every item as wide as the masonry and leave a single column.
+                        if (item.style.width == "100%") item.style.width = COLUMN_WIDTH;
                     }
 
                 }

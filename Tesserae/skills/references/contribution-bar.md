@@ -16,13 +16,13 @@ Bring factories into scope with `using static Tesserae.UI;`.
 
 ## Key configuration
 
-- `.Add(string label, double value, string color = null)` — append a segment; color defaults to a built-in 8-color palette by position.
+- `.Add(string label, double value, string color = null)` — append a segment; color defaults to the chart series palette by position (`--tss-chart-series-1` … `-8`, which a theme sets). A color you pass is kept as given in every theme.
 - `.Max(double)` — pin the full-width value; when segments sum to less, the remainder is an empty track (default: sum of segments).
 - `.ShowLegend(bool = true)` / `.HideLegend()` — toggle the legend below the bar.
 - `.ShowValues(bool = true)` — show/hide each segment's numeric value in the legend.
 - `.Decimals(int)` — decimal places for formatted values (default 2).
 - `.Thickness(UnitSize)` — bar height (default `10px`).
-- `ContributionBar.DefaultPalette` — the static color array used for unspecified colors.
+- `ContributionBar.DefaultPalette` — the colors used where none is given.
 
 ## Example
 

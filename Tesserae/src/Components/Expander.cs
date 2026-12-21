@@ -35,11 +35,16 @@ namespace Tesserae
             _iconContainer.style.display = "none";
             _headerContent               = Div(Att("tss-expander-header-content"), _iconContainer, _title);
             _chevron                     = I(UIcons.AngleDown, cssClass: "tss-expander-chevron");
-            _header = Div(Att("tss-expander-header", role: "button", ariaLabel: "Toggle section"), _chevron, _headerContent);
+            _header = Div(Att("tss-expander-header", role: "button"), _chevron, _headerContent);
             _header.setAttribute("aria-controls", contentId);
             _content    = Div(Att("tss-expander-content"));
             _content.id = contentId;
             _content.setAttribute("role", "region");
+
+            // Named by its own title, which is also what names the button, so two sections on a page are told apart
+            _headerContent.id = contentId + "-title";
+            _content.setAttribute("aria-labelledby", _headerContent.id);
+            _header.tabIndex = 0;
 
             InnerElement = Div(Att("tss-expander"), _header, _content);
 
@@ -49,6 +54,18 @@ namespace Tesserae
             UpdateExpandedState();
 
             _header.addEventListener("click", _ => Toggle());
+
+            // Only the header's own keystrokes: a button or a field in a custom header keeps Enter and Space for itself
+            _header.addEventListener("keydown", e =>
+            {
+                var ev = e.As<KeyboardEvent>();
+
+                if (ev.target == _header && (ev.key == "Enter" || ev.key == " "))
+                {
+                    StopEvent(ev);
+                    if (!ev.repeat) Toggle();
+                }
+            });
         }
 
         /// <summary>
@@ -145,7 +162,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the option icon on the component.
+        /// Shows an icon in a 32px box before the title. The colours are CSS values; empty keeps the theme's.
         /// </summary>
         public Expander OptionIcon(UIcons icon, string color = "", string background = "")
         {
@@ -166,7 +183,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the chevron right on the component.
+        /// Moves the chevron from the start of the header to its end.
         /// </summary>
         public Expander ChevronRight()
         {
@@ -175,7 +192,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Expands the component.
+        /// Opens the section, or closes it with false.
         /// </summary>
         public Expander Expanded(bool value = true)
         {

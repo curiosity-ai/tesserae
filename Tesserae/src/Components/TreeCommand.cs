@@ -65,7 +65,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the command to hook into the parent tree item's context menu event.
+        /// Makes a right click on the tree item do what a click on this command does. Only the item's first command marked like
+        /// this counts.
         /// </summary>
         public TreeCommand HookToParentContextMenu()
         {
@@ -158,7 +159,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the command to show a menu when clicked.
+        /// Opens a menu of further commands on a click. The generator runs on every click, so the menu can follow the current
+        /// state.
         /// </summary>
         /// <param name="generator">A function that generates the tree commands for the menu.</param>
         public TreeCommand OnClickMenu(Func<TreeCommand[]> generator)

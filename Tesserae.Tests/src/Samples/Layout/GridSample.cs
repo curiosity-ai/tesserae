@@ -17,13 +17,13 @@ namespace Tesserae.Tests.Samples
             grid.Add(Button().SetText("Stretched Item").WS().Primary().GridColumnStretch().GridRow(1, 2));
             foreach (var v in Enumerable.Range(1, 10)) grid.Add(Button().SetText($"Item {v}"));
 
-            var gridAutoSize = Grid(new UnitSize("repeat(auto-fit, minmax(min(200px, 100%), 1fr))"));
+            var gridAutoSize = Grid().MinColumnWidth(200.px());
             gridAutoSize.Gap(8.px());
             foreach (var v in Enumerable.Range(1, 10)) gridAutoSize.Add(Card(TextBlock($"Responsive Item {v}").TextCenter()));
 
             Grid section(int group)
             {
-                var s = Grid(new UnitSize("repeat(auto-fit, minmax(min(160px, 100%), 1fr))")).Gap(8.px()).WS();
+                var s = Grid().MinColumnWidth(140.px()).Gap(8.px()).WS();
                 foreach (var v in Enumerable.Range(1, 12)) s.Add(Button().SetText($"Filter {group}.{v}").WS());
                 return s;
             }
@@ -47,8 +47,8 @@ namespace Tesserae.Tests.Samples
                     SampleSubTitle("Fixed and Flexible Columns"),
                     TextBlock("This grid uses two flexible columns (1fr) and one fixed column (200px). The first item is stretched across all columns."),
                     grid,
-                    SampleSubTitle("Responsive Auto-fit Grid"),
-                    TextBlock("This grid automatically adjusts the number of columns based on the available width (min 200px per item)."),
+                    SampleSubTitle("Columns that follow the width"),
+                    TextBlock("MinColumnWidth(200.px()): as many columns as fit, none narrower than 200px. Columns given to the grid are the most there will be."),
                     gridAutoSize,
                     SampleSubTitle("Sections in a Scrolling Stack"),
                     TextBlock("Each grid keeps its whole content height inside a stack that is too short for all of them: the stack scrolls, the sections don't shrink."),

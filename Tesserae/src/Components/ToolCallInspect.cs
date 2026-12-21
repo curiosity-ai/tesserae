@@ -1,7 +1,9 @@
+using System;
 using Transpose;
 using Transpose.Core;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -26,6 +28,12 @@ namespace Tesserae
         private readonly HTMLElement _responseBody;
         private readonly HTMLElement _empty;
 
+        private readonly HTMLElement _argumentsLabelText = Span(Att());
+        private readonly HTMLElement _errorLabelText     = Span(Att());
+        private readonly HTMLElement _responseLabelText  = Span(Att());
+
+        private string _arguments = string.Empty;
+
         /// <summary>
         /// Initializes a new instance of this class.
         /// </summary>
@@ -33,13 +41,13 @@ namespace Tesserae
         /// <param name="response">The response the tool returned.</param>
         public ToolCallInspect(string arguments = null, string response = null)
         {
-            _argumentsLabel = Div(Att("tss-toolcallinspect-label", text: "Arguments"));
+            _argumentsLabel = Div(Att("tss-toolcallinspect-label"), _argumentsLabelText, CopyOf(() => _arguments, "arguments".t()));
             _argumentsBody  = Div(Att("tss-toolcallinspect-arguments"));
 
-            _errorLabel = Div(Att("tss-toolcallinspect-label tss-toolcallinspect-label-error", text: "Error"));
+            _errorLabel = Div(Att("tss-toolcallinspect-label tss-toolcallinspect-label-error"), _errorLabelText, CopyOf(() => _errorBody.textContent, "error".t()));
             _errorBody  = Div(Att("tss-toolcallinspect-error"));
 
-            _responseLabel = Div(Att("tss-toolcallinspect-label", text: "Response"));
+            _responseLabel = Div(Att("tss-toolcallinspect-label"), _responseLabelText, CopyOf(() => _responseBody.textContent, "response".t()));
             _responseBody  = Pre(Att("tss-toolcallinspect-response"));
 
             _empty = Div(Att("tss-toolcallinspect-empty", text: "No details available."));
@@ -49,6 +57,10 @@ namespace Tesserae
                                _errorLabel, _errorBody,
                                _responseLabel, _responseBody,
                                _empty);
+
+            SetArgumentsLabel("Arguments".t());
+            SetErrorLabel("Error".t());
+            SetResponseLabel("Response".t());
 
             SetArguments(arguments);
             SetError(null);
@@ -62,6 +74,8 @@ namespace Tesserae
         public ToolCallInspect SetArguments(string arguments)
         {
             ClearChildren(_argumentsBody);
+
+            _arguments = TryFormatJson(arguments) ?? arguments ?? string.Empty;
 
             if (!string.IsNullOrWhiteSpace(arguments))
             {
@@ -98,7 +112,7 @@ namespace Tesserae
         /// </summary>
         public ToolCallInspect SetArgumentsLabel(string label)
         {
-            _argumentsLabel.innerText = label ?? string.Empty;
+            _argumentsLabelText.textContent = label ?? string.Empty;
             return this;
         }
 
@@ -107,7 +121,7 @@ namespace Tesserae
         /// </summary>
         public ToolCallInspect SetResponseLabel(string label)
         {
-            _responseLabel.innerText = label ?? string.Empty;
+            _responseLabelText.textContent = label ?? string.Empty;
             return this;
         }
 
@@ -116,7 +130,7 @@ namespace Tesserae
         /// </summary>
         public ToolCallInspect SetErrorLabel(string label)
         {
-            _errorLabel.innerText = label ?? string.Empty;
+            _errorLabelText.textContent = label ?? string.Empty;
             return this;
         }
 
@@ -128,6 +142,8 @@ namespace Tesserae
             _empty.innerText = text ?? string.Empty;
             return this;
         }
+
+        private static HTMLElement CopyOf(Func<string> value, string what) => CopyButton(value).SetLabel(what).Class("tss-toolcallinspect-copy").Render();
 
         // Parsed natively rather than into a dictionary so numbers and booleans stay plain JS values:
         // a boxed value type would stringify to its runtime wrapper instead of 10 / true.

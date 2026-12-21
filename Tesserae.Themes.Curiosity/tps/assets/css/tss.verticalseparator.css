@@ -1,0 +1,11 @@
+/* ==========================================================================
+   Curiosity theme - VerticalSeparator
+   --------------------------------------------------------------------------
+   The horizontal separator on its side: the rule already is the brand's
+   hairline, and the primary label takes the link tone, since the primary
+   background color is 2.2:1 as text on ink.
+   ========================================================================== */
+
+body.tss-theme-curiosity .tss-verticalseparator.tss-primary {
+    color: var(--tss-link-color);
+}

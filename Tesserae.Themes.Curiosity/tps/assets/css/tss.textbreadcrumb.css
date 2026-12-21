@@ -12,7 +12,7 @@ body.tss-theme-curiosity .tss-textbreadcrumb {
     color: var(--tss-secondary-foreground-color);
 }
 
-body.tss-theme-curiosity .tss-textbreadcrumb:hover {
+body.tss-theme-curiosity .tss-textbreadcrumb[role]:hover {
     color: var(--tss-default-foreground-color);
 }
 

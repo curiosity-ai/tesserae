@@ -328,7 +328,7 @@ namespace Tesserae
         private IComponent BuildBoolEditor(object instance, PropertyInfo prop, PropertyGridFieldOptions opts)
         {
             var value  = SafeGet(prop, instance);
-            var toggle = Toggle().Checked(value is bool b && b);
+            var toggle = Toggle().Checked(value != null && (bool)value);
 
             if (opts.ReadOnly)
             {
@@ -350,7 +350,7 @@ namespace Tesserae
             for (int i = 0; i < values.Length; i++)
             {
                 var ev   = values.GetValue(i);
-                var item = DropdownItem(ev.ToString()).SetData(ev).SelectedIf(currentValue != null && currentValue.Equals(ev));
+                var item = DropdownItem(Prettify(Enum.GetName(enumType, ev) ?? ev.ToString())).SetData(ev).SelectedIf(currentValue != null && currentValue.Equals(ev));
                 items.Add(item);
             }
 
@@ -382,7 +382,7 @@ namespace Tesserae
 
             if (opts.ReadOnly)
             {
-                picker.Render().setAttribute("disabled", "");
+                picker.Disabled(); // A color input has no read-only state
             }
             else
             {
@@ -398,7 +398,7 @@ namespace Tesserae
 
             if (opts.ReadOnly)
             {
-                picker.Render().setAttribute("readonly", "");
+                picker.InnerElement.setAttribute("readonly", "");
             }
             else
             {
@@ -418,7 +418,7 @@ namespace Tesserae
                 try { initial = Convert.ToInt32(currentValue); } catch { }
 
                 var np = NumberPicker(initial).WS();
-                if (opts.ReadOnly) { np.Render().setAttribute("readonly", ""); }
+                if (opts.ReadOnly) { np.InnerElement.setAttribute("readonly", ""); }
                 else
                 {
                     ((IObservableComponent<int>)np).AsObservable().Subscribe(v => { SafeSet(prop, instance, CoerceNumber(effective, v)); RaiseChanged(); }, fireImmediately: false);
@@ -430,8 +430,8 @@ namespace Tesserae
             // Floating point -> numeric TextBox (NumberPicker is integer-only).
             var text = currentValue == null ? "" : Convert.ToDouble(currentValue).ToString();
             var tb   = TextBox(text).WS();
-            tb.Render().setAttribute("type", "number");
-            tb.Render().setAttribute("step", "any");
+            tb.InnerElement.setAttribute("type", "number");
+            tb.InnerElement.setAttribute("step", "any");
 
             if (opts.ReadOnly) { tb.IsReadOnly = true; }
             else

@@ -17,6 +17,11 @@ body.tss-theme-phosphor .tss-dropdown-container {
     background: var(--tss-ph-field);
 }
 
+/* With this theme's frame the box is 36px, the height of a text box. */
+body.tss-theme-phosphor .tss-dropdown {
+    height: 35px;
+}
+
 body.tss-theme-phosphor .tss-dropdown-container:hover {
     border-bottom-color: var(--tss-ph-rule-hi);
 }

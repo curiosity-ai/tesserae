@@ -99,6 +99,19 @@ namespace Tesserae
             return tcs.Task;
         }
 
+        /// <summary>
+        /// Drops the role from what Vega marks as a graphics-symbol without naming it (the transparent areas that catch a
+        /// gesture): each was an image with no name to a screen reader, among the marks that do have one.
+        /// </summary>
+        internal static void HideUnnamedMarks(HTMLElement plot)
+        {
+            foreach (var mark in plot.querySelectorAll("[role='graphics-symbol']:not([aria-label])"))
+            {
+                mark.As<HTMLElement>().removeAttribute("role");
+                mark.As<HTMLElement>().removeAttribute("aria-roledescription");
+            }
+        }
+
         /// <summary>Tears the chart down: its view, its listeners and the tooltip it put on the page.</summary>
         internal static void Destroy(object surface)
             => Script.Write("{0}.destroy();", surface);

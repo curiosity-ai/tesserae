@@ -35,7 +35,7 @@ namespace Tesserae
         private readonly string           _key;
 
         private int  _changes;
-        private bool _saving;
+        private Task<bool> _saving;
 
         /// <summary>
         /// Initializes a new instance of this class.
@@ -65,7 +65,7 @@ namespace Tesserae
 
             DomObserver.WhenMounted(InnerElement, () =>
             {
-                UnsavedChangesGuard.Track(_key, () => name, () => _changes > 0, SaveAsync);
+                UnsavedChangesGuard.Track(_key, () => name, () => _changes > 0 || _saving is object, SaveAsync);
                 DomObserver.WhenRemoved(InnerElement, () => UnsavedChangesGuard.Forget(_key));
             });
         }
@@ -91,11 +91,28 @@ namespace Tesserae
         }
 
         // What changes while a save is under way was not in it, so it is still there to save afterwards.
+        // One that is asked for meanwhile, by the guard on the way out, is the one under way.
         private async Task<bool> SaveAsync()
         {
-            if (_saving) return false;
+            if (_saving is object) return await _saving;
+            if (_changes == 0) return true; // Saved while the question on the way out was on screen
 
-            _saving = true;
+            var saving = SaveChangesAsync();
+
+            if (!saving.IsCompleted) _saving = saving;
+
+            try
+            {
+                return await saving;
+            }
+            finally
+            {
+                _saving = null;
+            }
+        }
+
+        private async Task<bool> SaveChangesAsync()
+        {
             _discard.Disabled();
 
             var before = _changes;
@@ -109,7 +126,6 @@ namespace Tesserae
             }
             finally
             {
-                _saving = false;
                 _discard.Disabled(false);
 
                 Changes(saved || _changes > 0 ? _changes : before);

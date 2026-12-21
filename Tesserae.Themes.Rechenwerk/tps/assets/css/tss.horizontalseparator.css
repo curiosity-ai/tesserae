@@ -24,7 +24,8 @@ body.tss-theme-rechenwerk .tss-horizontalseparator {
     color: rgb(var(--tss-default-foreground-color-root));
 }
 
-body.tss-theme-rechenwerk .tss-horizontalseparator.tss-primary {
+body.tss-theme-rechenwerk .tss-horizontalseparator.tss-primary,
+body.tss-theme-rechenwerk .tss-verticalseparator.tss-primary {
     color: var(--tss-rw-signal);
 }
 

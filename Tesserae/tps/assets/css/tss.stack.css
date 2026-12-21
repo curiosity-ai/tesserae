@@ -38,3 +38,47 @@
 .tss-relative {
     position:relative !important;
 }
+
+/* A scrolling region with nothing in it to focus is a Tab stop itself (ScrollTabStop.cs). The ring is drawn inside: outside,
+   whatever clips the region would cut it. */
+[data-tss-scroll-stop]:focus {
+    outline: none;
+}
+
+[data-tss-scroll-stop]:focus-visible {
+    outline: 2px solid var(--tss-primary-background-color);
+    outline-offset: -2px;
+}
+
+/* An outline is painted under the rows, so rows with a background of their own hide it. Where the browser can place one box
+   over another, the ring is a box over the region instead: the parent draws it, since one inside would scroll away. */
+@supports (position-area: center) {
+    [data-tss-scroll-stop]:focus-visible {
+        outline: none;
+        anchor-name: --tss-scroll-stop;
+    }
+
+    :has(> [data-tss-scroll-stop]:focus-visible)::after {
+        content: "";
+        position: absolute;
+        position-anchor: --tss-scroll-stop;
+        position-area: center;
+        width: anchor-size(width);
+        height: anchor-size(height);
+        box-sizing: border-box;
+        border: 2px solid var(--tss-primary-background-color);
+        border-radius: 2px;
+        pointer-events: none;
+        z-index: 1;
+    }
+}
+
+/* A list's rows could not be fetched: one line and Retry where they would have been (LoadFailedRow) */
+.tss-load-failed {
+    min-height: 40px;
+    color: var(--tss-default-foreground-color);
+}
+
+.tss-load-failed-icon {
+    color: var(--tss-danger-background-color);
+}

@@ -26,7 +26,10 @@ namespace Tesserae
 
         private Func<double, string> _formatter = FormatCompact;
         private double               _max       = double.NaN;
-        private string               _color     = "var(--tss-primary-background-color)";
+        //The primary, so SetPrimary recolours it; a theme whose primary is a surface or too dark to see on the track sets --tss-meter-color.
+        private const string DefaultColor = "var(--tss-meter-color, var(--tss-primary-background-color))";
+
+        private string               _color     = DefaultColor;
         private string               _thickness = "6px";
 
         /// <summary>
@@ -88,7 +91,7 @@ namespace Tesserae
         /// <summary>Sets the color of the bars that have none of their own. Any CSS color or theme variable.</summary>
         public BarList Color(string color)
         {
-            _color = string.IsNullOrEmpty(color) ? "var(--tss-primary-background-color)" : color;
+            _color = string.IsNullOrEmpty(color) ? DefaultColor : color;
             Redraw();
 
             return this;

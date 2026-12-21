@@ -7,10 +7,6 @@
    bar. Section captions are small 700 secondary text; shortcuts are keycaps.
    ========================================================================== */
 
-body.tss-theme-stratus .tss-commandpalette-overlay {
-    background: var(--tss-overlay-light);
-}
-
 body.tss-theme-stratus .tss-commandpalette-animator {
     background: var(--tss-str-elevated-surface);
     border: 0;

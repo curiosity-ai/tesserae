@@ -81,7 +81,8 @@ namespace Tesserae
         internal static bool TryClose(HTMLElement element) => element.classList.contains(PageScrollLockClass) && element[CloseProperty].As<Func<bool>>()();
 
         /// <summary>
-        /// Configures the push layer on the component.
+        /// Returns the z-index that puts a new layer above every open one, and lifts pinned elements above it. Assign the result
+        /// to the layer's own <c>zIndex</c>.
         /// </summary>
         public static string PushLayer(HTMLElement element)
         {
@@ -143,7 +144,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the above current on the component.
+        /// Returns a z-index above everything open now, pinned elements included. Unlike <see cref="PushLayer"/> it moves nothing
+        /// else.
         /// </summary>
         public static string AboveCurrent() => (MaxZIndex(LayerOrAlwaysOnTopScope) + 5).ToString();
 

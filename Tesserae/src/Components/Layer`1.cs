@@ -199,6 +199,53 @@ namespace Tesserae
         /// Renders the component.
         /// </summary>
         /// <returns>The rendered HTML element.</returns>
+        /// <summary>
+        /// Names a dialog surface for assistive technology, as it is shown: from its title when it has one, otherwise
+        /// from its content when that is short enough to be a name. A name the application gave it stays.
+        /// </summary>
+        /// <param name="dialog">The element with the dialog role.</param>
+        /// <param name="title">The element holding the title.</param>
+        /// <param name="content">The element holding the content.</param>
+        /// <param name="describe">Whether the content also describes the dialog, read out after its title - for a surface
+        /// whose content is a message rather than a form or a page.</param>
+        protected static void NameDialog(HTMLElement dialog, HTMLElement title, HTMLElement content, bool describe = false)
+        {
+            var labelledBy = dialog.getAttribute("aria-labelledby");
+
+            if (dialog.hasAttribute("aria-label") || (!string.IsNullOrEmpty(labelledBy) && !labelledBy.StartsWith(NameIdPrefix))) return;
+
+            dialog.removeAttribute("aria-labelledby");
+            if (describe) dialog.removeAttribute("aria-describedby");
+
+            var text = content.textContent.Trim();
+
+            if (!string.IsNullOrWhiteSpace(title.textContent))
+            {
+                dialog.setAttribute("aria-labelledby", NameId(title));
+                if (describe && text.Length > 0) dialog.setAttribute("aria-describedby", NameId(content));
+            }
+            else if (text.Length > 0 && text.Length <= MaxNameLength)
+            {
+                dialog.setAttribute("aria-labelledby", NameId(content));
+            }
+        }
+
+        private const string NameIdPrefix  = "tss-dialog-name-";
+        private const int    MaxNameLength = 200;
+
+        private static string NameId(HTMLElement element)
+        {
+            if (string.IsNullOrEmpty(element.id)) element.id = NameIdPrefix + Guid.NewGuid().ToString("N").Substring(0, 8);
+            return element.id;
+        }
+
+        /// <summary>
+        /// Keeps a press on the dimmed page behind a surface from taking the focus out of it. The browser would drop it
+        /// on the body, where Escape no longer reaches the surface and Tab walks the page underneath.
+        /// </summary>
+        /// <param name="overlay">The element that dims the page.</param>
+        protected static void KeepFocusOnPress(HTMLElement overlay) => overlay.addEventListener("mousedown", e => e.preventDefault());
+
         public override HTMLElement Render() => InnerElement;
 
         /// <summary>
@@ -273,7 +320,7 @@ namespace Tesserae
 
                     window.setTimeout((_) =>
                     {
-                        document.body.removeChild(tr);
+                        tr.remove(); //Not removeChild, which throws when the page was cleared in the meantime
                         onHidden?.Invoke();
                     }, 150);
                 }

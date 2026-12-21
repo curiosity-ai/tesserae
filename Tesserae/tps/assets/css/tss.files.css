@@ -18,6 +18,10 @@
     margin-right: 16px;
 }
 
+    .tss-fileselector .tss-textbox {
+        cursor: pointer;
+    }
+
     .tss-fileselector .tss-textbox-container {
         margin-bottom: 0 !important;
         margin-right: 0 !important;
@@ -42,6 +46,12 @@
     user-select: none;
     pointer-events: all;
 }
+
+    /* The focus lands on the hidden 0x0 file input, so the ring is drawn on the area. */
+    .tss-filedroparea:has(.tss-file-input:focus-visible) {
+        outline: 2px solid var(--tss-primary-border-color);
+        outline-offset: 2px;
+    }
 
     .tss-filedroparea.tss-dropping {
         background: var(--tss-default-background-hover-color);

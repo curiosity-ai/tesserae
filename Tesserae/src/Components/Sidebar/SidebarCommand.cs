@@ -17,13 +17,22 @@ namespace Tesserae
 
         internal bool ShouldHookToContextMenu => _hookParentContextMenu;
 
+        /// <summary>A command drawn as an icon.</summary>
         public SidebarCommand(UIcons icon, UIconsWeight weight = UIconsWeight.Regular) : this(null, Button().SetIcon(icon, weight: weight)) { }
+
+        /// <summary>A command drawn as an icon that is a link to <paramref name="href"/>.</summary>
         public SidebarCommand(string href, UIcons icon, UIconsWeight weight = UIconsWeight.Regular) : this(href, Button().SetIcon(icon, weight: weight)) { }
 
+        /// <summary>A command drawn as an emoji.</summary>
         public SidebarCommand(Emoji  icon) : this(null, Button().SetIcon(icon)) { }
+
+        /// <summary>A command drawn as an emoji that is a link to <paramref name="href"/>.</summary>
         public SidebarCommand(string href, Emoji  icon) : this(href, Button().SetIcon(icon)) { }
 
+        /// <summary>A command drawn as a custom icon.</summary>
         public SidebarCommand(ISidebarIcon image) : this(null, image) { }
+
+        /// <summary>A command drawn as a custom icon that is a link to <paramref name="href"/>.</summary>
         public SidebarCommand(string href, ISidebarIcon image)
         {
             _button = Button().ReplaceContent(image).Class("tss-sidebar-command");
@@ -49,7 +58,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the command to hook into the parent's context menu event.
+        /// Makes a right click on the sidebar item do what a click on this command does. Only the item's first command marked
+        /// like this counts.
         /// </summary>
         /// <returns>The current instance of the type.</returns>
         public SidebarCommand HookToParentContextMenu()
@@ -156,7 +166,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the command to show a menu when clicked.
+        /// Opens a menu of sidebar items on a click. The generator runs on every click, so the menu can follow the current state.
         /// </summary>
         /// <param name="generator">A function that generates the sidebar items for the menu.</param>
         /// <returns>The current instance of the type.</returns>

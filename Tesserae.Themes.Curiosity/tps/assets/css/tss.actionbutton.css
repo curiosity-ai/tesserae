@@ -25,7 +25,6 @@ body.tss-theme-curiosity .tss-actionbutton-container > .tss-actionbutton-actionb
     width: 36px;
     padding-right: 4px;
     border-radius: 0 var(--tss-border-radius-full) var(--tss-border-radius-full) 0;
-    color: inherit;
     transition: background-color .15s linear, color .15s linear;
 }
 
@@ -40,7 +39,4 @@ body.tss-theme-curiosity .tss-actionbutton-container > .tss-actionbutton-actionb
     background: var(--tss-default-background-active-color);
 }
 
-body.tss-theme-curiosity .tss-actionbutton-container > .tss-actionbutton-actionbtn:focus-visible {
-    outline: 2px solid var(--tss-default-foreground-color);
-    outline-offset: 2px;
-}
+

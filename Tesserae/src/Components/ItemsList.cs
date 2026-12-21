@@ -12,8 +12,8 @@ namespace Tesserae
     [Transpose.Name("tss.ItemsList")]
     public sealed class ItemsList : IComponent, ISpecialCaseStyling
     {
-        private readonly Grid             _grid;
-        private readonly Stack            _stack;
+        private          Grid             _grid;
+        private          Stack            _stack;
         private readonly UnitSize         _maxStackItemSize;
         private readonly DeferedComponent _defered;
         private          Func<IComponent> _emptyListMessageGenerator;
@@ -23,7 +23,7 @@ namespace Tesserae
         public ItemsList(IComponent[] items, params UnitSize[] columns) : this(new ObservableList<IComponent>(initialValues: items ?? new IComponent[0]), columns) { }
 
         /// <summary>
-        /// Adds the given items to the component.
+        /// The items shown. Adding to or removing from this collection updates the list.
         /// </summary>
         public ObservableList<IComponent> Items { get; }
 
@@ -51,8 +51,7 @@ namespace Tesserae
             }
             else
             {
-                //MinHeight(0) opts out of the min-content floor .tss-grid carries: this grid is the list's scroll viewport, so it has to shrink to whatever height it is given.
-                _grid = Grid(columns).NoDefaultMargin().WS().MinHeight(0.px()).MaxHeight(100.percent()).Scroll();
+                _grid = CreateGrid(columns);
             }
 
             _emptyListMessageGenerator = null;
@@ -103,6 +102,30 @@ namespace Tesserae
             );
 
             _defered.Class("tss-itemslist");
+        }
+
+        //MinHeight(0) opts out of the min-content floor .tss-grid carries: this grid is the list's scroll viewport, so it has to shrink to whatever height it is given.
+        private static Grid CreateGrid(UnitSize[] columns) => Grid(columns).NoDefaultMargin().WS().MinHeight(0.px()).MaxHeight(100.percent()).Scroll();
+
+        /// <summary>
+        /// Lets the number of columns follow the width of the list: as many equal columns as fit without one getting narrower
+        /// than <paramref name="width"/>. The columns the list was given are the most there will be; a list given one column or
+        /// none has no maximum.
+        /// </summary>
+        public ItemsList MinColumnWidth(UnitSize width)
+        {
+            if (_grid is null)
+            {
+                _stack.Clear();
+                _stack = null;
+                _grid  = CreateGrid(new UnitSize[0]);
+
+                foreach (var item in Items) item.Width(100.percent()); // the stack gave them the width of its one column
+            }
+
+            _grid.MinColumnWidth(width);
+            _defered.Refresh();
+            return this;
         }
 
         /// <summary>

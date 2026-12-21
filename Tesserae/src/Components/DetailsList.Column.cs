@@ -57,15 +57,15 @@ namespace Tesserae
         /// </summary>
         public UnitSize    MaxWidth                 { get; }
         /// <summary>
-        /// Returns a value indicating whether the component is row header.
+        /// Whether this column names the row, so that screen readers announce its cell as the row's header. It looks the same.
         /// </summary>
         public bool        IsRowHeader              { get; }
         /// <summary>
-        /// Enables the column sorting on the component.
+        /// Whether clicking the header sorts the list by <see cref="SortingKey"/>; a second click reverses it.
         /// </summary>
         public bool        EnableColumnSorting      { get; }
         /// <summary>
-        /// Enables the on column click event on the component.
+        /// Whether clicking the header calls <see cref="OnColumnClick"/>. True when the column was given a click handler.
         /// </summary>
         public bool        EnableOnColumnClickEvent { get; }
         /// <summary>

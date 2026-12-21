@@ -1,0 +1,237 @@
+/* Row selection — shared by DetailsList and DataTable: the checkbox column, a selected row, and the strip in which
+   the selection bar takes the toolbar's place.
+
+   A theme restyles a selected row through the --tss-row-selected-* variables: the selector below is heavier than a
+   theme's hover rule on purpose, so a selected row stays marked under the pointer. */
+
+.tss-selectable-row.tss-selected.tss-selected.tss-selected.tss-selected {
+    background: var(--tss-row-selected-background, color-mix(in srgb, var(--tss-primary-background-color) 12%, var(--tss-default-background-color)));
+    box-shadow: inset var(--tss-row-selected-bar-width, 3px) 0 0 0 var(--tss-row-selected-bar-color, var(--tss-primary-background-color));
+}
+
+/* The whole cell takes the click, so it is as tall as the row. */
+.tss-selection-cell.tss-selection-cell {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    align-self: stretch;
+    justify-content: center;
+    padding: 0;
+    overflow: visible;
+    cursor: pointer;
+}
+
+/* In a DataTable the row's own padding is part of the target. */
+.tss-datatable-row > .tss-selection-cell {
+    margin: -8px;
+}
+
+.tss-selection-cell > .tss-selection-check {
+    height: 20px;
+    margin: 0;
+    padding: 0;
+}
+
+/* Some of the rows: a dash where the tick would be. As heavy as a theme's rules for the ordinary states, whichever it is. */
+.tss-selection-check.tss-selection-check.tss-selection-check.tss-selection-check.tss-selection-check.tss-selection-check.tss-selection-check input:indeterminate ~ .tss-checkbox-mark {
+    background: var(--tss-selection-mark, var(--tss-primary-background-color));
+    border-color: var(--tss-selection-mark-border, var(--tss-selection-mark, var(--tss-primary-background-color)));
+}
+
+.tss-selection-check.tss-selection-check.tss-selection-check.tss-selection-check.tss-selection-check.tss-selection-check.tss-selection-check input:indeterminate ~ .tss-checkbox-mark::after {
+    content: "";
+    display: block;
+    left: 4px;
+    right: 4px;
+    top: calc(50% - 1px);
+    width: auto;
+    height: 2px;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--tss-selection-dash, var(--tss-primary-foreground-color));
+    transform: none;
+    opacity: 1;
+}
+
+.tss-selection-check input:disabled ~ .tss-checkbox-mark {
+    opacity: .4;
+}
+
+/* The toolbar and the bar share one grid cell: the strip is always as tall as the taller of the two, and the one that
+   is not showing keeps its place without being there for the pointer, the keyboard or a screen reader. */
+.tss-selectionbar-host {
+    position: relative;
+    display: grid;
+    flex: 0 0 auto;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    width: 100%;
+    min-height: 48px;
+    margin-bottom: 4px;
+}
+
+.tss-selectionbar-host > .tss-selectionbar-rest,
+.tss-selectionbar-host > .tss-selectionbar {
+    grid-area: 1 / 1;
+    min-width: 0;
+}
+
+.tss-selectionbar-host > .tss-selectionbar,
+.tss-selectionbar-host.tss-selectionbar-active > .tss-selectionbar-rest {
+    visibility: hidden;
+}
+
+/* A part of the toolbar that sets its own visibility would show through. */
+.tss-selectionbar-host.tss-selectionbar-active > .tss-selectionbar-rest {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.tss-selectionbar-host.tss-selectionbar-active > .tss-selectionbar {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+}
+
+/* The box is the SaveBar's (tss-savebar-box); only what differs is here. */
+.tss-selectionbar-host > .tss-selectionbar {
+    align-self: stretch;
+    padding: 0 8px 0 4px;
+}
+
+.tss-selectionbar-count {
+    flex: 0 0 auto;
+    font-size: var(--tss-font-size-small);
+    font-weight: var(--tss-font-weight-semibold);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.tss-selectionbar-rest > .tss-selectionbar-count {
+    padding: 0 8px;
+    font-weight: var(--tss-font-weight-regular);
+    color: var(--tss-secondary-foreground-color);
+}
+
+/* More actions than fit scroll sideways rather than making the strip taller. The padding leaves room for a focus ring. */
+.tss-selectionbar-actions {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 2px 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.tss-selectionbar .tss-btn {
+    margin: 0;
+}
+
+.tss-selectionbar-actions > * {
+    flex: 0 0 auto;
+}
+
+.tss-selectionbar .tss-selectionbar-actions > :first-child {
+    margin-left: auto; /* not justify-content: flex-end, where what overflows to the left cannot be scrolled to */
+}
+
+.tss-selectionbar-live {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* DataTable with a strip: the frame is what is laid out. */
+.tss-datatable-frame {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+}
+
+.tss-datatable-selectable .tss-datatable-row:focus-visible {
+    outline: 2px solid var(--tss-primary-border-color);
+    outline-offset: -2px;
+}
+
+.tss-datatable-selectable .tss-datatable-row {
+    cursor: default;
+}
+
+/* Drawn as a list (tss-datatable-stacked), the box sits beside the row's title and the other cells line up under it.
+   Of the header, which is out of sight there, the select-all stays. */
+.tss-datatable-stacked.tss-datatable-selectable > .tss-datatable-body > .tss-datatable-row:has(> .tss-selection-cell) {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    align-items: center;
+    gap: 6px 12px;
+}
+
+.tss-datatable-stacked.tss-datatable-selectable > .tss-datatable-body > .tss-datatable-row > .tss-datatable-cell {
+    grid-column: 2;
+}
+
+.tss-datatable-stacked.tss-datatable-selectable > .tss-datatable-body > .tss-datatable-row > .tss-selection-cell {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.tss-datatable-stacked.tss-datatable-selectable {
+    overflow-x: hidden; /* the header keeps its minimum width, which is what tells the table how much its columns need */
+}
+
+.tss-datatable-stacked.tss-datatable-selectable > .tss-datatable-header:has(> .tss-selection-cell) {
+    display: flex;
+}
+
+.tss-datatable-stacked.tss-datatable-selectable > .tss-datatable-header > .tss-datatable-cell:not(.tss-selection-cell) {
+    display: none;
+}
+
+.tss-datatable-stacked.tss-datatable-selectable > .tss-datatable-header > .tss-selection-cell {
+    gap: 12px;
+    padding: 8px;
+    margin: -8px 0 -8px -6px; /* the box in line with those of the rows */
+}
+
+.tss-datatable-stacked.tss-datatable-selectable > .tss-datatable-header > .tss-selection-cell::after {
+    content: attr(data-label);
+}
+
+/* In a narrow strip the count is only the number, which leaves the actions the room; the whole phrase is still what a
+   screen reader is told. */
+.tss-selectionbar-host {
+    container-type: inline-size;
+}
+
+@container (max-width: 400px) {
+    .tss-selectionbar-host > .tss-selectionbar {
+        padding: 0 4px 0 0;
+    }
+
+    .tss-selectionbar-actions {
+        gap: 2px;
+    }
+
+    .tss-selectionbar > .tss-selectionbar-count {
+        font-size: 0;
+    }
+
+    .tss-selectionbar > .tss-selectionbar-count::before {
+        content: attr(data-count);
+        font-size: var(--tss-font-size-small);
+    }
+}
+
+/* Buttons are 40px tall under a finger, and the strip has to be tall enough for them before they appear. */
+@media (pointer: coarse) {
+    .tss-selectionbar-host {
+        min-height: 52px;
+    }
+}

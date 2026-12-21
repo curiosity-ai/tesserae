@@ -7,11 +7,11 @@ namespace Tesserae
     /// A Toggle component that allows users to switch between two states (on/off).
     /// </summary>
     [Transpose.Name("tss.Toggle")]
-    public class Toggle : ComponentBase<Toggle, HTMLInputElement>, IBindableComponent<bool>, IRoundedStyle, ITextFormating
+    public class Toggle : ComponentBase<Toggle, HTMLInputElement>, IBindableComponent<bool>, ICanValidate<Toggle>, IRoundedStyle, ITextFormating
     {
         private readonly HTMLElement              _checkElement;
-        private readonly HTMLElement              _onOffSpan;
-        private readonly HTMLElement              _textSpan;
+        private readonly HTMLLabelElement         _onOffSpan;
+        private readonly HTMLLabelElement         _textSpan;
         private readonly HTMLElement              _container;
         private readonly IComponent               _offText;
         private readonly IComponent               _onText;
@@ -29,8 +29,14 @@ namespace Tesserae
             InnerElement  = CheckBox(Att("tss-checkbox"));
             InnerElement.setAttribute("role", "switch");
             _checkElement = Div(Att("tss-toggle-mark"));
-            _onOffSpan    = Div(Att("tss-toggle-text"), _offText.Render());
-            _textSpan     = Div(Att("tss-toggle-text"));
+            _onOffSpan    = UI.Label(Att("tss-toggle-text"), _offText.Render());
+            _textSpan     = UI.Label(Att("tss-toggle-text"));
+
+            // The text beside the switch names it, until a Label with a name of its own takes over (AccessibleName.Label).
+            _onOffSpan.setAttribute(AccessibleName.OWN_LABEL_ATTRIBUTE, "");
+            _textSpan.setAttribute(AccessibleName.OWN_LABEL_ATTRIBUTE, "");
+            _onOffSpan.htmlFor = AccessibleName.IdOf(InnerElement);
+
             _container    = Div(Att("tss-toggle-container tss-default-component-margin tss-fontcolor-default tss-fontsize-small tss-fontweight-regular"), InnerElement, _checkElement, _onOffSpan, _textSpan);
 
             _textSpan.style.display = "none";
@@ -39,18 +45,55 @@ namespace Tesserae
 
             _container.onclick += (e) =>
             {
+                if ((HTMLElement)e.target == InnerElement)
+                {
+                    // Space, or a click on the label this toggle is in: the browser is already switching the input, and
+                    // its change event does the rest. Cancelling this one switched it straight back.
+                    e.stopPropagation();
+                    return;
+                }
+
                 StopEvent(e);
+                if (!IsEnabled) return;
                 IsChecked = !IsChecked;
                 OnToggleChanged();
                 RaiseOnChange(ev: null);
             };
 
             OnChange((s, e) => OnToggleChanged());
+            InnerElement.addEventListener("change", _ => _field?.RaiseChanged());
             AttachClick();
             AttachChange();
             AttachFocus();
             AttachBlur();
         }
+
+        private FieldValidation _field;
+
+        private FieldValidation Field => _field ?? (_field = new FieldValidation(_container, new HTMLElement[] { InnerElement }));
+
+        /// <summary>
+        /// Gets or sets the validation error message displayed beneath the component.
+        /// </summary>
+        public string Error
+        {
+            get => Field.Error;
+            set => Field.Error = value;
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is currently in an invalid state.
+        /// </summary>
+        public bool IsInvalid
+        {
+            get => Field.IsInvalid;
+            set => Field.IsInvalid = value;
+        }
+
+        /// <summary>
+        /// Attaches a handler to the component's value-changed event. This is what validation listens to.
+        /// </summary>
+        public void Attach(ComponentEventHandler<Toggle> handler) => Field.Attach(() => handler(this));
 
         /// <summary>
         /// Gets or sets toggle text
@@ -65,6 +108,12 @@ namespace Tesserae
 
                 _onOffSpan.style.display = hasOwnText ? "none" : "";
                 _textSpan.style.display  = hasOwnText ? ""     : "none";
+
+                if (!string.IsNullOrEmpty(_onOffSpan.htmlFor) || !string.IsNullOrEmpty(_textSpan.htmlFor))
+                {
+                    _onOffSpan.htmlFor = hasOwnText ? "" : InnerElement.id;
+                    _textSpan.htmlFor  = hasOwnText ? InnerElement.id : "";
+                }
             }
         }
 
@@ -84,6 +133,8 @@ namespace Tesserae
                 {
                     _container.classList.add("tss-disabled");
                 }
+
+                InnerElement.disabled = !value;
             }
         }
 
@@ -95,18 +146,10 @@ namespace Tesserae
             get => InnerElement.@checked;
             set
             {
-                InnerElement.@checked = value;
-                _observable.Value     = value;
-                ClearChildren(_onOffSpan);
+                var changed = InnerElement.@checked != value;
 
-                if (value)
-                {
-                    _onOffSpan.appendChild(_onText.Render());
-                }
-                else
-                {
-                    _onOffSpan.appendChild(_offText.Render());
-                }
+                SetBoundValue(value);
+                if (changed) _field?.RaiseChanged();
             }
         }
 
@@ -179,7 +222,12 @@ namespace Tesserae
         /// <summary>
         /// Programmatically updates the toggle as part of a two-way binding (no DOM change-event echo).
         /// </summary>
-        public void SetBoundValue(bool value) => IsChecked = value;
+        public void SetBoundValue(bool value)
+        {
+            InnerElement.@checked = value;
+            OnToggleChanged();
+            _field?.RaiseBound();
+        }
 
         /// <summary>Gets or sets the text size.</summary>
         public TextSize Size

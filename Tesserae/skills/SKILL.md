@@ -214,10 +214,10 @@ horizontal-split-view · hub · masonry · section-stack · split-view · stack 
 
 **Text & Content** — text, labels and rich content blocks
 badge · code-diff · icon-tile · inline-label · keyboard-shortcut · label ·
-list-item-text · log-viewer · markdown-block · section-title · text-block
+list-item-text · log-viewer · markdown-block · relative-time · section-title · text-block
 
 **Buttons & Commands** — things the user clicks to do something
-action-button · button · command-bar · command-palette · context-menu ·
+action-button · button · command-bar · command-palette · context-menu · copy-button ·
 icon-toggle · menu · overflow-set · toggle-button · toolbox
 
 **Inputs** — form controls that capture a value
@@ -227,11 +227,11 @@ number-picker · option · picker · rating · slider · squire-editor · steps-
 · text-area · text-box · toggle
 
 **Date & Time** — calendar, clock and schedule pickers
-cron-editor · date-picker · date-range-picker · date-time-picker ·
+calendar · cron-editor · date-picker · date-range-picker · date-time-picker ·
 month-picker · scheduler · time-histogram-picker · time-picker · week-picker
 
 **Forms & Validation** — binding a form to data, validating and saving it
-property-grid · questionnaire · save-bar · save-button · saving-toast · setting-row ·
+form · property-grid · questionnaire · save-bar · save-button · saving-toast · setting-row ·
 unsaved-changes-guard · validator
 
 **Navigation** — moving between pages, sections and tabs
@@ -246,7 +246,7 @@ infinite-scrolling-list · items-list · json-viewer · keyed-observable-stack �
 stateful-item-row · task-board · timeline · tree · virtualized-list
 
 **Search** — search inputs and their result surfaces
-mark-highlighter · omni-box · omni-result · search-ask-box · search-box ·
+facet-panel · filter-bar · mark-highlighter · omni-box · omni-result · search-ask-box · search-box ·
 searchable-grouped-list · searchable-list
 
 **Charts & Visualization** — numbers and relationships, drawn
@@ -254,7 +254,7 @@ activity-calendar · bar-list · box-map · charts · contribution-bar · data-t
 node-view · sparkline · target-bar · tree-map · trend-badge · uptime
 
 **Feedback & Status** — progress, notifications and empty states
-banner · live-progress · message · notification-center · progress-indicator ·
+banner · empty-state · live-progress · message · notification-center · progress-indicator ·
 progress-modal · progress-ring · skeleton · spinner · tippy · toast
 
 **Overlays & Dialogs** — surfaces that float above the page

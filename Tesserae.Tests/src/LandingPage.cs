@@ -80,7 +80,7 @@ namespace Tesserae.Tests
             VStack().WS().Gap(6.px()).Children(
                 TextBlock("Tesserae").XLarge().Bold(),
                 TextBlock($"{componentCount} components in {groupCount} categories. Pick one to see it running, alongside the code that draws it.")
-                   .Medium().Foreground(Theme.Colors.Neutral600),
+                   .Medium().Secondary(),
                 HStack().Gap(8.px()).PT(12).Children(
                     Button("Documentation").SetIcon(UIcons.Books).Primary()
                        .OnClick(() => window.open("https://docs.curiosity.ai/tesserae/", "_blank")),

@@ -35,6 +35,17 @@ namespace Tesserae
             return this;
         }
 
+        /// <summary>
+        /// Opens the toolkit's own <see cref="Tesserae.Calendar"/>, drawn by the theme, instead of the browser's popup. Typing a
+        /// date works as before. On a phone or tablet the browser's picker is kept.
+        /// </summary>
+        /// <param name="configure">Sets up the calendar: the day a week starts on, days that cannot be picked. The field's limits and step are applied to it. A typed date is not held to its disabled days: check those in <c>Validation</c> too.</param>
+        public DatePicker Calendar(Action<Calendar> configure = null)
+        {
+            CalendarPopup.ForDate(Render(), InnerElement, configure, text => string.IsNullOrEmpty(text) ? (DateTime?)null : FormatMoment(text), (day, _) => FormatMoment(day), stepIsDays: true);
+            return this;
+        }
+
         private static string FormatDateTime(DateTime date) => date.ToString("yyyy-MM-dd");
 
         protected override string FormatMoment(DateTime date) => FormatDateTime(date);

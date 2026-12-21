@@ -1,8 +1,10 @@
 using System;
+using TNT;
 using System.Collections.Generic;
 using System.Linq;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -28,7 +30,7 @@ namespace Tesserae
         private readonly List<string>               _picked = new List<string>();
         private          HTMLInputElement           _ownInput;
         private          HTMLButtonElement          _submit;
-        private          string                     _submitText = "Answer";
+        private          string                     _submitText = "Answer".t();
         private          string                     _recommended;
         private          bool                       _multiple;
 
@@ -195,7 +197,7 @@ namespace Tesserae
             {
                 var recommended = string.Equals(value, _recommended, StringComparison.Ordinal);
                 ((HTMLElement)btn).UpdateClassIf(recommended, "tss-questionnaire-option-recommended");
-                btn.title = recommended ? "Recommended" : string.Empty;
+                btn.title = recommended ? "Recommended".t() : string.Empty;
             }
         }
 

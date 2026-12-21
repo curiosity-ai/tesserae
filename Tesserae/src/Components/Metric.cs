@@ -220,7 +220,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to chart.
+        /// Shows a chart under the number, typically a <see cref="Sparkline"/>, as wide as the tile unless it was given a size.
+        /// Null removes it.
         /// </summary>
         public Metric Chart(IComponent chart)
         {
@@ -243,7 +244,26 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to change.
+        /// Shows how the number moved, as a <see cref="TrendBadge"/>: an arrow and the size of the change, coloured by
+        /// whether that is good news rather than by its direction.
+        /// </summary>
+        /// <param name="text">The size of the change as it reads: "0.4%", "£31".</param>
+        /// <param name="direction">Which way the arrow points.</param>
+        /// <param name="sentiment">Whether the movement is good news, which decides the color.</param>
+        public Metric Change(string text, TrendDirection direction, TrendSentiment sentiment = TrendSentiment.Neutral) => Change(new TrendBadge(text, direction, sentiment));
+
+        /// <summary>
+        /// Shows how the number moved, as a <see cref="TrendBadge"/> whose arrow and color follow from the change:
+        /// <c>.Change(-0.4, "0.4%")</c>.
+        /// </summary>
+        /// <param name="change">The signed change. Zero draws a flat, neutral badge.</param>
+        /// <param name="text">The size of the change as it reads.</param>
+        /// <param name="higherIsBetter">False for a metric where less is better (cost, latency, errors).</param>
+        public Metric Change(double change, string text, bool higherIsBetter = true) => Change(TrendBadge.For(change, text, higherIsBetter));
+
+        /// <summary>
+        /// Shows a component of your own as the change indicator, for what a <see cref="TrendBadge"/> does not say. The
+        /// other overloads build the badge.
         /// </summary>
         public Metric Change(IComponent change)
         {

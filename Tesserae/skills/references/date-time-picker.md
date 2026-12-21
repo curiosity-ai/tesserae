@@ -22,6 +22,7 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - `.Disabled()` / `.Required()` — state.
 - `.Validation(Func<DateTimePicker,string>)` — custom validator; return null when valid, else a message.
 - `.Error(string)` / `.IsInvalid()` — manual error.
+- `.Calendar(c => ...)` — pick the day in the themed `Calendar` (`calendar.md`); the time is typed and kept.
 - `.WithBrowserFallback()` — add a regex `pattern` for older browsers.
 
 ## Example
@@ -38,6 +39,7 @@ var ui = Stack().Children(Label("Starts at").SetContent(picker));
 
 ## Related
 
+- Calendar — `calendar.md`
 - DatePicker — `date-picker.md`
 - DateRangePicker — `date-range-picker.md`
 - Full docs & API: `/tesserae/date-time/date-time-picker`

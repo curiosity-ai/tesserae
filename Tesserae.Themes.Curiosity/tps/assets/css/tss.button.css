@@ -39,6 +39,11 @@ body.tss-theme-curiosity .tss-btn.tss-disabled {
     border-color: var(--tss-default-border-color);
 }
 
+/* One asked to have no border does not gain one by being disabled. */
+body.tss-theme-curiosity .tss-btn.tss-btn-noborder.tss-disabled {
+    border-color: transparent;
+}
+
 /* Default: a ghost pill, stone on hover, line when pressed. */
 body.tss-theme-curiosity .tss-btn.tss-btn-default:not(.tss-disabled):hover {
     background-color: var(--tss-default-background-hover-color);
@@ -106,6 +111,11 @@ body.tss-theme-curiosity .tss-btn.tss-btn-success.tss-btn-nobg:not(.tss-disabled
 body.tss-theme-curiosity .tss-btn.tss-btn-success.tss-btn-nobg:not(.tss-disabled):active,
 body.tss-theme-curiosity .tss-btn.tss-btn-success.tss-btn-nobg:not(.tss-disabled):active .tss-fontcolor-default {
     color: var(--tss-success-background-color);
+}
+
+/* Outlined: the brand's secondary pill, a 1px ink line (the Stepper's Back and Next). */
+body.tss-theme-curiosity .tss-btn.tss-btn-outlined {
+    --tss-btn-outline-color: var(--tss-default-foreground-color);
 }
 
 /* A link is a link: no pill to press, so no scale either. */

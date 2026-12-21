@@ -73,7 +73,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Adds the given item to the component.
+        /// Appends an item. Choosing it runs its callback and closes the menu.
         /// </summary>
         public void Add(Item component)
         {
@@ -113,15 +113,15 @@ namespace Tesserae
         /// </summary>
         public override HTMLElement Render()
         {
-            throw new NotImplementedException();
+            throw new InvalidOperationException("A ContextMenu is not placed in a layout. Open it with ShowFor(component) or ShowAt(x, y, minWidth).");
         }
 
         /// <summary>
-        /// Shows the component.
+        /// Always throws: a menu needs a place to open at. Use <c>ShowFor</c> or <see cref="ShowAt"/>.
         /// </summary>
         public override ContextMenu Show()
         {
-            throw new NotImplementedException();
+            throw new InvalidOperationException("A ContextMenu needs a place to open at. Use ShowFor(component) or ShowAt(x, y, minWidth).");
         }
 
         private void SaveMouseCoords(double x, double y)
@@ -193,7 +193,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Shows the for.
+        /// Opens the menu next to a component, with the distances in pixels. It closes when the component leaves the page.
         /// </summary>
         public void ShowFor(IComponent component, int distanceX = 1, int distanceY = 1)
         {
@@ -231,7 +231,7 @@ namespace Tesserae
         // the browser shows :focus-visible on it only when the user is driving it from the keyboard. A field
         // being typed in always matches :focus-visible, and a menu shown under it (suggestions) must not take
         // the caret away, so text entry never counts.
-        private static bool IsOpeningFromKeyboard()
+        internal static bool IsOpeningFromKeyboard()
         {
             var active = document.activeElement as HTMLElement;
 
@@ -269,7 +269,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Shows the at.
+        /// Opens the menu at a point in the window, in pixels, for example where a right click happened. It moves to the other
+        /// side of the point when it would not fit.
         /// </summary>
         public void ShowAt(int x, int y, int minWidth)
         {
@@ -345,7 +346,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Shows the for.
+        /// Opens the menu next to an element, with the distances in pixels.
         /// </summary>
         public void ShowFor(HTMLElement element, int distanceX = 1, int distanceY = 1)
         {
@@ -359,6 +360,8 @@ namespace Tesserae
             _popup.style.top    = "-1000px";
 
             base.Show();
+
+            MarkAnchor(element);
 
             if (!_popup.classList.contains("tss-no-focus")) _popup.classList.add("tss-no-focus");
 
@@ -423,6 +426,60 @@ namespace Tesserae
             }
 
             AfterShown(fromKeyboard);
+        }
+
+        // The control the menu was opened from, while it is this menu that says there is one open.
+        private HTMLElement _markedAnchor;
+
+        // Says on the control that opened the menu that it has one, and that it is open. Only a control says so: a menu
+        // shown for a plain element (a row, a field with suggestions) is announced by the focus moving into it, and
+        // aria-expanded on one is not valid. What the application set itself is left alone.
+        private void MarkAnchor(HTMLElement anchor)
+        {
+            UnmarkAnchor();
+
+            var control = ControlOf(anchor);
+
+            if (control is null) return;
+
+            if (!control.hasAttribute("aria-haspopup")) control.setAttribute("aria-haspopup", "menu");
+
+            if (control.hasAttribute("aria-expanded") && !control.hasAttribute(MARKED_ATTRIBUTE)) return;
+
+            control.setAttribute("aria-expanded", "true");
+            control.setAttribute(MARKED_ATTRIBUTE, "");
+            _markedAnchor = control;
+        }
+
+        private void UnmarkAnchor()
+        {
+            _markedAnchor?.setAttribute("aria-expanded", "false");
+            _markedAnchor = null;
+        }
+
+        private const string MARKED_ATTRIBUTE = "data-tss-menu-anchor";
+
+        // The anchor itself, or the control in it that was just used, or the only one it has.
+        private static HTMLElement ControlOf(HTMLElement anchor)
+        {
+            if (IsButton(anchor)) return anchor;
+
+            var active = document.activeElement as HTMLElement;
+
+            if (active is object && anchor.contains(active)) return IsButton(active) ? active : null;
+
+            var buttons = anchor.querySelectorAll("button, a[href], [role=button]");
+
+            return buttons.length == 1 && IsButton(buttons[0].As<HTMLElement>()) ? buttons[0].As<HTMLElement>() : null;
+        }
+
+        private static bool IsButton(HTMLElement element)
+        {
+            var role = element.getAttribute("role");
+
+            if (!string.IsNullOrEmpty(role)) return role == "button" || role == "link" || role == "tab";
+
+            return element.tagName == "BUTTON" || (element.tagName == "A" && element.hasAttribute("href"));
         }
 
         // Opens this menu beside the row of another menu that it belongs to. Beside means touching the
@@ -595,13 +652,15 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Hides the component.
+        /// Closes the menu and gives the focus back to where it was before it opened.
         /// </summary>
         public override void Hide(Action onHidden = null)
         {
             CancelPendingMenuItemActivations();
             window.removeEventListener("mousemove", _onWindowMouseMoveAction);
             document.removeEventListener("keydown", _onPopupKeyDownAction);
+
+            UnmarkAnchor();
 
             // Escape, an item chosen, a click outside: the focus goes back to the menu button (or wherever it was
             // when the menu opened) rather than to the body once the popup is gone. A submenu remembers nothing,
@@ -621,13 +680,15 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Adds the given items to the component.
+        /// Appends items after the existing ones.
         /// </summary>
         public ContextMenu Items(params Item[] children)
         {
             children.ForEach(x => Add(x));
             return this;
         }
+
+        private readonly KeyboardNavigation.TypeAhead _typeAhead = new KeyboardNavigation.TypeAhead();
 
         private List<HTMLElement> FocusableRows() => _childContainer.children.Select(c => (HTMLElement)c).Where(c => c.tabIndex != -1).ToList();
 
@@ -751,7 +812,17 @@ namespace Tesserae
                     else Hide();
                     break;
                 default:
-                    return;
+                {
+                    if (KeyboardNavigation.IsTyping()) return;
+
+                    var rows  = FocusableRows();
+                    var found = _typeAhead.Find(rows.Select(r => r.textContent).ToList(), ev.key, rows.IndexOf(FocusedRow()));
+
+                    if (found < 0) return;
+
+                    rows[found].focus();
+                    break;
+                }
             }
 
             if (_contentHtml.classList.contains("tss-no-focus")) _contentHtml.classList.remove("tss-no-focus");

@@ -18,9 +18,10 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - `.Add(IComponent)` — append an item (alternating side).
 - `.Add(IComponent, string color)` — append with a custom marker-circle color.
 - `.SameSide()` — render every item on the same (left) side instead of alternating.
-- `.SameSideIf(int minWidthPixels)` — switch to same-side automatically below a width.
+- `.SameSideIf(int minWidthPixels)` — the timeline's own width at or below which it switches to one side by itself.
+  The default is 520px (`Timeline.DEFAULT_SAME_SIDE_WIDTH`); `0` always alternates.
 - `.TimelineWidth(UnitSize)` — set the timeline's max width.
-- `.Clear()` / `.Replace(new, old)` — mutate items.
+- `.Clear()` / `.Replace(new, old)` — mutate items; a replacement keeps the old item's place and side.
 - `.Background` / `.Margin` / `.Padding` — CSS string properties.
 
 ## Example

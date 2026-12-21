@@ -126,7 +126,8 @@ displayed, not interpreted. For bold text, a link or several styled lines, build
 to `Tooltip(IComponent)`.
 
 A `Tooltip(string)` on an element with no text and no `aria-label` also becomes its `aria-label`,
-so an icon-only button is named after what its tooltip says (see `accessibility.md`).
+so an icon-only button is named after what its tooltip says; an element without a role becomes an image with
+that name while it is empty (see `accessibility.md`).
 
 `IComponentExtensions.TooltipTextOf(element)` returns the plain text of a `Tooltip(string)`
 set on an element - the tooltip itself is only built on the first hover, which a touch

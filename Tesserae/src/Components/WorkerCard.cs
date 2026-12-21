@@ -61,6 +61,8 @@ namespace Tesserae
             public HTMLElement    Agent;
             public HTMLElement    Status;
             public HTMLElement    StatusGlyph;
+            public HTMLElement    Main;
+            public ConversationStateTone? Tone; // what the glyph shows; null until it shows one
             public HTMLElement    StatusText;
             public HTMLElement    TrailingHost;
         }
@@ -94,6 +96,7 @@ namespace Tesserae
 
             _root = Div(Att("tss-workercard"), Div(Att("tss-workercard-header"), _iconHost, _title, _hint), _rows);
             _root.setAttribute("role", "group");
+            Title(title);
         }
 
         /// <inheritdoc />
@@ -106,6 +109,10 @@ namespace Tesserae
         public WorkerCard Title(string title)
         {
             _title.textContent = title ?? "";
+
+            if (string.IsNullOrEmpty(title)) _root.removeAttribute("aria-label");
+            else                             _root.setAttribute("aria-label", title);
+
             return this;
         }
 
@@ -202,7 +209,23 @@ namespace Tesserae
             //A card for one worker reads as a sentence, not a list: no header rule when there is nothing under it.
             _root.classList.toggle("tss-workercard-empty", _items.Count == 0);
 
-            foreach (var row in _rowById.Values) row.Element.classList.toggle("tss-workercard-row-clickable", _onSelect is object);
+            foreach (var row in _rowById.Values)
+            {
+                row.Element.classList.toggle("tss-workercard-row-clickable", _onSelect is object);
+
+                // The text is the button rather than the row: the row is the list's item, and can hold a button of
+                // its own. Rows nobody can open are not tab stops.
+                if (_onSelect is object)
+                {
+                    row.Main.setAttribute("role",     "button");
+                    row.Main.setAttribute("tabindex", "0");
+                }
+                else
+                {
+                    row.Main.removeAttribute("role");
+                    row.Main.removeAttribute("tabindex");
+                }
+            }
         }
 
         private Row CreateRow(WorkerCardItem item)
@@ -221,6 +244,7 @@ namespace Tesserae
             row.Status = Div(Att("tss-workercard-row-state"), row.StatusGlyph, row.StatusText);
 
             var main = Div(Att("tss-workercard-row-main"), row.Title, row.Subtitle);
+            row.Main = main;
 
             row.Element = Div(Att("tss-workercard-row"), row.IconHost, main, row.Agent, row.Status, row.TrailingHost);
             row.Element.setAttribute("role", "listitem");
@@ -256,7 +280,6 @@ namespace Tesserae
             row.Signature = item.Signature();
 
             row.Element.dataset["workerId"] = item.Id;
-            row.Element.setAttribute("tabindex", "0");
 
             row.Title.textContent      = item.Title ?? "";
             row.Subtitle.textContent   = item.Subtitle ?? "";
@@ -279,14 +302,20 @@ namespace Tesserae
             row.Status.className = "tss-workercard-row-state tss-workercard-row-state-" + item.Tone.ToString().ToLowerInvariant();
             row.StatusText.textContent = item.StateLabel ?? "";
 
-            while (row.StatusGlyph.firstChild is object) row.StatusGlyph.removeChild(row.StatusGlyph.firstChild);
-
-            switch (item.Tone)
+            // Left alone while the tone stays, so a running row's spinner does not start over on every progress update.
+            if (row.Tone != item.Tone)
             {
-                case ConversationStateTone.Running:   row.StatusGlyph.appendChild(Spinner.Ring());            break;
-                case ConversationStateTone.Success:   row.StatusGlyph.appendChild(I(UIcons.CheckCircle));     break;
-                case ConversationStateTone.Attention: row.StatusGlyph.appendChild(I(UIcons.TriangleWarning)); break;
-                case ConversationStateTone.Danger:    row.StatusGlyph.appendChild(I(UIcons.CrossCircle));     break;
+                row.Tone = item.Tone;
+
+                while (row.StatusGlyph.firstChild is object) row.StatusGlyph.removeChild(row.StatusGlyph.firstChild);
+
+                switch (item.Tone)
+                {
+                    case ConversationStateTone.Running:   row.StatusGlyph.appendChild(Spinner.Ring());            break;
+                    case ConversationStateTone.Success:   row.StatusGlyph.appendChild(I(UIcons.CheckCircle));     break;
+                    case ConversationStateTone.Attention: row.StatusGlyph.appendChild(I(UIcons.TriangleWarning)); break;
+                    case ConversationStateTone.Danger:    row.StatusGlyph.appendChild(I(UIcons.CrossCircle));     break;
+                }
             }
 
             while (row.TrailingHost.firstChild is object) row.TrailingHost.removeChild(row.TrailingHost.firstChild);

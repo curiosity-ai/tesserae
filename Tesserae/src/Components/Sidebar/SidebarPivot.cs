@@ -53,6 +53,10 @@ namespace Tesserae
             _renderedTabsClosed = Div(Att("tss-segmentedpivot-titlebar tss-sidebar-segmentedpivot-closed", role: "tablist"));
             _renderedContentClosed = Div(Att("tss-segmentedpivot-content", role: "tabpanel"));
 
+            KeyboardNavigation.AttachRoving(_renderedTabsOpen, "tab");
+            // The closed rail stacks its tiles, so Up and Down walk them too.
+            KeyboardNavigation.AttachRoving(_renderedTabsClosed, "tab", bothAxes: true);
+
             var wrapperOpen = Div(Att("tss-segmentedpivot-wrapper tss-sidebar-segmentedpivot-wrapper-open"), _renderedTabsOpen);
             _openContainer = Div(Att("tss-segmentedpivot tss-sidebar-segmentedpivot"), wrapperOpen, _renderedContentOpen);
 
@@ -85,7 +89,8 @@ namespace Tesserae
 
             // Open tab title
             var titleContainerOpen = Div(Att("tss-segmentedpivot-tab"));
-            titleContainerOpen.tabIndex = 0;
+            titleContainerOpen.setAttribute("role", "tab");
+            KeyboardNavigation.MarkSelected(titleContainerOpen, false);
             AttachEvents(titleContainerOpen, tab.Id);
             titleContainerOpen.appendChild(tab.CreateTitle().Render());
             _renderedTabsOpen.appendChild(titleContainerOpen);
@@ -96,7 +101,8 @@ namespace Tesserae
             // than asked for, so a title built any other way still gets the tile. A title without an icon is shown
             // whole, clipped to the rail, as it always was.
             var titleContainerClosed = Div(Att("tss-segmentedpivot-tab"));
-            titleContainerClosed.tabIndex = 0;
+            titleContainerClosed.setAttribute("role", "tab");
+            KeyboardNavigation.MarkSelected(titleContainerClosed, false);
             AttachEvents(titleContainerClosed, tab.Id);
 
             var closedTitle = tab.CreateTitle().Render();
@@ -129,10 +135,6 @@ namespace Tesserae
             if (_currentSelectedID is null && _initiallySelectedID == tab.Id)
             {
                 Select(tab.Id);
-            }
-            else if (_currentSelectedID is object)
-            {
-                Select(_currentSelectedID, refresh: true);
             }
 
             return this;
@@ -172,6 +174,9 @@ namespace Tesserae
 
                     foreach (var t in _orderedTabs)
                     {
+                        KeyboardNavigation.MarkSelected(t.OpenTitle,   t.Id == id);
+                        KeyboardNavigation.MarkSelected(t.ClosedTitle, t.Id == id);
+
                         if (t.Id == id)
                         {
                             t.OpenTitle.classList.add("tss-segmentedpivot-selected");
@@ -183,6 +188,9 @@ namespace Tesserae
                             t.ClosedTitle.classList.remove("tss-segmentedpivot-selected");
                         }
                     }
+
+                    KeyboardNavigation.LinkPanel(tab.OpenTitle,   _renderedContentOpen);
+                    KeyboardNavigation.LinkPanel(tab.ClosedTitle, _renderedContentClosed);
 
                     ClearChildren(_renderedContentOpen);
                     ClearChildren(_renderedContentClosed);

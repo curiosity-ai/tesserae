@@ -170,7 +170,7 @@ namespace Tesserae.Tests.Samples
                         Label("Highlight Light").Inline().SetContent(cpHighlightLight),
                         Label("Highlight Dark").Inline().SetContent(cpHighlightDark),
                         TextBlock("The highlight color follows the primary one until Theme.SetHighlight is called - the two pickers above call it, and Theme.ResetHighlight puts the following back. This is what marked search terms are drawn in:").MT(8),
-                        TextBlock("highlighted").SemiBold().Foreground(Theme.Default.Highlight)
+                        TextBlock("highlighted").Large().Foreground(Theme.Default.Highlight)
                     )).SetTitle("Usage")))
                .SeeAlso(typeof(ColorsSample), typeof(ThemeBuilderSample), typeof(ColorPaletteSample), typeof(GradientsSample));
         }

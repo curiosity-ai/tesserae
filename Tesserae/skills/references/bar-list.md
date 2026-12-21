@@ -21,7 +21,7 @@ lines up across rows. It is plain HTML (not SVG) and fills the width it is given
 - `.Clear()` — remove every row.
 - `.FormatValues(Func<double, string>)` — how a value is written (default: `69.28k`, `1.2M`, ...); pass your own for bytes, currency, durations.
 - `.Max(double)` — the value a full track stands for (default: the largest value in the list).
-- `.Color(string)` — color of bars with none of their own (default: the primary color).
+- `.Color(string)` — color of bars with none of their own (default: the primary color; a theme may set `--tss-meter-color`).
 - `.Thickness(UnitSize)` — bar height (default 6px).
 - `.LabelWidth(UnitSize)` — fix the label column so stacked lists line up (default: flexible).
 

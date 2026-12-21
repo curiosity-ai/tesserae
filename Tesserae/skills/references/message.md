@@ -20,9 +20,10 @@ optional and can also be set fluently. Bring the factory into scope with
 - `.Icon(UIcons icon, string color = null, TextSize size = Large)` — leading icon (also accepts an `Image`).
 - `.Title(string)` / `.Title(IComponent)` — title.
 - `.Text(string)` / `.Text(IComponent)` — body text.
+- `.SetTitle(...)`, `.SetText(...)`, `.SetIcon(...)` — the same three, under the names `Banner` and most components use.
 - `.Note(string)` / `.Note(IComponent)` — extra note area below the body.
 - `.Illustration(IComponent)` — a picture below the content (drawing, mascot, animation), for empty states.
-- `.Variant(MessageVariant)` — tone: `Default`, `Success`, `Warning`, `Error`.
+- `.Variant(MessageVariant)` — tone: `Default`, `Info`, `Success`, `Warning`, `Error`; or `.Tone(ComponentTone)`.
 
 ## Example
 
@@ -48,6 +49,7 @@ var emptyList = Message().Text("Sessions you start will show up here")
 
 ## Related
 
+- EmptyState — what a list shows with nothing in it — `empty-state.md`
 - Toast — `/tesserae/feedback/toast`
 - Components overview — `/tesserae/components/`
 - Full docs & API: `/tesserae/feedback/message`

@@ -40,6 +40,8 @@ namespace Tesserae
 
                 HookNodeRendering();
 
+                HookPalette();
+
                 foreach (var v in _whenMounted)
                 {
                     v();
@@ -49,7 +51,7 @@ namespace Tesserae
 
                 HookChangeMonitoring();
 
-                window.setTimeout((_) => ReplaceToolbarIcons(), 15); //On a timer to ensure the entire UI is built and rendered
+                window.setTimeout((_) => { ReplaceToolbarIcons(); NamePaletteEntries(); }, 15); //On a timer to ensure the entire UI is built and rendered
             });
         }
 
@@ -108,7 +110,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Defines a new static node type.
+        /// Adds a kind of node with fixed inputs and outputs that users can place. For ones that change with the values, use
+        /// <c>DefineDynamicNode</c>.
         /// </summary>
         /// <param name="nodeTypeName">The name of the node type.</param>
         /// <param name="buildNode">An action to build the node interface.</param>
@@ -146,7 +149,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Defines a new dynamic node type.
+        /// Adds a kind of node whose inputs and outputs are worked out again by <paramref name="onUpdate"/> as its values change.
         /// </summary>
         /// <param name="nodeTypeName">The name of the node type.</param>
         /// <param name="buildBaseNode">An action to build the base node interface.</param>
@@ -191,7 +194,8 @@ namespace Tesserae
         public HTMLElement Render() => _parent.Render();
 
         /// <summary>
-        /// Gets the current state of the node graph.
+        /// Returns the nodes, their values and connections, for saving and passing to <c>SetState</c> later. Only works once the
+        /// view is mounted.
         /// </summary>
         /// <returns>The graph state.</returns>
         public NodeViewGraphState GetState() => _viewModel.displayedGraph.save();
@@ -222,7 +226,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the state of the node graph.
+        /// Replaces the graph with a saved one. Before the view is mounted it is kept and loaded then. Define the node types it
+        /// uses first.
         /// </summary>
         /// <param name="state">The graph state.</param>
         public void SetState(NodeViewGraphState state)
@@ -382,8 +387,11 @@ namespace Tesserae
 
             void ReplaceIcon(HTMLElement el, UIcons icon)
             {
+                // The entry is a button already: only its glyph is replaced. A Tesserae button inside it was a second
+                // tab stop for the same command, and one that stayed enabled while the entry was disabled.
                 ClearChildren(el);
-                el.appendChild(Button().SetIcon(icon).Tooltip(el.title).NoMinSize().H(32).W(32).Render());
+                el.setAttribute("aria-label", el.title);
+                el.appendChild(I(icon));
             }
         }
 
@@ -449,7 +457,7 @@ namespace Tesserae
             }
 
             /// <summary>
-            /// Sets the width of the node.
+            /// Sets the width of the node in pixels. The default is 200.
             /// </summary>
             /// <param name="width">The width in pixels.</param>
             /// <returns>The current instance of the type.</returns>
@@ -460,7 +468,7 @@ namespace Tesserae
             }
 
             /// <summary>
-            /// Adds an input interface to the node.
+            /// Adds an input, on the left of the node. One with the same name is replaced.
             /// </summary>
             /// <param name="inputName">The name of the input.</param>
             /// <param name="inputGenerator">A function that returns the node interface.</param>
@@ -472,7 +480,7 @@ namespace Tesserae
             }
 
             /// <summary>
-            /// Adds an output interface to the node.
+            /// Adds an output, on the right of the node. One with the same name is replaced.
             /// </summary>
             /// <param name="outputName">The name of the output.</param>
             /// <param name="outputGenerator">A function that returns the node interface.</param>
@@ -551,8 +559,8 @@ namespace Tesserae
                     {
                         inputs = inputObj,
                         outputs = outputObj,
-                        forceUpdateInputs = _forceInputUpdates,
-                        forceUpdateOutputs = _forceOutputUpdates
+                        forceUpdateInputs = ib._forceInputUpdates ?? _forceInputUpdates,
+                        forceUpdateOutputs = ib._forceOutputUpdates ?? _forceOutputUpdates
                     };
                 };
             }

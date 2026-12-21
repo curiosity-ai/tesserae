@@ -35,6 +35,11 @@ body.tss-theme-curiosity .tss-questionnaire-option:focus-visible {
     outline-offset: 2px;
 }
 
+/* A button like any other of the theme: a pill. */
+body.tss-theme-curiosity .tss-questionnaire-submit {
+    border-radius: var(--tss-border-radius-full);
+}
+
 body.tss-theme-curiosity .tss-questionnaire-answered .tss-questionnaire-option {
     opacity: .5;
 }

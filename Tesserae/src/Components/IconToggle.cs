@@ -10,7 +10,7 @@ namespace Tesserae
     /// A group of icon buttons of which exactly one is selected at a time, like a segmented control.
     /// </summary>
     [Transpose.Name("tss.IconToggle")]
-    public class IconToggle<T> : IComponent, IBindableComponent<T>, IRoundedStyle
+    public class IconToggle<T> : IComponent, IBindableComponent<T>, IRoundedStyle, ICanValidate<IconToggle<T>>
     {
         private readonly Stack                    _stack;
         private readonly Dictionary<Item, Button> _items;
@@ -41,12 +41,17 @@ namespace Tesserae
 
             foreach (var item in items)
             {
-                var b = Button().Class("tss-icon-toggle-item").SetIcon(item.Icon).Tooltip(item.Tooltip).OnClick(() => Select(item.Data));
+                var b = Button().InField().Class("tss-icon-toggle-item").SetIcon(item.Icon).OnClick(() => Select(item.Data));
 
+                // The text before the tooltip: a tooltip names a button that has no text, and one added first would
+                // name an item "Align left" whose visible label says "Left".
                 if (!string.IsNullOrEmpty(item.Text))
                 {
                     b.SetText(item.Text);
                 }
+
+                b.Tooltip(item.Tooltip);
+                b.Render().setAttribute("role", "radio");
 
                 if (item.IsDisabled)
                 {
@@ -61,6 +66,10 @@ namespace Tesserae
                 _items[item] = b;
                 _stack.Add(b);
             }
+
+            // One choice among a few is a radio group: one Tab stop, the arrow keys move the selection.
+            _stack.Render().setAttribute("role", "radiogroup");
+            KeyboardNavigation.AttachRoving(_stack.Render(), "radio", bothAxes: true);
 
             // The initial value is already in the observable, so paint it too — otherwise the control
             // renders with no visible selection until something calls Select.
@@ -77,20 +86,62 @@ namespace Tesserae
         /// </summary>
         public IconToggle<T> Select(T item)
         {
+            if (TrySelect(item)) _field?.RaiseChanged();
+
+            return this;
+        }
+
+        private bool TrySelect(T item)
+        {
             if (!_items.Keys.Any(k => EqualityComparer<T>.Default.Equals(k.Data, item)))
             {
-                return this;
+                return false;
             }
 
             MarkSelected(item);
 
-            if (!EqualityComparer<T>.Default.Equals(_itemsObservable.Value, item))
-            {
-                _changeCount++;
-                _itemsObservable.Value = item;
-            }
+            if (EqualityComparer<T>.Default.Equals(_itemsObservable.Value, item)) return false;
 
-            return this;
+            _changeCount++;
+            _itemsObservable.Value = item;
+
+            return true;
+        }
+
+        private FieldValidation _field;
+
+        private FieldValidation Field => _field ?? (_field = new FieldValidation(_stack.Render(), new HTMLElement[] { _stack.Render() }));
+
+        /// <summary>
+        /// Gets or sets the validation error message displayed beneath the component.
+        /// </summary>
+        public string Error
+        {
+            get => Field.Error;
+            set => Field.Error = value;
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is currently in an invalid state.
+        /// </summary>
+        public bool IsInvalid
+        {
+            get => Field.IsInvalid;
+            set => Field.IsInvalid = value;
+        }
+
+        /// <summary>
+        /// Attaches a handler to the component's value-changed event. This is what validation listens to.
+        /// </summary>
+        public void Attach(ComponentEventHandler<IconToggle<T>> handler) => Field.Attach(() => handler(this));
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is interactive (enabled).
+        /// </summary>
+        public bool IsEnabled
+        {
+            get => !_stack.Render().classList.contains("tss-icon-toggle-disabled");
+            set => Disabled(!value);
         }
 
         /// <summary>
@@ -107,7 +158,11 @@ namespace Tesserae
         /// Programmatically selects an item as part of a two-way binding.
         /// Values that don't match any item are ignored.
         /// </summary>
-        public void SetBoundValue(T value) => Select(value);
+        public void SetBoundValue(T value)
+        {
+            TrySelect(value);
+            _field?.RaiseBound();
+        }
 
         /// <summary>
         /// Calls the handler whenever the selection changes, but not for the initial selection,
@@ -216,6 +271,9 @@ namespace Tesserae
 
             _stack.Render().UpdateClassIf(value, "tss-icon-toggle-disabled");
 
+            if (value) _stack.Render().setAttribute("aria-disabled", "true");
+            else _stack.Render().removeAttribute("aria-disabled");
+
             return this;
         }
 
@@ -250,6 +308,8 @@ namespace Tesserae
         {
             foreach (var kv in _items)
             {
+                KeyboardNavigation.MarkSelected(kv.Value.Render(), EqualityComparer<T>.Default.Equals(kv.Key.Data, item), "aria-checked");
+
                 if (EqualityComparer<T>.Default.Equals(kv.Key.Data, item))
                 {
                     kv.Value.Class("tss-icon-toggle-item-selected");

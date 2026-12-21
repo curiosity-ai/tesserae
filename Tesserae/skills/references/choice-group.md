@@ -21,7 +21,9 @@ ChoiceGroup:
 - `.Choices(params ChoiceGroup.Choice[])` — add options.
 - `.Horizontal()` / `.Vertical()` — layout (default vertical).
 - `.Required()` — mark the group required.
-- `.SelectedOption` — the currently selected `Choice`.
+- `.Disabled(bool = true)` / `.IsEnabled` — disable the whole group. An option disabled on its own stays disabled when the group is enabled again.
+- `.Validation(g => g.SelectedOption is null ? "Choose a plan" : null, validator)` — a rule, its message on a reserved line below; see `validator.md`.
+- `.SelectedOption` — the currently selected `Choice`. Setting `choice.IsSelected` from code moves it too, without raising `OnChange`.
 - `.AsObservable()` — `IObservable<Choice>` of the selection. It notifies a moment after the change, also for one made in code, so save from `.OnChange` and not from here.
 - `.OnChange((group, e) => …)` — the user picked another option; not raised by a bound observable writing its value.
 
@@ -29,7 +31,7 @@ Choice:
 
 - `.Selected()` / `.SelectedIf(bool)` — initial selection.
 - `.Disabled(bool = true)` — disable a single option.
-- `.OnSelected(Action<Choice>)` — per-option callback.
+- `.OnSelect(choice => ...)` (or `.OnSelected`, the same) — per-option callback, when the user picks it.
 - Text formatting — `.Tiny()` … `.Mega()`, `.SemiBold()` / `.Bold()`: a `Choice` is an
   `ITextFormating`, and the radio scales with the label.
 

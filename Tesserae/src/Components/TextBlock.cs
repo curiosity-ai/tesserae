@@ -124,6 +124,16 @@ namespace Tesserae
             }
         }
 
+        /// <summary>
+        /// Changes the text, and stops following an observable passed to <c>Text(...)</c>. It returns a <see cref="TextBlock"/>, so on a
+        /// <see cref="Label"/> call what only a label has first, or use <c>.Text(...)</c>, which keeps the type.
+        /// </summary>
+        public TextBlock SetText(string text)
+        {
+            Text = text;
+            return this;
+        }
+
         /// <summary>Gets or sets the HTML content. Setting it stops following an observable passed to <c>Text(...)</c>.</summary>
         public string HTML
         {

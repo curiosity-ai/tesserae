@@ -151,6 +151,16 @@
     cursor: pointer;
 }
 
+.tss-token-clickable > .tss-token-content:focus {
+    outline: none;
+}
+
+/* The label has the focus, the token shows it. */
+.tss-token-clickable:has(> .tss-token-content:focus-visible) {
+    outline: 2px solid var(--tss-default-foreground-color);
+    outline-offset: 2px;
+}
+
 /* Quiet: the words alone, with a dot in the tone's colour. A theme gives its tokens a plate, capitals, a frame or a shadow
    at weights of its own; a quiet token has none of them in any theme, so it is written above all of those (:not(#_)
    weighs as much as an id and excludes nothing). */
@@ -193,3 +203,9 @@
 .tss-token-quiet.tss-token-warning { --tss-token-quiet-dot: var(--tss-warning-background-color); }
 .tss-token-quiet.tss-token-danger  { --tss-token-quiet-dot: var(--tss-danger-background-color); }
 .tss-token-quiet.tss-token-info    { --tss-token-quiet-dot: var(--tss-link-color); }
+
+/* Above the quiet rule, which takes the outline off. */
+.tss-token.tss-token-quiet.tss-token-clickable:has(> .tss-token-content:focus-visible):not(#_) {
+    outline: 2px solid var(--tss-default-foreground-color);
+    outline-offset: 2px;
+}

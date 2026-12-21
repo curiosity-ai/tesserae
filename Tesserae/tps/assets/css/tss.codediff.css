@@ -9,6 +9,9 @@
    this changes nothing when the diff isn't inside a scroller. */
 .tss-codediff {
     position: relative;
+    /* As narrow as its container: the panes scroll, the diff does not push a row or a page wider. */
+    min-width: 0;
+    max-width: 100%;
 }
 
 /* diff2html draws from its --d2h-* variables: a light set, and a --d2h-dark-* set it reads under
@@ -69,4 +72,55 @@
     --d2h-dark-moved-label-color: var(--tss-link-color);
     --d2h-color: var(--tss-default-foreground-color);
     --d2h-dark-color: var(--tss-default-foreground-color);
+}
+
+.tss-codediff .d2h-file-side-diff:focus-visible,
+.tss-codediff .d2h-file-diff:focus-visible {
+    outline: 2px solid var(--tss-primary-background-color);
+    outline-offset: -2px;
+}
+
+/* ---- Wrap() ----
+   diff2html lays a line out as inline blocks: the line-number cell, absolutely positioned and one line tall,
+   the sign, and the text at the full width. Told to wrap, the text dropped under its sign and the numbers of a
+   line stayed at its first row with the wash of the next line showing beside the rest. So each line becomes a
+   flex row, and the number cell takes the height of the table row it belongs to. */
+.tss-codediff-wrap .d2h-diff-tbody > tr {
+    position: relative;
+}
+
+.tss-codediff-wrap .d2h-code-linenumber,
+.tss-codediff-wrap .d2h-code-side-linenumber {
+    top: 0;
+    bottom: 0;
+    height: auto;
+}
+
+.tss-codediff-wrap .d2h-code-line,
+.tss-codediff-wrap .d2h-code-side-line {
+    display: flex;
+    white-space: normal;
+}
+
+/* diff2html keeps the gutter's width free on the right as well, which a wrapped line has no use for. */
+.tss-codediff-wrap .d2h-code-line {
+    width: calc(100% - 8em - 8px);
+    padding-right: 8px;
+}
+
+.tss-codediff-wrap .d2h-code-side-line {
+    width: calc(100% - 4.5em - 8px);
+    padding-right: 8px;
+}
+
+.tss-codediff-wrap .d2h-code-line-prefix {
+    flex: none;
+    margin-right: 1ch;
+}
+
+.tss-codediff-wrap .d2h-code-line-ctn {
+    flex: 1;
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }

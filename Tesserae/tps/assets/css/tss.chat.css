@@ -94,8 +94,16 @@
     transition: opacity 0.2s ease-in-out;
 }
 
-.tss-chatmessage-container:hover .tss-chatmessage-commands {
+.tss-chatmessage-container:hover .tss-chatmessage-commands,
+.tss-chatmessage-commands:focus-within {
     opacity: 1;
+}
+
+/* Nothing hovers on a touch screen, so the commands are simply there. */
+@media (hover: none) {
+    .tss-chatmessage-commands {
+        opacity: 1;
+    }
 }
 
 /* content-visibility: auto brings paint containment with it, which clips anything hanging off the

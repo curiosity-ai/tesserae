@@ -9,14 +9,6 @@
    grotesque, a small round close key); a groove rules off the footer.
    ========================================================================== */
 
-body.tss-theme-weniger .tss-drawer-container.tss-drawer-open {
-    background-color: rgba(60, 54, 46, 0.3);
-}
-
-body.tss-theme-weniger.tss-dark-mode .tss-drawer-container.tss-drawer-open {
-    background-color: rgba(0, 0, 0, 0.5);
-}
-
 /* Plastic in the padding box, the aluminium lip in the top border under it. */
 body.tss-theme-weniger .tss-drawer {
     color: rgb(var(--tss-default-foreground-color-root));

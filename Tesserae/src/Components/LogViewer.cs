@@ -69,6 +69,7 @@ namespace Tesserae
         private readonly HTMLElement      _findPrev;
         private readonly HTMLElement      _findNext;
         private readonly HTMLElement      _wrapButton;
+        private readonly HTMLElement      _copyButton;
 
         // The lines: _lines[_head] is the first one kept; _cum[p] is the number of visual rows before physical line p.
         private readonly List<Line>   _lines = new List<Line>();
@@ -151,11 +152,11 @@ namespace Tesserae
             _findPrev   = ToolButton(UIcons.AngleUp,           "Previous match".t(),  "tss-logviewer-find-prev");
             _findNext   = ToolButton(UIcons.AngleDown,         "Next match".t(),      "tss-logviewer-find-next");
             _wrapButton = ToolButton(UIcons.ArrowTurnDownLeft, "Wrap long lines".t(), "tss-logviewer-wrap");
-            var copy     = ToolButton(UIcons.Copy,     "Copy".t(),     "tss-logviewer-copy");
+            _copyButton = ToolButton(UIcons.Copy,              "Copy".t(),            "tss-logviewer-copy");
             var download = ToolButton(UIcons.Download, "Download".t(), "tss-logviewer-download");
 
             var find = Div(Att("tss-logviewer-findbox"), I(UIcons.Search, cssClass: "tss-logviewer-find-icon"), _findInput, _findCount, _findPrev, _findNext);
-            _toolbar = Div(Att("tss-logviewer-toolbar"), _header, find, _wrapButton, copy, download);
+            _toolbar = Div(Att("tss-logviewer-toolbar"), _header, find, _wrapButton, _copyButton, download);
 
             _probeLn   = Span(Att("tss-logviewer-ln"));
             _probeTs   = Span(Att("tss-logviewer-ts"));
@@ -194,7 +195,7 @@ namespace Tesserae
             _findPrev.addEventListener("click",    _ => FindPrevious());
             _findNext.addEventListener("click",    _ => FindNext());
             _wrapButton.addEventListener("click",  _ => Wrap(!_wrap));
-            copy.addEventListener("click",         _ => CopyLines());
+            _copyButton.addEventListener("click",  _ => CopyLines());
             download.addEventListener("click",     _ => Download());
 
             // The probe is a line of a hundred characters: its size changes exactly when the font or the line height does
@@ -888,8 +889,7 @@ namespace Tesserae
         public LogViewer CopyLines()
         {
             var text = _selFrom >= 0 ? JoinLines(_selFrom, _selTo) : Text;
-            Clipboard.Copy(text, showMessage: false);
-            Flash(_root.querySelector(".tss-logviewer-copy") as HTMLElement);
+            CopyFeedback.CopyAsync(_copyButton, text).FireAndForget();
             return this;
         }
 
@@ -1687,22 +1687,6 @@ namespace Tesserae
         {
             if (disabled) button.setAttribute("disabled", "");
             else button.removeAttribute("disabled");
-        }
-
-        private static void Flash(HTMLElement button)
-        {
-            if (button is null) return;
-
-            var icon = button.querySelector("i") as HTMLElement;
-            var was  = icon?.className;
-            if (icon is object) icon.className = Tesserae.Icon.Transform(UIcons.Check, UIconsWeight.Regular);
-            button.classList.add("tss-logviewer-done");
-
-            window.setTimeout(_ =>
-            {
-                button.classList.remove("tss-logviewer-done");
-                if (icon is object) icon.className = was;
-            }, 1200);
         }
 
         /// <summary>A pixel length with every digit kept: a scroll offset of millions must not be rounded to six figures.</summary>

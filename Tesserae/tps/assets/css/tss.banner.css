@@ -126,6 +126,11 @@
     font-weight: var(--tss-font-weight-semibold);
 }
 
+/* A toast that said the same thing again counts it at the end of its message (Banner.SetRepeats) */
+.tss-banner-repeats {
+    margin-left: 6px;
+}
+
 /* The time: when the notice was raised, pinned to the top right of the content, level with the first line of
    the title (a title that wraps leaves it where it is). It keeps its width and the title gives way before it.
    Absent unless set. */

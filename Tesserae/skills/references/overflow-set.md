@@ -6,7 +6,7 @@ description: A horizontal set of items that automatically collapses any items th
 # OverflowSet
 
 Lays items in a row with separators; when the row is too narrow, trailing items collapse
-into a chevron overflow menu (a `ContextMenu`). Same collapse mechanism as `Breadcrumb`,
+into a "more" (⋯) menu (a `ContextMenu`). Same collapse mechanism as `Breadcrumb`,
 but for generic items (typically link-styled buttons).
 
 ## Create
@@ -17,7 +17,9 @@ Bring factories into scope with `using static Tesserae.UI;`.
 ## Key configuration
 
 - `.Items(params IComponent[])` — adds items (auto-inserts separators).
+- An item with an `href` stays a link in the menu: it opens in a new tab with Ctrl or the middle button.
 - `.SetOverflowIndex(int)` — index after which items may collapse.
+- `.MaximumItemsToDisplay` — the most items to show, whatever the width.
 - `.JustifyContent(ItemJustify)` — horizontal distribution.
 - `.Small()` — compact variant.
 - `.DisableSizeCache()` — recompute item widths on every layout (use if item widths change).

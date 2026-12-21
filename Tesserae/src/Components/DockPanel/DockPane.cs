@@ -46,6 +46,7 @@ namespace Tesserae
             Content = content;
             Body    = Div(Att("tss-dockpanel-pane-body"));
             if (content is object) Body.appendChild(content.Render());
+            ScrollTabStop.Watch(Body);
         }
 
         /// <summary>The pane's stable identity.</summary>

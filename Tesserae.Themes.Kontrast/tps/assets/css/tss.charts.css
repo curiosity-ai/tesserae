@@ -15,7 +15,7 @@ body.tss-theme-kontrast .tss-chart {
     font-family: var(--tss-sansserif-font-family);
 }
 
-body.tss-theme-kontrast .tss-chart line[stroke*="neutral-500-alpha"] {
+body.tss-theme-kontrast .tss-chart line.tss-chart-grid {
     stroke: rgba(var(--tss-default-foreground-color-root), 0.28);
 }
 
