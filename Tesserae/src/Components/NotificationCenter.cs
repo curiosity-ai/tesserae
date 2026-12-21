@@ -136,7 +136,7 @@ namespace Tesserae
             {
                 _badgeSpan.innerText       = count > 99 ? "99+" : count.ToString();
                 _badgeSpan.style.display   = "block";
-                _bellButton.setAttribute("aria-label", $"Notifications ({count} unread)");
+                _bellButton.setAttribute("aria-label", t($"Notifications, {count} unread"));
             }
             else
             {
@@ -154,8 +154,7 @@ namespace Tesserae
             }
 
             // Single root stack that we mutate after loading
-            var rootStack = VStack().WS().HS().Gap(8.px())
-               .Children(VStack().S().AlignItems(ItemAlign.Center).JustifyContent(ItemJustify.Center).Children(Spinner()));
+            var rootStack = VStack().WS().HS().Gap(8.px());
 
             _panel = Panel("Notifications".t())
                .Near()
@@ -164,50 +163,80 @@ namespace Tesserae
                .Content(rootStack)
                .OnHide(_ => { _panel = null; });
 
+            Load(rootStack);
+
             _panel.Show();
+        }
 
-            if (_loadItems != null)
+        private void Load(Stack rootStack)
+        {
+            Fill(rootStack, VStack().S().AlignItems(ItemAlign.Center).JustifyContent(ItemJustify.Center).Children(Spinner()));
+
+            if (_loadItems != null) LoadAsync(rootStack).FireAndForget();
+        }
+
+        private async Task LoadAsync(Stack rootStack)
+        {
+            NotificationItem[] items;
+
+            try
             {
-                Task.Run(async () =>
-                {
-                    var items = await _loadItems();
-
-                    ClearChildren(rootStack.Render());
-
-                    if (items == null || items.Length == 0)
-                    {
-                        rootStack.Add(CreateEmptyState());
-                    }
-                    else
-                    {
-                        var listContainer = VStack().WS().Gap(8.px());
-                        RenderItems(items, listContainer);
-
-                        var toolbar = HStack().WS().AlignItems(ItemAlign.Center).Gap(8.px()).Children(
-                            TextBlock($"{items.Length} notification{(items.Length == 1 ? "" : "s")}").Small().Foreground(Theme.Secondary.Foreground).NoWrap().Grow(),
-                            Button("Mark all read".t()).Link().Small().NoWrap().OnClick(() =>
-                            {
-                                foreach (var item in items) _onMarkRead?.Invoke(item.Id);
-                                _panel?.Hide();
-                            })
-                        );
-
-                        // Only offered when someone handles it, otherwise the items would reappear on the next open.
-                        if (_onClearAll != null)
-                        {
-                            toolbar.Add(Button("Clear all".t()).Link().Small().NoWrap().OnClick(() =>
-                            {
-                                _onClearAll?.Invoke();
-                                ClearChildren(rootStack.Render());
-                                rootStack.Add(CreateEmptyState());
-                            }));
-                        }
-
-                        rootStack.Add(toolbar);
-                        rootStack.Add(listContainer);
-                    }
-                }).FireAndForget();
+                items = await _loadItems();
             }
+            catch (Exception ex)
+            {
+                console.error("Could not load the notifications: " + ex);
+
+                var message = "Could not load notifications".t();
+
+                Fill(rootStack, VStack().S().AlignItems(ItemAlign.Center).JustifyContent(ItemJustify.Center).Gap(12.px()).Children(
+                    TextBlock(message),
+                    Button("Retry".t()).OnClick(() =>
+                    {
+                        Load(rootStack);
+                        _panel?.FocusInto(); //The button that had the focus is gone
+                    })));
+
+                if (rootStack.Render().IsMounted()) Announcer.Announce(message, assertive: true);
+                return;
+            }
+
+            if (items == null || items.Length == 0)
+            {
+                Fill(rootStack, CreateEmptyState());
+                return;
+            }
+
+            var listContainer = VStack().WS().Gap(8.px());
+            RenderItems(items, listContainer);
+
+            var toolbar = HStack().WS().AlignItems(ItemAlign.Center).Gap(8.px()).Children(
+                TextBlock($"{items.Length} notification{(items.Length == 1 ? "" : "s")}").Small().Foreground(Theme.Secondary.Foreground).NoWrap().Grow(),
+                Button("Mark all read".t()).Link().Small().NoWrap().OnClick(() =>
+                {
+                    foreach (var item in items) _onMarkRead?.Invoke(item.Id);
+                    _panel?.Hide();
+                })
+            );
+
+            // Only offered when someone handles it, otherwise the items would reappear on the next open.
+            if (_onClearAll != null)
+            {
+                toolbar.Add(Button("Clear all".t()).Link().Small().NoWrap().OnClick(() =>
+                {
+                    _onClearAll?.Invoke();
+                    Fill(rootStack, CreateEmptyState());
+                }));
+            }
+
+            Fill(rootStack, toolbar, listContainer);
+        }
+
+        private static void Fill(Stack rootStack, params IComponent[] content)
+        {
+            ClearChildren(rootStack.Render());
+
+            foreach (var component in content) rootStack.Add(component);
         }
 
         private static IComponent CreateEmptyState()
