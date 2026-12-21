@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -47,6 +48,7 @@ namespace Tesserae
         public PivotSelector()
         {
             _dropdown        = Dropdown().Grow().MaxWidth(500.px()).MinWidth(new UnitSize("min(200px, 100%)"));
+            _dropdown.AriaLabel("Select tab".t());
             _commands        = HStack().WS().NoShrink();
             _renderedContent = Div(Att("tss-pivotselector-content", role: "tabpanel"));
 
@@ -105,10 +107,6 @@ namespace Tesserae
             if (_currentSelectedID is null && _initiallySelectedID == tab.Id)
             {
                 Select(tab.Id);
-            }
-            else if (_currentSelectedID is object)
-            {
-                Select(_currentSelectedID, refresh: true);
             }
 
             return this;

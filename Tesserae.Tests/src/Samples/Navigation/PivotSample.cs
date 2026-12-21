@@ -33,7 +33,6 @@ namespace Tesserae.Tests.Samples
                     SampleSubTitle("Cached vs. Not Cached Tabs"),
                     Pivot().Pivot("tab1", PivotTitle("Cached"),     () => TextBlock(DateTimeOffset.UtcNow.ToString()).Regular(), cached: true)
                            .Pivot("tab2", PivotTitle("Not Cached"), () => TextBlock(DateTimeOffset.UtcNow.ToString()).Regular(), cached: false),
-                    SampleSubTitle("Cached vs. Not Cached Tabs"),
                     SampleSubTitle("Scroll with limited height"),
                     Pivot().MaxHeight(500.px())
                        .Pivot("tab1", PivotTitle("5 Items"),   () => ItemsList(GetSomeItems(5)).PB(16),   cached: true)

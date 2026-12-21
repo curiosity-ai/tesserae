@@ -18,6 +18,7 @@ extension. Bring factories into scope with `using static Tesserae.UI;`.
 - `.CardPivot(id, titleCreator, contentCreator, cached = false)` — add a tab. `titleCreator`/`contentCreator` are `Func<IComponent>` (the title is usually a `Metric(...)` card).
 - `.Select(id, refresh = false)` — switch tabs.
 - `.OnNavigate(...)` / `.OnBeforeNavigate(...)` — callbacks; `e.Cancel()` blocks navigation.
+- **Keyboard**: the tabs are one Tab stop; the arrow keys, Home and End move the selection.
 
 ## Sizing tab content
 

@@ -341,8 +341,9 @@ namespace Tesserae
 
             if (tab.Closeable)
             {
-                var closeIcon = I(Att("tss-pivot-tab-close tss-fontsize-tiny " + UIcons.Cross.ToCssClass(), role: "button", ariaLabel: "Close tab"));
-                closeIcon.tabIndex = 0;
+                // For the pointer only. A control inside a tab is not reachable to a screen reader (a tab's content is just
+                // its name), so the keyboard closes the focused tab with Delete, as the ARIA tab pattern has it.
+                var closeIcon = I(Att("tss-pivot-tab-close tss-fontsize-tiny " + UIcons.Cross.ToCssClass()));
 
                 closeIcon.onclick = (e) =>
                 {
@@ -350,24 +351,14 @@ namespace Tesserae
                     RequestCloseTab(tab);
                 };
 
-                // Same split as SegmentedPivot: swallow Space on the way down so the page
-                // doesn't scroll, and close on the way up.
-                closeIcon.onkeydown = (e) =>
+                title.setAttribute("aria-keyshortcuts", "Delete");
+                title.addEventListener("keydown", e =>
                 {
-                    if (e.key == " ")
-                    {
-                        StopEvent(e);
-                    }
-                };
+                    if (e.As<KeyboardEvent>().key != "Delete" || document.activeElement != title) return;
+                    StopEvent(e);
+                    RequestCloseTab(tab);
+                });
 
-                closeIcon.onkeyup = (e) =>
-                {
-                    if (e.key == "Enter" || e.key == " ")
-                    {
-                        StopEvent(e);
-                        RequestCloseTab(tab);
-                    }
-                };
                 title.appendChild(closeIcon);
                 title.classList.add("tss-pivot-tab-closeable");
 
@@ -512,6 +503,7 @@ namespace Tesserae
                 var title = _renderedTitles[tab];
                 var clone = title.cloneNode(true).As<HTMLElement>();
                 clone.classList.remove("tss-pivot-titlebar-hidden-overflow");
+                KeyboardNavigation.StripTabSemantics(clone);
 
                 // The cloned close icon is non-functional inside the menu; strip it
                 // so the user gets a clean title row.
@@ -535,12 +527,6 @@ namespace Tesserae
                 // its ids — a lookup by id (e.g. TabSaveIndicator marking a tab dirty) has to
                 // keep finding the real title while this menu is open. Classes are kept, so a
                 // dirty tab still shows its marker in the menu.
-                clone.removeAttribute("id");
-
-                foreach (var x in clone.querySelectorAll("[id]").ToList())
-                {
-                    x.As<HTMLElement>().removeAttribute("id");
-                }
                 var id = tab.Id;
                 items[i] = ContextMenuItem(Raw(clone)).OnClick(() => Select(id));
             }
@@ -588,8 +574,11 @@ namespace Tesserae
 
                 _orderedTabs.Remove(tab);
 
+                var hadFocus = false;
+
                 if (_renderedTitles.TryGetValue(tab, out var renderedTitle))
                 {
+                    hadFocus = renderedTitle.contains(document.activeElement);
                     _renderedTabs.removeChild(renderedTitle);
                     _renderedTitles.Remove(tab);
                 }
@@ -608,6 +597,9 @@ namespace Tesserae
                 {
                     _initiallySelectedID = null;
                 }
+
+                // Closed from the keyboard: the focus stays on the strip, on the tab now selected, not on the body.
+                if (hadFocus && _orderedTabs.Count > 0) _selectedNav?.focus();
 
                 tab.OnClosed?.Invoke();
 
@@ -818,6 +810,7 @@ namespace Tesserae
                 }
             }
             _selectedNav = title;
+            KeyboardNavigation.LinkPanel(title, _renderedContent);
         }
 
         /// <summary>
