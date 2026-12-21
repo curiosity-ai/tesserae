@@ -42,14 +42,18 @@ namespace Tesserae.Tests.Samples
                            .WithListItems(GetDetailsListItems())
                            .SortedBy("FileName")
                            .MB(32),
+                        SampleSubTitle("Selecting Rows"),
+                        TextBlock("Selected rows bring up their actions where the toolbar was. Shift takes a range."),
+                        SelectableFiles().MB(32),
                         SampleSubTitle("Responsive Widths"),
-                        TextBlock("Using percentage-based widths with max-width constraints."),
+                        TextBlock("Percentage-based widths with max-width constraints. Drag the edge of a header to change a column, double-click it to fit."),
                         DetailsList<DetailsListSampleFileItem>(
                                 IconColumn(Icon(UIcons.File), width: 64.px(), title: "Type"),
                                 DetailsListColumn(title: "File Name", width: 40.percent(), enableColumnSorting: true, sortingKey: "FileName", isRowHeader: true),
                                 DetailsListColumn(title: "Date Modified", width: 30.percent(), maxWidth: 150.px(), enableColumnSorting: true, sortingKey: "DateModified"),
                                 DetailsListColumn(title: "Modified By", width: 30.percent(), maxWidth: 150.px(), enableColumnSorting: true, sortingKey: "ModifiedBy"),
                                 DetailsListColumn(title: "File Size", width: 10.percent(), maxWidth: 150.px(), enableColumnSorting: true, sortingKey: "FileSize"))
+                           .ResizableColumns()
                            .Height(400.px())
                            .WidthStretch()
                            .WithListItems(GetDetailsListItems())
@@ -98,6 +102,7 @@ namespace Tesserae.Tests.Samples
                                         DetailsListColumn(title: "Date Modified", width: 30.percent(), maxWidth: 150.px(), enableColumnSorting: true, sortingKey: "DateModified"),
                                         DetailsListColumn(title: "Modified By", width: 30.percent(), maxWidth: 150.px(), enableColumnSorting: true, sortingKey: "ModifiedBy"),
                                         DetailsListColumn(title: "File Size", width: 10.percent(), maxWidth: 150.px(), enableColumnSorting: true, sortingKey: "FileSize"))
+                                   .Selectable()
                                    .Height(300.px())
                                    .WithListItems(GetDetailsListItems(0, page))
                                    .WithPaginatedItems(async () =>
@@ -115,13 +120,49 @@ namespace Tesserae.Tests.Samples
                                         DetailsListColumn(title: "Date Modified", width: 30.percent(), maxWidth: 150.px(), enableColumnSorting: true, sortingKey: "DateModified"),
                                         DetailsListColumn(title: "Modified By", width: 30.percent(), maxWidth: 150.px(), enableColumnSorting: true, sortingKey: "ModifiedBy"),
                                         DetailsListColumn(title: "File Size", width: 10.percent(), maxWidth: 150.px(), enableColumnSorting: true, sortingKey: "FileSize"))
-                                   .WithEmptyMessage(() => SampleEmpty("No items found"))
+                                   .WithEmptyMessage(() => EmptyState("No files", UIcons.FolderOpen).Action("Upload", () => Toast().Information("Upload")))
                                    .Height(300.px())
                                    .WithListItems(new DetailsListSampleFileItem[0])
                             )
                         )
                     )).SetTitle("Usage")))
                    .SeeAlso(typeof(VirtualizedListSample), typeof(ItemsListSample), typeof(SearchableListSample), typeof(PropertyGridSample), typeof(PaginationSample));
+        }
+
+        private IComponent SelectableFiles()
+        {
+            var files = GetDetailsListItems(1, 30).ToList();
+
+            DetailsList<DetailsListSampleFileItem> list = null;
+
+            void Show(string search) => list.WithListItems(files.Where(f => f.FileName.ToLower().Contains(search.ToLower())).ToArray());
+
+            var search = SearchBox("Search files").SearchAsYouType().OnSearch((_, text) => Show(text)).W(240);
+
+            list = DetailsList<DetailsListSampleFileItem>(
+                        IconColumn(Icon(UIcons.File), width: 40.px(), title: "Type"),
+                        DetailsListColumn(title: "File Name",     width: 2.fr(), enableColumnSorting: true, sortingKey: "FileName", isRowHeader: true),
+                        DetailsListColumn(title: "Date Modified", width: 1.fr(), enableColumnSorting: true, sortingKey: "DateModified"),
+                        DetailsListColumn(title: "Modified By",   width: 1.fr(), enableColumnSorting: true, sortingKey: "ModifiedBy"),
+                        DetailsListColumn(title: "File Size",     width: 1.fr(), enableColumnSorting: true, sortingKey: "FileSize"))
+               .Selectable(RowSelectionMode.Multiple, rowKey: f => f.FileName)
+               .SelectionBar(
+                    selected => new IComponent[]
+                    {
+                        Button("Download").SetIcon(UIcons.Download).OnClick(() => Toast().Information($"Downloading {selected.Count} files")),
+                        Button("Delete").Danger().SetIcon(UIcons.Trash).OnClick(() =>
+                        {
+                            files.RemoveAll(f => selected.Contains(f));
+                            Show(search.Text ?? "");
+                        })
+                    },
+                    toolbar: HStack().WS().AlignItemsCenter().Children(search, Raw(Div(Att())).Grow(), Button("Upload").Primary().SetIcon(UIcons.Upload).OnClick(() => Toast().Information("Upload"))))
+               .ResizableColumns()
+               .WithEmptyMessage(() => EmptyState("No files", UIcons.FolderOpen))
+               .WithListItems(files.ToArray())
+               .SortedBy("FileName");
+
+            return list.Height(400.px()).WS();
         }
 
         private async Task<DetailsListSampleFileItem[]> GetDetailsListItemsAsync(int start = 1, int count = 100)

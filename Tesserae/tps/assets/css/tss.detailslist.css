@@ -112,3 +112,84 @@
 .tss-detailslist.tss-small .tss-detailslist-column-header {
     padding: var(--tss-detailslist-compact-padding);
 }
+
+/* An icon column's header is a glyph to look at and its title to read out. */
+.tss-detailslist-icon-header-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* Resizable columns: the text of a header gives way as its column gets narrower, and its trailing edge is the handle. */
+.tss-detailslist-resizable .tss-detailslist-column-header {
+    overflow: hidden;
+}
+
+.tss-detailslist-resizable .tss-detailslist-column-header > .tss-textblock {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tss-detailslist-resizable .tss-detailslist-column-header > .tss-detailslist-column-header-sorting-icon {
+    flex-shrink: 0;
+}
+
+.tss-detailslist-resize-handle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 12px;
+    cursor: col-resize;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.tss-detailslist-resize-handle::after {
+    content: "";
+    position: absolute;
+    top: 25%;
+    right: 0;
+    bottom: 25%;
+    width: 1px;
+    background: currentColor;
+    opacity: .3;
+}
+
+.tss-detailslist-resize-handle:hover::after,
+.tss-detailslist-resize-handle.tss-detailslist-resizing::after,
+.tss-detailslist-resize-handle:focus-visible::after {
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    opacity: 1;
+}
+
+/* The line itself is the focus mark: a ring on a 12px strip reads as another column. */
+.tss-detailslist .tss-detailslist-resize-handle:focus-visible {
+    outline: none;
+    box-shadow: none;
+}
+
+@media (pointer: coarse) {
+    .tss-detailslist-resize-handle {
+        width: 24px;
+    }
+}
+
+/* Read for a moment to fit a column to its content. */
+.tss-detailslist-measuring .tss-detailslist-list-item.tss-text-ellipsis,
+.tss-detailslist-measuring .tss-detailslist-column-header > .tss-textblock {
+    overflow: visible;
+}
+
+/* As wide as the rows, not the sensor's own 1px: scrolled sideways, that pixel is out of view and no page would load. */
+.tss-detailslist-loading .tss-visibility-sensor {
+    width: 100% !important;
+}

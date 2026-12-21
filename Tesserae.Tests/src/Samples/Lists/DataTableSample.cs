@@ -15,13 +15,15 @@ namespace Tesserae.Tests.Samples
                .SampleTitle(typeof(DataTableSample), UIcons.TableList, "A header band over rows of components")
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
-                        TextBlock("A DataTable lays any components out in named columns: a label, a Sparkline, a TrendBadge. It suits a scorecard of a dozen rows. For sorting, paging or grouping use a DetailsList."))).SetTitle("Overview")))
+                        TextBlock("A DataTable lays any components out in named columns: a label, a Sparkline, a TrendBadge. It suits a scorecard of a dozen rows. For sorting or paging use a DetailsList."))).SetTitle("Overview")))
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
                         SampleSubTitle("Scorecard"),
                         Scorecard(),
                         SampleSubTitle("Compact, with a state on the leading edge").PT(16),
-                        Services()
+                        Services(),
+                        SampleSubTitle("Selecting rows").PT(16),
+                        Members()
                     )).SetTitle("Usage")))
                .SeeAlso(typeof(DetailsListSample), typeof(DetailsGridSample), typeof(StatefulItemRowSample));
         }
@@ -66,6 +68,37 @@ namespace Tesserae.Tests.Samples
                .Row("var(--tss-success-background-color)", TextBlock("Search index").Small(), TextBlock("eu-central").Small().Secondary(), Badge("Healthy").Pill().Outline().Success())
                .Row("var(--tss-warning-background-color)", TextBlock("Document import").Small(), TextBlock("eu-central").Small().Secondary(), Badge("Delayed").Pill().Outline().Warning())
                .Row("var(--tss-danger-background-color)",  TextBlock("Mail connector").Small(), TextBlock("us-east").Small().Secondary(), Badge("Down").Pill().Outline().Danger());
+        }
+
+        private static IComponent Members()
+        {
+            var table = DataTable()
+               .Column("Name", 2.fr())
+               .Column("Role", 1.fr())
+               .Column("Last seen", 120.px(), DataTableAlign.End)
+               .WithEmptyMessage(() => EmptyState("No members", UIcons.Users));
+
+            table.SelectionBar(keys => new IComponent[]
+            {
+                Button("Make admin").OnClick(() =>
+                {
+                    foreach (var key in keys) AddMember(table, key, "Admin");
+                }),
+                Button("Remove").Danger().OnClick(() =>
+                {
+                    foreach (var key in keys) table.RemoveRow(key);
+                })
+            });
+
+            foreach (var name in new[] { "Ada Lovelace", "Grace Hopper", "Alan Turing", "Katherine Johnson" }) AddMember(table, name, "Member");
+
+            return table;
+        }
+
+        private static void AddMember(DataTable table, string name, string role)
+        {
+            // The same key again replaces the row in place, and it stays selected.
+            table.KeyedRow(name, TextBlock(name).Small(), TextBlock(role).Small().Secondary(), TextBlock("Today").Small().Secondary());
         }
 
         public HTMLElement Render() => _content.Render();
