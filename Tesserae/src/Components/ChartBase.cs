@@ -231,6 +231,10 @@ namespace Tesserae
 
         private bool _renderQueued;
         private Button _exportButton;
+        private HTMLElement _actions;
+        private ChartDataView _dataView;
+        private bool _dataChanged;
+        private bool _formatsValues;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ChartBase{T}"/> class.
@@ -253,7 +257,7 @@ namespace Tesserae
             _container.appendChild(_svg);
             _plotSurface = _svg;
             AttachKeyboard();
-            _resizeObserver = new ResizeObserver((entries, obs) => QueueRender());
+            _resizeObserver = new ResizeObserver((entries, obs) => QueueLayout());
             _resizeObserver.observe(_container);
             DomObserver.WhenMounted(_container, QueueRender);
             DomObserver.WhenRemoved(_container, () =>
@@ -365,7 +369,7 @@ namespace Tesserae
         public T Title(string title) { _title = title; QueueRender(); return Self; }
 
         /// <summary>Sets the formatter used for values in tooltips and labels.</summary>
-        public T FormatValues(Func<double, string> formatter) { if (formatter != null) _valueFormatter = formatter; QueueRender(); return Self; }
+        public T FormatValues(Func<double, string> formatter) { if (formatter != null) { _valueFormatter = formatter; _formatsValues = true; } QueueRender(); return Self; }
 
         /// <summary>
         /// Shows a small download button in the chart's top-right corner (revealed on hover) that saves the
@@ -377,7 +381,7 @@ namespace Tesserae
             {
                 if (_exportButton is object)
                 {
-                    _container.removeChild(_exportButton.Render());
+                    _exportButton.Render().remove();
                     _exportButton = null;
                 }
                 return Self;
@@ -392,8 +396,96 @@ namespace Tesserae
 
             var el = _exportButton.Render();
             el.classList.add("tss-chart-export");
-            _container.appendChild(el);
+            EnsureActions().appendChild(el);
             return Self;
+        }
+
+        //One group for every button in the corner. It lies over the chart, so its arrival moves nothing.
+        private HTMLElement EnsureActions()
+        {
+            if (_actions is null)
+            {
+                _actions = Div(Att("tss-chart-actions"));
+                _container.appendChild(_actions);
+            }
+
+            return _actions;
+        }
+
+        /// <summary>
+        /// Shows a button in the chart's top-right corner (beside the one of <see cref="ExportButton"/>, revealed on hover)
+        /// that puts a table of the chart's data in place of the drawing, with a button to save it as CSV. The chart
+        /// keeps its size either way.
+        /// </summary>
+        public T DataTable(bool show = true, string fileName = null)
+        {
+            if (!show)
+            {
+                _dataView?.Remove();
+                _dataView = null;
+                return Self;
+            }
+
+            if (_dataView is object) return Self;
+
+            //Bound through a local so the handlers keep this chart as their receiver.
+            var chart = this;
+
+            _dataView = new ChartDataView(_container, EnsureActions(), () => chart.ReadData(), () => string.IsNullOrEmpty(chart._title) ? "Chart" : chart._title, () => chart.ExportCsv(fileName));
+            return Self;
+        }
+
+        /// <summary>
+        /// Saves the chart's data as a CSV file: a row per category or X position and a column per series, all of it
+        /// whatever the zoom, with numbers in full rather than as the chart formats them.
+        /// </summary>
+        public void ExportCsv(string fileName = null)
+        {
+            ReadData().Download(string.IsNullOrEmpty(fileName) ? (string.IsNullOrEmpty(_title) ? "chart" : _title) : fileName);
+        }
+
+        /// <summary>The chart's data as the table and the CSV file show it: a row per point, a column per series.</summary>
+        internal virtual ChartDataRows ReadData()
+        {
+            var rows = _series.Count == 0 ? 0 : _series.Max(s => s.Values.Length);
+            return SeriesRows("", rows, r => "#" + (r + 1));
+        }
+
+        /// <summary>A row per position in the series, named by the given function, and a column per series.</summary>
+        internal ChartDataRows SeriesRows(string rowHeader, int rowCount, Func<int, string> rowName)
+        {
+            var series = _series.ToArray();
+
+            return new ChartDataRows(SeriesColumns(rowHeader), rowCount,
+                (r, c) => c == 0 ? rowName(r) : SeriesValue(series[c - 1], r),
+                (r, c) => c == 0 ? rowName(r) : TableText(SeriesValue(series[c - 1], r)));
+        }
+
+        internal string[] SeriesColumns(string rowHeader)
+        {
+            var columns = new string[_series.Count + 1];
+            columns[0] = rowHeader;
+
+            for (int i = 0; i < _series.Count; i++)
+            {
+                columns[i + 1] = !string.IsNullOrEmpty(_series[i].Name) ? _series[i].Name : _series.Count == 1 ? "Value" : "Series " + (i + 1);
+            }
+
+            return columns;
+        }
+
+        internal static object SeriesValue(ChartSeries series, int index)
+        {
+            if (index < 0 || index >= series.Values.Length || double.IsNaN(series.Values[index])) return null;
+            return series.Values[index];
+        }
+
+        /// <summary>A value as the table shows it: as the application formats it, or in full, where the axis would abbreviate it.</summary>
+        internal string TableText(object value)
+        {
+            if (value is null) return "";
+            var number = Script.Write<double>("{0}", value);
+            return _formatsValues ? _valueFormatter(number) : Script.Write<string>("{0}.toLocaleString('en-US', { maximumFractionDigits: 6 })", number);
         }
 
         /// <summary>
@@ -808,6 +900,13 @@ namespace Tesserae
         /// <summary>Schedules a render on the next animation frame, coalescing bursts of changes.</summary>
         protected void QueueRender()
         {
+            _dataChanged = true;
+            QueueLayout();
+        }
+
+        //Drawn again for its size alone: the table over the chart, when there is one, stays as it is
+        private void QueueLayout()
+        {
             if (_renderQueued) return;
             _renderQueued = true;
             window.requestAnimationFrame(_ =>
@@ -819,6 +918,12 @@ namespace Tesserae
 
         private void Render(bool force)
         {
+            if (_dataChanged)
+            {
+                _dataChanged = false;
+                _dataView?.Refresh();
+            }
+
             var (w, h) = LayoutSize();
 
             if (w < 1 || h < 1) return; // not laid out yet; a later resize/mount will trigger us
@@ -1446,6 +1551,65 @@ namespace Tesserae
             if (x < _plotLeft - 0.5 || x > _plotLeft + _plotWidth + 0.5) return null;
 
             return new Mark { Text = PointTooltip(series, column), X = x, Y = PixelY(series.Values[column]) };
+        }
+
+        /// <inheritdoc />
+        internal override ChartDataRows ReadData()
+        {
+            var header = !string.IsNullOrEmpty(_xAxisTitle) ? _xAxisTitle : _xIsTime ? "Time" : "";
+
+            if (_sharedX is null && !_series.Any(s => s.XValues != null))
+            {
+                var categories = _categories;
+                var count      = _series.Count == 0 ? 0 : _series.Max(s => s.Values.Length);
+                return SeriesRows(header, count, r => r < categories.Length ? categories[r] : "#" + (r + 1));
+            }
+
+            //Series on a continuous scale each have X positions of their own: a row per position any of them has. A
+            //position a series has twice takes two rows.
+            var series   = _series.ToArray();
+            var rowOf    = new Dictionary<string, int>();
+            var xs       = new List<double>();
+            var pointsOf = new List<int[]>();
+
+            for (int s = 0; s < series.Length; s++)
+            {
+                for (int i = 0; i < series[s].Values.Length; i++)
+                {
+                    var x   = XOf(series[s], i);
+                    var key = Script.Write<string>("String({0})", x);
+
+                    while (rowOf.TryGetValue(key, out var taken) && pointsOf[taken][s] >= 0) key += "'";
+
+                    if (!rowOf.TryGetValue(key, out var row))
+                    {
+                        var points = new int[series.Length];
+                        for (int p = 0; p < points.Length; p++) points[p] = -1;
+
+                        row        = xs.Count;
+                        rowOf[key] = row;
+                        xs.Add(x);
+                        pointsOf.Add(points);
+                    }
+
+                    pointsOf[row][s] = i;
+                }
+            }
+
+            var order = Enumerable.Range(0, xs.Count).OrderBy(r => xs[r]).ToArray();
+
+            return new ChartDataRows(SeriesColumns(header), order.Length,
+                (r, c) =>
+                {
+                    if (c > 0) return SeriesValue(series[c - 1], pointsOf[order[r]][c - 1]);
+                    return _xIsTime ? (object)LocalTimeText(xs[order[r]], "yyyy-MM-dd HH:mm:ss") : xs[order[r]];
+                },
+                (r, c) =>
+                {
+                    if (c > 0) return TableText(SeriesValue(series[c - 1], pointsOf[order[r]][c - 1]));
+                    var x = xs[order[r]];
+                    return _xIsTime ? LocalTimeText(x, _xTimeFormat ?? (x % 60 == 0 ? "yyyy-MM-dd HH:mm" : "yyyy-MM-dd HH:mm:ss")) : FormatXValue(x);
+                });
         }
 
         /// <inheritdoc />

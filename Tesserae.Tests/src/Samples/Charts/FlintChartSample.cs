@@ -116,6 +116,7 @@ namespace Tesserae.Tests.Samples
                .Title("Revenue per month")
                .Property("showPoints", true)
                .Interactions(FlintInteraction.ClickHighlight)
+               .DataTable()
                .OnElementClick(report);
 
             return VStack().WS().Children(

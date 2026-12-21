@@ -860,6 +860,20 @@ namespace Tesserae
         }
 
         /// <inheritdoc />
+        internal override ChartDataRows ReadData()
+        {
+            var series  = _series.ToArray();
+            var columns = new string[(series.Length == 0 ? 0 : series.Max(s => s.Values.Length)) + 1];
+
+            columns[0] = "";
+            for (int c = 1; c < columns.Length; c++) columns[c] = ColumnLabelText(c - 1);
+
+            return new ChartDataRows(columns, series.Length,
+                (r, c) => c == 0 ? RowLabelText(r) : SeriesValue(series[r], c - 1),
+                (r, c) => c == 0 ? RowLabelText(r) : TableText(SeriesValue(series[r], c - 1)));
+        }
+
+        /// <inheritdoc />
         protected override bool MarksAreClickable => _onCellClick is object;
 
         // A label with a click handler is a button of its own, for the keyboard as well as the pointer.
