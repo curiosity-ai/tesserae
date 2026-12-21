@@ -79,6 +79,7 @@ writing a component, a `Raw(...)` element or a block of CSS, **look**:
 | a toolbar, an overflow "..." menu | `CommandBar`, `OverflowSet`, `ContextMenu`, `Menu` |
 | a modal, a side sheet, a confirm box | `Modal`, `Panel`, `Drawer`, `Dialog` |
 | a popover, a hover hint | `Popover`, `.Tooltip(...)` |
+| the applied filters above a list, "Clear all" | `FilterBar` |
 | a copy button, a read-only link or API key | `CopyButton`, `CopyField` |
 | "5 minutes ago" | `RelativeTime` |
 | a status pill, a count, a tag | `Badge`, `InlineLabel`, `TagsInput` |

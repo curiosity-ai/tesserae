@@ -1154,6 +1154,16 @@ namespace Tesserae
         public static GridPicker GridPicker(string[] columnNames, string[] rowNames, int states, int[][] initialStates, Action<Button, int, int> formatState, UnitSize[] columns = null, UnitSize rowHeight = null) => new GridPicker(columnNames, rowNames, states, initialStates, formatState, columns, rowHeight);
 
         /// <summary>
+        /// Creates a <see cref="Tesserae.FilterBar"/>: the filters in force, as removable chips above the results.
+        /// </summary>
+        public static FilterBar FilterBar(params FilterBarItem[] items) => new FilterBar(items);
+
+        /// <summary>
+        /// Creates a filter for a <see cref="Tesserae.FilterBar"/>, drawn as "field: value".
+        /// </summary>
+        public static FilterBarItem FilterBarItem(string id, string field, string value, UIcons? icon = null) => new FilterBarItem(id, field, value, icon);
+
+        /// <summary>
         /// Creates a <see cref="Tesserae.SearchBox"/> component.
         /// </summary>
         public static SearchBox SearchBox(string placeholder = string.Empty) => new SearchBox(placeholder);
