@@ -231,7 +231,7 @@ cron-editor · date-picker · date-range-picker · date-time-picker ·
 month-picker · scheduler · time-histogram-picker · time-picker · week-picker
 
 **Forms & Validation** — binding a form to data, validating and saving it
-property-grid · questionnaire · save-button · saving-toast ·
+property-grid · questionnaire · save-bar · save-button · saving-toast · setting-row ·
 unsaved-changes-guard · validator
 
 **Navigation** — moving between pages, sections and tabs

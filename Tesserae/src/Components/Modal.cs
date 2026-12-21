@@ -385,6 +385,9 @@ namespace Tesserae
         /// </summary>
         protected override bool LocksPageScroll => !IsNonBlocking;
 
+        // A dialog has no close button of its own and answers "cancel" when it is hidden.
+        protected override bool IsDismissible => CanLightDismiss || WillShowCloseButton || _modal.classList.contains("tss-dialog");
+
         /// <summary>
         /// Shows the embedded.
         /// </summary>
@@ -617,6 +620,7 @@ namespace Tesserae
 
             _drawer.CanLightDismiss  = dismissible;
             _drawer.CanDragToDismiss = dismissible;
+            _drawer.KeepOnNavigation(KeepsOnNavigation || !IsDismissible);
 
             _modal.classList.remove("tss-modal-animate");
             _modal.classList.add("tss-modal-in-drawer");

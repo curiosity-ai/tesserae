@@ -19,6 +19,7 @@ into scope with `using static Tesserae.UI;`.
 - `.Content` (property) / `.SetHeader(IComponent)` / `.SetFooter(IComponent)` — content regions.
 - `.SetHeaderCommands(...)` / `.SetFooterCommands(...)` / `.SetLeftHeaderCommands(...)` / `.SetLeftFooterCommands(...)` — command buttons.
 - `.Width(UnitSize)` / `.Height(UnitSize)` / `.ContentHeight(UnitSize)` — sizing.
+- `.KeepOnNavigation()` — stay open on Back and on a link to another page, in an app that set `Layers.CloseOnNavigation` (see `layer.md`).
 - `.LightDismiss()` / `.NoLightDismiss()` — click-outside (and Esc) to close.
 - `.Blocking()` / `.NonBlocking()` — block or allow interaction with the page beneath.
 - `.CenterContent()`, `.NoPadding()`, `.NoContentPadding()`, `.NoHeader()`, `.NoFooter()`, `.NoAnimation()` — layout tweaks.

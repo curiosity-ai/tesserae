@@ -1,4 +1,7 @@
-﻿using Transpose;
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using Transpose;
 using static Transpose.Core.dom;
 
 namespace Tesserae
@@ -35,6 +38,47 @@ namespace Tesserae
         // one releases. Only written on the 0 -> 1 transition, so a shell that says "the body never scrolls"
         // gets that back rather than having it cleared.
         private static string _bodyOverflowBeforeLock;
+
+        // Set on the element of every layer: closes it for a navigation, or answers false when it is to stay.
+        private const string CloseProperty = "tssCloseLayer";
+
+        /// <summary>
+        /// Whether the browser's Back closes what is open over the page before it leaves the page, and whether going
+        /// to another page closes it too. Off by default; an application turns it on once, before
+        /// <see cref="Router.Initialize"/>:
+        /// <code>Layers.CloseOnNavigation = true;</code>
+        /// <para>
+        /// With it on, Back closes the topmost <see cref="Modal"/>, <see cref="Dialog"/>, <see cref="Panel"/> or
+        /// <see cref="Drawer"/> and stays on the page, as people expect on a phone; following a link to another route
+        /// closes all that were open. A surface the user cannot dismiss, a non-blocking one, and one that said
+        /// <see cref="Layer{T}.KeepOnNavigation"/> stay open, and an editor <see cref="UnsavedChangesGuard"/>
+        /// tracks is asked about first. Leave it off where an open modal is itself a route.
+        /// </para>
+        /// </summary>
+        public static bool CloseOnNavigation { get; set; }
+
+        internal static void SetClose(HTMLElement element, Func<bool> close)
+        {
+            if (element is object) element[CloseProperty] = close;
+        }
+
+        /// <summary>The blocking layers on screen, the topmost first.</summary>
+        internal static HTMLElement[] Blocking()
+        {
+            var open = new List<HTMLElement>();
+
+            foreach (HTMLElement element in document.querySelectorAll(PageScrollLockSelector))
+            {
+                if (element[CloseProperty] is object) open.Add(element);
+            }
+
+            return open.OrderByDescending(e => int.TryParse(e.style.zIndex, out var z) ? z : 0).ToArray();
+        }
+
+        /// <summary>
+        /// Closes one of <see cref="Blocking"/>. False when it is already closed, or is one that stays open.
+        /// </summary>
+        internal static bool TryClose(HTMLElement element) => element.classList.contains(PageScrollLockClass) && element[CloseProperty].As<Func<bool>>()();
 
         /// <summary>
         /// Configures the push layer on the component.

@@ -10,7 +10,7 @@
    ========================================================================== */
 
 body.tss-theme-curiosity .tss-questionnaire {
-    border-radius: 0;
+    border-radius: var(--tss-border-radius-lg);
     padding: 14px 16px;
 }
 
@@ -48,7 +48,7 @@ body.tss-theme-curiosity .tss-questionnaire-answered .tss-questionnaire-option.t
 }
 
 body.tss-theme-curiosity .tss-questionnaire-answered-badge {
-    border-radius: 0;
+    border-radius: var(--tss-border-radius-lg);
     background: var(--tss-default-background-hover-color);
     color: var(--tss-default-foreground-color);
     font-weight: var(--tss-font-weight-regular);

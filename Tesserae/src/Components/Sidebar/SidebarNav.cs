@@ -57,7 +57,7 @@ namespace Tesserae
 
                 if (value)
                 {
-                    CurrentRendered?.ScrollIntoView();
+                    SidebarItemScroll.IntoView(this, () => IsSelected);
                 }
             }
         }

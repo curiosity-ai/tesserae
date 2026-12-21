@@ -744,6 +744,25 @@ namespace Tesserae
         public static T PB<T>(this T component, int pixels) where T : IComponent => PaddingBottom(component, pixels.px());
 
         /// <summary>
+        /// Shows somebody where to look: brings the component into view and draws a line around it that fades after a
+        /// moment. For what a link pointed at - the request a notification was about, the row a search found - not for
+        /// decoration. Nothing moves, and the focus stays where it is.
+        /// </summary>
+        public static T DrawAttention<T>(this T component) where T : IComponent
+        {
+            var element = component.Render();
+
+            element.scrollIntoView(new ScrollIntoViewOptions { block = ScrollLogicalPosition.nearest });
+
+            element.classList.remove("tss-attention");
+            var _ = element.offsetWidth; // Asked for again while still fading: from the start
+            element.classList.add("tss-attention");
+
+            window.setTimeout(__ => element.classList.remove("tss-attention"), 2500);
+            return component;
+        }
+
+        /// <summary>
         /// Scrolls the component's rendered element into the visible area of its scrollable ancestor.
         /// Prefers <c>scrollIntoViewIfNeeded</c> when available, falling back to <c>scrollIntoView</c> otherwise.
         /// </summary>

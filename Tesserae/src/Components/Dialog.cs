@@ -134,7 +134,7 @@ namespace Tesserae
                 ))
                .OnHide((_) =>
                {
-                   if (!acted) { onOk(); }
+                   if (!acted) { onOk?.Invoke(); }
                })
                .Show();
         }
@@ -153,7 +153,7 @@ namespace Tesserae
                 ))
                .OnHide((_) =>
                 {
-                    if (!acted) { onCancel(); }
+                    if (!acted) { onCancel?.Invoke(); }
                 })
                .Show();
         }
@@ -172,7 +172,7 @@ namespace Tesserae
                 ))
                .OnHide((_) =>
                 {
-                    if (!acted) { onNo(); }
+                    if (!acted) { onNo?.Invoke(); }
                 })
                .Show();
         }
@@ -192,7 +192,7 @@ namespace Tesserae
                 ))
                .OnHide((_) =>
                 {
-                    if (!acted) { onCancel(); }
+                    if (!acted) { onCancel?.Invoke(); }
                 })
                .Show();
         }
@@ -211,7 +211,7 @@ namespace Tesserae
                 ))
                .OnHide((_) =>
                 {
-                    if (!acted) { onCancel(); }
+                    if (!acted) { onCancel?.Invoke(); }
                 })
                .Show();
         }
