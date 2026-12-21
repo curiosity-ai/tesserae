@@ -64,7 +64,7 @@ namespace Tesserae.Tests.Samples
             sidebar.AddContent(new SidebarButton("search", UIcons.Search, "Search"));
 
             // The chevron hints that this entry opens an interface with its own sidebar
-            var assistant = new SidebarButton("assistant", UIcons.Sparkles, "AI assistant", new SidebarCommand(UIcons.AngleRight))
+            var assistant = new SidebarButton("assistant", UIcons.Sparkles, "AI assistant", new SidebarCommand(UIcons.AngleRight).Tooltip("Open"))
                .CommandsAlwaysVisible()
                .OnClick(() => sidebar.ShiftTo(chatBar));
 
@@ -132,7 +132,7 @@ namespace Tesserae.Tests.Samples
 
         // Both sidebars carry the same account row at the bottom, but each needs its own instance
         // because a sidebar item can only be rendered in one place at a time.
-        private static SidebarButton CurrentUser(string suffix) => new SidebarButton($"user-{suffix}", UIcons.User, "Pius Neuhaus", new SidebarCommand(UIcons.MenuDots));
+        private static SidebarButton CurrentUser(string suffix) => new SidebarButton($"user-{suffix}", UIcons.User, "Pius Neuhaus", new SidebarCommand(UIcons.MenuDots).Tooltip("Account"));
 
         private static IComponent HomePane() => Stack().WS().HS().AlignItems(ItemAlign.Center).JustifyContent(ItemJustify.Center).Children(
             VStack().Children(

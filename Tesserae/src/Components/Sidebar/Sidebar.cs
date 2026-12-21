@@ -5,6 +5,7 @@ using Transpose;
 using TNT;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -591,11 +592,11 @@ namespace Tesserae
 
             if (_isNavbar)
             {
-                var hamburger = Button().Class("tss-navbar-burger").SetIcon(UIcons.MenuBurger).OnClick(() => _closed.Toggle());
+                var hamburger = Button().Class("tss-navbar-burger").SetIcon(UIcons.MenuBurger).AriaLabel("Open navigation".t()).OnClick(() => _closed.Toggle());
 
                 var mobileHeader = HStack().Class("tss-navbar-mobile-header").Children(
-                    TextBlock("Navigation").SemiBold().Foreground(UI.Theme.Default.Foreground),
-                    Button().Class("tss-navbar-mobile-close").SetIcon(UIcons.Cross).OnClick(() => _closed.Value = true)
+                    TextBlock("Navigation".t()).SemiBold().Foreground(UI.Theme.Default.Foreground),
+                    Button().Class("tss-navbar-mobile-close").SetIcon(UIcons.Cross).AriaLabel("Close navigation".t()).OnClick(() => _closed.Value = true)
                 );
 
                 // In navbar/mobile mode, search boxes belong inside the drawer so users can

@@ -129,13 +129,13 @@ namespace Tesserae.Tests.Samples
             var happy     = new SidebarCommand(Emoji.Smile).Tooltip("I like this !").OnClick(() => Toast().Success("Thanks for your feedback"));
             var sad       = new SidebarCommand(Emoji.Disappointed).Tooltip("I don't like this!").OnClick(() => Toast().Success("Thanks for your feedback"));
 
-            var dotsMenu = new SidebarCommand(UIcons.MenuDots).OnClickMenu(() => new ISidebarItem[]
+            var dotsMenu = new SidebarCommand(UIcons.MenuDots).Tooltip("More").OnClickMenu(() => new ISidebarItem[]
             {
                 new SidebarButton("MANAGE_ACCOUNT", UIcons.User,     "Manage Account"),
                 new SidebarButton("PREFERENCES",    UIcons.Settings, "Preferences"),
                 new SidebarButton("DELETE",         UIcons.Trash,    "Delete Account"),
-                new SidebarCommands("EMOTIONS", new SidebarCommand(Emoji.Smile), new SidebarCommand(Emoji.Disappointed), new SidebarCommand(Emoji.Angry)),
-                new SidebarCommands("ADD_DELETE", new SidebarCommand(UIcons.Plus).Primary(), new SidebarCommand(UIcons.TriangleWarning).Warning(), new SidebarCommand(UIcons.Trash).Danger()).AlignEnd(),
+                new SidebarCommands("EMOTIONS", new SidebarCommand(Emoji.Smile).Tooltip("Happy"), new SidebarCommand(Emoji.Disappointed).Tooltip("Sad"), new SidebarCommand(Emoji.Angry).Tooltip("Angry")),
+                new SidebarCommands("ADD_DELETE", new SidebarCommand(UIcons.Plus).Tooltip("Add").Primary(), new SidebarCommand(UIcons.TriangleWarning).Tooltip("Report").Warning(), new SidebarCommand(UIcons.Trash).Tooltip("Delete").Danger()).AlignEnd(),
                 new SidebarButton("SIGNOUT", UIcons.SignOutAlt, "Sign Out"),
             });
 
