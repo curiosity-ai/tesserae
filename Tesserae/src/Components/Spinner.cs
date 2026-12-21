@@ -1,4 +1,5 @@
 ﻿using static Tesserae.UI;
+using static TNT.T;
 using static Transpose.Core.dom;
 using System.Linq;
 using System;
@@ -23,8 +24,12 @@ namespace Tesserae
             InnerElement = Ring();
             _label       = Label(Att("tss-spinner-label", text: text));
             _container   = Div(Att("tss-spinner-container tss-spinner-position-right tss-spinner-size-small"), InnerElement, _label);
+            _container.setAttribute("role", "progressbar");
+            NameAfterLabel(text);
             AttachClick();
         }
+
+        private void NameAfterLabel(string text) => _container.setAttribute("aria-label", string.IsNullOrWhiteSpace(text) ? "Loading".t() : text);
 
         /// <summary>
         /// The bare ring, without the label or the size container: the one spinner every component draws
@@ -166,7 +171,11 @@ namespace Tesserae
         public string Text
         {
             get => _label.innerText;
-            set => _label.innerText = value;
+            set
+            {
+                _label.innerText = value;
+                NameAfterLabel(value);
+            }
         }
 
         /// <summary>
@@ -190,6 +199,7 @@ namespace Tesserae
             }
             percent = Math.Max(0f, Math.Min(100f, percent));
             InnerElement.style.setProperty("--tss-spinner-progress", percent.ToString());
+            _container.setAttribute("aria-valuenow", Math.Round(percent).ToString());
             return this;
         }
 
@@ -203,6 +213,7 @@ namespace Tesserae
             {
                 InnerElement.classList.remove("tss-spinner-progress");
             }
+            _container.removeAttribute("aria-valuenow");
             return this;
         }
 
