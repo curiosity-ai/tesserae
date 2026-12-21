@@ -5,8 +5,12 @@
    explicit colour reads --tss-chart-series-N (falling back to the toolkit
    palette), so the theme sets those. Series go by tone and the two blues,
    as the brand draws its charts: the call blue, ink, ash, the Signal first,
-   then lighter steps of the same. A series an app coloured itself keeps its
-   colour.
+   then other steps of the same, spaced so that no two of the eight are close
+   to each other (the slate used to sit next to the ink, and the palest blue
+   next to the palest grey). A series an app coloured itself keeps its colour.
+
+   Gridlines are the theme's hairline and the axis labels the secondary tone,
+   as in a FlintChart: the data is what is drawn in ink.
 
    The brand has no gradients and no fills fading under a line, so the area
    under an area chart or a sparkline is a flat, faint tint of its own
@@ -19,8 +23,8 @@ body.tss-theme-curiosity {
     --tss-chart-series-3: #8A9099;
     --tss-chart-series-4: #2F6BFF;
     --tss-chart-series-5: #7A9BFF;
-    --tss-chart-series-6: #2A2F38;
-    --tss-chart-series-7: #B3C3FF;
+    --tss-chart-series-6: #4A5462;
+    --tss-chart-series-7: #001A94;
     --tss-chart-series-8: #C5C9CE;
 }
 
@@ -30,12 +34,25 @@ body.tss-theme-curiosity.tss-dark-mode {
     --tss-chart-series-3: #8A9099;
     --tss-chart-series-4: #7A9BFF;
     --tss-chart-series-5: #C5C9CE;
-    --tss-chart-series-6: #4A5462;
-    --tss-chart-series-7: #A9BEFF;
-    --tss-chart-series-8: #6B7280;
+    --tss-chart-series-6: #5A6270;
+    --tss-chart-series-7: #1D43C4;
+    --tss-chart-series-8: #4F6FC0;
 }
 
-body.tss-theme-curiosity .tss-chart linearGradient stop,
+body.tss-theme-curiosity .tss-chart line[stroke*="neutral-500-alpha"] {
+    stroke: var(--tss-default-border-color);
+}
+
+body.tss-theme-curiosity .tss-chart > svg > text[font-size="10"] {
+    font-size: var(--tss-font-size-xsmall);
+    fill: var(--tss-secondary-foreground-color);
+}
+
+body.tss-theme-curiosity .tss-chart > svg:focus-visible {
+    outline-color: var(--tss-default-foreground-color);
+}
+
+body.tss-theme-curiosity .tss-areachart linearGradient stop,
 body.tss-theme-curiosity .tss-sparkline linearGradient stop {
     stop-opacity: 0.12;
 }
