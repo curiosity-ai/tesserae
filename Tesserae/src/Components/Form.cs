@@ -18,6 +18,7 @@ namespace Tesserae
 
         private event ComponentEventHandler<Form, Event> Submitted;
 
+        /// <summary>Initializes an empty form.</summary>
         public Form()
         {
             _form = FormE(Att("tss-form"));
@@ -82,12 +83,22 @@ namespace Tesserae
             }
         }
 
+        /// <summary>The CSS margin of the form.</summary>
         public string Margin  { get => _form.style.margin;  set => _form.style.margin  = value; }
+
+        /// <summary>The CSS padding of the form.</summary>
         public string Padding { get => _form.style.padding; set => _form.style.padding = value; }
 
+        /// <summary>Sets <see cref="Action"/>, the submission URL that scopes a saved credential to this host.</summary>
         public Form SetAction(string action)         { Action       = action; return this; }
+
+        /// <summary>Sets <see cref="Method"/> (<c>post</c> by default).</summary>
         public Form SetMethod(string method)         { Method       = method; return this; }
+
+        /// <summary>Sets the form's <c>name</c> attribute.</summary>
         public Form SetName(string name)             { FormName     = name;   return this; }
+
+        /// <summary>Sets the form-level <c>autocomplete</c> attribute.</summary>
         public Form SetAutoComplete(string value)    { AutoComplete = value;  return this; }
 
         /// <summary>
@@ -112,13 +123,17 @@ namespace Tesserae
             return this;
         }
 
+        /// <summary>Appends a component to the form.</summary>
         public void Add(IComponent component) => _form.appendChild(component.Render());
 
+        /// <summary>Removes every component from the form.</summary>
         public void Clear() => ClearChildren(_form);
 
+        /// <summary>Puts <paramref name="newComponent"/> in the place of <paramref name="oldComponent"/>.</summary>
         public void Replace(IComponent newComponent, IComponent oldComponent)
             => _form.replaceChild(newComponent.Render(), oldComponent.Render());
 
+        /// <summary>Renders the component's root HTML element.</summary>
         public HTMLElement Render() => _form;
     }
 }
