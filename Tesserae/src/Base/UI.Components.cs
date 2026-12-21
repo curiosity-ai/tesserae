@@ -361,6 +361,11 @@ namespace Tesserae
         public static PixelAvatarBadge PixelAvatarBadge(PixelAvatar avatar, AvatarSize size = AvatarSize.Medium) => new PixelAvatarBadge(avatar, size);
 
         /// <summary>
+        /// Creates a <see cref="Tesserae.PixelAvatarScene"/> component: the avatar in costume for a yearly occasion, on a colored field with its props and its weather.
+        /// </summary>
+        public static PixelAvatarScene PixelAvatarScene(PixelAvatar avatar, PixelAvatarOccasion occasion, int pixelSize = 8) => new PixelAvatarScene(avatar, occasion, pixelSize);
+
+        /// <summary>
         /// Creates a <see cref="Tesserae.Pagination"/> component.
         /// </summary>
         public static Pagination Pagination(int totalItems = 0, int pageSize = 10, int currentPage = 1) => new Pagination(totalItems, pageSize, currentPage);

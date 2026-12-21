@@ -82,6 +82,7 @@ namespace Tesserae
         private readonly HTMLElement   _canvas;
         private readonly HTMLElement   _accentLeft;
         private readonly HTMLElement   _accentRight;
+        private readonly HTMLElement   _wear;
         private readonly HTMLElement[] _cells;
         private readonly string[]      _painted;
         private readonly int           _width;
@@ -112,6 +113,12 @@ namespace Tesserae
         private bool                         _reactsToClicks = true;
         private bool                         _hasClickHandler;
         private double                       _clickTimer;
+        private PixelAvatarCostume           _costume;
+        private PixelAvatarOccasion          _occasion;
+        private bool                         _ownCostume;
+        private bool                         _withoutGlyphs;
+        private int                          _grown = -1;
+        private Action                       _costumeChanged;
 
         private event Action<PixelAvatar, PixelAvatarAnimation> AnimationFinished;
         private event Action<PixelAvatar, PixelAvatarAnimation> AnimationStarted;
@@ -142,6 +149,7 @@ namespace Tesserae
             _canvas      = Div(Att("tss-pixelavatar-canvas"));
             _accentLeft  = Div(Att("tss-pixelavatar-accent"));
             _accentRight = Div(Att("tss-pixelavatar-accent"));
+            _wear        = Div(Att("tss-pixelavatar-wear"));
             InnerElement = Div(Att("tss-pixelavatar", role: "img"), _canvas);
 
             for (var i = 0; i < _cells.Length; i++)
@@ -155,9 +163,11 @@ namespace Tesserae
             // After the pixels, so the accent paints over the ear tip rather than under it.
             _canvas.appendChild(_accentLeft);
             _canvas.appendChild(_accentRight);
+            _canvas.appendChild(_wear);
 
             ApplyPixelSize();
             SetDesign(design);
+            SyncOccasion();
             RenderFrame();
             UpdateAriaLabel();
 
@@ -385,6 +395,177 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Gets the occasion the avatar is dressed for right now, or
+        /// <see cref="PixelAvatarOccasion.None"/>.
+        /// </summary>
+        public PixelAvatarOccasion CostumeValue => _occasion;
+
+        /// <summary>
+        /// Dresses the avatar for an occasion whatever the date, or with
+        /// <see cref="PixelAvatarOccasion.None"/> keeps it out of costume even on the day. An avatar
+        /// this is never called on follows <see cref="PixelAvatarOccasions"/>, which does nothing
+        /// until the application enables it.
+        ///
+        /// A costume is worn over the coat, whose colors it leaves alone. Hats stand above the
+        /// avatar's box and do not change its size; one attached to another component gets the room
+        /// reserved for it. For the props and the weather that go with an occasion, put the avatar
+        /// in a <see cref="PixelAvatarScene"/>.
+        /// </summary>
+        public PixelAvatar Costume(PixelAvatarOccasion occasion)
+        {
+            _ownCostume = true;
+            Wear(occasion);
+            return this;
+        }
+
+        // Follows the calendar unless the application has picked a costume itself. Called whenever a
+        // new animation starts, so an avatar on a page left open overnight changes by itself.
+        private void SyncOccasion()
+        {
+            if (!_ownCostume) Wear(PixelAvatarOccasions.Current);
+        }
+
+        private void Wear(PixelAvatarOccasion occasion)
+        {
+            if (occasion == _occasion) return;
+
+            _occasion = occasion;
+            _costume  = PixelAvatarCostume.Get(occasion);
+            _grown    = _costumeChanged != null && _costume != null ? _costume.Hats.Length - 2 : -1;
+
+            for (var i = 0; i < PropVariables.Length; i++)
+            {
+                if (_costume != null && _costume.Prop != null) InnerElement.style.setProperty(CostumeProp(i), _costume.Prop[i]);
+                else InnerElement.style.removeProperty(CostumeProp(i));
+            }
+
+            GrowHat();
+            SyncMirror();
+            RenderFrame();
+            _pixelSizeChanged?.Invoke();
+            _costumeChanged?.Invoke();
+        }
+
+        // Lays the hat out once, relative to the left ear tip; from there on it is one element that
+        // moves with the ears. A hat of several stages (the sprout) grows a stage each time the cat
+        // starts something new, and then stays grown.
+        private void GrowHat()
+        {
+            var stages = _costume == null || (_withoutGlyphs && _costume.Hovers) ? 0 : _costume.Hats.Length;
+            var stage  = _grown + 1 < stages ? _grown + 1 : stages - 1;
+
+            if (stage == _grown && stage >= 0) return;
+
+            _grown = stage;
+            ClearChildren(_wear);
+
+            if (stage >= 0)
+            {
+                var rows = _costume.Hats[stage];
+
+                for (var y = 0; y < rows.Length; y++)
+                {
+                    for (var x = 0; x < rows[y].Length; x++)
+                    {
+                        if (rows[y][x] != '.') AddWear(x - _costume.HatX, y - _costume.HatY, PixelAvatarCostume.ColorOf(rows[y][x]));
+                    }
+                }
+
+                if (_costume.Glass)
+                {
+                    for (var y = -1; y < 3; y++)
+                    {
+                        for (var x = 0; x < 4; x++) AddWear(x, y, "glass");
+                    }
+                }
+            }
+
+            if (_costume != null && _costume.RedNose) AddWear(PixelAvatarSprites.EarSpacing + 1, 2, "red").classList.add("tss-pixelavatar-nose");
+        }
+
+        private HTMLElement AddWear(int x, int y, string color)
+        {
+            var cell = Div(Att("tss-pixelavatar-pixel"));
+            cell.style.left            = $"{x * _pixelSize}px";
+            cell.style.top             = $"{y * _pixelSize}px";
+            cell.style.width           = $"{_pixelSize}px";
+            cell.style.height          = $"{_pixelSize}px";
+            cell.style.backgroundColor = PixelAvatarCostume.Css(color);
+            _wear.appendChild(cell);
+            return cell;
+        }
+
+        // Whether the hat paints over the ear tips, which hides the accent a design puts there.
+        private bool HatCoversEars()
+        {
+            if (_costume == null || _grown < 0 || _costume.Hats.Length == 0) return false;
+
+            var rows = _costume.Hats[_grown];
+            return _costume.HatY < rows.Length && rows[_costume.HatY][_costume.HatX] != '.';
+        }
+
+        // The rows a hat stands above the avatar's box while it rests, so that whatever makes room
+        // for the avatar can make room for the hat.
+        internal int HatRows
+        {
+            get
+            {
+                if (_costume == null || _costume.Hats.Length == 0 || (_withoutGlyphs && _costume.Hovers)) return 0;
+
+                var ears = PixelAvatarSprites.Get(PixelAvatarAnimation.SitIdle).Frames[0].EarY;
+                return System.Math.Max(0, _costume.RowsAboveEars - ears);
+            }
+        }
+
+        /// <summary>The hat's box in sprite cells around the ears of the given frame: left, top, right, bottom. Null without one.</summary>
+        internal int[] HatBounds(PixelSprite sprite)
+        {
+            if (_grown < 0 || _costume == null || _costume.Hats.Length == 0) return null;
+
+            var rows  = _costume.Hats[_costume.Hats.Length - 1];
+            var left  = int.MaxValue;
+            var right = int.MinValue;
+
+            foreach (var row in rows)
+            {
+                for (var x = 0; x < row.Length; x++)
+                {
+                    if (row[x] == '.') continue;
+                    if (x < left) left = x;
+                    if (x + 1 > right) right = x + 1;
+                }
+            }
+
+            var dx = sprite.EarLeftX - _costume.HatX;
+            var dy = sprite.EarY     - _costume.HatY;
+            return new[] { left + dx, dy, right + dx, rows.Length + dy };
+        }
+
+        // For a host that already says what a glyph over the head would.
+        internal PixelAvatar WithoutGlyphs()
+        {
+            _withoutGlyphs = true;
+            _grown         = -1;
+            GrowHat();
+            RenderFrame();
+            return this;
+        }
+
+        // The click reaction, for a host that takes the click itself.
+        internal void StartleNow() => PlaySequence(StartleSequence);
+
+        // A badge is too small for a glyph floating over the cat, and holds one still frame, so it
+        // takes the hat fully grown and has to lay itself out again when the costume changes.
+        internal void TrackCostume(Action onCostumeChanged)
+        {
+            _costumeChanged = onCostumeChanged;
+            _withoutGlyphs  = true;
+            _grown          = _costume == null ? -1 : _costume.Hats.Length - 2;
+            GrowHat();
+            onCostumeChanged();
+        }
+
+        /// <summary>
         /// Sets the size, in CSS pixels, of a single sprite pixel. The rendered avatar ends up
         /// ten times <c>pixelSize</c> wide (the cat's own columns; the frame's spare column, where
         /// the tail can flick back, is drawn outside that box).
@@ -396,6 +577,8 @@ namespace Tesserae
 
             _pixelSize = pixelSize;
             ApplyPixelSize();
+            _grown--;
+            GrowHat();
             RenderAccent();
             _pixelSizeChanged?.Invoke();
             return this;
@@ -409,8 +592,15 @@ namespace Tesserae
         {
             _canvas.classList.remove("tss-pixelavatar-turning");
             _facing = facing;
-            _canvas.UpdateClassIf(facing == PixelAvatarFacing.Left, "tss-pixelavatar-mirrored");
+            SyncMirror();
             return this;
+        }
+
+        // On 1 April he walks backwards: facing one way, going the other.
+        private void SyncMirror()
+        {
+            var backwards = _costume != null && _costume.Moonwalks && _animation.Animation == PixelAvatarAnimation.Move;
+            _canvas.UpdateClassIf((_facing == PixelAvatarFacing.Left) != backwards, "tss-pixelavatar-mirrored");
         }
 
         /// <summary>
@@ -426,7 +616,7 @@ namespace Tesserae
 
             InnerElement.style.setProperty("--tss-pxav-turn", $"{durationMs}ms");
             _canvas.classList.add("tss-pixelavatar-turning");
-            _canvas.UpdateClassIf(facing == PixelAvatarFacing.Left, "tss-pixelavatar-mirrored");
+            SyncMirror();
 
             return this;
         }
@@ -509,6 +699,8 @@ namespace Tesserae
 
             var wasAsleep = IsAsleep;
 
+            Burst();
+
             // Pushes the sleep countdown back either way, and when the cat was actually out this
             // plays the wake-up performance - which already ends in a startle, so there is no
             // reaction to add on top of it.
@@ -533,6 +725,40 @@ namespace Tesserae
             PlaySequence(PokeSequence);
         }
 
+        // A costumed cat scatters a few pixels in its costume's colors when it is poked. They are
+        // taken away on a clock rather than on animationend, which never comes in a theme that has
+        // turned animation off.
+        internal void Burst()
+        {
+            if (_costume == null || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+            const int count  = 14;
+            var       sprite = _animation.Frames[_frame];
+            var       burst  = Div(Att("tss-pixelavatar-burst"));
+            var       size   = $"{System.Math.Max(1, _pixelSize / 2)}px";
+
+            for (var i = 0; i < count; i++)
+            {
+                var angle = i * 2 * System.Math.PI / count;
+                var reach = (5 + i % 3 * 2) * _pixelSize;
+                var spark = Div(Att("tss-pixelavatar-spark"));
+
+                spark.style.width           = size;
+                spark.style.height          = size;
+                spark.style.backgroundColor = PixelAvatarCostume.Css(_costume.Burst[i % _costume.Burst.Length]);
+                spark.style.setProperty("--tss-pxav-dx", $"{(int)(System.Math.Cos(angle) * reach)}px");
+                spark.style.setProperty("--tss-pxav-dy", $"{(int)(System.Math.Sin(angle) * reach)}px");
+                burst.appendChild(spark);
+            }
+
+            var ear = _facing == PixelAvatarFacing.Left ? _width - sprite.EarRightX : sprite.EarRightX - PixelAvatarSprites.SpareColumns;
+
+            burst.style.left = $"{ear * _pixelSize}px";
+            burst.style.top  = $"{sprite.EarY * _pixelSize}px";
+            InnerElement.appendChild(burst);
+            window.setTimeout(_ => burst.remove(), 900);
+        }
+
         private void ClearClickTimer()
         {
             if (_clickTimer == 0) return;
@@ -547,6 +773,9 @@ namespace Tesserae
             _frame     = 0;
             _paused    = false;
 
+            SyncOccasion();
+            GrowHat();
+            SyncMirror();
             RenderFrame();
             UpdateAriaLabel();
             SyncTimer();
@@ -705,11 +934,27 @@ namespace Tesserae
             if (_animation.Frames.Length == 0) return;
 
             var sprite = _animation.Frames[_frame];
+            var tail   = _costume != null && _costume.RainbowTail ? TailLength(sprite) : 0;
+            var along  = 0;
 
             for (var i = 0; i < _cells.Length; i++)
             {
                 var index = sprite.Pixels[i];
                 var color = index == 0 ? string.Empty : ColorVariables[index];
+
+                if (index != 0 && _costume != null)
+                {
+                    if (tail > 0 && IsTail(sprite, i))
+                    {
+                        color = PixelAvatarCostume.Rainbow[tail == 1 ? 0 : (int)System.Math.Round(along * 5.0 / (tail - 1))];
+                        along++;
+                    }
+                    else if (_costume.Collar != null && sprite.HasEars && i / _width == sprite.EarY + 3)
+                    {
+                        var link = i % _width - sprite.EarLeftX + 1;
+                        if (link >= 0 && link < _costume.Collar.Length) color = PixelAvatarCostume.Css(_costume.Collar[link]);
+                    }
+                }
 
                 // Most cells keep their color between frames, so skipping the unchanged ones keeps
                 // a running avatar down to a handful of style writes per frame.
@@ -722,11 +967,31 @@ namespace Tesserae
             RenderAccent();
         }
 
+        // Index 1 draws two things only: the tail, and the left ear tip.
+        private bool IsTail(PixelSprite sprite, int cell)
+        {
+            return sprite.Pixels[cell] == 1 && !(cell / _width == sprite.EarY && cell % _width == sprite.EarLeftX);
+        }
+
+        private int TailLength(PixelSprite sprite)
+        {
+            var length = 0;
+
+            for (var i = 0; i < sprite.Pixels.Length; i++)
+            {
+                if (IsTail(sprite, i)) length++;
+            }
+
+            return length;
+        }
+
         // The ear tips move from frame to frame, so the two accent squares are repositioned with
         // every repaint rather than placed once.
         private void RenderAccent()
         {
-            var accent = _palette == null ? null : _palette.Accent;
+            RenderWear();
+
+            var accent = _palette == null || HatCoversEars() ? null : _palette.Accent;
 
             if (accent == null || _animation.Frames.Length == 0)
             {
@@ -749,6 +1014,21 @@ namespace Tesserae
 
             PlaceAccent(_accentLeft,  sprite.EarLeftX,  sprite.EarY, size, hex);
             PlaceAccent(_accentRight, sprite.EarRightX, sprite.EarY, size, hex);
+        }
+
+        private void RenderWear()
+        {
+            var sprite = _animation.Frames.Length == 0 ? null : _animation.Frames[_frame];
+
+            if (_costume == null || sprite == null || !sprite.HasEars)
+            {
+                _wear.style.display = "none";
+                return;
+            }
+
+            _wear.style.display = "block";
+            _wear.style.left    = $"{(sprite.EarLeftX - PixelAvatarSprites.SpareColumns) * _pixelSize}px";
+            _wear.style.top     = $"{sprite.EarY * _pixelSize}px";
         }
 
         private void PlaceAccent(HTMLElement element, int x, int y, double size, string color)
@@ -919,6 +1199,8 @@ namespace Tesserae
             return $"--tss-pxav-{index}";
         }
 
+        private static string CostumeProp(int prop) => PropVariables[prop].Replace("--tss-pxav-", "--tss-pxav-wear-");
+
         private static string[] BuildColorVariables()
         {
             var variables = new string[PixelAvatarSprites.HighestIndex + 1];
@@ -926,7 +1208,11 @@ namespace Tesserae
 
             for (byte index = 1; index < variables.Length; index++)
             {
-                variables[index] = $"var({VariableName(index)})";
+                // A costume's laptop is laid over the avatar's own colors for it rather than written
+                // to them, so whatever PropColors set is still there when the costume comes off.
+                variables[index] = index > PixelAvatarSprites.PaletteSize
+                    ? $"var({CostumeProp(index - PixelAvatarSprites.PropBodyIndex)}, var({VariableName(index)}))"
+                    : $"var({VariableName(index)})";
             }
 
             return variables;
@@ -1086,8 +1372,11 @@ namespace Tesserae
         private void UpdateReservedSpace()
         {
             var isSideAnchor = _anchor == PixelAvatarAnchor.LeftCenter || _anchor == PixelAvatarAnchor.RightCenter;
-            var reserved     = isSideAnchor ? Avatar.RenderedWidth + SideGap : Avatar.RenderedHeight;
+            var headroom     = isSideAnchor ? 0 : Avatar.HatRows * Avatar.PixelSizeValue;
+            var reserved     = isSideAnchor ? Avatar.RenderedWidth + SideGap : Avatar.RenderedHeight + headroom;
 
+            // Room for a hat goes above the avatar: it still stands on the target.
+            _host.style.setProperty("--tss-pxav-headroom", $"{headroom}px");
             _host.style.setProperty("--tss-pxav-reserve", $"{reserved}px");
         }
     }
