@@ -130,6 +130,33 @@ namespace Tesserae
             }
         }
 
+        /// <summary>Whether <see cref="KeepOnNavigation"/> was asked for.</summary>
+        protected bool KeepsOnNavigation { get; private set; }
+
+        /// <summary>
+        /// Keeps this layer open when the user goes Back or to another page, in an application that turned on
+        /// <see cref="Layers.CloseOnNavigation"/>.
+        /// </summary>
+        public T KeepOnNavigation(bool value = true)
+        {
+            KeepsOnNavigation = value;
+            return (T)this;
+        }
+
+        /// <summary>
+        /// Whether the user could close this layer: one they cannot dismiss is not closed by going Back either.
+        /// </summary>
+        protected virtual bool IsDismissible => true;
+
+        // Whether it may is asked at the time: a dialog is made dismissible after it was shown as easily as before.
+        private bool CloseForNavigation()
+        {
+            if (!IsDismissible || KeepsOnNavigation) return false;
+
+            Hide();
+            return true;
+        }
+
         private HTMLElement _focusBeforeShow;
 
         /// <summary>
@@ -261,6 +288,8 @@ namespace Tesserae
                 _isVisible = true;
 
                 if (LocksPageScroll) Layers.LockPageScroll(_renderedContent);
+
+                Layers.SetClose(_renderedContent, CloseForNavigation);
 
                 // _contentHtml is only set for a layer built from an element (a toast is one); a layer built from a
                 // component (Layer().Content(...)) has none, and is never a toast.

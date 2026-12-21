@@ -1,6 +1,6 @@
 ﻿---
 name: pixel-avatar
-description: An animated pixel-art cat avatar drawn as one absolutely-positioned div per pixel, with sixteen coat designs and fifteen animations - including one where it works at a laptop - attachable to any other component. Use when adding a small animated mascot or decorative character to a Tesserae (C#/Transpose) app.
+description: An animated pixel-art cat avatar drawn as one absolutely-positioned div per pixel, with sixteen coat designs and fifteen animations - including one where it works at a laptop - and costumes for eighteen days of the year, attachable to any other component. Use when adding a small animated mascot or decorative character to a Tesserae (C#/Transpose) app.
 ---
 
 # PixelAvatar
@@ -175,6 +175,67 @@ var cat = PixelAvatar(SpriteKey.Value, PixelAvatarDesign.Beige, PixelAvatarAnima
 
 // Its own handler, so no built-in reaction - unless you ask for it back.
 cat.OnClick((_, __) => OpenProfile()).ReactToClicks();
+```
+
+## Occasions
+
+An avatar can dress up for eighteen days of the year. It is **off until the application asks for
+it**, with one call at startup:
+
+```csharp
+PixelAvatarOccasions.Enable();                                  // all of them
+PixelAvatarOccasions.Enable(PixelAvatarOccasion.Halloween,      // or only these
+                            PixelAvatarOccasion.Christmas);
+PixelAvatarOccasions.Birthday(9, 14);                           // month, day: there is none until this is called
+```
+
+From then on every avatar in the application wears the day's costume, companions, attachments and
+badges included, by the clock and time zone of whoever is looking. An avatar picks a change up when
+it starts its next animation. `.Disable()` turns it off again.
+
+| `PixelAvatarOccasion` | When | Costume |
+|---|---|---|
+| `NewYear` | 31 Dec to 1 Jan | striped party hat |
+| `LunarNewYear` | first 3 days (dates to 2030) | gold collar |
+| `ValentinesDay` | 14 Feb | red bow |
+| `PiDay` | 14 Mar | a π over its head |
+| `StPatricksDay` | 17 Mar | buckled green hat |
+| `AprilFools` | 1 Apr | none: `Move` walks backwards |
+| `Easter` | Good Friday to Easter Monday | bunny ears |
+| `EarthDay` | 22 Apr | a sprout that grows a stage with each animation |
+| `Pride` | 28 Jun | rainbow tail |
+| `MoonLanding` | 20 Jul | glass helmet |
+| `CatDay` | 8 Aug | crown |
+| `ProgrammersDay` | 256th day of the year | terminal prompt over its head, green laptop |
+| `PirateDay` | 19 Sep | tricorne and eye patch |
+| `Halloween` | 25 to 31 Oct | witch's hat |
+| `Diwali` | the day and one either side (dates to 2030) | marigold garland |
+| `Advent` | 1 to 23 Dec | antlers and a red nose |
+| `Christmas` | 24 to 26 Dec | Santa hat |
+| `Birthday` | the date you set | party hat |
+
+Where two overlap the shorter one wins. `PixelAvatarOccasions.On(date)` returns the occasion of any
+date, `.Current` the one in force (`None` while disabled), and `.All` lists them.
+
+- `.Costume(PixelAvatarOccasion)` dresses one avatar whatever the date and whether or not occasions are enabled. `.Costume(PixelAvatarOccasion.None)` keeps one avatar out of it. `CostumeValue` reads it back.
+- The coat keeps its colors, apart from the tail on `Pride`. A hat hides the `Accent` on the ear tips while it is on.
+- A hat stands **above** the avatar's box and `RenderedHeight` does not include it. An attached avatar gets the room reserved; an overlapping or free-standing one needs up to 5 sprite pixels clear above it.
+- A badge scales the cat down so the hat fits, and leaves out the glyphs that float over the head.
+- Clicking a costumed cat that reacts to clicks also scatters a few pixels, except under reduced motion.
+- Costume colors are CSS variables named `--tss-pxav-wear-<color>`, so a theme can restyle them.
+
+### PixelAvatarScene
+
+`UI.PixelAvatarScene(PixelAvatar avatar, PixelAvatarOccasion occasion, int pixelSize = 8)` puts the
+avatar in that costume on a colored field with the day's props and weather: a pumpkin and bats, a
+present and snow, a pie whose steam spells π. Use it for a splash, an empty state or an announcement.
+
+The box is fixed at 25x17 sprite pixels, so nothing around it moves. It animates only while on
+screen and stands still under reduced motion. Clicking it startles the cat; the pumpkin and the
+birthday candle go out for a moment.
+
+```csharp
+PixelAvatarScene(PixelAvatar(SpriteKey.Value, PixelAvatarDesign.Black), PixelAvatarOccasion.Halloween)
 ```
 
 ## Custom palettes

@@ -61,7 +61,7 @@ Dropdown.Item:
 - `.Selected()` / `.SelectedIf(bool)` / `.IsSelected` — selection state.
 - `.Header()` / `.Divider()` — non-option rows.
 - `.Disabled()`, `.SetData<T>(T)` / `.GetDataAs<T>()`, `.OnSelected(...)`.
-- `.SetKey(string)` / `.Key` — stable identity, used to dedupe when appending. Defaults to the item's text, so set it whenever the text is not unique.
+- `.SetKey(string)` / `.Key` — stable identity, used to dedupe when appending. Defaults to the item's text, so set it whenever the text is not unique. `""` is kept as the key, for an "Any" or "None" option.
 
 ## Example
 

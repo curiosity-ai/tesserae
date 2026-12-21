@@ -1,0 +1,89 @@
+/* SettingRow - a setting as a line to read, with what changes it opening under it. */
+
+.tss-settingrow {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    container-type: inline-size;
+    color: var(--tss-default-foreground-color);
+}
+
+.tss-settingrow + .tss-settingrow {
+    border-top: 1px solid var(--tss-default-border-color);
+}
+
+.tss-settingrow [hidden] {
+    display: none;
+}
+
+.tss-settingrow-line {
+    display: flex;
+    align-items: center;
+    gap: 6px 16px;
+    min-height: 32px;
+    padding: 10px 0;
+}
+
+.tss-settingrow-text {
+    flex: 0 0 38%; /* The same in every row, so the values line up under each other */
+    min-width: 0;
+}
+
+.tss-settingrow-title {
+    font-size: var(--tss-font-size-small);
+    font-weight: var(--tss-font-weight-semibold);
+    line-height: 1.4;
+}
+
+.tss-settingrow-description,
+.tss-settingrow-source {
+    font-size: var(--tss-font-size-xsmall);
+    line-height: 1.4;
+    color: var(--tss-secondary-foreground-color);
+}
+
+.tss-settingrow-state {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.tss-settingrow-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+}
+
+.tss-settingrow-actions:empty {
+    display: none;
+}
+
+.tss-settingrow-actions > .tss-btn {
+    margin: 0;
+}
+
+.tss-settingrow-editor {
+    padding: 4px 0 16px;
+}
+
+/* Narrow: the value goes under the name, and the button stays where it was. */
+@container (max-width: 520px) {
+    .tss-settingrow-line {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .tss-settingrow-state {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    .tss-settingrow-actions {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        flex-direction: column-reverse;
+        align-items: flex-end;
+    }
+}

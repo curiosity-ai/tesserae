@@ -198,6 +198,9 @@ namespace Tesserae
         /// </summary>
         protected override bool LocksPageScroll => !IsNonBlocking;
 
+        /// <summary>A panel with neither a close button nor a light dismiss is closed by its own content only.</summary>
+        protected override bool IsDismissible => ShowCloseButton || CanLightDismiss;
+
         /// <summary>
         /// Gets or sets a value indicating whether the close button is shown.
         /// </summary>

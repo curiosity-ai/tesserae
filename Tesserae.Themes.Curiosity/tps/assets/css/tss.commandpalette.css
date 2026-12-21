@@ -13,7 +13,7 @@
 body.tss-theme-curiosity .tss-commandpalette-animator {
     background: var(--tss-default-background-color);
     border: 1px solid var(--tss-default-foreground-color);
-    border-radius: 0;
+    border-radius: var(--tss-border-radius-lg);
     box-shadow: none;
 }
 
@@ -78,7 +78,7 @@ body.tss-theme-curiosity .tss-commandpalette-section {
 
 body.tss-theme-curiosity .tss-commandpalette-item {
     padding: 8px 16px;
-    border-radius: 0;
+    border-radius: var(--tss-border-radius-md);
     transition: background-color .15s linear;
 }
 
@@ -94,7 +94,7 @@ body.tss-theme-curiosity .tss-commandpalette-item.tss-active .tss-commandpalette
 
 /* The icon is a square tile: a hairline cell, paper inside, so it still reads on a stone row. */
 body.tss-theme-curiosity .tss-commandpalette-icon {
-    border-radius: 0;
+    border-radius: var(--tss-border-radius-md);
     background: var(--tss-default-background-color);
     box-shadow: inset 0 0 0 1px var(--tss-default-border-color);
     color: var(--tss-default-foreground-color);
@@ -108,7 +108,7 @@ body.tss-theme-curiosity .tss-commandpalette-shortcut,
 body.tss-theme-curiosity .tss-commandpalette-item.tss-active .tss-commandpalette-shortcut {
     min-width: 20px;
     padding: 2px 5px;
-    border-radius: 0;
+    border-radius: var(--tss-border-radius-md);
     border: 1px solid var(--tss-dark-border-color);
     background: transparent;
     color: var(--tss-secondary-foreground-color);

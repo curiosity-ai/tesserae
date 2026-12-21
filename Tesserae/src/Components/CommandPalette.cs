@@ -494,6 +494,10 @@ namespace Tesserae
 
             base.Show();
             ResetState();
+
+            //At once, so a key typed right after the one that opened the palette lands in its box rather than on the
+            //page; and again after the event that opened it, which may still move the focus (a click on a button does).
+            _searchBox.Focus();
             window.setTimeout(_ => _searchBox.Focus(), 0);
             return this;
         }
@@ -610,7 +614,7 @@ namespace Tesserae
                 return;
             }
 
-            var action = FindShortcutAction(e.key);
+            var action = FindShortcutAction(e);
             if (action != null)
             {
                 StopEvent(e);
@@ -973,7 +977,9 @@ namespace Tesserae
             {
                 foreach (var shortcut in action.Shortcut)
                 {
-                    shortcuts.appendChild(Span(Att("tss-commandpalette-shortcut", text: shortcut)));
+                    var keys = KeysOf(shortcut);
+
+                    shortcuts.appendChild(keys.Length > 1 ? new KeyboardShortcut(keys).Render() : Span(Att("tss-commandpalette-shortcut", text: shortcut)));
                 }
             }
 
@@ -1024,14 +1030,13 @@ namespace Tesserae
             return item;
         }
 
-        private CommandPaletteAction FindShortcutAction(string key)
+        private CommandPaletteAction FindShortcutAction(KeyboardEvent e)
         {
-            if (string.IsNullOrWhiteSpace(key))
+            if (string.IsNullOrWhiteSpace(e.key))
             {
                 return null;
             }
 
-            var normalized = key.ToLower();
             foreach (var action in _actions)
             {
                 if (action == null || !action.IsVisible || !action.IsEnabled || action.Shortcut == null)
@@ -1039,7 +1044,7 @@ namespace Tesserae
                     continue;
                 }
 
-                if (action.Shortcut.Any(s => string.Equals(s, normalized, StringComparison.OrdinalIgnoreCase)))
+                if (action.Shortcut.Any(s => ShortcutMatches(s, e)))
                 {
                     return action;
                 }
@@ -1047,6 +1052,18 @@ namespace Tesserae
 
             return null;
         }
+
+        //"g" is that key on its own (Shift may be what types it, as for "?"); "Ctrl+Shift+A" is a combination.
+        private static bool ShortcutMatches(string shortcut, KeyboardEvent e)
+        {
+            var keys = KeysOf(shortcut);
+
+            if (keys.Length > 1) return Tesserae.KeyboardShortcut.Matches(e, keys);
+
+            return !e.ctrlKey && !e.metaKey && !e.altKey && string.Equals(shortcut, e.key, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string[] KeysOf(string shortcut) => string.IsNullOrEmpty(shortcut) || shortcut.Length == 1 ? new[] { shortcut } : shortcut.Split('+').Select(k => k.Trim()).Where(k => k.Length > 0).ToArray();
 
         private void UpdateBreadcrumbs()
         {
@@ -1141,7 +1158,8 @@ namespace Tesserae
         /// </summary>
         public UIcons? Icon { get; set; }
         /// <summary>
-        /// Gets or sets the shortcut.
+        /// Gets or sets the keys that perform the action while the palette is closed, any one of them: a key on its own
+        /// (<c>"g"</c>, <c>"?"</c>) or a combination (<c>"Ctrl+Shift+A"</c>; Ctrl is Cmd on a Mac). Not while typing in a field.
         /// </summary>
         public string[] Shortcut { get; set; }
         /// <summary>

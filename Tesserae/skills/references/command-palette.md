@@ -63,7 +63,9 @@ the preview answers a different question than the page it hands over to.
 
 `CommandPaletteAction(string id, string name)` properties:
 - `Perform` (`Action`), `Subtitle`, `Keywords`, `Section`, `Icon` (`UIcons?`).
-- `Shortcut` (`string[]`) — global keys that fire the action directly.
+- `Shortcut` (`string[]`) — keys that fire the action while the palette is closed, any one of them: a key on its own
+  (`"g"`, `"?"`) or a combination (`"Ctrl+Shift+A"`; Ctrl is Cmd on a Mac), drawn on the row as key chips. Not while
+  typing in a field.
 - `ParentId` — set to another action's `Id` to nest under it (parent acts as a submenu).
 - `IsEnabled`, `IsVisible`.
 
