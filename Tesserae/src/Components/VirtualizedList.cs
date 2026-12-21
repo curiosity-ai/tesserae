@@ -63,6 +63,7 @@ namespace Tesserae
             _topSpacingDiv      = CreateTopSpacingHtmlDivElement();
             _bottomSpacingDiv   = CreateBottomSpacingHtmlDivElement();
 
+            ScrollTabStop.Watch(_basicListContainer);
             _innerElement.appendChild(_basicListContainer);
             AppendChildrenToBasicListContainerHtmlDivElement(_topSpacingDiv, _bottomSpacingDiv);
         }

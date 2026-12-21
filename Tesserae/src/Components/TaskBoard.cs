@@ -94,6 +94,7 @@ namespace Tesserae
                 }
             });
 
+            ScrollTabStop.Watch(_scroller);
             _scroller.addEventListener("scroll", _ => QueueActiveColumnUpdate());
 
             // A tab list is one stop in the tab order; the arrows move between its tabs
