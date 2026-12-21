@@ -16,8 +16,8 @@ body.tss-theme-curiosity .tss-card-container {
 }
 
 body.tss-theme-curiosity .tss-card {
-    height: calc(100% - 2px);
-    width: calc(100% - 2px);
+    height: 100%;
+    width: 100%;
 }
 
 body.tss-theme-curiosity .tss-card.tss-card-hover {

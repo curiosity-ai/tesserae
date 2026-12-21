@@ -5,7 +5,7 @@ description: Short-lived overlay notifications (success/info/warning/error) that
 
 # Toast
 
-A Layer-based notification that auto-dismisses after a timeout (default 5s, paused on hover). Fire one via a fluent chain: pick options, then call a type method with a title+message or message-only.
+A Layer-based notification that auto-dismisses after a timeout (default 5s, paused while the pointer or the keyboard focus is on it). Fire one via a fluent chain: pick options, then call a type method with a title+message or message-only.
 
 What a toast *shows* is a `Banner` — the same notice strip that renders inline anywhere. The type
 methods build one for you; `.Show(banner)` takes one you built yourself, with its own icon tile,
@@ -38,6 +38,13 @@ chrome rather than an overlay: it stays above every layer, and a `Modal`, `Panel
 opened afterwards is stacked *under* it instead of covering it. A popover opened from inside the
 banner still lands in front of the banner itself. Nothing to configure — don't hand a banner a
 z-index of your own.
+
+Floating toasts start below a banner at the same edge.
+
+## Announced
+
+A toast is read out by screen readers as it appears: errors and warnings at once, the others at the next pause. To
+announce something without showing a toast, use `Announcer.Announce(...)`, see `accessibility.md`.
 
 ## Dismissing
 

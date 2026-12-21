@@ -26,10 +26,12 @@ body.tss-theme-weniger .tss-horizontalseparator {
     color: rgb(var(--tss-secondary-foreground-color-root));
 }
 
-body.tss-theme-weniger .tss-horizontalseparator.tss-primary {
+body.tss-theme-weniger .tss-horizontalseparator.tss-primary,
+body.tss-theme-weniger .tss-verticalseparator.tss-primary {
     color: rgb(var(--tss-link-color-root));
 }
 
-body.tss-theme-weniger.tss-dark-mode .tss-horizontalseparator.tss-primary {
+body.tss-theme-weniger.tss-dark-mode .tss-horizontalseparator.tss-primary,
+body.tss-theme-weniger.tss-dark-mode .tss-verticalseparator.tss-primary {
     color: var(--tss-wg-orange-hi);
 }

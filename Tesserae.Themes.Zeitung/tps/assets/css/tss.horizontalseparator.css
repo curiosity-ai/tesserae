@@ -20,6 +20,7 @@ body.tss-theme-zeitung .tss-horizontalseparator:not(:empty) {
     text-transform: uppercase;
 }
 
-body.tss-theme-zeitung .tss-horizontalseparator.tss-primary {
+body.tss-theme-zeitung .tss-horizontalseparator.tss-primary,
+body.tss-theme-zeitung .tss-verticalseparator.tss-primary {
     color: var(--tss-zt-red-ink);
 }

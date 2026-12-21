@@ -17,8 +17,8 @@ body.tss-theme-glas .tss-card-container {
 }
 
 body.tss-theme-glas .tss-card {
-    height: calc(100% - 4px);
-    width: calc(100% - 4px);
+    height: 100%;
+    width: 100%;
     background: var(--tss-gl-pane);
     border-radius: var(--tss-gl-radius-card);
     box-shadow: var(--tss-gl-surface);

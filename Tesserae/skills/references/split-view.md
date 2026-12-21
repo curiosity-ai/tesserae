@@ -29,6 +29,9 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - `.PanelStyle()` — apply the panel visual style.
 - Size the whole view with `.W()` / `.H()` (e.g. `.H(60.vh()).W(60.vw())`).
 
+A resizable divider is also a keyboard control: Tab to it, then Left/Right moves it by 16px (Shift: 64px) and Home / End go
+to its limits. `onResizeEnd` runs once the key is let go, as it does at the end of a drag.
+
 ## Example
 
 ```csharp

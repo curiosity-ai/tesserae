@@ -9,7 +9,9 @@
    ========================================================================== */
 
 body.tss-theme-curiosity .tss-splitview.tss-splitview-horizontal > .tss-splitter:hover:before,
-body.tss-theme-curiosity .tss-splitview.tss-splitview-vertical > .tss-splitter:hover:before {
+body.tss-theme-curiosity .tss-splitview.tss-splitview-horizontal > .tss-splitter:focus-visible:before,
+body.tss-theme-curiosity .tss-splitview.tss-splitview-vertical > .tss-splitter:hover:before,
+body.tss-theme-curiosity .tss-splitview.tss-splitview-vertical > .tss-splitter:focus-visible:before {
     background: var(--tss-default-foreground-color) !important;
 }
 
@@ -19,7 +21,9 @@ body.tss-theme-curiosity .tss-splitview.tss-splitview-vertical > .tss-splitter:a
 }
 
 body.tss-theme-curiosity .tss-splitview.tss-splitview-horizontal > .tss-splitter:hover:after,
-body.tss-theme-curiosity .tss-splitview.tss-splitview-vertical > .tss-splitter:hover:after {
+body.tss-theme-curiosity .tss-splitview.tss-splitview-horizontal > .tss-splitter:focus-visible:after,
+body.tss-theme-curiosity .tss-splitview.tss-splitview-vertical > .tss-splitter:hover:after,
+body.tss-theme-curiosity .tss-splitview.tss-splitview-vertical > .tss-splitter:focus-visible:after {
     background: var(--tss-default-foreground-color) !important;
 }
 

@@ -31,6 +31,8 @@ Expander:
 - `.ChevronRight()` — move the chevron to the right edge.
 - `.OnToggle(...)` / `.OnExpand(...)` / `.OnCollapse(Action<Expander>)` — callbacks.
 
+The header is a button named by its title (or by the text of a custom header): Tab reaches it, Enter and Space toggle it.
+
 ## Example
 
 ```csharp

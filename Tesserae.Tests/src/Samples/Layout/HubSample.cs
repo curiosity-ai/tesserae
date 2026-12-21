@@ -46,7 +46,7 @@ namespace Tesserae.Tests.Samples
                         Frame(Hub("Integrations", () => Toast().Information("Integrations clicked"))
                            .Crumb("Connectors", () => Toast().Information("Connectors clicked"))
                            .Crumb("A data connector with a rather long name")
-                           .Commands(Button("Run").SetIcon(UIcons.Play).Primary(), Button().SetIcon(UIcons.MenuDots))
+                           .Commands(Button("Run").SetIcon(UIcons.Play).Primary(), Button().SetIcon(UIcons.MenuDots).Tooltip("More"))
                            .Section(Placeholder("The connector's runs"), grow: true), width: 560),
 
                         SampleSubTitle("A header on its own"),

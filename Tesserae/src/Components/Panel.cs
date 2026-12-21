@@ -48,7 +48,9 @@ namespace Tesserae
             _panelFooter  = Div(Att("tss-panel-footer"));
             _panel        = Div(Att("tss-panel tss-panelSize-small tss-panelSide-far", role: "dialog"), _panelCommand, Div(Att("tss-panel-inner"), _panelContent, _panelFooter));
             _panel.tabIndex = -1; //Takes the focus as it opens when there is nothing inside to give it to, never a Tab stop
+            _panel.setAttribute("aria-modal", "true");
             _panelOverlay = Div(Att("tss-panel-overlay"));
+            KeepFocusOnPress(_panelOverlay);
             _contentHtml  = Div(Att("tss-panel-container"), _panelOverlay, _panel);
 
             if (title is object)
@@ -182,6 +184,7 @@ namespace Tesserae
             set
             {
                 _contentHtml.UpdateClassIf(value, "tss-panel-modeless");
+                _panel.setAttribute("aria-modal", value ? "false" : "true");
 
                 // Modeless while open means the page behind may scroll again, and back the other way.
                 UpdatePageScrollLock();
@@ -216,10 +219,7 @@ namespace Tesserae
             var trap = new FocusTrap(_contentHtml);
 
             // Escape does what the close button does, so only when there is one to do it.
-            trap.TrapEscape(() =>
-            {
-                if (ShowCloseButton) Hide();
-            });
+            trap.TrapEscape(() => Hide(), () => ShowCloseButton);
 
             return trap.Render();
         }
@@ -241,6 +241,7 @@ namespace Tesserae
             }
 
             RememberFocus(_panel);
+            NameDialog(_panel, _panelTitle, _panelContent);
 
             var result = base.Show();
             _observable.Value = true;

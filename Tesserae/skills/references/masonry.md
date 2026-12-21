@@ -17,7 +17,7 @@ Bring factories into scope with `using static Tesserae.UI;`.
 ## Key configuration
 
 - `.W(px)` / `.Width(unitSize)` — give it a definite width (required for correct layout).
-- `.Add(IComponent)` — append a tile (triggers relayout). Give each tile a real height.
+- `.Add(IComponent)` — append a tile (triggers relayout). Give each tile a real height. A tile with `.WS()` or a width of 100% fills its column.
 - `.Remove(IComponent)` / `.Replace(new, old)` / `.Clear()` — mutate tiles.
 - `.Background` / `.Margin` / `.Padding` — CSS string properties.
 

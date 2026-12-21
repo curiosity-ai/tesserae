@@ -25,7 +25,8 @@ body.tss-theme-washi .tss-horizontalseparator {
     color: rgb(var(--tss-secondary-foreground-color-root));
 }
 
-body.tss-theme-washi .tss-horizontalseparator.tss-primary {
+body.tss-theme-washi .tss-horizontalseparator.tss-primary,
+body.tss-theme-washi .tss-verticalseparator.tss-primary {
     color: var(--tss-wa-shu);
 }
 

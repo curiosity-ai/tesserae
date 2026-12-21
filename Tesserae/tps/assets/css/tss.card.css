@@ -4,8 +4,8 @@
 }
 
 .tss-card {
-    height: calc(100% - 4px);
-    width: calc(100% - 4px);
+    height: 100%;
+    width: 100%;
     display: flex;
     padding: 16px;
     position: relative;
@@ -41,6 +41,7 @@
     }
 
 .tss-card-container.tss-small > .tss-card {
+    height: calc(100% - 2px); /* Its margin below */
     padding: 2px 8px 2px 8px;
     margin-bottom: 2px;
 }

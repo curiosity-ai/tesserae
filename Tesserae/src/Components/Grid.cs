@@ -41,7 +41,7 @@ namespace Tesserae
         /// </summary>
         public Grid(params UnitSize[] columns)
         {
-            _grid = Div(Att("tss-grid").WithRole("grid"));
+            _grid = Div(Att("tss-grid"));
             JustifyContent(ItemJustify.Start);
 
             if (columns is object && columns.Any(c => c is object))
@@ -59,7 +59,7 @@ namespace Tesserae
         /// </summary>
         public Grid(UnitSize[] columns, UnitSize[] rows)
         {
-            _grid = Div(Att("tss-grid").WithRole("grid"));
+            _grid = Div(Att("tss-grid"));
             JustifyContent(ItemJustify.Start);
 
             if (columns is object && columns.Any(c => c is object))

@@ -104,6 +104,10 @@ namespace Tesserae
                     if (forceAdd)
                     {
                         CopyStylesDefinedWithExtension(rendered, item);
+
+                        // A component that fills its container fills its column, not the row: hoisted as it is, the
+                        // 100% would make every item as wide as the masonry and leave a single column.
+                        if (item.style.width == "100%") item.style.width = _percent;
                     }
 
                 }
