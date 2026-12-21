@@ -25,7 +25,7 @@ description: The static `Theme` class for switching light/dark mode and overridi
 - `Theme.IsLight` / `Theme.IsDark` — current mode (bool).
 - `Theme.Default`, `Theme.Primary`, `Theme.Secondary`, `Theme.Danger`, `Theme.Warning`, `Theme.Success` — color accessors exposing `.Background`, `.Foreground`, `.Border`, etc.
 - `Theme.Warning` — the warning tone, `.Background` and `.Foreground` only (no border or hover tokens exist for it).
-- `Theme.Default.Highlight` — the highlight color as a CSS variable reference, for drawing your own marked text with it.
+- `Theme.Default.Highlight` — the highlight color as a CSS variable reference, for drawing your own marked text with it. It is an accent, picked for marks and fills (3:1): Curiosity's is 4.08:1 on its page. Draw small text in `var(--tss-link-color)` instead.
 - `Theme.Fonts.SansSerif` / `Theme.Fonts.Monospace` — the two font stacks the toolkit draws with, as CSS variable references. See `styling.md`.
 - `Theme.OnThemeChanged` — raised on the light/dark switch, on `ThemeBuilder.Apply()` /
   `Theme.ResetBuild()`, and on `SetCustomTheme` / `ClearCustomTheme`. `SetPrimary`,
