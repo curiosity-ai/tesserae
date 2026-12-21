@@ -44,7 +44,7 @@ namespace Tesserae
     }
 
     [Transpose.Name("tss.TimeHistogramPicker")]
-    public sealed class TimeHistogramPicker : IComponent, IBindableComponent<(DateTime from, DateTime to)>
+    public sealed class TimeHistogramPicker : IComponent, IBindableComponent<(DateTime from, DateTime to)>, ICanValidate<TimeHistogramPicker>
     {
         private const double Millisecond = 1;
         private const double Second      = 1000 * Millisecond;
@@ -285,6 +285,42 @@ namespace Tesserae
             UpdateSelection(false);
             return this;
         }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is interactive (enabled).
+        /// </summary>
+        public bool IsEnabled
+        {
+            get => _isEnabled;
+            set => Disabled(!value);
+        }
+
+        private FieldValidation _field;
+
+        private FieldValidation Field => _field ?? (_field = new FieldValidation(_container, new HTMLElement[] { _leftThumb, _rightThumb }));
+
+        /// <summary>
+        /// Gets or sets the validation error message displayed beneath the component.
+        /// </summary>
+        public string Error
+        {
+            get => Field.Error;
+            set => Field.Error = value;
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is currently in an invalid state.
+        /// </summary>
+        public bool IsInvalid
+        {
+            get => Field.IsInvalid;
+            set => Field.IsInvalid = value;
+        }
+
+        /// <summary>
+        /// Attaches a handler to the component's value-changed event. This is what validation listens to.
+        /// </summary>
+        public void Attach(ComponentEventHandler<TimeHistogramPicker> handler) => Field.Attach(() => handler(this));
 
         /// <summary>
         /// Disables the component.
@@ -586,6 +622,7 @@ namespace Tesserae
             {
                 _observable.Value = (SelectedFrom, SelectedTo);
                 _rangeChanged?.Invoke(SelectedFrom, SelectedTo, SelectedCount);
+                if (!_binding) _field?.RaiseChanged();
             }
         }
 
@@ -597,7 +634,15 @@ namespace Tesserae
         /// <summary>
         /// Programmatically sets the selected range as part of a two-way binding.
         /// </summary>
-        public void SetBoundValue((DateTime from, DateTime to) value) => SetRange(value.from, value.to);
+        public void SetBoundValue((DateTime from, DateTime to) value)
+        {
+            _binding = true;
+            SetRange(value.from, value.to);
+            _binding = false;
+        }
+
+        private bool _binding;
+
 
         private double StartIndexToPercent(int index)
         {

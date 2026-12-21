@@ -32,3 +32,44 @@
     height: 100%;
     opacity: 0.01;
 }
+
+/* The columns scroll under their own scrollbar, beside the row titles, on the row tracks of the grid around them. */
+.tss-gridpicker .tss-gridpicker-grid {
+    overflow: visible;
+}
+
+.tss-gridpicker .tss-gridpicker-cells {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+    align-self: stretch;
+    min-width: 0;
+    /* Room for a focus ring on the first column, which the scroller would cut off */
+    padding: 0 3px;
+    margin: 0 -3px !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+}
+
+/* Without columns of its own the picker shares the width it has. On a phone that leaves a cell a few pixels wide and a
+   name cut to a letter, so there the columns are as wide as their names and scroll, and a cell is a finger's size. */
+@media (max-width: 640px) {
+    .tss-gridpicker-fluid {
+        --tss-gridpicker-cell-min: max-content;
+    }
+
+    .tss-gridpicker-fluid .tss-gridpicker-column-title {
+        min-width: 44px;
+        padding: 0 4px;
+    }
+
+    /* What a cell shows does not size its column, or the columns would move while states change */
+    .tss-gridpicker-fluid .tss-gridpicker-button {
+        contain: inline-size;
+    }
+
+    .tss-gridpicker-auto-rows .tss-gridpicker-button {
+        min-height: 44px;
+    }
+}

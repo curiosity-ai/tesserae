@@ -1,0 +1,223 @@
+/* The states every input shares, for the inputs that are not a text box or a dropdown (those two draw their own in
+   tss.textbox.css and tss.dropdown.css). FieldValidation.cs puts tss-field on the component's root and the message in it.
+
+   The message is a .tss-textbox-error, so a theme's message style applies here without a rule of its own. It is drawn in
+   the root's bottom margin, below whatever box the root draws: absolutely, so it never adds to the component's width or
+   height, and one line, so it never grows. With .Validation(...) (tss-has-validation) the margin is there from the start
+   and the message only becomes visible; set by hand it takes the line while it shows, like a text box's. */
+body {
+    --tss-field-message-space: 20px;
+}
+
+.tss-field {
+    position: relative;
+}
+
+.tss-field-below.tss-has-validation,
+.tss-field-below.tss-invalid {
+    margin-bottom: var(--tss-field-message-space);
+}
+
+.tss-field > .tss-field-message {
+    display: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: left;
+    cursor: default;
+    /* In a check box the root is a label: a click on the message would switch it. */
+    pointer-events: none;
+}
+
+.tss-field.tss-has-validation > .tss-field-message {
+    display: block;
+    visibility: hidden;
+}
+
+.tss-field.tss-invalid > .tss-field-message {
+    display: block;
+    visibility: visible;
+}
+
+.tss-field-below > .tss-field-message {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 1px);
+    width: max-content;
+    max-width: max(100%, 200px);
+}
+
+/* A control with a short label keeps room for its message beside a neighbour in the same row. */
+.tss-checkbox-container.tss-field.tss-has-validation,
+.tss-toggle-container.tss-field.tss-has-validation,
+.tss-rating.tss-field.tss-has-validation {
+    min-width: min(100%, 200px);
+}
+
+/* A composite (a date range, a picker) says it once, on its own line: the text boxes inside it give up theirs, unless
+   one of them has validation of its own. */
+.tss-field .tss-textbox-container:not(.tss-has-validation) > .tss-textbox-error:empty {
+    display: none;
+}
+
+/* Invalid. One edge in the invalid colour on whatever the control draws itself with: the border, and a line at the edge
+   for the themes that have no border there. It has to win over each theme's rest, hover and focus rules for the part,
+   hence !important; the colour is the theme's own token. */
+.tss-checkbox-container.tss-invalid .tss-checkbox-mark,
+.tss-toggle-container.tss-invalid .tss-toggle-mark,
+.tss-choice-group.tss-invalid .tss-option-mark {
+    border-color: var(--tss-invalid-border-color) !important;
+    box-shadow: 0 0 0 1px var(--tss-invalid-border-color) !important;
+}
+
+.tss-tagsinput.tss-invalid,
+.tss-squire.tss-invalid,
+.tss-annotated-text-container.tss-invalid,
+.tss-cron-editor.tss-invalid,
+.tss-icon-toggle.tss-invalid,
+.tss-filedroparea.tss-invalid {
+    border-color: var(--tss-invalid-border-color) !important;
+    box-shadow: inset 0 0 0 1px var(--tss-invalid-border-color) !important;
+}
+
+.tss-gridpicker.tss-invalid .tss-gridpicker-row-title,
+.tss-gridpicker.tss-invalid .tss-gridpicker-column-title {
+    color: var(--tss-invalid-border-color) !important;
+}
+
+.tss-rating.tss-invalid .tss-rating-star.tss-rating-star-empty {
+    color: color-mix(in srgb, var(--tss-invalid-border-color) 45%, transparent);
+    -webkit-text-stroke-color: var(--tss-invalid-border-color);
+}
+
+.tss-slider-div.tss-invalid .tss-slider-fake-progress {
+    background: var(--tss-invalid-border-color) !important;
+}
+
+.tss-slider-div.tss-invalid .tss-slider::-webkit-slider-thumb {
+    border-color: var(--tss-invalid-border-color) !important;
+}
+
+.tss-slider-div.tss-invalid .tss-slider::-moz-range-thumb {
+    border-color: var(--tss-invalid-border-color) !important;
+}
+
+.tss-editablelabel.tss-invalid .tss-editablelabel-displaybox,
+.tss-editablelabel.tss-invalid .tss-editablelabel-textbox {
+    box-shadow: inset 0 -1px 0 var(--tss-invalid-border-color) !important;
+}
+
+.tss-time-histogram-picker.tss-invalid .tss-time-histogram-picker-selection {
+    background: var(--tss-invalid-border-color) !important;
+}
+
+/* Disabled. The text box's three tokens: fill, text, and an edge that is the fill. */
+.tss-tagsinput.tss-disabled,
+.tss-squire.tss-disabled,
+.tss-cron-editor.tss-disabled,
+.tss-filedroparea.tss-disabled {
+    border-color: var(--tss-disabled-background-color) !important;
+    background: var(--tss-disabled-background-color) !important;
+    color: var(--tss-disabled-foreground-color) !important;
+    box-shadow: none !important;
+    cursor: default;
+}
+
+/* The chips keep their size, so nothing moves when the field is enabled again. */
+.tss-tagsinput.tss-disabled .tss-tagsinput-chip {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tss-disabled-foreground-color) 40%, transparent);
+    color: var(--tss-disabled-foreground-color);
+}
+
+.tss-tagsinput.tss-disabled .tss-tagsinput-chip-remove,
+.tss-picker.tss-disabled .tss-picker-remove {
+    visibility: hidden;
+}
+
+.tss-tagsinput.tss-disabled .tss-tagsinput-entry {
+    cursor: default;
+}
+
+.tss-tagsinput.tss-disabled .tss-tagsinput-entry::placeholder {
+    color: inherit;
+}
+
+.tss-picker.tss-disabled .tss-picker-selection,
+.tss-picker.tss-disabled .tss-picker-selection .tss-fontcolor-default,
+.tss-choice-group.tss-disabled > .tss-textblock,
+.tss-fileselector.tss-disabled,
+.tss-daterange-picker.tss-disabled .tss-daterange-separator,
+.tss-squire.tss-disabled .tss-squire-content,
+.tss-editablelabel.tss-disabled .tss-editablelabel-textspan {
+    color: var(--tss-disabled-foreground-color);
+}
+
+.tss-squire.tss-disabled .tss-squire-toolbar {
+    opacity: 0.5;
+}
+
+.tss-filedroparea.tss-disabled .tss-filedroparea-message,
+.tss-filedroparea.tss-disabled .tss-filedroparea-message .tss-textblock,
+.tss-filedroparea.tss-disabled .tss-filedroparea-icon {
+    color: var(--tss-disabled-foreground-color);
+}
+
+/* It still takes the drop, to do nothing with it: a file dropped past it would make the browser open the file. */
+.tss-filedroparea.tss-disabled,
+.tss-filedroparea-wrapper.tss-disabled {
+    pointer-events: auto;
+}
+
+.tss-filedroparea-wrapper.tss-disabled {
+    cursor: default;
+    opacity: 0.5;
+}
+
+.tss-gridpicker.tss-disabled .tss-gridpicker-button {
+    cursor: default;
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+.tss-gridpicker.tss-disabled .tss-gridpicker-row-title,
+.tss-gridpicker.tss-disabled .tss-gridpicker-column-title {
+    color: var(--tss-disabled-foreground-color);
+}
+
+.tss-rating.tss-disabled .tss-rating-star {
+    cursor: default;
+}
+
+.tss-rating.tss-disabled .tss-rating-star.tss-rating-star-filled {
+    color: var(--tss-disabled-foreground-color) !important;
+}
+
+/* Messages that are a line of the box itself. */
+.tss-filedroparea > .tss-field-message {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    text-align: center;
+}
+
+.tss-squire > .tss-field-message {
+    flex: 0 0 auto;
+    padding: 0 12px 4px;
+}
+
+.tss-annotated-text-container.tss-field {
+    flex-direction: column;
+}
+
+.tss-annotated-text-container > .tss-field-message {
+    flex: 0 0 var(--tss-field-message-space);
+    padding: 0 10px;
+}
+
+.tss-annotated-text-container.tss-has-validation .tss-annotated-text-highlights,
+.tss-annotated-text-container.tss-invalid .tss-annotated-text-highlights {
+    height: calc(100% - var(--tss-field-message-space));
+}

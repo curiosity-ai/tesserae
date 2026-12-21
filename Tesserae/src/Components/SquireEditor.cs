@@ -23,7 +23,7 @@ namespace Tesserae
     /// removed as well: an email's stylesheet would otherwise apply to the whole page.</para>
     /// </remarks>
     [Transpose.Name("tss.SquireEditor")]
-    public sealed class SquireEditor : IComponent
+    public sealed class SquireEditor : IComponent, ICanValidate<SquireEditor>
     {
         private readonly HTMLElement _root;
         private readonly HTMLElement _scroller;
@@ -125,6 +125,9 @@ namespace Tesserae
             _initialMarkdown = null;
             _initialHtml     = null;
 
+            // Squire makes the content editable when it is created, whatever was asked for before it loaded.
+            ApplyEnabled();
+
             _squire.onInput(_ => OnInput());
             _squire.onPathChange(_ => UpdateToolbarState());
             _squire.onSelectionChange(_ => SelectionChanged?.Invoke(this));
@@ -134,7 +137,7 @@ namespace Tesserae
 
             if (_showToolbar) BuildToolbar();
 
-            _squire.moveCursorToStart();
+            if (_isEnabled) _squire.moveCursorToStart();
             if (_focusOnReady) Focus();
 
             _ready.TrySetResult(true);
@@ -162,6 +165,7 @@ namespace Tesserae
         private void OnInput()
         {
             InputChanged?.Invoke(this);
+            _field?.RaiseChanged();
 
             window.clearTimeout(_changeTimeout);
             _changeTimeout = window.setTimeout(_ => Changed?.Invoke(this), _changeDelay);
@@ -260,6 +264,71 @@ namespace Tesserae
         #endregion
 
         #region Configuration
+
+        private bool _isEnabled = true;
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is interactive (enabled).
+        /// </summary>
+        public bool IsEnabled
+        {
+            get => _isEnabled;
+            set
+            {
+                _isEnabled = value;
+                ApplyEnabled();
+            }
+        }
+
+        /// <summary>
+        /// Disables the editor: the content can be read and selected but not edited, and the toolbar is off. Code can still change it.
+        /// </summary>
+        public SquireEditor Disabled(bool value = true)
+        {
+            IsEnabled = !value;
+            return this;
+        }
+
+        private void ApplyEnabled()
+        {
+            _container.UpdateClassIf(!_isEnabled, "tss-disabled");
+
+            if (_isEnabled) _root.removeAttribute("aria-disabled");
+            else _root.setAttribute("aria-disabled", "true");
+
+            // The whole bar, whatever is put in it: the application's own buttons and the menus too.
+            if (_isEnabled) _toolbar.Render().removeAttribute("inert");
+            else _toolbar.Render().setAttribute("inert", "");
+
+            if (_squire != null) _root.setAttribute("contenteditable", _isEnabled ? "true" : "false");
+        }
+
+        private FieldValidation _field;
+
+        private FieldValidation Field => _field ?? (_field = new FieldValidation(_container, new HTMLElement[] { _root }, inside: true));
+
+        /// <summary>
+        /// Gets or sets the validation error message displayed beneath the component.
+        /// </summary>
+        public string Error
+        {
+            get => Field.Error;
+            set => Field.Error = value;
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is currently in an invalid state.
+        /// </summary>
+        public bool IsInvalid
+        {
+            get => Field.IsInvalid;
+            set => Field.IsInvalid = value;
+        }
+
+        /// <summary>
+        /// Attaches a handler to the component's value-changed event. This is what validation listens to.
+        /// </summary>
+        public void Attach(ComponentEventHandler<SquireEditor> handler) => Field.Attach(() => handler(this));
 
         /// <summary>Sets the texts the toolbar shows, for a host that translates its interface.</summary>
         public SquireEditor Texts(SquireEditorText text)

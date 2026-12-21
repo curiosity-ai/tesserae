@@ -24,7 +24,7 @@ namespace Tesserae
     /// </para>
     /// </remarks>
     [Transpose.Name("tss.TagsInput")]
-    public sealed class TagsInput : IComponent, IHasMarginPadding, IBindableListComponent<string>
+    public sealed class TagsInput : IComponent, IHasMarginPadding, IBindableListComponent<string>, ICanValidate<TagsInput>
     {
         private readonly HTMLDivElement                            _container;
         private readonly HTMLInputElement                          _input;
@@ -214,11 +214,61 @@ namespace Tesserae
             for (var i = _tags.Count - 1; i >= 0; i--) RemoveAt(i, raiseEvents: false);
             _onChange?.Invoke();
             RefreshObservable();
+            _field?.RaiseChanged();
             return this;
         }
 
         /// <summary>Renders the input's container element.</summary>
         public HTMLElement Render() => _container;
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is interactive (enabled).
+        /// </summary>
+        public bool IsEnabled
+        {
+            get => !_input.disabled;
+            set
+            {
+                _input.disabled = !value;
+                _container.UpdateClassIf(!value, "tss-disabled");
+            }
+        }
+
+        /// <summary>
+        /// Disables the component. Its tags stay readable, and code can still add and remove them.
+        /// </summary>
+        public TagsInput Disabled(bool value = true)
+        {
+            IsEnabled = !value;
+            return this;
+        }
+
+        private FieldValidation _field;
+
+        private FieldValidation Field => _field ?? (_field = new FieldValidation(_container, new HTMLElement[] { _input }));
+
+        /// <summary>
+        /// Gets or sets the validation error message displayed beneath the component.
+        /// </summary>
+        public string Error
+        {
+            get => Field.Error;
+            set => Field.Error = value;
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is currently in an invalid state.
+        /// </summary>
+        public bool IsInvalid
+        {
+            get => Field.IsInvalid;
+            set => Field.IsInvalid = value;
+        }
+
+        /// <summary>
+        /// Attaches a handler to the component's value-changed event. This is what validation listens to.
+        /// </summary>
+        public void Attach(ComponentEventHandler<TagsInput> handler) => Field.Attach(() => handler(this));
 
         private bool TryAdd(string raw, bool raiseEvents)
         {
@@ -236,6 +286,7 @@ namespace Tesserae
                 _onTagAdded?.Invoke(normalized);
                 _onChange?.Invoke();
                 RefreshObservable();
+                _field?.RaiseChanged();
             }
             return true;
         }
@@ -259,6 +310,7 @@ namespace Tesserae
                 _onTagRemoved?.Invoke(value);
                 _onChange?.Invoke();
                 RefreshObservable();
+                _field?.RaiseChanged();
             }
         }
 
@@ -275,7 +327,7 @@ namespace Tesserae
             remove.addEventListener("click", (e) =>
             {
                 e.stopPropagation();
-                Remove(value);
+                if (IsEnabled) Remove(value);
             });
             return chip;
         }

@@ -7,7 +7,7 @@ namespace Tesserae
     /// A Toggle component that allows users to switch between two states (on/off).
     /// </summary>
     [Transpose.Name("tss.Toggle")]
-    public class Toggle : ComponentBase<Toggle, HTMLInputElement>, IBindableComponent<bool>, IRoundedStyle, ITextFormating
+    public class Toggle : ComponentBase<Toggle, HTMLInputElement>, IBindableComponent<bool>, ICanValidate<Toggle>, IRoundedStyle, ITextFormating
     {
         private readonly HTMLElement              _checkElement;
         private readonly HTMLLabelElement         _onOffSpan;
@@ -61,11 +61,39 @@ namespace Tesserae
             };
 
             OnChange((s, e) => OnToggleChanged());
+            InnerElement.addEventListener("change", _ => _field?.RaiseChanged());
             AttachClick();
             AttachChange();
             AttachFocus();
             AttachBlur();
         }
+
+        private FieldValidation _field;
+
+        private FieldValidation Field => _field ?? (_field = new FieldValidation(_container, new HTMLElement[] { InnerElement }));
+
+        /// <summary>
+        /// Gets or sets the validation error message displayed beneath the component.
+        /// </summary>
+        public string Error
+        {
+            get => Field.Error;
+            set => Field.Error = value;
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is currently in an invalid state.
+        /// </summary>
+        public bool IsInvalid
+        {
+            get => Field.IsInvalid;
+            set => Field.IsInvalid = value;
+        }
+
+        /// <summary>
+        /// Attaches a handler to the component's value-changed event. This is what validation listens to.
+        /// </summary>
+        public void Attach(ComponentEventHandler<Toggle> handler) => Field.Attach(() => handler(this));
 
         /// <summary>
         /// Gets or sets toggle text
@@ -118,18 +146,10 @@ namespace Tesserae
             get => InnerElement.@checked;
             set
             {
-                InnerElement.@checked = value;
-                _observable.Value     = value;
-                ClearChildren(_onOffSpan);
+                var changed = InnerElement.@checked != value;
 
-                if (value)
-                {
-                    _onOffSpan.appendChild(_onText.Render());
-                }
-                else
-                {
-                    _onOffSpan.appendChild(_offText.Render());
-                }
+                SetBoundValue(value);
+                if (changed) _field?.RaiseChanged();
             }
         }
 
@@ -202,7 +222,11 @@ namespace Tesserae
         /// <summary>
         /// Programmatically updates the toggle as part of a two-way binding (no DOM change-event echo).
         /// </summary>
-        public void SetBoundValue(bool value) => IsChecked = value;
+        public void SetBoundValue(bool value)
+        {
+            InnerElement.@checked = value;
+            OnToggleChanged();
+        }
 
         /// <summary>Gets or sets the text size.</summary>
         public TextSize Size

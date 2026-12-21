@@ -14,7 +14,7 @@ namespace Tesserae
     /// supporting drag-to-select functionality.
     /// </summary>
     [Transpose.Name("tss.GridPicker")]
-    public sealed class GridPicker : IComponent, IBindableComponent<int[][]>
+    public sealed class GridPicker : IComponent, IBindableComponent<int[][]>, ICanValidate<GridPicker>
     {
         private readonly Stack                                 _stack = VStack().Class("tss-gridpicker");
         private readonly int                                   _columns;
@@ -49,9 +49,12 @@ namespace Tesserae
             _states      = initialStates;
             _formatState = formatState;
             _observable  = new SettableObservable<int[][]>(SnapshotState());
-            var gridElements = new List<IComponent>();
 
-            gridElements.Add(TextBlock());
+            // The titles of the rows stay put while the columns scroll beside them, so a cell is never without its row on a
+            // narrow screen. Both are laid out on the same row tracks.
+            var titles     = new List<IComponent>() { TextBlock() };
+            var cells      = new List<IComponent>();
+            var rowTitles  = new HTMLElement[_rows];
 
             for (var row = 0; row < _rows; row++)
             {
@@ -61,14 +64,17 @@ namespace Tesserae
                 {
                     rowText.Render().style.lineHeight = rowHeight.ToString();
                 }
-                gridElements.Add(rowText);
+
+                rowTitles[row] = rowText.Render();
+                titles.Add(rowText);
             }
 
             _buttons = Enumerable.Range(0, _rows).Select(_ => new Button[_columns]).ToArray();
 
             for (var column = 0; column < _columns; column++)
             {
-                gridElements.Add(TextBlock(columnNames[column]).WS().Class("tss-gridpicker-column-title"));
+                var columnText = TextBlock(columnNames[column]).WS().Class("tss-gridpicker-column-title");
+                cells.Add(columnText);
 
                 for (var row = 0; row < _rows; row++)
                 {
@@ -80,11 +86,16 @@ namespace Tesserae
                         NextState(columnIndex, rowIndex);
                     });
                     // added empty content, otherwise firefox doesn't fire the dragstart event (╯‵□′)╯︵┻━┻
-                    btn.Render().appendChild(Div(Att("tss-gridpicker-button-content", text: "x")));
+                    var filler = Div(Att("tss-gridpicker-button-content", text: "x"));
+                    filler.setAttribute("aria-hidden", "true");
+                    btn.Render().appendChild(filler);
+
+                    // Named by where it is, then by whatever the formatter gives it (a text, a tooltip, nothing for a colour)
+                    btn.Render().setAttribute("aria-labelledby", $"{AccessibleName.IdOf(columnText.Render())} {AccessibleName.IdOf(rowTitles[row])} {AccessibleName.IdOf(btn.Render())}");
 
                     ConfigureButton(btn, column, row);
 
-                    gridElements.Add(btn);
+                    cells.Add(btn);
                     _buttons[row][column] = btn;
                 }
             }
@@ -100,16 +111,48 @@ namespace Tesserae
             }
             else
             {
-                columns = Enumerable.Range(0, _columns + 1).Select(d => 1.fr()).ToArray();
+                // tss.gridpicker.css turns the floor into the names' own width where there is no room for the names
+                columns = new[] { new UnitSize("minmax(max-content, 1fr)") }.Concat(Enumerable.Repeat(new UnitSize("minmax(var(--tss-gridpicker-cell-min, 0px), 1fr)"), _columns)).ToArray();
+                _stack.Class("tss-gridpicker-fluid");
             }
 
-            if (rowHeight is null) rowHeight = 1.fr();
+            if (rowHeight is null)
+            {
+                rowHeight = 1.fr();
+                _stack.Class("tss-gridpicker-auto-rows");
+            }
 
-            _stack.Add(Grid(
-                    columns,
-                    Enumerable.Range(0, _rows + 1).Select(d => rowHeight).ToArray())
-               .AlignItemsCenter()
-               .WS().PT(16).PB(16).Gap(2.px()).FlowColumn().Children(gridElements));
+            var rows = Enumerable.Range(0, _rows + 1).Select(d => rowHeight).ToArray();
+
+            if (columns.Any(c => c.ToString().Contains("%")))
+            {
+                // A percentage is one of the whole picker, which only a single grid can give it
+                _stack.Add(Grid(columns, rows).AlignItemsCenter().WS().PT(16).PB(16).Gap(2.px()).FlowColumn().Children(titles.Concat(cells).ToArray()));
+                return;
+            }
+
+            // The last track is the space below the cells, where the scrollbar goes
+            var scroller = Grid(columns.Skip(1).ToArray()).Class("tss-gridpicker-cells").AlignItemsCenter().Gap(2.px()).FlowColumn().Children(cells);
+
+            _stack.Add(Grid(new[] { columns[0], CellsTrack(columns) }, rows.Concat(new[] { 14.px() }).ToArray())
+               .Class("tss-gridpicker-grid").AlignItemsCenter()
+               .WS().PT(16).PB(0).Gap(2.px()).FlowColumn().Children(titles.Concat(new IComponent[] { scroller }).ToArray()));
+        }
+
+        // The cells' share of the width: what their fr columns add up to, or their own width when those are fixed
+        private UnitSize CellsTrack(UnitSize[] columns)
+        {
+            var shares = 0.0;
+
+            for (var i = 1; i <= _columns && i < columns.Length; i++)
+            {
+                var size = columns[i].ToString();
+
+                if (size.EndsWith("1fr)")) shares += 1;
+                else if (size.EndsWith("fr") && double.TryParse(size.Substring(0, size.Length - 2), out var share)) shares += share;
+            }
+
+            return new UnitSize(shares > 0 ? $"minmax(0, {shares.ToString(CultureInfo.InvariantCulture)}fr)" : "minmax(0, max-content)");
         }
 
         /// <summary>
@@ -128,16 +171,85 @@ namespace Tesserae
         /// <returns>The current instance of the type.</returns>
         public GridPicker SetState(int[][] state)
         {
+            ShowState(state);
+            _field?.RaiseChanged();
+            return this;
+        }
+
+        private void ShowState(int[][] state)
+        {
             _states = state;
             UpdateAll();
             if (_hoverColumn >= 0) HoverState(_hoverColumn, _hoverRow);
+        }
+
+        private bool _isEnabled = true;
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is interactive (enabled).
+        /// </summary>
+        public bool IsEnabled
+        {
+            get => _isEnabled;
+            set
+            {
+                _isEnabled = value;
+
+                _stack.Render().UpdateClassIf(!value, "tss-disabled");
+                _stack.Render().setAttribute("role", "group");
+
+                if (value) _stack.Render().removeAttribute("aria-disabled");
+                else _stack.Render().setAttribute("aria-disabled", "true");
+
+                // On the element rather than Button.IsEnabled, which stays the formatter's to set for a single cell
+                foreach (var row in _buttons)
+                {
+                    foreach (var button in row) button.Render().As<HTMLButtonElement>().disabled = !value;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Disables the picker: its states can be read but not changed. <see cref="SetState"/> still works.
+        /// </summary>
+        public GridPicker Disabled(bool value = true)
+        {
+            IsEnabled = !value;
             return this;
         }
+
+        private FieldValidation _field;
+
+        private FieldValidation Field => _field ?? (_field = new FieldValidation(_stack.Render(), new HTMLElement[] { _stack.Render() }));
+
+        /// <summary>
+        /// Gets or sets the validation error message displayed beneath the component.
+        /// </summary>
+        public string Error
+        {
+            get => Field.Error;
+            set => Field.Error = value;
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is currently in an invalid state.
+        /// </summary>
+        public bool IsInvalid
+        {
+            get => Field.IsInvalid;
+            set => Field.IsInvalid = value;
+        }
+
+        /// <summary>
+        /// Attaches a handler to the component's value-changed event. This is what validation listens to.
+        /// </summary>
+        public void Attach(ComponentEventHandler<GridPicker> handler) => Field.Attach(() => handler(this));
 
         private void RaiseOnChange(Event ev)
         {
             _observable.Value = SnapshotState();
             Changed?.Invoke(this, ev);
+            _field?.RaiseChanged();
         }
 
         private int[][] SnapshotState() => _states?.Select(r => r?.ToArray() ?? new int[0]).ToArray() ?? new int[0][];
@@ -154,7 +266,7 @@ namespace Tesserae
         public void SetBoundValue(int[][] value)
         {
             if (value == null) return;
-            SetState(value);
+            ShowState(value);
             _observable.Value = SnapshotState();
         }
 
@@ -268,6 +380,9 @@ namespace Tesserae
 
             element.onmouseenter += (e) =>
             {
+                // A tap enters the cell too, and nothing leaves it: what it shows has to be its state, not the next one
+                if (window.matchMedia("(hover: none)").matches) return;
+
                 _hoverColumn = column;
                 _hoverRow    = row;
                 HoverState(column, row);

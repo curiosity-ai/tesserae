@@ -15,6 +15,7 @@ namespace Tesserae
         private readonly HTMLInputElement         _fileInput;
         private readonly IComponent               _stack;
         private readonly TextBox                  _textBox;
+        private readonly Button                   _browse;
         private readonly HTMLElement              _container;
         private readonly SettableObservable<File> _observable = new SettableObservable<File>();
         private          File                     _selectedFile;
@@ -94,9 +95,11 @@ namespace Tesserae
             _fileInput = FileInput(Att("tss-file-input"));
             _textBox   = TextBox().ReadOnly().Grow(1).AlignCenter().Class("tss-file-input-text");
 
+            _browse    = Button().SetTitle("Click to select file...").NoWrap().SetIcon(UIcons.Folder).OnClick((s, e) => _fileInput.click()).NoBorder().NoBackground();
+
             _stack = HStack().WS()
                .Children(_textBox,
-                    Button().SetTitle("Click to select file...").NoWrap().SetIcon(UIcons.Folder).OnClick((s, e) => _fileInput.click()).NoBorder().NoBackground(),
+                    _browse,
                     Raw(_fileInput));
 
             // The folder button opens the dialog, so the hidden input behind it is not a Tab stop of its own.
@@ -120,6 +123,30 @@ namespace Tesserae
                 }
             }
             ;
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is interactive (enabled).
+        /// </summary>
+        public bool IsEnabled
+        {
+            get => _textBox.IsEnabled;
+            set
+            {
+                _textBox.IsEnabled  = value;
+                _browse.IsEnabled   = value;
+                _fileInput.disabled = !value;
+                _container.UpdateClassIf(!value, "tss-disabled");
+            }
+        }
+
+        /// <summary>
+        /// Disables the component.
+        /// </summary>
+        public FileSelector Disabled(bool value = true)
+        {
+            IsEnabled = !value;
+            return this;
         }
 
         /// <summary>
