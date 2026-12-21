@@ -199,6 +199,10 @@ body.tss-theme-curiosity .tss-plan .tss-plan-startstop:focus-visible {
     outline-offset: 2px;
 }
 
+body.tss-theme-curiosity .tss-plan-clickable-substeps .tss-plan-substep:focus-visible {
+    outline-color: var(--tss-default-foreground-color);
+}
+
 @media (prefers-reduced-motion: reduce) {
     body.tss-theme-curiosity .tss-plan-running .tss-plan-status-badge .tss-plan-badge-dot {
         animation: none;
