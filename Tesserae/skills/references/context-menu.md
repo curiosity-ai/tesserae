@@ -20,6 +20,7 @@ submenus, with arrow-key navigation and Esc to dismiss.
 - `.Items(params Item[])` — add the menu entries.
 - `ContextMenuItem("Text")` / `ContextMenuItem(IComponent)` — an entry.
 - `.OnClick((s, e) => ...)` or `.OnClick(() => ...)` — item click handler.
+- `.SetText(string)` — change an entry's text; it replaces an icon the entry shows.
 - `.Divider()` / `.Header()` — turn an item into a divider or section header.
 - `.Disabled(bool = true)` — disable an item.
 - `.SubMenu(ContextMenu cm)` — attach a nested menu that opens on hover or ArrowRight; nest as deep as needed.

@@ -49,7 +49,7 @@ then starts at its text. Bring factories into scope with `using static Tesserae.
   drops it and the row draws as one line.
 - `.Trailing(params IComponent[])` — what the row is acted on with (a badge, a menu, a remove
   button), replacing whatever was there. `.AddTrailing(...)` appends instead.
-- `.Tone(RowTone)` — `None` (default), `Primary`, `Success`, `Warning`, `Danger`, `Muted`,
+- `.Tone(RowTone)` (or `.Tone(ComponentTone)`, which every toned component takes) — `None` (default), `Primary`, `Success`, `Warning`, `Danger`, `Muted`,
   or the shorthands `.Neutral()`, `.Primary()`, `.Success()`, `.Warning()`, `.Danger()`,
   `.Muted()`. `.CurrentTone` reads it back. `Muted` is not a colour — it fades a row that is
   still worth showing but cannot be acted on.

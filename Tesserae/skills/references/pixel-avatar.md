@@ -299,7 +299,7 @@ never animates — a badge is an identity, not an animation — and paints the p
 `UI.PixelAvatarBadge(PixelAvatar avatar, AvatarSize size = Medium)` to wrap one you already
 have.
 
-- `.Size(AvatarSize)` — `XSmall` (24px) through `XLarge` (72px). The cat is scaled and positioned from the *ink* of the pose rather than from the 11x8 frame it sits in — `SitIdle` only fills a 6x6 corner of that frame, so centering the frame would leave it visibly off-center — and sized so the diagonal of that ink fits the circle, since the corners of the pose are drawn and fitting the width alone would clip an ear against the rim.
+- `.Size(AvatarSize)` / `.Size(ComponentSize)` — `XSmall` (24px) through `XLarge` (72px). The cat is scaled and positioned from the *ink* of the pose rather than from the 11x8 frame it sits in — `SitIdle` only fills a 6x6 corner of that frame, so centering the frame would leave it visibly off-center — and sized so the diagonal of that ink fits the circle, since the corners of the pose are drawn and fitting the width alone would clip an ear against the rim.
 - `.SetDesign(...)` / `.SetPalette(...)` — recolor; the background follows the palette.
 - `.Background(string)` — pin a CSS background instead; pass null to go back to the palette's.
 - `.Avatar` — the wrapped `PixelAvatar`.

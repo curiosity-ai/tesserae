@@ -13,13 +13,10 @@ namespace Tesserae
     [Transpose.Name("tss.CopyButton")]
     public sealed class CopyButton : ComponentBase<CopyButton, HTMLElement>
     {
-        private const int HOLD_MS = 1500;
-
         private readonly Button       _button;
         private          Func<string> _value;
         private          string       _what;
         private          Action       _onCopied;
-        private          int          _generation;
 
         /// <summary>Initializes a button that copies <paramref name="value"/>.</summary>
         public CopyButton(string value) : this(() => value) { }
@@ -102,30 +99,11 @@ namespace Tesserae
         /// <returns>Whether the text reached the clipboard.</returns>
         public async Task<bool> CopyAsync()
         {
-            var copied = await Clipboard.TryCopyAsync(_value() ?? "");
-
-            ShowOutcome(copied);
-            LiveAnnouncer.Say(copied ? "Copied".t() : "Could not copy".t());
+            var copied = await CopyFeedback.CopyAsync(InnerElement, _value());
 
             if (copied) _onCopied?.Invoke();
 
             return copied;
-        }
-
-        private void ShowOutcome(bool copied)
-        {
-            var generation = ++_generation;
-
-            _button.SetIcon(copied ? UIcons.Check : UIcons.Cross);
-            InnerElement.classList.remove("tss-copybutton-copied", "tss-copybutton-failed");
-            InnerElement.classList.add(copied ? "tss-copybutton-copied" : "tss-copybutton-failed");
-
-            window.setTimeout(_ =>
-            {
-                if (generation != _generation) return; // clicked again: the later click holds it for its own period
-                _button.SetIcon(UIcons.Copy);
-                InnerElement.classList.remove("tss-copybutton-copied", "tss-copybutton-failed");
-            }, HOLD_MS);
         }
 
         private void Describe()

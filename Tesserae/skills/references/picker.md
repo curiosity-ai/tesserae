@@ -17,7 +17,7 @@ Bring factories into scope with `using static Tesserae.UI;`.
 ## Key configuration
 
 - `.Items(params TItem[])` / `.Items(IEnumerable<TItem>)` — add candidate items (throws on duplicate `Name`).
-- `.OnItemSelected((sender, e) => ...)` — fired on selection; `e.Item` is the picked item.
+- `.OnSelect((sender, e) => ...)` (or `.OnItemSelected`, the same) — fired on selection; `e.Item` is the picked item.
 - Constructor `suggestionsTolerance` — minimum typed chars before suggestions show (0 = show on focus).
 - Constructor `renderSelectionsInline` — chips inline with the text box (`true`) or below it (`false`).
 - `.SelectedPickerItems` / `.UnselectedPickerItems` / `.PickerItems` — enumerate state.

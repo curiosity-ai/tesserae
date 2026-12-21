@@ -34,6 +34,21 @@ namespace Tesserae
             DomObserver.WhenMounted(InnerElement, StartTicking);
         }
 
+        /// <summary>
+        /// For a component that draws the time in its own type: only <paramref name="className"/> is on the element, none of the
+        /// text classes. A clock that is given stands still.
+        /// </summary>
+        internal static RelativeTime Plain(DateTime time, string className, Func<DateTimeOffset, string> formatter, DateTime? now)
+        {
+            var relative = new RelativeTime(new DateTimeOffset(time));
+            relative.InnerElement.className = className;
+
+            if (now.HasValue)        relative.Now(new DateTimeOffset(now.Value));
+            if (formatter is object) relative.Formatter(formatter);
+
+            return relative;
+        }
+
         /// <summary>The moment shown.</summary>
         public DateTimeOffset Time
         {

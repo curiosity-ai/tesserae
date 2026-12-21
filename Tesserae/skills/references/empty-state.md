@@ -13,7 +13,7 @@ An icon, one line, and at most one action, centred in the space the content woul
 
 ## Key configuration
 
-- `.Text` / `.Icon(UIcons)` — change them later.
+- `.SetText(string)` / `.SetIcon(UIcons)` — change them later (also `.Text` and `.Icon(...)`).
 - `.Action(string text, Action onClick, UIcons? icon = null)` — the button that fills the list.
 - `.Action(IComponent)` — any other control in the button's place (a primary button, an upload).
 

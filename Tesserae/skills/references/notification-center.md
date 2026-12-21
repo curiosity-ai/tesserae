@@ -19,7 +19,9 @@ A bell icon with an unread badge; clicking it opens a side `Panel` listing notif
 - `.OnMarkRead(Action<string>)` — fires with an item `Id` when marked read.
 - `.OnClearAll(Action)` — fires when the user clicks "Clear all"; the panel then shows its empty state. The button only appears once a handler is registered, so the handler is where the store gets emptied (otherwise the items return on the next open).
 
-`NotificationCenter.NotificationItem`: `Id`, `Title`, `Message`, `Timestamp` (`DateTime`), `Tone` (`NotificationTone.Info`/`Success`/`Warning`/`Danger`), `IsRead`.
+`NotificationCenter.NotificationItem`: `Id`, `Title`, `Message`, `Timestamp` (`DateTime`), `Tone` (`NotificationTone.Info`/`Success`/`Warning`/`Danger`), `IsRead`. `item.SetTone(ComponentTone)` sets the tone from the shared enum.
+
+The times in the panel stay current while it is open, and their tooltips have the full date.
 
 ## Example
 

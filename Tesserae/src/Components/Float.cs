@@ -44,6 +44,8 @@ namespace Tesserae
             [Name("tss-float-rightcenter")]  RightCenter,
             [Name("tss-float-bottomleft")]   BottomLeft,
             [Name("tss-float-bottonmiddle")] BottonMiddle,
+            /// <summary>The middle of the bottom edge: the same value as <see cref="BottonMiddle"/>, spelled right.</summary>
+            [Name("tss-float-bottonmiddle")] BottomMiddle,
             [Name("tss-float-bottomright")]  BottomRight
         }
     }

@@ -17,7 +17,7 @@ Bring factories into scope with `using static Tesserae.UI;`.
 ## Key configuration
 
 Tone (color): `.Primary()`, `.Success()`, `.Warning()`, `.Danger()`, `.Info()`,
-`.Neutral()` (default), or `.Tone(BadgeTone)`.
+`.Neutral()` (default), or `.Tone(BadgeTone)` / `.Tone(ComponentTone)`.
 
 Shape/style:
 

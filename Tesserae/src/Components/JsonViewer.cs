@@ -2,6 +2,7 @@ using System;
 using Transpose;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -391,26 +392,21 @@ namespace Tesserae
 
         private static HTMLElement CopyButton(object value)
         {
-            var button = Button(Att("tss-jsonviewer-copy", type: "button", title: "Copy value", ariaLabel: "Copy value"), I(UIcons.Copy));
+            var button = Button(Att("tss-jsonviewer-copy", type: "button", title: "Copy value".t(), ariaLabel: "Copy value".t()), I(UIcons.Copy));
 
             button.tabIndex = -1;
             button.addEventListener("click", e =>
             {
                 e.stopPropagation();
-                CopyValue(value);
+                CopyFeedback.CopyAsync(button, TextOf(value)).FireAndForget();
             });
 
             return button;
         }
 
-        private static void CopyValue(object value)
-        {
-            var text = Kind(value) == "string"
-                ? Script.Write<string>("{0}", value)
-                : Script.Write<string>("JSON.stringify({0}, null, 2)", value);
-
-            Clipboard.Copy(text, showMessage: true, customMessage: "Copied");
-        }
+        private static string TextOf(object value) => Kind(value) == "string"
+            ? Script.Write<string>("{0}", value)
+            : Script.Write<string>("JSON.stringify({0}, null, 2)", value);
 
         private static bool IsFromInteractiveChild(Event e)
         {
@@ -439,7 +435,7 @@ namespace Tesserae
                 //With text selected, that is what the keys copy.
                 if (!_copyable || node is null || (selection is object && !selection.isCollapsed)) return;
 
-                CopyValue(node.Value);
+                CopyFeedback.CopyAsync(row.querySelector(".tss-jsonviewer-copy").As<HTMLElement>(), TextOf(node.Value)).FireAndForget();
                 e.preventDefault();
 
                 return;

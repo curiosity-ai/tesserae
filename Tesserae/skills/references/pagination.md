@@ -24,7 +24,7 @@ Bring factories into scope with `using static Tesserae.UI;`.
 
 ## Key configuration
 
-- `.OnPageChange(Action<Pagination>)` — callback fired when the page changes; read `p.CurrentPage` inside.
+- `.OnChange(Action<Pagination>)` (or `.OnPageChange`, the same) — callback fired when the page changes; read `p.CurrentPage` inside.
 - `.SetPage(int page, bool raiseEvent = true)` / `.CurrentPage` — go to a page.
 - `.Next()` / `.Previous()` / `.First()` / `.Last()` — relative navigation. `First`/`Last` work
   whether or not their buttons are rendered.

@@ -132,6 +132,11 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Runs <paramref name="onChange"/> when another step becomes the current one. The same as <see cref="OnStepChange"/>.
+        /// </summary>
+        public Stepper OnChange(Action<Stepper> onChange) => OnStepChange(onChange);
+
+        /// <summary>
         /// Sets the step of the component.
         /// </summary>
         public Stepper SetStep(int index, bool raiseEvent = true)

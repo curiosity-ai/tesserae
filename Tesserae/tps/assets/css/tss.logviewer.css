@@ -184,10 +184,6 @@
     color: var(--tss-default-foreground-active-color);
 }
 
-.tss-logviewer-tool.tss-logviewer-done {
-    color: var(--tss-success-foreground-color);
-}
-
 /* The body holds the scroller and the jump button, which floats over its bottom edge. */
 .tss-logviewer-body {
     position: relative;

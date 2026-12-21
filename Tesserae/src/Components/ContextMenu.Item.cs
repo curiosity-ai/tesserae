@@ -150,6 +150,15 @@ namespace Tesserae
             }
 
             /// <summary>
+            /// Changes the text of the item. It replaces what the item shows, an icon included.
+            /// </summary>
+            public Item SetText(string text)
+            {
+                Text = text;
+                return this;
+            }
+
+            /// <summary>
             /// Renders the component's root HTML element.
             /// </summary>
             public override HTMLElement Render()

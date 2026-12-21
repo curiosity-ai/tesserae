@@ -17,7 +17,7 @@ scope with `using static Tesserae.UI;`.
 ## Key configuration
 
 - `.Content(IComponent)` (also a settable property) / `.SetFooter(IComponent)` (or `.Footer` property).
-- Sizes: `.Small()`, `.Medium()`, `.Large()`, `.LargeFixed()`, `.ExtraLarge()`, `.FullWidth()` (or the `.Size` property with `PanelSize`).
+- Sizes: `.Small()`, `.Medium()`, `.Large()`, `.LargeFixed()`, `.ExtraLarge()`, `.FullWidth()` (or the `.Size` property with `PanelSize`, or `.Size(ComponentSize)` for the first three and `ExtraLarge`).
 - Side: `.Far()` / `.Near()` (or `.Side` with `PanelSide`).
 - `.LightDismiss()` / `.NoLightDismiss()` — click-outside to close.
 - `.Blocking()` / `.NonBlocking()` — block or allow page interaction.

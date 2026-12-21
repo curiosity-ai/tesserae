@@ -30,7 +30,7 @@ The placeholder is also the field's accessible name. Bring factories into scope 
 - `.AskEnabled(bool enabled, string reason = null)`: keeps Ask disabled whatever is typed, with the reason
   as its tooltip, for a host with nothing to answer with (no AI model). Search and Enter still work.
 - `.DoorTexts(string search, string ask)`: renames the doors (translations).
-- `.Placeholder(string)`, `.Text` (get/set), `.Clear()`, `.Focus()`, `.TabIndex`.
+- `.SetPlaceholder(string)` / `.Placeholder`, `.SetText(string)` / `.Text`, `.Clear()`, `.Focus()`, `.TabIndex`.
 - The root element is `.tss-searchaskbox-host`; the frame inside it is `.tss-searchaskbox`.
 - `.Disabled(bool = true)` / `.IsEnabled`: no typing, no doors, no removing a chip.
 

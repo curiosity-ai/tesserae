@@ -46,6 +46,15 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Changes the label above the options, which also names the group for a screen reader.
+        /// </summary>
+        public ChoiceGroup SetLabel(string label)
+        {
+            Label = label;
+            return this;
+        }
+
+        /// <summary>
         /// Gets or sets the orientation.
         /// </summary>
         public ChoiceGroupOrientation Orientation
@@ -412,6 +421,11 @@ namespace Tesserae
                 SelectedItem += onSelected;
                 return this;
             }
+
+            /// <summary>
+            /// Runs <paramref name="onSelect"/> when the user selects this option. The same as <see cref="OnSelected"/>.
+            /// </summary>
+            public Choice OnSelect(ComponentEventHandler<Choice> onSelect) => OnSelected(onSelect);
 
             /// <summary>
             /// Sets the text of the component.

@@ -996,6 +996,18 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Sets the text shown while nothing is selected. The same as <see cref="Placeholder(string)"/>, under the name the text
+        /// inputs use.
+        /// </summary>
+        public Dropdown SetPlaceholder(string text) => Placeholder(text);
+
+        /// <summary>
+        /// Shows a component while nothing is selected. The same as <see cref="Placeholder(IComponent)"/>, under the name the text
+        /// inputs use.
+        /// </summary>
+        public Dropdown SetPlaceholder(IComponent placeholder) => Placeholder(placeholder);
+
+        /// <summary>
         /// The selected-items bar is only redrawn when the items or the selection change, so a placeholder set afterwards
         /// (or on a dropdown whose options all arrive through <see cref="SearchAsync"/>, which may never be given a seed list)
         /// has to ask for the redraw itself. A dropdown that is out of options keeps showing the no-items message instead.
@@ -1889,6 +1901,15 @@ namespace Tesserae
             }
 
             /// <summary>
+            /// Changes the text of the option. An option without a key of its own (<see cref="SetKey"/>) is identified by its text.
+            /// </summary>
+            public Item SetText(string text)
+            {
+                Text = text;
+                return this;
+            }
+
+            /// <summary>
             /// A stable identity for this option, used to tell it apart from an option that merely
             /// reads the same - <see cref="Dropdown.AddItems"/> drops an incoming item whose key is
             /// already listed, which is how a <see cref="Dropdown.SearchAsync"/> lookup avoids
@@ -2010,6 +2031,12 @@ namespace Tesserae
                 };
                 return this;
             }
+
+            /// <summary>
+            /// Runs <paramref name="whenSelected"/> when the option is picked, and <paramref name="whenDeselected"/> when it stops
+            /// being picked. The same as <see cref="OnSelected"/>.
+            /// </summary>
+            public Item OnSelect(ComponentEventHandler<Item> whenSelected, ComponentEventHandler<Item> whenDeselected = null) => OnSelected(whenSelected, whenDeselected);
 
             /// <summary>
             /// Asks the callback before the item is selected, by the user or from code. Returning false keeps it from being selected.

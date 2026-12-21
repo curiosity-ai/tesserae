@@ -72,6 +72,13 @@ namespace Tesserae
             }
         }
 
+        /// <summary>Replaces the Markdown source and renders it again.</summary>
+        public MarkdownBlock SetText(string text)
+        {
+            Text = text;
+            return this;
+        }
+
         /// <summary>
         /// Sets how strictly the rendered HTML is sanitized and re-renders the current source with it.
         /// </summary>
@@ -229,11 +236,11 @@ namespace Tesserae
                 table.parentElement.insertBefore(wrapper, table);
                 wrapper.appendChild(table);
 
-                var copyTable = Button().Compact().SetIcon(UIcons.Copy).Tooltip("Copy Table")
-                   .OnClick(() => Clipboard.CopyHtml(TableToHtml(table), TableToDelimited(table, '\t'), customMessage: "📋 Table copied"));
+                var copyTable = Button().Compact().SetIcon(UIcons.Copy).Tooltip("Copy Table".t())
+                   .OnClick((b, _) => CopyFeedback.AnswerAsync(b.Render(), Clipboard.TryCopyHtmlAsync(TableToHtml(table), TableToDelimited(table, '\t'))).FireAndForget());
 
-                var copyCsv = Button().Compact().SetIcon(UIcons.FileCsv).Tooltip("Copy as CSV")
-                   .OnClick(() => Clipboard.Copy(TableToDelimited(table, ','), customMessage: "📋 Table copied as CSV"));
+                var copyCsv = Button().Compact().SetIcon(UIcons.FileCsv).Tooltip("Copy as CSV".t())
+                   .OnClick((b, _) => CopyFeedback.CopyAsync(b.Render(), TableToDelimited(table, ',')).FireAndForget());
 
                 wrapper.appendChild(Div(Att("tss-markdown-table-actions"), copyTable.Render(), copyCsv.Render()));
             }
@@ -255,7 +262,7 @@ namespace Tesserae
                 wrapper.appendChild(pre);
 
                 var copy = Button().Compact().SetIcon(UIcons.Copy).Tooltip("Copy code".t())
-                   .OnClick(() => Clipboard.Copy(code.textContent, customMessage: "📋 Code copied"));
+                   .OnClick((b, _) => CopyFeedback.CopyAsync(b.Render(), code.textContent).FireAndForget());
 
                 wrapper.appendChild(Div(Att("tss-markdown-code-actions"), copy.Render()));
             }

@@ -63,7 +63,7 @@ Sizes and weights come from `ITextFormating` fluent helpers:
 
 Useful properties:
 
-- `Text` — get/set the plain text. For text that changes over time, pass an observable to `.Text(...)` instead (see Live text).
+- `Text` / `.SetText(string)` — get/set the plain text. `SetText` returns a `TextBlock`; on a `Label`, `.Text(string)` keeps the type. For text that changes over time, pass an observable to `.Text(...)` instead (see Live text).
 - `HTML` — get/set inner HTML (when `treatAsHTML`).
 - `IsSelectable` — allow text selection.
 - `EnableEllipsis` / `EnableBreakSpaces` — overflow behaviour.

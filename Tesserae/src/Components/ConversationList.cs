@@ -1139,7 +1139,7 @@ namespace Tesserae
                 Title        = Div(Att("tss-convlist-row-title")),
                 Subtitle     = Div(Att("tss-convlist-row-subtitle")),
                 TrailingHost = Div(Att("tss-convlist-row-trailing")),
-                Time         = Div(Att("tss-convlist-row-time")),
+                Time         = TimeElement("tss-convlist-row-time"),
             };
 
             var menuButton = Button().SetIcon(UIcons.MenuDots).NoBorder().NoBackground().LessPadding().Class("tss-convlist-row-menu");
@@ -1361,7 +1361,7 @@ namespace Tesserae
                 IconHost = Div(Att("tss-convlist-child-icon")),
                 Title    = Div(Att("tss-convlist-child-title")),
                 Meta     = Div(Att("tss-convlist-child-meta")),
-                Time     = Div(Att("tss-convlist-child-time")),
+                Time     = TimeElement("tss-convlist-child-time"),
             };
 
             row.Element = Div(Att("tss-convlist-child"), row.Status, row.IconHost, row.Title, row.Meta, row.Time);
@@ -1443,8 +1443,7 @@ namespace Tesserae
                 row.IconHost.style.display = "none";
             }
 
-            row.Time.textContent = Relative(child.Time);
-            row.Time.title       = child.Time.LocalDateTime.ToString("yyyy-MM-dd HH:mm");
+            ShowTime(row.Time, child.Time);
 
             ApplyChildSelected(row);
         }
@@ -1468,14 +1467,28 @@ namespace Tesserae
 
         private void UpdateTime(Row row)
         {
-            row.Time.textContent = Relative(row.Item.Time);
-            row.Time.title       = row.Item.Time.LocalDateTime.ToString("yyyy-MM-dd HH:mm");
+            ShowTime(row.Time, row.Item.Time);
 
             foreach (var child in row.Children.Values)
             {
-                child.Time.textContent = Relative(child.Child.Time);
-                child.Time.title       = child.Child.Time.LocalDateTime.ToString("yyyy-MM-dd HH:mm");
+                ShowTime(child.Time, child.Child.Time);
             }
+        }
+
+        private static HTMLElement TimeElement(string className)
+        {
+            var element = document.createElement("time").As<HTMLElement>();
+            element.className = className;
+            return element;
+        }
+
+        // A RelativeTime in all but the object: the list redraws the times itself, once a minute, so a row needs no clock of its own.
+        private static void ShowTime(HTMLElement element, DateTimeOffset time)
+        {
+            var local = time.LocalDateTime;
+            element.textContent = Relative(time);
+            element.title       = RelativeTime.Absolute(local);
+            element.setAttribute("datetime", RelativeTime.Iso(local));
         }
 
         private void ApplySelected(Row row)
@@ -1523,20 +1536,7 @@ namespace Tesserae
         /// A time as the list draws it: "now" for the last minute, then minutes, hours, days and weeks
         /// ("5m", "9h", "2d", "3w"), and the date for anything older than a month.
         /// </summary>
-        public static string Relative(DateTimeOffset time)
-        {
-            var elapsed = DateTimeOffset.Now - time;
-
-            if (elapsed.TotalMinutes < 1)  return "now".t();
-            if (elapsed.TotalHours   < 1)  return ((int)elapsed.TotalMinutes) + "m";
-            if (elapsed.TotalDays    < 1)  return ((int)elapsed.TotalHours)   + "h";
-            if (elapsed.TotalDays    < 7)  return ((int)elapsed.TotalDays)    + "d";
-            if (elapsed.TotalDays    < 35) return ((int)(elapsed.TotalDays / 7)) + "w";
-
-            var local = time.LocalDateTime;
-
-            return local.Year == DateTime.Now.Year ? local.ToString("MMM d") : local.ToString("MMM yyyy");
-        }
+        public static string Relative(DateTimeOffset time) => RelativeTime.FormatShort(time.LocalDateTime, DateTime.Now);
 
         private void StartClock()
         {

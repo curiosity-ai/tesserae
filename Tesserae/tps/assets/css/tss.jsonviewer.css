@@ -161,7 +161,9 @@
 }
 
 .tss-jsonviewer-row:hover > .tss-jsonviewer-copy,
-.tss-jsonviewer-row:focus-within > .tss-jsonviewer-copy {
+.tss-jsonviewer-row:focus-within > .tss-jsonviewer-copy,
+.tss-jsonviewer-row > .tss-jsonviewer-copy.tss-copy-copied,
+.tss-jsonviewer-row > .tss-jsonviewer-copy.tss-copy-failed {
     opacity: 1;
 }
 

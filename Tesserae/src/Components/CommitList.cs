@@ -461,13 +461,10 @@ namespace Tesserae
             var authorHref = _authorHref?.Invoke(entry);
             var author     = authorHref is object ? (HTMLElement)A(Att("tss-commitlist-author", href: authorHref, text: entry.Author)) : Span(Att("tss-commitlist-author", text: entry.Author));
 
-            var time = document.createElement("time");
-            time.className   = "tss-commitlist-time";
-            time.textContent = _timeFormatter is object ? _timeFormatter(entry.Time) : RelativeTime.Format(entry.Time, _now ?? DateTime.Now);
-            time.setAttribute("datetime", RelativeTime.Iso(entry.Time));
-            time.title = RelativeTime.Absolute(entry.Time);
+            var formatter = _timeFormatter;
+            var time      = RelativeTime.Plain(entry.Time, "tss-commitlist-time", formatter is object ? _ => formatter(entry.Time) : (Func<DateTimeOffset, string>)null, _now);
 
-            var meta = Div(Att("tss-commitlist-meta"), avatar, author, Span(Att("tss-commitlist-verb", text: "committed".t())), time);
+            var meta = Div(Att("tss-commitlist-meta"), avatar, author, Span(Att("tss-commitlist-verb", text: "committed".t())), time.Render());
 
             var main = Div(Att("tss-commitlist-main"), titleLine);
             if (body is object) main.appendChild(body);
@@ -489,7 +486,7 @@ namespace Tesserae
             if (href is object) sha.addEventListener("click", e => OnOpen(entry, sha, (MouseEvent)e));
 
             var copy = IconButton(UIcons.Copy, "Copy the full commit id".t(), "tss-commitlist-copy");
-            copy.onclick = _ => CopySha(entry, copy);
+            copy.onclick = _ => CopyShaAsync(entry, copy).FireAndForget();
 
             side.appendChild(Div(Att("tss-commitlist-shagroup"), sha, copy));
 
@@ -549,22 +546,9 @@ namespace Tesserae
             return element;
         }
 
-        private void CopySha(CommitListEntry entry, HTMLElement button)
+        private async Task CopyShaAsync(CommitListEntry entry, HTMLElement button)
         {
-            Clipboard.Copy(entry.Sha, showMessage: false);
-            button.classList.add("tss-commitlist-copied");
-
-            var icon = button.querySelector("i") as HTMLElement;
-            var was  = icon?.className;
-            if (icon is object) icon.className = Tesserae.Icon.Transform(UIcons.Check, UIconsWeight.Regular);
-
-            window.setTimeout(_ =>
-            {
-                button.classList.remove("tss-commitlist-copied");
-                if (icon is object) icon.className = was;
-            }, 1500);
-
-            _onCopy?.Invoke(entry);
+            if (await CopyFeedback.CopyAsync(button, entry.Sha)) _onCopy?.Invoke(entry);
         }
 
         private void OnOpen(CommitListEntry entry, HTMLElement link, MouseEvent e)

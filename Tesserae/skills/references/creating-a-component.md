@@ -96,6 +96,40 @@ own clicks (a raw `element.onclick`) should make the same check first with
 `UI.IsModifiedLinkClick(element, mouseEvent)`, and return without calling
 `StopEvent` when it is true — the open is the anchor's own default action.
 
+## Naming the fluent methods
+
+One name per concept, so that whoever knows one component can guess the next:
+
+| Concept | Name | Not |
+| --- | --- | --- |
+| The value the component holds changed | `OnChange` | `OnValueChanged`, `OnPageChange` |
+| An item was picked (a row, a tab, a node) | `OnSelect` | `OnSelected`, `OnItemSelected` |
+| The set of selected items changed | `OnSelectionChanged` | |
+| A settable property `X` | `SetX(value)` beside it, returning the component | a property alone, `WithX` |
+| The text, icon, title, placeholder | `SetText`, `SetIcon`, `SetTitle`, `SetPlaceholder` | `Caption`, `Glyph` |
+| Replace all children | `Children(...)`, or `Items(...)` for a component's own item type | |
+| Append one, append several | `Add(...)`, `AddItems(...)` | |
+| A yes/no option | a method named after it that takes `bool value = true`: `Disabled()`, `Compact()` | `SetDisabled(true)` |
+| What the colour says | `Tone(ComponentTone)` | an enum of your own with `Error` or `Good` |
+| Preset sizes | `Size(ComponentSize)` | an enum of your own |
+
+Older components have other names too (`OnSelected`, `OnPageChange`, `Message.Variant`). They go on working; the names above
+are there beside them.
+
+`ComponentTone` is `Neutral`, `Primary`, `Info`, `Success`, `Warning`, `Danger`. It is taken by `Badge`, `Tag`, `Chip`, `Message`,
+`Banner`, `Button`, `StatefulItemRow`, `ConversationEvent`, `Spinner`, `SidebarStatusCard`, `SidebarBrand.SetBadge` and
+`NotificationItem.SetTone`, so one mapping from your data serves all of them:
+
+```csharp
+ComponentTone ToneOf(Job job) => job.Failed ? ComponentTone.Danger : job.Done ? ComponentTone.Success : ComponentTone.Neutral;
+
+HStack().Children(Badge(job.State).Tone(ToneOf(job)), Button("Open").Tone(ToneOf(job)));
+Message(job.Name).Tone(ToneOf(job));
+```
+
+`ComponentSize` is `XSmall`, `Small`, `Medium`, `Large`, `XLarge`, taken by `Avatar`, `PixelAvatarBadge`, `Spinner` and `Panel`.
+A component without one of the steps, or without a colour for a tone, draws the nearest it has. Text has its own scale (`TextSize`).
+
 ## Wiring it up
 
 In your own app a component is just a class — `new MyBadge("…")` is enough. If you want it

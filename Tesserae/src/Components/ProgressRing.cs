@@ -109,6 +109,13 @@ namespace Tesserae
             }
         }
 
+        /// <summary>Moves the ring to <paramref name="value"/>, between 0 and <see cref="Max"/>, and ends an indeterminate wait.</summary>
+        public ProgressRing SetValue(double value)
+        {
+            Value = value;
+            return this;
+        }
+
         /// <summary>Gets or sets the maximum value (default 100).</summary>
         public double Max
         {
