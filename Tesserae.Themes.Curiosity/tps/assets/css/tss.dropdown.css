@@ -165,3 +165,21 @@ body.tss-theme-curiosity .tss-dropdown-popup .tss-dropdown-searchbox:focus-withi
 body.tss-theme-curiosity.tss-dark-mode .tss-dropdown-popup mark {
     background-color: rgba(var(--tss-highlight-color-root), .4);
 }
+
+/* The picked row of a single choice carries a check, so the list says what the value is and not only
+   which row the keyboard is on. */
+body.tss-theme-curiosity .tss-dropdown-items:not(.tss-dropdown-multi) > .tss-dropdown-item.tss-selected {
+    padding-right: 36px;
+}
+
+body.tss-theme-curiosity .tss-dropdown-items:not(.tss-dropdown-multi) > .tss-dropdown-item.tss-selected:after {
+    content: "";
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    width: 6px;
+    height: 11px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(calc(-50% - 2px)) rotate(45deg);
+}

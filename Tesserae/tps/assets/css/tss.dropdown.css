@@ -315,11 +315,11 @@
 
 /* The picked row of a single choice carries a check, so the list says what the value is and not only
    which row the keyboard is on. */
-.tss-dropdown-items:not(.tss-dropdown-multi) > .tss-dropdown-item.tss-selected {
+body:not(.tss-custom-theme) .tss-dropdown-items:not(.tss-dropdown-multi) > .tss-dropdown-item.tss-selected {
     padding-right: 36px;
 }
 
-    .tss-dropdown-items:not(.tss-dropdown-multi) > .tss-dropdown-item.tss-selected:after {
+    body:not(.tss-custom-theme) .tss-dropdown-items:not(.tss-dropdown-multi) > .tss-dropdown-item.tss-selected:after {
         content: "";
         position: absolute;
         right: 16px;
