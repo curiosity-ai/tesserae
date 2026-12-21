@@ -3,9 +3,9 @@
 
 .tss-jsonviewer {
     --tss-jsonviewer-key: var(--tss-colors-purple-700);
-    --tss-jsonviewer-string: var(--tss-colors-green-700);
-    --tss-jsonviewer-number: var(--tss-colors-blue-600);
-    --tss-jsonviewer-boolean: var(--tss-colors-orange-600);
+    --tss-jsonviewer-string: var(--tss-colors-green-800);
+    --tss-jsonviewer-number: var(--tss-colors-blue-700);
+    --tss-jsonviewer-boolean: var(--tss-colors-orange-800);
     --tss-jsonviewer-null: var(--tss-secondary-foreground-color);
     --tss-jsonviewer-punctuation: var(--tss-secondary-foreground-color);
     --tss-jsonviewer-guide: var(--tss-default-border-color);
@@ -186,6 +186,11 @@
 
 .tss-jsonviewer-more-button:hover {
     text-decoration: underline;
+}
+
+.tss-jsonviewer-more-button:focus-visible {
+    outline: 2px solid var(--tss-primary-background-color);
+    outline-offset: 1px;
 }
 
 .tss-jsonviewer-error {

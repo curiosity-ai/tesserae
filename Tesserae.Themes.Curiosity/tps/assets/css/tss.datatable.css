@@ -1,0 +1,30 @@
+/* ==========================================================================
+   Curiosity theme - DataTable
+   --------------------------------------------------------------------------
+   The same table as DetailsList: no filled band and no box, mono uppercase
+   column headers in the secondary tone over a 1px ink rule, rows split by
+   hairlines. The frame is dropped because a table already sits in a card.
+   ========================================================================== */
+
+body.tss-theme-curiosity .tss-datatable {
+    border: none;
+    border-radius: 0;
+    background: transparent;
+}
+
+body.tss-theme-curiosity .tss-datatable-header {
+    background: transparent;
+}
+
+body.tss-theme-curiosity .tss-datatable-header + .tss-datatable-body > .tss-datatable-row:first-child {
+    border-top-color: var(--tss-default-foreground-color);
+}
+
+body.tss-theme-curiosity .tss-datatable-heading {
+    font-family: var(--tss-monospace-font-family);
+    font-weight: var(--tss-font-weight-regular);
+}
+
+body.tss-theme-curiosity .tss-datatable-row {
+    transition: background-color .1s linear;
+}

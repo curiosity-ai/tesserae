@@ -1,0 +1,22 @@
+/* ==========================================================================
+   Curiosity theme - JsonViewer
+   --------------------------------------------------------------------------
+   Keys are ink and carry the structure; a value is told by its colour: deep
+   blue for a number, the success and warning tones for a string and a
+   boolean. The tones are taken toward ink until they read on paper.
+   ========================================================================== */
+
+body.tss-theme-curiosity .tss-jsonviewer {
+    --tss-jsonviewer-key: var(--tss-default-foreground-color);
+    --tss-jsonviewer-string: color-mix(in srgb, var(--tss-success-background-color) 65%, var(--tss-default-foreground-color));
+    --tss-jsonviewer-number: var(--tss-link-color);
+    --tss-jsonviewer-boolean: color-mix(in srgb, var(--tss-warning-background-color) 50%, var(--tss-default-foreground-color));
+}
+
+body.tss-theme-curiosity .tss-jsonviewer-row {
+    border-radius: 0;
+}
+
+body.tss-theme-curiosity .tss-jsonviewer-count {
+    font-family: var(--tss-monospace-font-family);
+}
