@@ -7,6 +7,9 @@
    and the message only becomes visible; set by hand it takes the line while it shows, like a text box's. */
 body {
     --tss-field-message-space: 22px;
+    /* A theme whose disabled fill is its page colour gives the edge instead. */
+    --tss-field-disabled-edge: var(--tss-disabled-background-color);
+    --tss-field-disabled-fill: var(--tss-disabled-background-color);
 }
 
 .tss-field {
@@ -28,6 +31,11 @@ body {
     cursor: default;
     /* In a check box the root is a label: a click on the message would switch it. */
     pointer-events: none;
+}
+
+/* A toggle's container is semibold, which its text undoes for itself. */
+.tss-toggle-container > .tss-field-message {
+    font-weight: var(--tss-font-weight-regular);
 }
 
 .tss-field.tss-has-validation > .tss-field-message {
@@ -83,6 +91,11 @@ body {
     box-shadow: inset 0 0 0 1px var(--tss-invalid-border-color) !important;
 }
 
+/* The text box of a file field is read-only, and a theme's read-only look would win over its invalid one. */
+.tss-fileselector .tss-invalid > .tss-textbox[readonly] {
+    border-color: var(--tss-invalid-border-color) !important;
+}
+
 .tss-gridpicker.tss-invalid .tss-gridpicker-row-title,
 .tss-gridpicker.tss-invalid .tss-gridpicker-column-title {
     color: var(--tss-invalid-border-color) !important;
@@ -119,8 +132,8 @@ body {
 .tss-squire.tss-disabled,
 .tss-cron-editor.tss-disabled,
 .tss-filedroparea.tss-disabled {
-    border-color: var(--tss-disabled-background-color) !important;
-    background: var(--tss-disabled-background-color) !important;
+    border-color: var(--tss-field-disabled-edge) !important;
+    background: var(--tss-field-disabled-fill) !important;
     color: var(--tss-disabled-foreground-color) !important;
     box-shadow: none !important;
     cursor: default;

@@ -145,6 +145,11 @@ body:not(.tss-custom-theme) .tss-slider:focus-visible::-moz-range-thumb {
     background-color: var(--tss-slider-disabled-color);
 }
 
+/* That token is the light one in the default dark mode too, where a disabled track came out as the brightest thing on the page. */
+body.tss-dark-mode:not(.tss-custom-theme) .tss-slider-container input.tss-disabled ~ .tss-slider-fake-background {
+    background-color: color-mix(in srgb, var(--tss-disabled-foreground-color) 35%, transparent);
+}
+
 
 .tss-slider {
     -webkit-appearance: none;

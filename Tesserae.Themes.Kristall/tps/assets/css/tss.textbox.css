@@ -79,3 +79,9 @@ body.tss-theme-kristall .tss-textblock table {
     box-shadow: var(--tss-kr-shadow-box);
     background: var(--tss-kr-box);
 }
+
+/* The other disabled inputs (tss.field.css): the disabled fill is hardly a tone off the page here, so the edge draws them. */
+body.tss-theme-kristall {
+    --tss-field-disabled-edge: var(--tss-kr-separator);
+    --tss-field-disabled-fill: var(--tss-kr-fill-4);
+}
