@@ -54,6 +54,7 @@ bar.AddFilterControl(add)
 
 ## Related
 
+- FacetPanel — the choices with counts beside the results, bound to this bar — `facet-panel.md`
 - SearchBox — `search-box.md`
 - OmniBox — filters typed into the search input itself — `omni-box.md`
 - Badge / Tag / Chip — `badge.md`

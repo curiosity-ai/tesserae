@@ -17,7 +17,7 @@ the browser skip a file it cannot play without fetching it. Bring factories into
 
 - `.Poster(url)` — an image shown before it plays.
 - `.Controls(bool = true)` — the native controls (`Controls(false)` leaves only the picture).
-- `.AutoPlay()` — browsers only allow it for a muted video: pair it with `.Muted()`. `.Loop()`, `.PlaysInline()` (stay in the page on a phone).
+- `.AutoPlay()` — browsers only allow it for a muted video: pair it with `.Muted()`. For someone who asked for reduced motion it does not start by itself, and the native controls are shown so they can start it. `.Loop()`, `.PlaysInline()` (stay in the page on a phone).
 - `.Preload(MediaPreload.None | Metadata | Auto)` — how much is fetched before play (default `Metadata`).
 - `.NoDownload()` — removes the controls' download item and blocks the context menu. It stops the casual save only: the page still fetches the file.
 - `.Track(url, label, language, isDefault = false)` — a WebVTT subtitles track.

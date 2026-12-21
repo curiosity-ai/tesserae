@@ -140,7 +140,7 @@
     font-size: var(--tss-font-size-small);
 }
 
-.tss-facet .tss-btn.tss-facet-more {
+body .tss-facetpanel .tss-facet .tss-btn.tss-facet-more {
     min-width: 0;
     height: var(--tss-facet-row-height);
     margin: 0;

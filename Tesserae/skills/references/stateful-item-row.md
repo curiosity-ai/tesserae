@@ -8,7 +8,8 @@ description: A full-width list row - a leading visual, a title with a subtitle u
 `StatefulItemRow` is the whole row that `ListItemText` is only the text of: a leading visual
 (an `Avatar`, an `Icon`, anything), a title with a quieter line under it, and whatever the
 row is acted on with at the far end. It fills its container's width, keeps the trailing
-content pinned right, and ellipsizes the text rather than pushing the controls off the edge.
+content pinned right, and ellipsizes the text rather than pushing the controls off the edge. Where the row is
+too narrow for both, the trailing content (and the menu button) goes to a second line under the text.
 
 A **tone** washes the row in one of the theme's colors. That is what lets a list show a
 change before it has been saved — added reads green, changed blue, on its way out red and

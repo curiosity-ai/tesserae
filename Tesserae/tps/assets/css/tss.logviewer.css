@@ -16,19 +16,19 @@
 
     --tss-ansi-0: var(--tss-default-foreground-color);
     --tss-ansi-1: var(--tss-colors-red-800);
-    --tss-ansi-2: var(--tss-colors-green-800);
+    --tss-ansi-2: var(--tss-colors-green-900);
     --tss-ansi-3: var(--tss-colors-yellow-900);
     --tss-ansi-4: var(--tss-colors-blue-700);
     --tss-ansi-5: var(--tss-colors-magenta-700);
-    --tss-ansi-6: var(--tss-colors-teal-700);
+    --tss-ansi-6: var(--tss-colors-teal-900);
     --tss-ansi-7: var(--tss-secondary-foreground-color);
     --tss-ansi-8: var(--tss-secondary-foreground-color);
     --tss-ansi-9: var(--tss-colors-red-700);
-    --tss-ansi-10: var(--tss-colors-green-700);
-    --tss-ansi-11: var(--tss-colors-yellow-700);
+    --tss-ansi-10: var(--tss-colors-green-800);
+    --tss-ansi-11: var(--tss-colors-yellow-800);
     --tss-ansi-12: var(--tss-colors-blue-700);
     --tss-ansi-13: var(--tss-colors-magenta-700);
-    --tss-ansi-14: var(--tss-colors-teal-700);
+    --tss-ansi-14: var(--tss-colors-teal-800);
     --tss-ansi-15: var(--tss-default-foreground-color);
 
     container-type: inline-size;

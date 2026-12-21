@@ -1,6 +1,6 @@
 ---
 name: masonry
-description: A Pinterest-style masonry layout that flows variable-height items into a fixed number of equal-width columns. Use when building a tile/card feed with uneven heights in a Tesserae (C#/Transpose) app.
+description: A Pinterest-style masonry layout that flows variable-height items into equal-width columns, a fixed number or as many as fit. Use when building a tile/card feed with uneven heights in a Tesserae (C#/Transpose) app.
 ---
 
 # Masonry
@@ -17,6 +17,7 @@ Bring factories into scope with `using static Tesserae.UI;`.
 ## Key configuration
 
 - `.W(px)` / `.Width(unitSize)` — give it a definite width (required for correct layout).
+- `.MinColumnWidth(UnitSize)` — fewer columns where the full number would make one narrower than this. `columns` is the most there will be. The tiles are laid out again when the width changes.
 - `.Add(IComponent)` — append a tile (triggers relayout). Give each tile a real height. A tile with `.WS()` or a width of 100% fills its column.
 - `.Remove(IComponent)` / `.Replace(new, old)` / `.Clear()` — mutate tiles.
 - `.Background` / `.Margin` / `.Padding` — CSS string properties.

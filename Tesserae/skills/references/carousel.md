@@ -19,7 +19,8 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - `.AddSlide(IComponent)` / `.AddSlides(params IComponent[])` — add slides.
 - `.PadSlides()` — add inner padding to each slide track cell.
 - `.SetIndex(int index, bool raiseEvent = true)` / `.Next()` / `.Previous()` — navigation.
-- Keyboard: arrow keys, Home and End on the arrows or the dots. Slides out of view are `inert`.
+- A finger or a trackpad swipes between slides; `.OnSlideChange` reports it like any other change.
+- Keyboard: arrow keys, Home and End on the arrows, the dots or the slide area. Slides out of view are `inert`.
 - `.CurrentIndex` — get/set the active slide.
 - `.SlideCount` — number of slides.
 - `.OnSlideChange(Action<Carousel>)` — fired on slide change.
