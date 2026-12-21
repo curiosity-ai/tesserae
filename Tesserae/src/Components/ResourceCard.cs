@@ -85,6 +85,24 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Registers a callback invoked when the card is clicked, or pressed with Enter or Space: a clickable card is a Tab
+        /// stop named by its title. The buttons in its footer keep their own keys.
+        /// </summary>
+        public override ResourceCard OnClick(ComponentEventHandler<ResourceCard, MouseEvent> onClick, bool clearPrevious = true)
+        {
+            InnerElement.classList.add("tss-resourcecard-clickable");
+            _card.EnsureAction();
+            NameAction();
+
+            return base.OnClick(onClick, clearPrevious);
+        }
+
+        private void NameAction()
+        {
+            if (!string.IsNullOrWhiteSpace(_titleContainer.textContent)) _card.NameActionAfter(_titleContainer);
+        }
+
+        /// <summary>
         /// Sets the icon of the component.
         /// </summary>
         public ResourceCard SetIcon(IComponent icon)
@@ -117,6 +135,7 @@ namespace Tesserae
             {
                 _titleContainer.style.display = "none";
             }
+            NameAction();
             return this;
         }
 
