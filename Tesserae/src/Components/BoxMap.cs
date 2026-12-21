@@ -1034,6 +1034,8 @@ namespace Tesserae
             return new Rect(-_cx / _k - w * margin, -_cy / _k - h * margin, w * (1 + 2 * margin), h * (1 + 2 * margin));
         }
 
+        private static bool Same(Rect a, Rect b) => Math.Abs(a.X - b.X) < 0.01 && Math.Abs(a.Y - b.Y) < 0.01 && Math.Abs(a.W - b.W) < 0.01 && Math.Abs(a.H - b.H) < 0.01;
+
         private static bool Intersects(Rect a, Rect b) => a.X < b.X + b.W && b.X < a.X + a.W && a.Y < b.Y + b.H && b.Y < a.Y + a.H;
 
         private static bool Covers(Rect outer, Rect inner) => inner.X >= outer.X && inner.Y >= outer.Y && inner.X + inner.W <= outer.X + outer.W && inner.Y + inner.H <= outer.Y + outer.H;
@@ -1156,36 +1158,49 @@ namespace Tesserae
 
         private sealed class Trunk
         {
-            public string          Box, A, B;
+            public string          Key, Box, A, B;
             public int             AB, BA;
             public double          W;
+            public bool            Quiet;  // shows only with a selection at one of its ends
+            public RouteSet        Routes; // see RoutesOf
             public HashSet<string> Labels = new HashSet<string>();
             public HashSet<string> Ends   = new HashSet<string>();
         }
 
         private sealed class Branch
         {
-            public string N, Box, Other, Trunk;
-            public double W;
+            public string   Key, N, Box, Other;
+            public Trunk    Trunk;
+            public double   W;
+            public RouteSet Routes;
+        }
+
+        // The lines inside one open box.
+        private sealed class Inside
+        {
+            public string       Box;
+            public double       Distance;
+            public List<Trunk>  Trunks   = new List<Trunk>();
+            public List<Branch> Branches = new List<Branch>();
         }
 
         // Every visible link becomes one trunk between the two children of its lowest common box, plus thin branches inside
         // the open boxes on either side, from the box it really starts at to the gateway.
-        private (Dictionary<string, Trunk> Trunks, List<Branch> Branches) _bundles;
-        private List<Pair>                                                 _bundlesFor;
+        private List<Inside> _bundles;
+        private List<Pair>   _bundlesFor;
 
         // Cached with the links they are made of.
-        private (Dictionary<string, Trunk> Trunks, List<Branch> Branches) Bundles()
+        private List<Inside> Bundles()
         {
             var pairs = VisibleLinks();
-            if (_bundles.Trunks is object && ReferenceEquals(_bundlesFor, pairs)) return _bundles;
+            if (_bundles is object && ReferenceEquals(_bundlesFor, pairs)) return _bundles;
 
             _bundles    = MakeBundles(pairs);
             _bundlesFor = pairs;
             return _bundles;
         }
 
-        private (Dictionary<string, Trunk> Trunks, List<Branch> Branches) MakeBundles(List<Pair> pairs)
+        private List<Inside> MakeBundles(List<Pair> pairs)
         {
             var trunks   = new Dictionary<string, Trunk>();
             var branches = new Dictionary<string, Branch>();
@@ -1202,7 +1217,7 @@ namespace Tesserae
                 var fwd = string.Compare(ca, cb, StringComparison.Ordinal) < 0;
                 var k   = fwd ? ca + "|" + cb : cb + "|" + ca;
 
-                if (!trunks.TryGetValue(k, out var t)) trunks[k] = t = new Trunk { Box = A[i - 1], A = fwd ? ca : cb, B = fwd ? cb : ca };
+                if (!trunks.TryGetValue(k, out var t)) trunks[k] = t = new Trunk { Key = k, Box = A[i - 1], A = fwd ? ca : cb, B = fwd ? cb : ca };
 
                 if (fwd) { t.AB += e.AB; t.BA += e.BA; }
                 else     { t.AB += e.BA; t.BA += e.AB; }
@@ -1216,12 +1231,31 @@ namespace Tesserae
                 {
                     if (n == box) continue;
                     var bk = n + "|" + box + "|" + other;
-                    if (!branches.TryGetValue(bk, out var br)) branches[bk] = br = new Branch { N = n, Box = box, Other = other, Trunk = k };
+                    if (!branches.TryGetValue(bk, out var br)) branches[bk] = br = new Branch { Key = bk, N = n, Box = box, Other = other, Trunk = t };
                     br.W += e.W;
                 }
             }
 
-            return (trunks, branches.Values.ToList());
+            var inside = new Dictionary<string, Inside>();
+
+            Func<string, Inside> of = box =>
+            {
+                if (!inside.TryGetValue(box, out var found)) inside[box] = found = new Inside { Box = box };
+                return found;
+            };
+
+            foreach (var t in trunks.Values) of(t.Box).Trunks.Add(t);
+            foreach (var br in branches.Values) of(br.Box).Branches.Add(br);
+
+            // Inside a box only its strong connections show, and utility hubs stay silent, until something is selected.
+            foreach (var b in inside.Values)
+            {
+                double most = 0;
+                foreach (var t in b.Trunks) most = Math.Max(most, t.W);
+                foreach (var t in b.Trunks) t.Quiet = IsQuiet(t.A) || IsQuiet(t.B) || (b.Box != _root.Id && t.W < most * 0.15);
+            }
+
+            return inside.Values.ToList();
         }
 
         private HashSet<string> HotSet()
@@ -1243,18 +1277,51 @@ namespace Tesserae
         // The lines inside one open box and what finds them a way.
         private sealed class RouteSet
         {
-            public BoxMapRouter                 Router;
+            public string                       Key;
+            public string                       Box;
+            public object                       Of;     // the routes of the layout it belongs to
+            public double                       X, Y;   // the box's corner
+            public string                       Shape;  // what its lines were found for; null once one of them was dropped
+            public List<double[]>               Boxes, Around;
             public Dictionary<string, int>      Index  = new Dictionary<string, int>();
             public Dictionary<string, double[]> Points = new Dictionary<string, double[]>();
             public Dictionary<string, string[]> Ends   = new Dictionary<string, string[]>();
+
+            private BoxMapRouter _router;
+            public  BoxMapRouter Router
+            {
+                get
+                {
+                    if (_router is null) _router = new BoxMapRouter(Boxes, Around);
+                    return _router;
+                }
+            }
         }
+
+        private const double ROUTE_NOW_MS  = 25; // of routing within one drawing
+        private const double ROUTE_TURN_MS = 25; // and in each turn after it
+        private const int    ROUTE_TURNS   = 10; // at most before what was found is drawn
 
         private Dictionary<string, RouteSet> _routes; // by the box, and by where in it the boxes an end sits in are open
         private List<Pair>                   _routesFor;
         private HashSet<string>              _routed;     // the boxes whose lines have been found
+        private HashSet<string>              _waiting = new HashSet<string>(); // the ones that are still to come
+        private List<Inside>                 _due     = new List<Inside>();    // and their lines, the nearest first
+        private double                       _routeTimer;
+        private Dictionary<string, RouteSet> _lastRoutes; // from the layout before, for the boxes that look the same in this one
         private Dictionary<string, RouteSet> _keptRoutes; // while a box is dragged: the lines that do not touch it
 
-        private static string BranchKey(Branch br) => br.N + "|" + br.Box + "|" + br.Other;
+        private RouteSet RoutesOf(Trunk t)
+        {
+            if (t.Routes is null || !ReferenceEquals(t.Routes.Of, _routes)) t.Routes = Routes(t.Box, t.Box, t.Box);
+            return t.Routes;
+        }
+
+        private RouteSet RoutesOf(Branch br)
+        {
+            if (br.Routes is null || !ReferenceEquals(br.Routes.Of, _routes)) br.Routes = Routes(br.Box, _byId[br.N].Parent.Id, br.Box);
+            return br.Routes;
+        }
 
         // The boxes to go around are the ones inside `box`. One that holds an end is open, so it is what is inside it that counts.
         private RouteSet Routes(string box, string insideA, string insideB)
@@ -1262,7 +1329,7 @@ namespace Tesserae
             var key = box + "|" + (insideA == box ? "" : insideA) + "|" + (insideB == box ? "" : insideB);
             if (_routes.TryGetValue(key, out var found)) return found;
 
-            var set    = new RouteSet();
+            var set    = new RouteSet { Key = key, Box = box, Of = _routes };
             var boxes  = new List<double[]>();
             var sits   = new List<double[]>();
             var around = new HashSet<string>(_chains[insideA]);
@@ -1288,9 +1355,12 @@ namespace Tesserae
             {
                 set.Points = kept.Points;
                 set.Ends   = kept.Ends;
+                set.Shape  = kept.Shape;
             }
 
-            set.Router = new BoxMapRouter(boxes, sits);
+            if (box != _root.Id && _pos.TryGetValue(box, out var at)) { set.X = at.X; set.Y = at.Y; }
+            set.Boxes  = boxes;
+            set.Around = sits;
             _routes[key] = set;
             return set;
         }
@@ -1300,7 +1370,7 @@ namespace Tesserae
 
         private BoxMapRouter.Line TrunkLine(RouteSet set, Trunk t) => new BoxMapRouter.Line
         {
-            Key = t.A + "|" + t.B,
+            Key = t.Key,
             A   = RouteEnd(set, t.A, End(t.A, t.B), IsOpen(t.A)),
             B   = RouteEnd(set, t.B, End(t.B, t.A), IsOpen(t.B)),
         };
@@ -1312,32 +1382,79 @@ namespace Tesserae
 
             return new BoxMapRouter.Line
             {
-                Key = BranchKey(br),
+                Key = br.Key,
                 A   = RouteEnd(set, br.N, s, false),
                 B   = RouteEnd(set, br.Box, new[] { pe[0], pe[1], -pe[2], -pe[3] }, true),
             };
         }
 
-        // Finds every line that shows without a selection in one go, so that they keep clear of each other and stay where they
-        // are when something is selected. A line only a selection brings up is found on its own when it is drawn.
-        // An open box is left until its lines are on screen and big enough to
-        // be drawn: with everything open in a large map there are thousands.
-        private void RouteLines(Dictionary<string, Trunk> quiet, List<Branch> branches)
+        // Finds every line of an open box that shows without a selection in one go, so that they keep clear of each other and
+        // stay where they are when something is selected. A line only a selection brings up is found on its own when it is
+        // drawn. An open box waits until its lines are on screen and big enough to be drawn, and with many of them only as many
+        // are done at once as fit in ROUTE_NOW_MS, the nearest first; the rest follow in short turns. A line that is not found
+        // yet is not drawn, rather than drawn somewhere it would then jump from.
+        private void RouteLines(List<Inside> inside)
         {
             if (_routes is null || !ReferenceEquals(_routesFor, _pairs))
             {
-                _routes    = new Dictionary<string, RouteSet>();
-                _routesFor = _pairs;
-                _routed    = new HashSet<string>();
+                _lastRoutes = _routes ?? _lastRoutes;
+                _routes     = new Dictionary<string, RouteSet>();
+                _routesFor  = _pairs;
+                _routed     = new HashSet<string>();
             }
 
-            var due = new HashSet<string>();
-            foreach (var t in quiet.Values) if (!_routed.Contains(t.Box) && Shows(t)) due.Add(t.Box);
-            foreach (var br in branches) if (!_routed.Contains(br.Box) && Shows(br)) due.Add(br.Box);
+            var queue = inside.Where(b => !_routed.Contains(b.Box) && InWindow(b.Box) && (b.Trunks.Any(t => !t.Quiet && Shows(t)) || b.Branches.Any(br => !br.Trunk.Quiet && Shows(br)))).ToList();
+            foreach (var b in queue) b.Distance = _moving is object && Contains(b.Box, _moving) ? -1 : Distance(b.Box);
+            queue.Sort((a, b) => a.Distance.CompareTo(b.Distance));
 
-            if (due.Count == 0) return;
-            foreach (var box in due) _routed.Add(box);
+            // What looks as it did before the layout changed keeps its lines at once, so dropping a box does not blink the rest.
+            _due = _lastRoutes is null ? queue : queue.Where(b => !RouteBox(b, onlyKnown: true)).ToList();
+            RouteFor(_lazy ? ROUTE_NOW_MS : double.MaxValue);
 
+            _waiting = new HashSet<string>();
+            foreach (var d in _due) _waiting.Add(d.Box);
+            if (_due.Count == 0) _lastRoutes = null;
+
+            if (_due.Count > 0 && _routeTimer == 0) NextRoutes(0);
+        }
+
+        // Routes box after box until the time is up: always one, however long it takes.
+        private void RouteFor(double ms)
+        {
+            var until = window.performance.now() + ms;
+            var done  = 0;
+
+            while (done < _due.Count && (done == 0 || window.performance.now() < until)) RouteBox(_due[done++], onlyKnown: false);
+
+            _due = _due.Skip(done).ToList();
+        }
+
+        // Drawing costs about as much as a turn of routing, so what was found is drawn when all of it is there, and now and
+        // then on the way.
+        private void NextRoutes(int turn)
+        {
+            var routes = _routes;
+
+            _routeTimer = window.setTimeout(_ =>
+            {
+                _routeTimer = 0;
+                if (!_mounted || _raw is null || _due.Count == 0) return;
+
+                // Laid out again in the meantime, and not drawn yet: the drawing starts over.
+                if (!ReferenceEquals(routes, _routes)) { NextRoutes(0); return; }
+                if (!ReferenceEquals(_routesFor, _pairs) || !ReferenceEquals(_pairsFor, _pos)) return;
+
+                RouteFor(ROUTE_TURN_MS);
+                if (_due.Count == 0) _lastRoutes = null;
+
+                if (_due.Count > 0 && turn < ROUTE_TURNS) NextRoutes(turn + 1);
+                else RenderEdges();
+            }, 0);
+        }
+
+        // False when only known lines will do and some of the box's are not.
+        private bool RouteBox(Inside due, bool onlyKnown)
+        {
             var groups = new Dictionary<RouteSet, List<BoxMapRouter.Line>>();
 
             Action<RouteSet, BoxMapRouter.Line, string[]> add = (set, line, ends) =>
@@ -1348,26 +1465,88 @@ namespace Tesserae
                 list.Add(line);
             };
 
-            foreach (var t in quiet.Values)
+            foreach (var t in due.Trunks)
             {
-                if (!due.Contains(t.Box)) continue;
-                var set = Routes(t.Box, t.Box, t.Box);
+                if (t.Quiet) continue;
+                var set = RoutesOf(t);
                 add(set, TrunkLine(set, t), new[] { t.A, t.B });
             }
 
-            foreach (var br in branches)
+            foreach (var br in due.Branches)
             {
-                if (!due.Contains(br.Box) || !quiet.ContainsKey(br.Trunk)) continue;
-                var set = Routes(br.Box, _byId[br.N].Parent.Id, br.Box);
+                if (br.Trunk.Quiet) continue;
+                var set = RoutesOf(br);
                 add(set, BranchLine(set, br), new[] { br.N, br.Box, br.Other });
             }
 
             foreach (var kv in groups)
             {
-                kv.Key.Router.RouteAll(kv.Value);
-                foreach (var line in kv.Value) kv.Key.Points[line.Key] = line.Points;
+                if (kv.Key.Points.Count == 0 && kv.Key.Shape is null) kv.Key.Shape = Shape(kv.Key, kv.Value);
+                if (onlyKnown && !Known(kv.Key, out _)) return false;
             }
+
+            _routed.Add(due.Box);
+
+            foreach (var kv in groups)
+            {
+                var set = kv.Key;
+
+                if (Known(set, out var last))
+                {
+                    foreach (var line in kv.Value) set.Points[line.Key] = Moved(last.Points[line.Key], set.X - last.X, set.Y - last.Y);
+                    continue;
+                }
+
+                set.Router.RouteAll(kv.Value);
+                foreach (var line in kv.Value) set.Points[line.Key] = line.Points;
+            }
+
+            return true;
         }
+
+        private bool Known(RouteSet set, out RouteSet last)
+        {
+            last = null;
+            return set.Points.Count == 0 && set.Shape is object && _lastRoutes is object && _lastRoutes.TryGetValue(set.Key, out last) && last.Shape == set.Shape;
+        }
+
+        // What the lines of a box depend on, measured from its corner: with the same shape they are the same lines.
+        private static string Shape(RouteSet set, List<BoxMapRouter.Line> lines)
+        {
+            var sb = new StringBuilder();
+            foreach (var b in set.Boxes) sb.Append(F(b[0] - set.X)).Append(",").Append(F(b[1] - set.Y)).Append(",").Append(F(b[2])).Append(",").Append(F(b[3])).Append(";");
+
+            foreach (var line in lines)
+            {
+                sb.Append(line.Key);
+                foreach (var end in new[] { line.A, line.B }) sb.Append(" ").Append(end.Box).Append(",").Append(F(end.X - set.X)).Append(",").Append(F(end.Y - set.Y)).Append(",").Append(end.DX).Append(",").Append(end.DY);
+                sb.Append(";");
+            }
+
+            return sb.ToString();
+        }
+
+        private static double[] Moved(double[] points, double dx, double dy)
+        {
+            if (points is null) return null;
+            var moved = new double[points.Length];
+            for (int i = 0; i < points.Length; i++) moved[i] = points[i] + (i % 2 == 0 ? dx : dy);
+            return moved;
+        }
+
+        // From the middle of the viewport to the box; the map itself comes first.
+        private double Distance(string box)
+        {
+            if (_shown is null || box == _root.Id || !_pos.TryGetValue(box, out var r)) return 0;
+            var x  = _shown.X + _shown.W / 2;
+            var y  = _shown.Y + _shown.H / 2;
+            var dx = Math.Max(0, Math.Max(r.X - x, x - r.X - r.W));
+            var dy = Math.Max(0, Math.Max(r.Y - y, y - r.Y - r.H));
+            return Math.Sqrt(dx * dx + dy * dy);
+        }
+
+        // Whether a line is still to be found. One kept from before is not.
+        private bool Waits(RouteSet set, string box, string key) => _waiting.Contains(box) && !set.Points.ContainsKey(key);
 
         private bool Shows(Trunk t) => BigEnough(_pos[t.A]) && BigEnough(_pos[t.B]) && InWindow(t.Box);
 
@@ -1376,24 +1555,41 @@ namespace Tesserae
         private bool InWindow(string box) => !_lazy || _window is null || box == _root.Id || !_pos.TryGetValue(box, out var r) || Intersects(r, _window);
 
         // While a box is dragged only its own lines are found again; the rest hold still until it is dropped.
-        private void RerouteMoved()
+        private void RerouteMoved() => CarryRoutes(new HashSet<string>(_movingIds), keepLoose: true);
+
+        // Takes over what was found for every open box in which nothing changed. With keepLoose, the lines of the others that
+        // do not end at a changed box are kept too, though they no longer keep clear of everything.
+        private void CarryRoutes(HashSet<string> changed, bool keepLoose)
         {
             if (_routes is null) return;
 
-            var moved = new HashSet<string>(_movingIds);
+            _lastRoutes = _routes;
+            _keptRoutes = keepLoose ? new Dictionary<string, RouteSet>() : null;
+            _routes     = new Dictionary<string, RouteSet>();
 
-            foreach (var set in _routes.Values)
+            foreach (var kv in _lastRoutes)
             {
-                foreach (var key in set.Points.Keys.ToList())
-                {
-                    if (!set.Ends[key].Any(id => moved.Contains(id))) continue;
-                    set.Points.Remove(key);
-                    set.Ends.Remove(key);
-                }
-            }
+                var set = kv.Value;
 
-            _keptRoutes = _routes;
-            _routes     = null;
+                if (changed.Contains(set.Box)) { _routed.Remove(set.Box); continue; } // its lines move with it
+
+                var ended = set.Ends.Keys.Where(key => set.Ends[key].Any(id => changed.Contains(id))).ToList();
+                var same  = ended.Count == 0 && !set.Index.Keys.Any(id => changed.Contains(id));
+
+                if (same && (keepLoose || set.Shape is object))
+                {
+                    set.Of          = _routes;
+                    _routes[kv.Key] = set;
+                    continue;
+                }
+
+                _routed.Remove(set.Box);
+                if (!keepLoose) continue;
+
+                _keptRoutes[kv.Key] = set;
+                foreach (var key in ended) { set.Points.Remove(key); set.Ends.Remove(key); }
+                set.Shape = null;
+            }
         }
 
         private static double[] PointsOf(RouteSet set, string key, string[] ends, Func<BoxMapRouter.Line> make)
@@ -1474,26 +1670,13 @@ namespace Tesserae
             _svg.As<HTMLElement>().style.overflow = ReferenceEquals(frame, _window) ? "hidden" : "visible";
 
             var hot = _sel is object;
-            var (allTrunks, branches) = Bundles();
 
             Func<Trunk, bool> hotTrunk = t => hot && (t.A == _sel || t.B == _sel || t.Ends.Contains(_sel));
 
-            // Quiet: inside a box only its strong connections show, and utility hubs stay silent, until something is selected.
-            var maxW = new Dictionary<string, double>();
-            foreach (var t in allTrunks.Values) maxW[t.Box] = Math.Max(maxW.TryGetValue(t.Box, out var m) ? m : 0, t.W);
+            var bundles = Bundles();
+            RouteLines(bundles);
 
-            var trunks = new Dictionary<string, Trunk>();
-            var always = new Dictionary<string, Trunk>();
-
-            foreach (var kv in allTrunks)
-            {
-                var t     = kv.Value;
-                var shown = !IsQuiet(t.A) && !IsQuiet(t.B) && !(t.Box != _root.Id && t.W < maxW[t.Box] * 0.15);
-                if (shown) always[kv.Key] = t;
-                if (shown || hotTrunk(t)) trunks[kv.Key] = t;
-            }
-
-            RouteLines(always, branches);
+            var drawn = bundles.Where(b => InWindow(b.Box)).ToList();
 
             var paths  = new StringBuilder();
             var dots   = new StringBuilder();
@@ -1501,18 +1684,20 @@ namespace Tesserae
             var arrow  = _markerPrefix + "-a";
             var accent = _markerPrefix + "-n";
 
-            foreach (var br in branches)
+            foreach (var br in drawn.SelectMany(b => b.Branches))
             {
-                if (!trunks.TryGetValue(br.Trunk, out var trunk)) continue;
+                if (br.Trunk.Quiet && !hotTrunk(br.Trunk)) continue;
                 if (!Shows(br)) continue;
+
+                var set = RoutesOf(br);
+                if (Waits(set, br.Box, br.Key)) continue;
 
                 var pe = End(br.Box, br.Other);
                 var P  = new Rect(pe[0] - 1, pe[1] - 1, 2, 2);
                 var s  = Side(_pos[br.N], P);
                 var to = new[] { pe[0], pe[1], -pe[2], -pe[3] };
 
-                var set   = Routes(br.Box, _byId[br.N].Parent.Id, br.Box);
-                var route = PointsOf(set, BranchKey(br), new[] { br.N, br.Box, br.Other }, () => BranchLine(set, br));
+                var route = PointsOf(set, br.Key, new[] { br.N, br.Box, br.Other }, () => BranchLine(set, br));
                 if (!OnScreen(route, s, to)) continue;
 
                 var c     = Path(route, s, to);
@@ -1524,15 +1709,18 @@ namespace Tesserae
 
             var bare = Bare;
 
-            foreach (var t in trunks.Values)
+            foreach (var t in drawn.SelectMany(b => b.Trunks))
             {
+                if (t.Quiet && !hotTrunk(t)) continue;
                 if (!Shows(t)) continue;
+
+                var set = RoutesOf(t);
+                if (Waits(set, t.Box, t.Key)) continue;
 
                 var a = End(t.A, t.B);
                 var b = End(t.B, t.A);
 
-                var set   = Routes(t.Box, t.Box, t.Box);
-                var route = PointsOf(set, t.A + "|" + t.B, new[] { t.A, t.B }, () => TrunkLine(set, t));
+                var route = PointsOf(set, t.Key, new[] { t.A, t.B }, () => TrunkLine(set, t));
                 if (!OnScreen(route, a, b)) continue;
 
                 var c     = Path(route, a, b);
@@ -2138,8 +2326,13 @@ namespace Tesserae
                 var par = _pos[_byId[_moving].Parent.Id];
                 _placed[_moving] = new Point(Math.Round(r.X - par.X), Math.Round(r.Y - par.Y));
                 SavePlaced();
-                _pos        = Place();
-                _keptRoutes = null;
+
+                var before = _pos;
+                _pos = Place();
+
+                CarryRoutes(new HashSet<string>(_pos.Keys.Where(id => !before.TryGetValue(id, out var was) || !Same(was, _pos[id]))), keepLoose: false);
+                _routesFor = VisibleLinks();
+
                 RenderNodes();
                 RenderEdges();
             }
