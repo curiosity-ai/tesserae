@@ -46,7 +46,7 @@ namespace Tesserae
 
             _root.setAttribute("role",       "button");
             _root.setAttribute("tabindex",   "0");
-            _root.setAttribute("aria-label", Label);
+            _root.setAttribute("aria-label", string.IsNullOrEmpty(Description) ? Label : Label + ", " + Description);
 
             _root.addEventListener("click", e =>
             {

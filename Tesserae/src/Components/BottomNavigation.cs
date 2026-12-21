@@ -243,15 +243,16 @@ namespace Tesserae
             _badge.setAttribute("aria-hidden", "true");
             _label = Span(Att("tss-bottomnav-label", text: _text));
 
+            // Under the icon on screen, before it in the DOM: the name reads "Inbox, 3" and so does the item
             var glyph = Span(Att("tss-bottomnav-glyph"), _icon, _badge);
 
             if (_isLink)
             {
-                _root = A(Att("tss-bottomnav-item tss-link-no-underline", href: href), glyph, _label);
+                _root = A(Att("tss-bottomnav-item tss-link-no-underline", href: href), _label, glyph);
             }
             else
             {
-                _root = Button(Att("tss-bottomnav-item", type: "button"), glyph, _label);
+                _root = Button(Att("tss-bottomnav-item", type: "button"), _label, glyph);
             }
 
             _root.setAttribute("data-id", id);
