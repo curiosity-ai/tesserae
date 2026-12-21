@@ -480,7 +480,7 @@ namespace Tesserae
         private Stack       _closedChildren;
         private Sortable    _openSortable;
         private bool        _lastAskedOpen;
-        private string      _arrowTooltip;
+        private TextBlock   _arrowTooltip;
 
         private IComponent RenderOpenForm()
         {
@@ -617,12 +617,18 @@ namespace Tesserae
             _openNav?.UpdateClassIf(!isCollapsed, "tss-sidebar-nav-open");
             _closedNav?.UpdateClassIf(!isCollapsed, "tss-sidebar-nav-open");
 
+            //One tooltip, set once: a toggle changes its text in place. Setting a new one per toggle built a new
+            //TextBlock and a new hover handler each time. The arrow's name is the aria-label above.
             var tooltip = isCollapsed ? "Expand".t() : "Collapse".t();
 
-            if (tooltip != _arrowTooltip)
+            if (_arrowTooltip is null)
             {
-                _arrowTooltip = tooltip;
-                _arrow.Tooltip(tooltip, placement: TooltipPlacement.Top);
+                _arrowTooltip = TextBlock(tooltip);
+                _arrow.Tooltip(_arrowTooltip, placement: TooltipPlacement.Top);
+            }
+            else if (_arrowTooltip.Render().textContent != tooltip)
+            {
+                _arrowTooltip.Text = tooltip;
             }
         }
 
