@@ -423,7 +423,7 @@ namespace Tesserae
             }
 
             /// <summary>
-            /// Runs <paramref name="onSelect"/> when this option becomes the selected one. The same as <see cref="OnSelected"/>.
+            /// Runs <paramref name="onSelect"/> when the user selects this option. The same as <see cref="OnSelected"/>.
             /// </summary>
             public Choice OnSelect(ComponentEventHandler<Choice> onSelect) => OnSelected(onSelect);
 

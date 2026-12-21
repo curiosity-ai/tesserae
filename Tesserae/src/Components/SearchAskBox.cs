@@ -326,6 +326,27 @@ namespace Tesserae
             }
         }
 
+        /// <summary>Gets or sets the text shown while the box is empty, which also names the field unless it was given a name of its own.</summary>
+        public string Placeholder
+        {
+            get => InnerElement.placeholder;
+            set
+            {
+                var text = value ?? string.Empty;
+                var name = InnerElement.getAttribute("aria-label");
+
+                if (string.IsNullOrEmpty(name) || name == InnerElement.placeholder) InnerElement.setAttribute("aria-label", text);
+                InnerElement.placeholder = text;
+            }
+        }
+
+        /// <summary>Sets the text shown while the box is empty (see <see cref="Placeholder"/>).</summary>
+        public SearchAskBox SetPlaceholder(string placeholder)
+        {
+            Placeholder = placeholder;
+            return this;
+        }
+
         /// <summary>Puts <paramref name="text"/> in the box, without searching or asking.</summary>
         public SearchAskBox SetText(string text)
         {
