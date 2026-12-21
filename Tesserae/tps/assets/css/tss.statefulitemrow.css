@@ -31,6 +31,11 @@
     --tss-statefulitemrow-surface: color-mix(in srgb, var(--tss-statefulitemrow-accent) 10%, var(--tss-default-background-color));
 }
 
+/* On a wash the secondary color falls under 4.5:1, so the quiet texts step toward the main one. */
+:is(.tss-statefulitemrow-primary, .tss-statefulitemrow-success, .tss-statefulitemrow-warning, .tss-statefulitemrow-danger) {
+    --tss-statefulitemrow-quiet: color-mix(in srgb, var(--tss-secondary-foreground-color) 70%, var(--tss-default-foreground-color));
+}
+
 /* Muted is not a color, it is a row that is still worth showing and cannot be acted on. */
 .tss-statefulitemrow-muted {
     opacity: 0.45;
@@ -47,6 +52,12 @@
 
 .tss-statefulitemrow-interactive:hover {
     background: color-mix(in srgb, var(--tss-primary-background-color) 8%, var(--tss-statefulitemrow-surface));
+}
+
+/* Drawn inside the row: rows sit flush under each other, and a ring outside would be cut by the next one. */
+.tss-statefulitemrow-interactive:focus-visible {
+    outline: 2px solid var(--tss-primary-background-color);
+    outline-offset: -2px;
 }
 
 /* Leading ---------------------------------------------------------------------------------------- */
@@ -89,7 +100,7 @@
 .tss-statefulitemrow-subtitle {
     font-size: var(--tss-font-size-xsmall);
     font-weight: var(--tss-font-weight-regular);
-    color: var(--tss-secondary-foreground-color);
+    color: var(--tss-statefulitemrow-quiet, var(--tss-secondary-foreground-color));
 }
 
 .tss-statefulitemrow-title-text,
@@ -115,7 +126,7 @@
 /* The subtitle is what still identifies a row on its way out, so only the title is struck. */
 .tss-statefulitemrow-struck .tss-statefulitemrow-title {
     text-decoration: line-through;
-    color: var(--tss-secondary-foreground-color);
+    color: var(--tss-statefulitemrow-quiet, var(--tss-secondary-foreground-color));
 }
 
 /* Trailing --------------------------------------------------------------------------------------- */

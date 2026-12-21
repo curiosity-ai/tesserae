@@ -12,6 +12,9 @@
    below its rows instead. */
 .tss-detailslist-container {
     width: 100%;
+    /* Beside something else in a row the list gives way and scrolls sideways, rather than holding its columns'
+       full width and running out of its container. */
+    min-width: 0;
     height: 100%;
     display: flex;
     flex-direction: column;
@@ -66,6 +69,23 @@
     padding-left: 5px;
 }
 
+/* Every sortable header holds its arrow's place, so sorting moves nothing: solid on the sorted column, faint on
+   another one while it is pointed at or focused, and always faint where nothing hovers. */
+.tss-detailslist-column-header[aria-sort="none"] > .tss-detailslist-column-header-sorting-icon {
+    opacity: 0;
+}
+
+.tss-detailslist-column-header[aria-sort="none"]:hover > .tss-detailslist-column-header-sorting-icon,
+.tss-detailslist-column-header[aria-sort="none"]:focus-visible > .tss-detailslist-column-header-sorting-icon {
+    opacity: .5;
+}
+
+@media (hover: none) {
+    .tss-detailslist-column-header[aria-sort="none"] > .tss-detailslist-column-header-sorting-icon {
+        opacity: .35;
+    }
+}
+
 /* The interactive column headers and the rows are reached from the keyboard (the rows one at a time, as a
    roving Tab stop). Drawn inside the box: the list clips at its edges and the rows sit edge to edge. */
 .tss-detailslist-column-header-interactive:focus-visible,
@@ -78,6 +98,13 @@
     padding: var(--tss-detailslist-default-padding);
     position: relative;
     float: left;
+}
+
+/* A cell holding nothing but an icon has no text to cut short: in a 32px icon column the glyph is a pixel wider
+   than what the padding leaves, which drew an ellipsis after every icon. */
+.tss-detailslist-list-item.tss-text-ellipsis:has(> .tss-icon:only-child) {
+    overflow: visible;
+    text-overflow: clip;
 }
 
 

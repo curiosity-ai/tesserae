@@ -45,7 +45,7 @@ namespace Tesserae.Tests.Samples
                     ItemsList(obsList, 50.percent(), 50.percent()).Height(300.px()).MB(32),
                     SampleSubTitle("Empty State"),
                     ItemsList(new IComponent[0])
-                       .WithEmptyMessage(() => BackgroundArea(Card(TextBlock("No items to show").Padding(16.px()))).WS().HS().MinHeight(100.px()))
+                       .WithEmptyMessage(() => SampleEmpty("No items to show"))
                        .Height(150.px())
                 )).SetTitle("Usage")))
                .SeeAlso(typeof(SearchableListSample), typeof(SearchableGroupedListSample), typeof(VirtualizedListSample), typeof(DetailsListSample), typeof(ListItemTextSample));

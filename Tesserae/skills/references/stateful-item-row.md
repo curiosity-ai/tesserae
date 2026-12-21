@@ -55,9 +55,9 @@ then starts at its text. Bring factories into scope with `using static Tesserae.
 - `.Struck(bool = true)` — strikes the **title** through, for a row naming something on its way
   out. The subtitle is left alone: it is what still identifies the row while it is going.
 - `.Compact(bool = true)` — tighter row, for a dense list.
-- `.Interactive(bool = true)` — hover wash and pointer cursor. It only changes how the row
-  looks; wire the click with `.OnClick(...)`.
-- `.OnClick(Action)` / `.OnClick((row, ev) => ...)` — the row itself is clickable.
+- `.OnClick(Action)` / `.OnClick((row, ev) => ...)` — the row itself is clickable: it takes the
+  hover wash, is a Tab stop, and Enter or Space does what a click does.
+- `.Interactive(bool = true)` — the hover wash and pointer cursor alone. `OnClick` turns it on.
 
 ## Example
 
@@ -83,7 +83,6 @@ var access = VStack().WS().Children(
        .SetTitle("Sales — DACH")
        .SetSubtitle("24 members")
        .Compact()
-       .Interactive()
        .OnClick(() => OpenTeam()));
 ```
 

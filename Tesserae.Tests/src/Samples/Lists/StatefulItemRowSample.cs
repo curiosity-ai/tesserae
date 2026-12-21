@@ -23,7 +23,7 @@ namespace Tesserae.Tests.Samples
                         StatefulItemRow(Avatar(initials: "DK").Size(AvatarSize.Medium))
                            .SetTitle("Dana Kaur")
                            .SetSubtitle("dana.kaur@curiosity.ai")
-                           .Trailing(Button("Can view").NoBorder().NoBackground(), Button().SetIcon(UIcons.Cross).NoBorder().NoBackground()),
+                           .Trailing(Button("Can view").NoBorder().NoBackground(), Button().SetIcon(UIcons.Cross).NoBorder().NoBackground().Tooltip("Remove")),
 
                         SampleSubTitle("Tones"),
                         VStack().WS().Children(
@@ -57,7 +57,6 @@ namespace Tesserae.Tests.Samples
                                .SetTitle("Sales — DACH")
                                .SetSubtitle("24 members")
                                .Compact()
-                               .Interactive()
                                .OnClick(() => Toast().Information("Sales — DACH")),
 
                             StatefulItemRow()

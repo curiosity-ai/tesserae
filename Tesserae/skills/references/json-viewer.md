@@ -30,7 +30,7 @@ Bring the factory into scope with `using static Tesserae.UI;`.
 
 ## Behaviour
 
-- **Keyboard** (WAI-ARIA tree, one tab stop): Up/Down move between visible rows, Right opens or steps into a container, Left closes it or steps out to its parent, Enter/Space toggle, Home/End go to the first/last row.
+- **Keyboard** (WAI-ARIA tree, one tab stop): Up/Down move between visible rows, Right opens or steps into a container, Left closes it or steps out to its parent, Enter/Space toggle a container or a shortened string, Home/End go to the first/last row, Ctrl/Cmd+C copies the row's value (when `Copyable`). A "Show more" button is a stop like a row.
 - **Paths**: a key's tooltip is its path from the root, `$.lines[1].sku`; keys that are not identifiers are written `$["a key"]`.
 - **Numbers** are JavaScript numbers, so an integer past 2^53 shows rounded — the same as `JSON.parse` gives you.
 

@@ -33,7 +33,7 @@ namespace Tesserae.Tests.Samples
                         SampleSubTitle("Standard File List"),
                         TextBlock("A list with textual rows, supporting sorting and custom column widths."),
                         DetailsList<DetailsListSampleFileItem>(
-                                IconColumn(Icon(UIcons.File), width: 32.px()),
+                                IconColumn(Icon(UIcons.File), width: 32.px(), title: "Type"),
                                 DetailsListColumn(title: "File Name", width: 350.px(), enableColumnSorting: true, sortingKey: "FileName", isRowHeader: true),
                                 DetailsListColumn(title: "Date Modified", width: 170.px(), enableColumnSorting: true, sortingKey: "DateModified"),
                                 DetailsListColumn(title: "Modified By", width: 150.px(), enableColumnSorting: true, sortingKey: "ModifiedBy"),
@@ -45,7 +45,7 @@ namespace Tesserae.Tests.Samples
                         SampleSubTitle("Responsive Widths"),
                         TextBlock("Using percentage-based widths with max-width constraints."),
                         DetailsList<DetailsListSampleFileItem>(
-                                IconColumn(Icon(UIcons.File), width: 64.px()),
+                                IconColumn(Icon(UIcons.File), width: 64.px(), title: "Type"),
                                 DetailsListColumn(title: "File Name", width: 40.percent(), enableColumnSorting: true, sortingKey: "FileName", isRowHeader: true),
                                 DetailsListColumn(title: "Date Modified", width: 30.percent(), maxWidth: 150.px(), enableColumnSorting: true, sortingKey: "DateModified"),
                                 DetailsListColumn(title: "Modified By", width: 30.percent(), maxWidth: 150.px(), enableColumnSorting: true, sortingKey: "ModifiedBy"),
@@ -57,7 +57,7 @@ namespace Tesserae.Tests.Samples
                         SampleSubTitle("Interactive Components in Rows"),
                         TextBlock("DetailsList can host any Tesserae component within its cells."),
                         DetailsList<DetailsListSampleItemWithComponents>(
-                                IconColumn(Icon(UIcons.AppleWhole), width: 32.px()),
+                                IconColumn(Icon(UIcons.AppleWhole), width: 32.px(), title: "Type"),
                                 DetailsListColumn(title: "Status", width: 120.px()),
                                 DetailsListColumn(title: "Name", width: 250.px(), isRowHeader: true),
                                 DetailsListColumn(title: "Action", width: 150.px()),
@@ -70,7 +70,7 @@ namespace Tesserae.Tests.Samples
                         TextBlock("MaxHeight caps the list; below the cap it is as tall as its rows."),
                         HStack().WS().Gap(16.px()).AlignItems(ItemAlign.Start).Children(
                             DetailsList<DetailsListSampleFileItem>(
-                                    IconColumn(Icon(UIcons.File), width: 32.px()),
+                                    IconColumn(Icon(UIcons.File), width: 32.px(), title: "Type"),
                                     DetailsListColumn(title: "File Name", width: 180.px(), isRowHeader: true),
                                     DetailsListColumn(title: "Date Modified", width: 120.px()),
                                     DetailsListColumn(title: "Modified By", width: 100.px()),
@@ -79,7 +79,7 @@ namespace Tesserae.Tests.Samples
                                .WithListItems(GetDetailsListItems(1, 3))
                                .Grow(),
                             DetailsList<DetailsListSampleFileItem>(
-                                    IconColumn(Icon(UIcons.File), width: 32.px()),
+                                    IconColumn(Icon(UIcons.File), width: 32.px(), title: "Type"),
                                     DetailsListColumn(title: "File Name", width: 180.px(), isRowHeader: true),
                                     DetailsListColumn(title: "Date Modified", width: 120.px()),
                                     DetailsListColumn(title: "Modified By", width: 100.px()),
@@ -93,7 +93,7 @@ namespace Tesserae.Tests.Samples
                             VStack().WS().Children(
                                 TextBlock("Infinite scrolling").SemiBold(),
                                 DetailsList<DetailsListSampleFileItem>(
-                                        IconColumn(Icon(UIcons.File), width: 64.px()),
+                                        IconColumn(Icon(UIcons.File), width: 64.px(), title: "Type"),
                                         DetailsListColumn(title: "File Name", width: 40.percent(), enableColumnSorting: true, sortingKey: "FileName", isRowHeader: true),
                                         DetailsListColumn(title: "Date Modified", width: 30.percent(), maxWidth: 150.px(), enableColumnSorting: true, sortingKey: "DateModified"),
                                         DetailsListColumn(title: "Modified By", width: 30.percent(), maxWidth: 150.px(), enableColumnSorting: true, sortingKey: "ModifiedBy"),
@@ -110,12 +110,12 @@ namespace Tesserae.Tests.Samples
                             VStack().WS().Children(
                                 TextBlock("Empty State").SemiBold(),
                                 DetailsList<DetailsListSampleFileItem>(
-                                        IconColumn(Icon(UIcons.File), width: 64.px()),
+                                        IconColumn(Icon(UIcons.File), width: 64.px(), title: "Type"),
                                         DetailsListColumn(title: "File Name", width: 40.percent(), enableColumnSorting: true, sortingKey: "FileName", isRowHeader: true),
                                         DetailsListColumn(title: "Date Modified", width: 30.percent(), maxWidth: 150.px(), enableColumnSorting: true, sortingKey: "DateModified"),
                                         DetailsListColumn(title: "Modified By", width: 30.percent(), maxWidth: 150.px(), enableColumnSorting: true, sortingKey: "ModifiedBy"),
                                         DetailsListColumn(title: "File Size", width: 10.percent(), maxWidth: 150.px(), enableColumnSorting: true, sortingKey: "FileSize"))
-                                   .WithEmptyMessage(() => BackgroundArea(Card(TextBlock("No items found").Padding(16.px()))).WS().HS())
+                                   .WithEmptyMessage(() => SampleEmpty("No items found"))
                                    .Height(300.px())
                                    .WithListItems(new DetailsListSampleFileItem[0])
                             )

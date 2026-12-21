@@ -126,6 +126,8 @@
                 "tps/assets/css/tss.baklava.css",
                 "tps/assets/css/tss.charts.css",
                 "tps/assets/css/tss.barlist.css"
+                "tps/assets/css/tss.datatable.css",
+                "tps/assets/css/tss.jsonviewer.css"
             ],
             "output": "assets/css"
         },

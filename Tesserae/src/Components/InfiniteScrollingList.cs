@@ -20,6 +20,8 @@ namespace Tesserae
         private readonly UnitSize         _maxStackItemSize;
         private readonly HTMLDivElement   _container;
         private          Func<IComponent> _emptyListMessageGenerator;
+        private          bool             _hasItems;
+        private          bool             _isLoading;
 
         /// <summary>
         /// Initializes a new instance of this class.
@@ -62,92 +64,64 @@ namespace Tesserae
                 //MinHeight(0) opts out of the min-content floor .tss-grid carries: this grid is the list's scroll viewport, so it has to shrink to whatever height it is given.
                 _grid = Grid(columns).WS().MinHeight(0.px()).MaxHeight(100.percent()).GridColumnStretch().Scroll();
             }
-            _emptyListMessageGenerator = null;
             AddItems(items);
 
             if (getNextItemPage is object)
             {
+                _isLoading = true;
+
                 var vs = VisibilitySensor(v =>
                 {
                     Task.Run<Task>(async () =>
                     {
-                        if (_grid is object)
-                        {
-                            var nextPageItems = await getNextItemPage();
-                            _grid.Remove(v);
+                        var nextPageItems = await getNextItemPage();
 
-                            if (nextPageItems is object && nextPageItems.Any())
-                            {
-                                foreach (var item in nextPageItems)
-                                {
-                                    _grid.Add(item);
-                                }
-                                v.Reset();
-                                _grid.Add(v);
-                            }
+                        if (_grid is object) _grid.Remove(v);
+                        else                 _stack.Remove(v);
+
+                        if (nextPageItems is object && nextPageItems.Any())
+                        {
+                            AddItems(nextPageItems);
+                            v.Reset();
+                            AddSensor(v);
                         }
                         else
                         {
-                            var nextPageItems = await getNextItemPage();
-                            _stack.Remove(v);
-
-                            if (nextPageItems is object && nextPageItems.Any())
-                            {
-                                foreach (var item in nextPageItems)
-                                {
-                                    _stack.Add(item.W(_maxStackItemSize));
-                                }
-                                v.Reset();
-                                _stack.Add(v);
-                            }
+                            _isLoading = false;
+                            ShowEmptyMessageIfEmpty();
                         }
                     }).FireAndForget();
 
                 }, message: Spinner("Loading...".t()));
 
-                if (_grid is object)
-                {
-                    _grid.Add(vs);
-                }
-                else
-                {
-                    _stack.Add(vs);
-                }
+                AddSensor(vs);
             }
         }
 
-
         private void AddItems(IComponent[] items)
         {
-            if (items is object && items.Any())
+            foreach (var item in items ?? new IComponent[0])
             {
-                if (_grid is object)
-                {
-                    foreach (var item in items)
-                    {
-                        _grid.Add(item);
-                    }
-                }
-                else
-                {
-                    foreach (var item in items)
-                    {
-                        _stack.Add(item.W(_maxStackItemSize));
-                    }
-                }
-            }
+                _hasItems = true;
 
-            if (_emptyListMessageGenerator is object)
-            {
-                if (_grid is object)
-                {
-                    _grid.Children(_emptyListMessageGenerator().GridColumnStretch());
-                }
-                else
-                {
-                    _stack.Children(_emptyListMessageGenerator().WS().HeightStretch());
-                }
+                if (_grid is object) _grid.Add(item);
+                else                 _stack.Add(item.W(_maxStackItemSize));
             }
+        }
+
+        // Only once nothing more is coming: until the first page has answered, an empty list is a loading one.
+        private void ShowEmptyMessageIfEmpty()
+        {
+            if (_hasItems || _isLoading || _emptyListMessageGenerator is null) return;
+
+            if (_grid is object) _grid.Children(_emptyListMessageGenerator().GridColumnStretch());
+            else                 _stack.Children(_emptyListMessageGenerator().WS().HeightStretch());
+        }
+
+        private void AddSensor(IComponent sensor)
+        {
+            if (_grid is object) _grid.Add(sensor);
+            else                 _stack.Add(sensor);
         }
 
         /// <summary>
@@ -156,6 +130,7 @@ namespace Tesserae
         public InfiniteScrollingList WithEmptyMessage(Func<IComponent> emptyListMessageGenerator)
         {
             _emptyListMessageGenerator = emptyListMessageGenerator ?? throw new ArgumentNullException(nameof(emptyListMessageGenerator));
+            ShowEmptyMessageIfEmpty();
             return this;
         }
 
