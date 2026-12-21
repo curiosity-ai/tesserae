@@ -10,7 +10,7 @@ namespace Tesserae
 {
     /// <summary>
     /// A list that lazily loads additional items as the user scrolls toward the bottom, suitable for very large or
-    /// unbounded result sets.
+    /// unbounded result sets. A page that fails to load says so below the rows that are there, with Retry.
     /// </summary>
     [Transpose.Name("tss.InfiniteScrollingList")]
     public sealed class InfiniteScrollingList : IComponent, ISpecialCaseStyling
@@ -73,10 +73,21 @@ namespace Tesserae
                 {
                     Task.Run<Task>(async () =>
                     {
-                        var nextPageItems = await getNextItemPage();
+                        IComponent[] nextPageItems;
 
-                        if (_grid is object) _grid.Remove(v);
-                        else                 _stack.Remove(v);
+                        try
+                        {
+                            nextPageItems = await getNextItemPage();
+                        }
+                        catch (Exception e)
+                        {
+                            console.error("InfiniteScrollingList: the next page could not be loaded: " + e.Message);
+                            Remove(v);
+                            AddRetry(v);
+                            return;
+                        }
+
+                        Remove(v);
 
                         if (nextPageItems is object && nextPageItems.Any())
                         {
@@ -151,6 +162,28 @@ namespace Tesserae
 
             if (_grid is object) _grid.Children(_emptyListMessageGenerator().GridColumnStretch());
             else                 _stack.Children(_emptyListMessageGenerator().WS().HeightStretch());
+        }
+
+        // In the place of the spinner, below the rows that are there.
+        private void AddRetry(VisibilitySensor sensor)
+        {
+            IComponent row = null;
+
+            row = LoadFailedRow.Create("Could not load".t(), () =>
+            {
+                Remove(row);
+                sensor.Reset();
+                AddSensor(sensor);
+            });
+
+            if (_grid is object) _grid.Add(row.GridColumnStretch());
+            else                 _stack.Add(row.WS());
+        }
+
+        private void Remove(IComponent item)
+        {
+            if (_grid is object) _grid.Remove(item);
+            else                 _stack.Remove(item);
         }
 
         private void AddSensor(IComponent sensor)

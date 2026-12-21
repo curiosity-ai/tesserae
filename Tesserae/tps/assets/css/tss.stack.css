@@ -72,3 +72,13 @@
         z-index: 1;
     }
 }
+
+/* A list's rows could not be fetched: one line and Retry where they would have been (LoadFailedRow) */
+.tss-load-failed {
+    min-height: 40px;
+    color: var(--tss-default-foreground-color);
+}
+
+.tss-load-failed-icon {
+    color: var(--tss-danger-background-color);
+}

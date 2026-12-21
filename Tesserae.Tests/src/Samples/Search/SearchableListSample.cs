@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Tesserae;
@@ -43,6 +44,12 @@ namespace Tesserae.Tests.Samples
                            .BeforeSearchBox(Button("Filter").SetIcon(UIcons.Filter))
                            .AfterSearchBox(Button("Add Item").Primary().SetIcon(UIcons.Plus))
                            .Height(400.px()),
+                        SampleSubTitle("Searching a Server Too"),
+                        TextBlock("The matches of the server follow the ones in the list. This server fails the first time it is asked: the list says so, with Retry."),
+                        SearchableList(GetItems(3))
+                           .WithBackgroundSearch(FailingOnceSearch())
+                           .WithNoResultsMessage(() => SampleEmpty("No matching items found"))
+                           .Height(260.px()).MB(32).Id("searchable-list-server"),
                         SampleSubTitle("Virtualized Searchable List (10000 items)"),
                         SearchableList(GetItems(10000))
                            .Virtualize(64.px())
@@ -73,6 +80,20 @@ namespace Tesserae.Tests.Samples
         }
 
         public HTMLElement Render() => _content.Render();
+
+        private static Func<string, Task<SearchableListItem[]>> FailingOnceSearch()
+        {
+            var calls = 0;
+
+            return async text =>
+            {
+                await Task.Delay(500);
+
+                if (calls++ == 0) throw new Exception("The server did not answer");
+
+                return new[] { new SearchableListItem($"{text} (from the server)") };
+            };
+        }
 
         private const int LOAD_TOTAL      = 60;
         private const int LOAD_BATCH_SIZE = 6;
