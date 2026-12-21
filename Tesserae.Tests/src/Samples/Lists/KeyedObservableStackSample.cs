@@ -40,7 +40,7 @@ namespace Tesserae.Tests.Samples
                 return Card(VStack().Children(
                     Label("Name").Inline().AutoWidth().SetContent(TextBlock(DisplayName)),
                     Label("ID").Inline().AutoWidth().SetContent(TextBlock(Id)),
-                    Label("Hash").Inline().AutoWidth().SetContent(TextBlock(ContentHash).Background(Color).Padding(4.px()))
+                    Label("Hash").Inline().AutoWidth().SetContent(HStack().AlignItemsCenter().Gap(8.px()).Children(TextBlock(ContentHash), Swatch(Color)))
                 ).Class("flash-bg")).Render();
             }
         }
@@ -80,9 +80,10 @@ namespace Tesserae.Tests.Samples
                                     var idx = i;
                                     var item = elements[i] as StackElement;
                                     list.Add(HStack().AlignItemsCenter().Children(
-                                        Button().SetIcon(UIcons.ArrowUp).OnClick(() => Move(idx, idx - 1)),
-                                        Button().SetIcon(UIcons.ArrowDown).OnClick(() => Move(idx, idx + 1)),
-                                        TextBox(item.DisplayName).OnBlur((tb, _) => { item.DisplayName = tb.Text; Update(idx, item); }).Background(item.Color).WS()
+                                        Button().SetIcon(UIcons.ArrowUp).Tooltip("Move up").OnClick(() => Move(idx, idx - 1)),
+                                        Button().SetIcon(UIcons.ArrowDown).Tooltip("Move down").OnClick(() => Move(idx, idx + 1)),
+                                        TextBox(item.DisplayName).OnBlur((tb, _) => { item.DisplayName = tb.Text; Update(idx, item); }).AriaLabel("Item name").WS(),
+                                        Swatch(item.Color)
                                     ).MB(4));
                                 }
                                 return list.ScrollY();
@@ -95,6 +96,9 @@ namespace Tesserae.Tests.Samples
                 )).SetTitle("Usage")))
                .SeeAlso(typeof(StackSample), typeof(BindingSample), typeof(ItemsListSample), typeof(DetailsListSample));
         }
+
+        // The colour beside the text rather than behind it, where it would decide whether the text can be read.
+        private static IComponent Swatch(string color) => Raw(Div(Att())).W(16).H(16).NoShrink().Background(color);
 
         private void Move(int oldIdx, int newIdx)
         {
