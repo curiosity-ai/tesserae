@@ -4,10 +4,17 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    flex-wrap: wrap;
+    max-width: 100%;
 }
 
 .tss-daterange-picker .tss-textbox-container {
     margin: 0;
+}
+
+/* An empty date input is wider than a filled one, so picking a date moved everything after it. */
+.tss-daterange-picker .tss-textbox {
+    min-width: calc(8em + 48px);
 }
 
 .tss-daterange-separator {

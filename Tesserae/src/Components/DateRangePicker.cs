@@ -36,6 +36,9 @@ namespace Tesserae
             _from = new DatePicker(from);
             _to   = new DatePicker(to);
 
+            AccessibleName.SetDefault(_from.InnerElement, "From");
+            AccessibleName.SetDefault(_to.InnerElement,   "To");
+
             var separator = Span(Att("tss-daterange-separator", text: "—"));
 
             _container = Div(Att("tss-daterange-picker"), _from.Render(), separator, _to.Render());
@@ -71,6 +74,7 @@ namespace Tesserae
         public DateRangePicker SetFrom(DateTime date)
         {
             _from.Text = date.ToString("yyyy-MM-dd");
+            SyncRange();
             return this;
         }
 
@@ -78,6 +82,7 @@ namespace Tesserae
         public DateRangePicker SetTo(DateTime date)
         {
             _to.Text = date.ToString("yyyy-MM-dd");
+            SyncRange();
             return this;
         }
 
@@ -102,6 +107,22 @@ namespace Tesserae
         /// <summary>Renders the picker's container element.</summary>
         public HTMLElement Render() => _container;
 
+        private void SyncRange()
+        {
+            SyncLimits();
+            _observable.Value = (From, To);
+        }
+
+        // Each side limits the other, and a side that was cleared limits nothing any more.
+        private void SyncLimits()
+        {
+            if (HasValue(_from)) _to.Min = _from.Date;
+            else _to.InnerElement.removeAttribute("min");
+
+            if (HasValue(_to)) _from.Max = _to.Date;
+            else _from.InnerElement.removeAttribute("max");
+        }
+
         private void OnFromChanged()
         {
             if (_syncing) return;
@@ -109,16 +130,12 @@ namespace Tesserae
 
             try
             {
-                if (HasValue(_from))
+                if (HasValue(_from) && HasValue(_to) && _to.Date < _from.Date)
                 {
-                    _to.Min = _from.Date;
-
-                    if (HasValue(_to) && _to.Date < _from.Date)
-                    {
-                        _to.Text = _from.Text;
-                    }
+                    _to.Text = _from.Text;
                 }
-                _observable.Value = (From, To);
+
+                SyncRange();
                 _onChange?.Invoke(this);
             }
             finally { _syncing = false; }
@@ -131,16 +148,12 @@ namespace Tesserae
 
             try
             {
-                if (HasValue(_to))
+                if (HasValue(_to) && HasValue(_from) && _from.Date > _to.Date)
                 {
-                    _from.Max = _to.Date;
-
-                    if (HasValue(_from) && _from.Date > _to.Date)
-                    {
-                        _from.Text = _to.Text;
-                    }
+                    _from.Text = _to.Text;
                 }
-                _observable.Value = (From, To);
+
+                SyncRange();
                 _onChange?.Invoke(this);
             }
             finally { _syncing = false; }
@@ -165,8 +178,7 @@ namespace Tesserae
             {
                 _from.Text = value.from.HasValue ? value.from.Value.ToString("yyyy-MM-dd") : string.Empty;
                 _to.Text   = value.to.HasValue ? value.to.Value.ToString("yyyy-MM-dd") : string.Empty;
-                if (value.from.HasValue) _to.Min = value.from.Value;
-                if (value.to.HasValue) _from.Max = value.to.Value;
+                SyncLimits();
             }
             finally { _syncing = false; }
             _observable.Value = value;
