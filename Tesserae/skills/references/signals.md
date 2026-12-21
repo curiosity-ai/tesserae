@@ -84,6 +84,10 @@ own scope: its bindings stop when its key leaves. Two items with one key are an 
 nearest `Errored`). Also takes `Func<IReadOnlyList<T>>` or `IReadable<IReadOnlyList<T>>` (for
 example an `AsyncState`). The stack holds only the list.
 
+A row stays while its key stays **and its item is equal** to the one before. An item that is a new,
+unequal object under the same key gets a new row, so a list built from scratch on every run (a
+`Func` that creates its items) needs items with value equality: a `record`, or the same objects.
+
 ## Lists in a component: `host.ForEach`
 
 `Conversation`, `ChatArea`, `ContextCards` and `SidebarNav` hold their items themselves. They implement
@@ -97,7 +101,7 @@ var messages = new StateList<Msg>(...);
 ChatArea().ForEach(messages, m => m.Id, m => ChatMessage(TextBlock(m.Text)));
 ```
 
-- `render` runs once per key, as in `ForEach`. Each item has its own scope.
+- `render` runs once per key and item, as in `ForEach`. Each item has its own scope.
 - The host keeps the element of an item that stays. `ChatArea` adds new items at the end as `Add`
   adds them (the transcript follows), new items at the start as `PrependRange` adds them (the reader
   does not move), and rebuilds with the scroll kept for any other change.
