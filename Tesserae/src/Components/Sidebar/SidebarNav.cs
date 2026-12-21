@@ -29,8 +29,6 @@ namespace Tesserae
         private readonly SettableObservable<IReadOnlyList<ISidebarItem>> _items;
         private readonly SettableObservable<bool>                        _collapsed;
         private readonly SettableObservable<bool>                        _selected;
-        private readonly Func<IComponent>                                _closedContent;
-        private readonly Func<IComponent>                                _openContent;
         private          SidebarCommand[]                                _commands;
         private          bool                                            _isHidden;
         private          bool                                            _isSortable    = false;
@@ -156,8 +154,11 @@ namespace Tesserae
 
             _selected = new SettableObservable<bool>(false);
 
-            _closedContent = () => DeferSync(_items, (items) => RenderClosed(items));
-            _openContent   = () => DeferSync(_items, (items) => RenderOpened(items));
+            //Subscribed once, for the life of the group: both forms are kept, so there is nothing to subscribe per render
+            _items.ObserveFutureChanges(_ => ItemsChanged());
+            _collapsed.ObserveFutureChanges(CollapsedChanged);
+            _selected.ObserveFutureChanges(SelectedChanged);
+            CollapsedChanged(_collapsed.Value);
 
             _arrow.OnClick(() =>
             {
@@ -177,8 +178,10 @@ namespace Tesserae
         /// <summary>Shows the navigation component.</summary>
         public void Show()
         {
-            _lastOpen?.Show();
-            _lastClosed?.Show();
+            //The forms are built once and kept, so only undo what Collapse wrote: Show() would leave its fade
+            //classes on the kept element, where a form built anew used to start without them.
+            _lastOpen?.Render().UpdateClassIf(false, "tss-collapse");
+            _lastClosed?.Render().UpdateClassIf(false, "tss-collapse");
             _isHidden = false;
         }
 
@@ -219,8 +222,9 @@ namespace Tesserae
         public SidebarNav SetText(string text)
         {
             _openHeaderButton.SetText(text);
-            _closedHeader.Tooltip(text, placement: TooltipPlacement.Top);
             _text = text;
+            SetClosedHeaderTooltip();
+            CollapsedChanged(_collapsed.Value);
             return this;
         }
 
@@ -461,28 +465,120 @@ namespace Tesserae
             return this;
         }
 
-        private IComponent RenderOpened(IReadOnlyList<ISidebarItem> items)
+        // The group is drawn twice, once for the open rail and once for the closed one, and each form is built the
+        // first time it is asked for and then kept: opening and closing the rail swaps two standing elements, and a
+        // change of the items or of the state writes only what differs in them. A form is kept in step with the
+        // items while it is on the page or was the last one asked for; the other one catches up when it is asked
+        // for again (SidebarPivot shows both at once, the Sidebar one at a time). Each form sits in a plain block
+        // (tss-sidebar-nav-item), which is the stack item: the group's own margins collapse inside it, which they
+        // would not on a flex item.
+        private HTMLElement _openNav;
+        private HTMLElement _closedNav;
+        private IComponent  _openItem;
+        private IComponent  _closedItem;
+        private Stack       _openChildren;
+        private Stack       _closedChildren;
+        private Sortable    _openSortable;
+        private bool        _lastAskedOpen;
+        private string      _arrowTooltip;
+
+        private IComponent RenderOpenForm()
         {
-            if (items.Count > 0)
+            if (_openNav is null)
             {
-                _openHeader.classList.remove("tss-sidebar-nav-header-empty");
+                _openNav = Div(Att("tss-sidebar-nav", id: Identifier));
+                _openNav["tssOwner"] = this;
+                _openNav.appendChild(_openHeader);
+                _openChildren = VStack().Class("tss-sidebar-nav-children");
+                _openNav.appendChild(_openChildren.Render());
+                _lastOpen = BuildForm(_openNav);
+                _openItem = Raw(Div(Att("tss-sidebar-nav-item"), _openNav));
             }
-            else
-            {
-                _openHeader.classList.add("tss-sidebar-nav-header-empty");
-            }
+
+            _lastAskedOpen = true;
 
             foreach (var c in _commands) c.RefreshTooltip();
 
-            var nav = Div(Att("tss-sidebar-nav", id: Identifier));
-            nav["tssOwner"] = this;
-            nav.appendChild(_openHeader);
+            SyncSortable();
+            SyncOpenChildren();
+            _onRendered?.Invoke(_openHeader);
+            return _openItem;
+        }
 
-            var children = VStack();
-
-            if (_isSortable)
+        private IComponent RenderClosedForm()
+        {
+            if (_closedNav is null)
             {
-                var sortable = new Sortable(children.Render(), new SortableOptions()
+                _closedNav = Div(Att("tss-sidebar-nav", id: Identifier));
+                _closedNav["tssOwner"] = this;
+                _closedNav.appendChild(_closedHeader.Render());
+                _closedChildren = VStack().Class("tss-sidebar-nav-children");
+                _closedNav.appendChild(_closedChildren.Render());
+                _lastClosed = BuildForm(_closedNav);
+                _closedItem = Raw(Div(Att("tss-sidebar-nav-item"), _closedNav));
+            }
+
+            _lastAskedOpen = false;
+
+            SetClosedHeaderTooltip();
+            SyncClosedChildren();
+            _onRendered?.Invoke(_closedHeader.Render());
+            return _closedItem;
+        }
+
+        private IComponent BuildForm(HTMLElement nav)
+        {
+            var comp = Raw(nav).Class(_extraClass);
+
+            nav.UpdateClassIf(!_collapsed.Value, "tss-sidebar-nav-open");
+            nav.UpdateClassIf(_selected.Value, "tss-sidebar-selected");
+            UpdateKeepCollapsedClass(comp);
+
+            if (_isHidden) comp.Collapse();
+            if (_notSortable) comp.Class("tss-sortable-disable");
+
+            return comp;
+        }
+
+        private void SyncOpenChildren()
+        {
+            var items = _items.Value;
+            _openHeader.UpdateClassIf(items.Count == 0, "tss-sidebar-nav-header-empty");
+            Sidebar.UpdateChildrenInPlace(_openChildren.Render(), items.Select(i => i.RenderOpen()).ToArray());
+        }
+
+        private void SyncClosedChildren()
+        {
+            var items = _items.Value;
+            //The same class the open header carries, so a stylesheet draws the group's mark on neither header of
+            //a group with nothing in it.
+            _closedHeader.Render().UpdateClassIf(items.Count == 0, "tss-sidebar-nav-header-empty");
+            Sidebar.UpdateChildrenInPlace(_closedChildren.Render(), items.Select(i => i.RenderClosed()).ToArray());
+        }
+
+        // The items changed: bring the forms that are showing (or were asked for last) up to date in place.
+        private void ItemsChanged()
+        {
+            if (_openNav is object && (_lastAskedOpen || _openNav.isConnected)) SyncOpenChildren();
+            if (_closedNav is object && (!_lastAskedOpen || _closedNav.isConnected)) SyncClosedChildren();
+        }
+
+        private void SetClosedHeaderTooltip()
+        {
+            var header = _closedHeader.Render();
+            if (header["tooltipMarker"] is object && IComponentExtensions.TooltipTextOf(header) == _text) return;
+            _closedHeader.Tooltip(_text, placement: TooltipPlacement.Top);
+        }
+
+        // Sortable.js is bound to the open children's element, which is kept, so it is bound once and then only
+        // switched on and off. The group it joins is the one given when it was first switched on.
+        private void SyncSortable()
+        {
+            if (_openSortable is null)
+            {
+                if (!_isSortable) return;
+
+                _openSortable = new Sortable(_openChildren.Render(), new SortableOptions()
                 {
                     animation     = 150,
                     ghostClass    = "tss-sortable-ghost",
@@ -504,73 +600,36 @@ namespace Tesserae
                         }
                     }
                 });
+                return;
             }
 
-            nav.appendChild(children.Class("tss-sidebar-nav-children").Children(items.Select(i => i.RenderOpen())).Render());
+            if (_openSortable.Disabled == _isSortable) _openSortable.Disabled = !_isSortable;
+        }
 
-            CollapsedChanged(_collapsed.Value);
-            SelectedChanged(_selected.Value);
+        private void CollapsedChanged(bool isCollapsed)
+        {
+            //The arrow says which group it opens and whether it is open: "Expand" alone is the name of every
+            //group's arrow at once.
+            var arrow = _arrow.Render();
+            UI.SetAttribute(arrow, "aria-expanded", isCollapsed ? "false" : "true");
+            UI.SetAttribute(arrow, "aria-label", (isCollapsed ? "Expand".t() : "Collapse".t()) + " " + _text);
 
-            DomObserver.WhenMounted(nav, () =>
+            _openNav?.UpdateClassIf(!isCollapsed, "tss-sidebar-nav-open");
+            _closedNav?.UpdateClassIf(!isCollapsed, "tss-sidebar-nav-open");
+
+            var tooltip = isCollapsed ? "Expand".t() : "Collapse".t();
+
+            if (tooltip != _arrowTooltip)
             {
-                _collapsed.Observe(CollapsedChanged);
-                _selected.Observe(SelectedChanged);
-
-                DomObserver.WhenRemoved(nav, () =>
-                {
-                    _collapsed.StopObserving(CollapsedChanged);
-                    _selected.StopObserving(SelectedChanged);
-                });
-            });
-
-            var comp = Raw(nav).Class(_extraClass);
-            _lastOpen = comp;
-            UpdateKeepCollapsedClass(comp);
-            _onRendered?.Invoke(_openHeader);
-
-            if (_isHidden)
-            {
-                comp.Collapse();
+                _arrowTooltip = tooltip;
+                _arrow.Tooltip(tooltip, placement: TooltipPlacement.Top);
             }
+        }
 
-            if (_notSortable)
-            {
-                comp.Class("tss-sortable-disable");
-            }
-
-            return comp;
-
-            void CollapsedChanged(bool isCollapsed)
-            {
-                //The arrow says which group it opens and whether it is open: "Expand" alone is the name of every
-                //group's arrow at once.
-                var arrow = _arrow.Render();
-                arrow.setAttribute("aria-expanded", isCollapsed ? "false" : "true");
-                arrow.setAttribute("aria-label", (isCollapsed ? "Expand".t() : "Collapse".t()) + " " + _text);
-
-                if (isCollapsed)
-                {
-                    nav.classList.remove("tss-sidebar-nav-open");
-                    _arrow.Tooltip("Expand".t(), placement: TooltipPlacement.Top);
-                }
-                else
-                {
-                    nav.classList.add("tss-sidebar-nav-open");
-                    _arrow.Tooltip("Collapse".t(), placement: TooltipPlacement.Top);
-                }
-            }
-
-            void SelectedChanged(bool isSelected)
-            {
-                if (isSelected)
-                {
-                    nav.classList.add("tss-sidebar-selected");
-                }
-                else
-                {
-                    nav.classList.remove("tss-sidebar-selected");
-                }
-            }
+        private void SelectedChanged(bool isSelected)
+        {
+            _openNav?.UpdateClassIf(isSelected, "tss-sidebar-selected");
+            _closedNav?.UpdateClassIf(isSelected, "tss-sidebar-selected");
         }
 
         private ParentChangedEvent ConvertEvent(SortableEvent e)
@@ -597,85 +656,6 @@ namespace Tesserae
                 Cancel = () => e.from.insertBefore(e.item, e.from.children[(uint)e.oldIndex])
             };
         }
-
-        private IComponent RenderClosed(IReadOnlyList<ISidebarItem> items)
-        {
-            _closedHeader.Tooltip(_text, placement: TooltipPlacement.Top);
-
-            //The same class the open header carries, so a stylesheet draws the group's mark on neither header of
-            //a group with nothing in it.
-            _closedHeader.Render().UpdateClassIf(items.Count == 0, "tss-sidebar-nav-header-empty");
-
-            var nav = Div(Att("tss-sidebar-nav", id: Identifier));
-            nav["tssOwner"] = this;
-            nav.appendChild(_closedHeader.Render());
-            nav.appendChild(VStack().Class("tss-sidebar-nav-children").Children(items.Select(i => i.RenderClosed())).Render());
-
-            CollapsedChanged(_collapsed.Value);
-            SelectedChanged(_selected.Value);
-
-            DomObserver.WhenMounted(nav, () =>
-            {
-                _collapsed.Observe(CollapsedChanged);
-                _selected.Observe(SelectedChanged);
-
-                DomObserver.WhenRemoved(nav, () =>
-                {
-                    _collapsed.StopObserving(CollapsedChanged);
-                    _selected.StopObserving(SelectedChanged);
-                });
-            });
-
-            var comp = Raw(nav).Class(_extraClass);
-            _lastClosed = comp;
-            UpdateKeepCollapsedClass(comp);
-            _onRendered?.Invoke(_closedHeader.Render());
-
-            if (_isHidden)
-            {
-                comp.Collapse();
-            }
-
-            if (_notSortable)
-            {
-                comp.Class("tss-sortable-disable");
-            }
-
-            return comp;
-
-            void CollapsedChanged(bool isCollapsed)
-            {
-                //The arrow says which group it opens and whether it is open: "Expand" alone is the name of every
-                //group's arrow at once.
-                var arrow = _arrow.Render();
-                arrow.setAttribute("aria-expanded", isCollapsed ? "false" : "true");
-                arrow.setAttribute("aria-label", (isCollapsed ? "Expand".t() : "Collapse".t()) + " " + _text);
-
-                if (isCollapsed)
-                {
-                    nav.classList.remove("tss-sidebar-nav-open");
-                    _arrow.Tooltip("Expand".t(), placement: TooltipPlacement.Top);
-                }
-                else
-                {
-                    nav.classList.add("tss-sidebar-nav-open");
-                    _arrow.Tooltip("Collapse".t(), placement: TooltipPlacement.Top);
-                }
-            }
-
-            void SelectedChanged(bool isSelected)
-            {
-                if (isSelected)
-                {
-                    nav.classList.add("tss-sidebar-selected");
-                }
-                else
-                {
-                    nav.classList.remove("tss-sidebar-selected");
-                }
-            }
-        }
-
 
         /// <summary>
         /// Clears all items from the navigation.
@@ -829,10 +809,10 @@ namespace Tesserae
         }
 
         /// <summary>Renders the navigation for the closed state of the sidebar.</summary>
-        public IComponent RenderClosed() => _closedContent();
+        public IComponent RenderClosed() => RenderClosedForm();
 
         /// <summary>Renders the navigation for the open state of the sidebar.</summary>
-        public IComponent RenderOpen() => _openContent();
+        public IComponent RenderOpen() => RenderOpenForm();
 
         /// <summary>
         /// Adds a rendered event handler.

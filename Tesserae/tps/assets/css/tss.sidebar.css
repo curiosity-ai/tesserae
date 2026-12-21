@@ -710,6 +710,11 @@
 }
 
 
+/* The block a group sits in, as a stack item (SidebarNav) */
+.tss-sidebar-nav-item {
+    position: relative;
+}
+
 .tss-sidebar-nav {
     margin-bottom: 2px;
 }
@@ -1003,12 +1008,12 @@
     }
 
 /* A page is the positioning context of the group panels below - which means nothing between a group and
-   the page may be one: a group is drawn through a Defer, whose wrapper is positioned for its loading message */
+   the page may be one, the block a group sits in included */
 .tss-sidebar.tss-sidebar-page {
     position: relative;
 }
 
-    .tss-sidebar.tss-sidebar-page .tss-defer-with-loading-msg:has(> .tss-sidebar-nav) {
+    .tss-sidebar.tss-sidebar-page .tss-sidebar-nav-item {
         position: static;
     }
 

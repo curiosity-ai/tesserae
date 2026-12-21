@@ -186,6 +186,15 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Sets an attribute only when its value differs: a <c>setAttribute</c> of the same value still records a
+        /// mutation.
+        /// </summary>
+        internal static void SetAttribute(HTMLElement element, string name, string value)
+        {
+            if (element.getAttribute(name) != value) element.setAttribute(name, value);
+        }
+
+        /// <summary>
         /// Sets one inline style property (CSS name, e.g. <c>display</c>) only when its value differs: an
         /// assignment of the same value still rewrites the style attribute. An empty value removes it.
         /// </summary>

@@ -149,6 +149,22 @@ const SCENARIOS = [
             for (const i of [1, 2, 2, 0]) { await toggle.locator('button').nth(i).click(); await pause(150); }
         },
     },
+    {
+        name: 'Sidebar: pick pages, open and close a group, collapse and open the rail twice',
+        route: 'SidebarGroupsSample',
+        run: async p => {
+            const sb = p.locator('.tss-card .tss-sidebar').first();
+            await sb.evaluate(e => e.setAttribute('data-dom-writes', ''));
+            const s = p.locator('[data-dom-writes]');
+            for (const name of ['Search', 'Analytics', 'Search']) { await s.getByText(name, { exact: true }).click(); await pause(150); }
+            for (let i = 0; i < 2; i++) { await s.getByText('Workspaces', { exact: true }).click(); await pause(300); }
+            // The rail's controls show on hover only; click them the way the keyboard would
+            for (let i = 0; i < 2; i++) {
+                await s.locator('.tss-sidebar-close-command').evaluate(e => e.click()); await pause(600);
+                await s.locator('.tss-sidebar-identity-closed-control').evaluate(e => e.click()); await pause(600);
+            }
+        },
+    },
 ];
 
 (async () => {
