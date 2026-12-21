@@ -382,8 +382,11 @@ namespace Tesserae
 
             void ReplaceIcon(HTMLElement el, UIcons icon)
             {
+                // The entry is a button already: only its glyph is replaced. A Tesserae button inside it was a second
+                // tab stop for the same command, and one that stayed enabled while the entry was disabled.
                 ClearChildren(el);
-                el.appendChild(Button().SetIcon(icon).Tooltip(el.title).NoMinSize().H(32).W(32).Render());
+                el.setAttribute("aria-label", el.title);
+                el.appendChild(I(icon));
             }
         }
 
