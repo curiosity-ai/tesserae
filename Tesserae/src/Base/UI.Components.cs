@@ -386,6 +386,21 @@ namespace Tesserae
         public static InlineLabel InlineLabel(System.Func<InlineLabel, System.Threading.Tasks.Task> load) => new InlineLabel(load);
 
         /// <summary>
+        /// Creates a <see cref="Tesserae.CopyButton"/> that copies the given text and shows whether it worked.
+        /// </summary>
+        public static CopyButton CopyButton(string value) => new CopyButton(value);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.CopyButton"/> that copies what the function returns at the moment of the click.
+        /// </summary>
+        public static CopyButton CopyButton(Func<string> value) => new CopyButton(value);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.CopyField"/>: a read-only value (an id, a URL, an API key) with a copy button.
+        /// </summary>
+        public static CopyField CopyField(string value = null) => new CopyField(value);
+
+        /// <summary>
         /// Creates a <see cref="Tesserae.RelativeTime"/>: "3 minutes ago", kept current, with the full date in its tooltip.
         /// </summary>
         public static RelativeTime RelativeTime(DateTimeOffset time) => new RelativeTime(time);
