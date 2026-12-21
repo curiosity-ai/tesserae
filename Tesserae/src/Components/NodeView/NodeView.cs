@@ -559,8 +559,8 @@ namespace Tesserae
                     {
                         inputs = inputObj,
                         outputs = outputObj,
-                        forceUpdateInputs = _forceInputUpdates,
-                        forceUpdateOutputs = _forceOutputUpdates
+                        forceUpdateInputs = ib._forceInputUpdates ?? _forceInputUpdates,
+                        forceUpdateOutputs = ib._forceOutputUpdates ?? _forceOutputUpdates
                     };
                 };
             }
