@@ -1251,6 +1251,7 @@ namespace Tesserae
 
         private Dictionary<string, RouteSet> _routes; // by the box, and by where in it the boxes an end sits in are open
         private List<Pair>                   _routesFor;
+        private HashSet<string>              _routed;     // the boxes whose lines have been found
         private Dictionary<string, RouteSet> _keptRoutes; // while a box is dragged: the lines that do not touch it
 
         private static string BranchKey(Branch br) => br.N + "|" + br.Box + "|" + br.Other;
@@ -1319,12 +1320,23 @@ namespace Tesserae
 
         // Finds every line that shows without a selection in one go, so that they keep clear of each other and stay where they
         // are when something is selected. A line only a selection brings up is found on its own when it is drawn.
+        // An open box is left until its lines are on screen and big enough to
+        // be drawn: with everything open in a large map there are thousands.
         private void RouteLines(Dictionary<string, Trunk> quiet, List<Branch> branches)
         {
-            if (_routes is object && ReferenceEquals(_routesFor, _pairs)) return;
+            if (_routes is null || !ReferenceEquals(_routesFor, _pairs))
+            {
+                _routes    = new Dictionary<string, RouteSet>();
+                _routesFor = _pairs;
+                _routed    = new HashSet<string>();
+            }
 
-            _routes    = new Dictionary<string, RouteSet>();
-            _routesFor = _pairs;
+            var due = new HashSet<string>();
+            foreach (var t in quiet.Values) if (!_routed.Contains(t.Box) && Shows(t)) due.Add(t.Box);
+            foreach (var br in branches) if (!_routed.Contains(br.Box) && Shows(br)) due.Add(br.Box);
+
+            if (due.Count == 0) return;
+            foreach (var box in due) _routed.Add(box);
 
             var groups = new Dictionary<RouteSet, List<BoxMapRouter.Line>>();
 
@@ -1338,13 +1350,14 @@ namespace Tesserae
 
             foreach (var t in quiet.Values)
             {
+                if (!due.Contains(t.Box)) continue;
                 var set = Routes(t.Box, t.Box, t.Box);
                 add(set, TrunkLine(set, t), new[] { t.A, t.B });
             }
 
             foreach (var br in branches)
             {
-                if (!quiet.ContainsKey(br.Trunk)) continue;
+                if (!due.Contains(br.Box) || !quiet.ContainsKey(br.Trunk)) continue;
                 var set = Routes(br.Box, _byId[br.N].Parent.Id, br.Box);
                 add(set, BranchLine(set, br), new[] { br.N, br.Box, br.Other });
             }
@@ -1354,9 +1367,13 @@ namespace Tesserae
                 kv.Key.Router.RouteAll(kv.Value);
                 foreach (var line in kv.Value) kv.Key.Points[line.Key] = line.Points;
             }
-
-            _keptRoutes = null;
         }
+
+        private bool Shows(Trunk t) => BigEnough(_pos[t.A]) && BigEnough(_pos[t.B]) && InWindow(t.Box);
+
+        private bool Shows(Branch br) => !(_lazy && _pos[br.Box].W * _k < MIN_BRANCH_PX) && BigEnough(_pos[br.N]) && InWindow(br.Box);
+
+        private bool InWindow(string box) => !_lazy || _window is null || box == _root.Id || !_pos.TryGetValue(box, out var r) || Intersects(r, _window);
 
         // While a box is dragged only its own lines are found again; the rest hold still until it is dropped.
         private void RerouteMoved()
@@ -1487,8 +1504,7 @@ namespace Tesserae
             foreach (var br in branches)
             {
                 if (!trunks.TryGetValue(br.Trunk, out var trunk)) continue;
-                if (_lazy && _pos[br.Box].W * _k < MIN_BRANCH_PX) continue;
-                if (!BigEnough(_pos[br.N])) continue;
+                if (!Shows(br)) continue;
 
                 var pe = End(br.Box, br.Other);
                 var P  = new Rect(pe[0] - 1, pe[1] - 1, 2, 2);
@@ -1510,7 +1526,7 @@ namespace Tesserae
 
             foreach (var t in trunks.Values)
             {
-                if (!BigEnough(_pos[t.A]) || !BigEnough(_pos[t.B])) continue;
+                if (!Shows(t)) continue;
 
                 var a = End(t.A, t.B);
                 var b = End(t.B, t.A);
@@ -2122,7 +2138,8 @@ namespace Tesserae
                 var par = _pos[_byId[_moving].Parent.Id];
                 _placed[_moving] = new Point(Math.Round(r.X - par.X), Math.Round(r.Y - par.Y));
                 SavePlaced();
-                _pos = Place();
+                _pos        = Place();
+                _keptRoutes = null;
                 RenderNodes();
                 RenderEdges();
             }
