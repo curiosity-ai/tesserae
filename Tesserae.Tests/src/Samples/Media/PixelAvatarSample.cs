@@ -396,15 +396,9 @@ namespace Tesserae.Tests.Samples
             // Working() is what an application reaches for when it has something of its own running:
             // the cat holds the pose until it is turned back off, and the roaming stands down so
             // nothing pulls it off the laptop half way through.
-            // The companion's working flag is not a signal, so the label follows a copy written in the same call.
-            var working = new State<bool>(companion.IsWorking, name: "working");
-            var work    = Button("Put to work").Compact()
-               .OnClick(() =>
-                {
-                    companion.Working(!companion.IsWorking);
-                    working.Value = companion.IsWorking;
-                })
-               .Bind(() => working.Value, (b, on) => b.SetText(on ? "Back to roaming" : "Put to work"));
+            var work = Button("Put to work").Compact()
+               .OnClick(() => companion.Working(!companion.IsWorking))
+               .Bind(companion.IsWorkingSignal, (b, on) => b.SetText(on ? "Back to roaming" : "Put to work"));
 
             return VStack().WS().Children(
                 perched,

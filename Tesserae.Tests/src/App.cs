@@ -234,7 +234,7 @@ namespace Tesserae.Tests
             // The entry is marked when it is picked, before its stylesheet has loaded.
             var themeNav      = new SidebarNav("THEME", UIcons.Palette, "Theme", initiallyCollapsed: true).NotSortable().KeepCollapsedOnSelection();
             var selectedTheme = new State<string>(initialThemeId, name: "selectedTheme");
-            var themeButtons  = new List<(SidebarButton Button, string ThemeId)>();
+            var themeSelector = new Selector<string>(() => selectedTheme.Value);
 
             SidebarButton ThemeButton(string identifier, UIcons icon, string label, string themeId)
             {
@@ -244,8 +244,8 @@ namespace Tesserae.Tests
                         localStorage.setItem(_themeKey, themeId);
                         selectedTheme.Value = themeId;
                         Theme.SetCustomTheme(CustomThemeFor(themeId)).FireAndForget();
-                    });
-                themeButtons.Add((button, themeId));
+                    })
+                   .Bind(() => themeSelector.IsSelected(themeId), (b, on) => b.IsSelected = on);
                 return button;
             }
 
@@ -265,12 +265,6 @@ namespace Tesserae.Tests
             themeNav.Add(ThemeButton("THEME_WASHI", UIcons.Stamp, "Washi Theme", _washiThemeId));
             themeNav.Add(ThemeButton("THEME_GRAUSTUFE", UIcons.BookAlt, "Graustufe Theme", _graustufeThemeId));
             themeNav.Add(ThemeButton("THEME_KRISTALL", UIcons.Gem, "Kristall Theme", _kristallThemeId));
-
-            // Sidebar items are not components, so the binding lives on the sidebar that holds them.
-            sidebar.Bind(() => selectedTheme.Value, (_, id) =>
-            {
-                foreach (var (button, themeId) in themeButtons) button.IsSelected = themeId == id;
-            });
 
             sidebar.AddFooter(themeNav);
 

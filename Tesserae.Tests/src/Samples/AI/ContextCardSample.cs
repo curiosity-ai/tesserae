@@ -1,4 +1,5 @@
-﻿using Transpose.Signals;
+﻿using Tesserae.Signals;
+using Transpose.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static Tesserae.Tests.Samples.SamplesHelper;
@@ -21,6 +22,7 @@ namespace Tesserae.Tests.Samples
         private readonly ContextCards _composerContext;
         private readonly TextBlock    _composerState;
         private          int          _attachedToComposer;
+        private readonly StateList<int> _composerDocs = new StateList<int>(name: "composerDocs");
 
         private static readonly ContextSpec[] Attachments =
         {
@@ -66,8 +68,11 @@ namespace Tesserae.Tests.Samples
 
         public ContextCardSample()
         {
-            _composerState   = TextBlock("").Small().Foreground(Theme.Secondary.Foreground);
-            _composerContext = ContextCards().Compact().MaxVisible(3);
+            _composerState   = TextBlock(() => _composerDocs.Count == 0
+                                    ? "No context: both the group and the slot it sits in are collapsed."
+                                    : $"This chat is scoped to {_composerDocs.Count} document(s).").Small().Foreground(Theme.Secondary.Foreground);
+            _composerContext = ContextCards().Compact().MaxVisible(3)
+               .ForEach(_composerDocs, n => n, n => Document(n).MaxLabelWidth(120.px()).OnRemove(c => _composerDocs.Remove(n)));
 
             AttachNext();
 
@@ -374,7 +379,7 @@ namespace Tesserae.Tests.Samples
                 }
             })
             .WS()
-            .OnChat((s, m) => Toast().Success($"Sent, with {_composerContext.Count} document(s) attached"));
+            .OnChat((s, m) => Toast().Success($"Sent, with {_composerDocs.Peek().Count} document(s) attached"));
 
             return FeatureCard("In a chat composer", "Where a compact group usually lives",
                 "OmniBox has a slot inside the box above the chat input for whatever the message is being written against: pass the group as Config.ChatHeader, or hand it over later with SetChatHeader. The slot takes up no space while it is empty, and neither does an empty group, so a chat with no context looks untouched. For individual cards below the input instead, see OmniBox.WithContextToAdd.",
@@ -382,11 +387,7 @@ namespace Tesserae.Tests.Samples
                 _composerState.MT(4),
                 HStack().WS().Wrap().Gap(8.px()).MT(8).Children(
                     Button("Attach a document").SetIcon(UIcons.Clip).OnClick(() => AttachToComposer()),
-                    Button("Detach everything").SetIcon(UIcons.Broom).OnClick(() =>
-                    {
-                        _composerContext.Clear();
-                        ReportComposerState();
-                    })));
+                    Button("Detach everything").SetIcon(UIcons.Broom).OnClick(() => _composerDocs.Clear())));
         }
 
         // ---------- Data helpers ----------
@@ -429,18 +430,7 @@ namespace Tesserae.Tests.Samples
             return ContextCard(doc[0], DocumentIcons[i]).IconTint(doc[1]);
         }
 
-        private void AttachToComposer()
-        {
-            _composerContext.Add(Document(_attachedToComposer++).MaxLabelWidth(120.px()).OnRemove(c => ReportComposerState()));
-            ReportComposerState();
-        }
-
-        private void ReportComposerState()
-        {
-            _composerState.Text = _composerContext.Count == 0
-                ? "No context: both the group and the slot it sits in are collapsed."
-                : $"This chat is scoped to {_composerContext.Count} document(s).";
-        }
+        private void AttachToComposer() => _composerDocs.Add(_attachedToComposer++);
 
         public HTMLElement Render() => _content.Render();
 

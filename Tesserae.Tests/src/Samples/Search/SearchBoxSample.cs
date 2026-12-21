@@ -23,6 +23,7 @@ namespace Tesserae.Tests.Samples
             //decided here, not by the box.
             var slowSearchStatus = new State<string>("Type to start a search that takes two seconds. A query of 'fail' comes back with an error.");
             var slowSearchBusy   = new State<bool>(false);
+            var query            = new State<string>("", name: "query");
             var slowSearch       = SearchBox("Type something slow...").SearchAsYouType().Bind(() => slowSearchBusy.Value, (s, busy) => s.Busy(busy));
             var slowSearchToken  = 0d;
 
@@ -113,6 +114,12 @@ namespace Tesserae.Tests.Samples
                                 .OnSearch((s, e) => typed.Value = e ?? "")
                         ),
                         TextBlock(() => typed.Value is null ? "Start typing in the 'Search as you type' box below..." : typed.Value.Length == 0 ? "Waiting for input..." : $"Current search: {typed.Value}"),
+                        Label("Bound to a State").SetContent(
+                            HStack().WS().AlignItemsCenter().Gap(8.px()).Children(
+                                SearchBox("Type or pick...").Bind(query).Grow(),
+                                Button("invoice").OnClick(() => query.Value = "invoice"),
+                                Button("Clear").OnClick(() => query.Value = ""))),
+                        TextBlock(() => $"State: \"{query.Value}\"").Small().Secondary(),
                         Label("Waiting on a slow search (hover it to cancel)").SetContent(slowSearch),
                         TextBlock(slowSearchStatus)
                     ),

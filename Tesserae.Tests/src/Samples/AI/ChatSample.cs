@@ -13,9 +13,21 @@ namespace Tesserae.Tests.Samples
     {
         private readonly IComponent _content;
 
+        private sealed class Turn
+        {
+            public Turn(int id, Func<ChatMessage> build) { Id = id; Build = build; }
+            public int               Id    { get; }
+            public Func<ChatMessage> Build { get; }
+        }
+
         public ChatSample()
         {
-            var chatArea = ChatArea();
+            // The transcript is a list of turns. A turn is added to the list, and the chat area shows the list:
+            // a turn at the end is added as Add adds it, so the area follows the reply.
+            var turns    = new StateList<Turn>(name: "turns");
+            var chatArea = ChatArea().ForEach(turns, t => t.Id, t => t.Build());
+            var nextTurn = 0;
+            void AddTurn(Func<ChatMessage> build) => turns.Add(new Turn(nextTurn++, build));
 
             var predefinedAnswers = new[]
             {
@@ -52,7 +64,7 @@ namespace Tesserae.Tests.Samples
             void SendUserMessage(string text)
             {
                 // Anchor the user's turn: it settles near the top and the reply grows into the screen below it.
-                chatArea.Add(ChatMessage(TextBlock(text), Avatar(null, "U")).RightAligned().MaxWidth().ScrollAnchor());
+                AddTurn(() => ChatMessage(TextBlock(text), Avatar(null, "U")).RightAligned().MaxWidth().ScrollAnchor());
 
                 input.IsGenerating = true;
                 AddAIAnswer();
@@ -87,7 +99,7 @@ namespace Tesserae.Tests.Samples
                     ToolCall(UIcons.Search,   "Grep \"TODO\" src/", () => TextBlock("src/App.tsx:14: // TODO: add routing").BreakSpaces()));
                 // The pill appears with the first token. Show rebuilds only when the condition changes.
                 var msgComponent = ChatMessage(VStack().WS().Children(Show(() => reply.Value.Length > 0, () => toolsPill), TextBlock(() => reply.Value)), Avatar(null, "AI"), copyButton).Animated().MaxWidth();
-                chatArea.Add(msgComponent);
+                AddTurn(() => msgComponent);
                 chatArea.Busy(true);
 
                 int index = 0;
@@ -124,17 +136,17 @@ namespace Tesserae.Tests.Samples
             }
 
             // Preload some messages
-            chatArea.Add(ChatMessage(TextBlock("Hello there!"), Avatar(null, "U")).RightAligned().MaxWidth());
-            chatArea.Add(ChatMessage(TextBlock("Hi! How can I help you today?"), Avatar(null, "AI")).MaxWidth());
+            AddTurn(() => ChatMessage(TextBlock("Hello there!"), Avatar(null, "U")).RightAligned().MaxWidth());
+            AddTurn(() => ChatMessage(TextBlock("Hi! How can I help you today?"), Avatar(null, "AI")).MaxWidth());
 
             // Demonstrate an AI message that uses a single tool inline via ToolCall.
-            chatArea.Add(ChatMessage(VStack().WS().Children(
+            AddTurn(() => ChatMessage(VStack().WS().Children(
                 ToolCall(UIcons.Eye, "Read /home/user/project/src/App.tsx", () => TextBlock("import React from 'react';\n\nexport default function App() {\n    return <div>Hello</div>;\n}").BreakSpaces()),
                 TextBlock("I just read App.tsx — it's a minimal React component. Want me to add routing?")
             ), Avatar(null, "AI")).MaxWidth());
 
             // Demonstrate an AI message that used many tools, summarized via ToolsUsed.
-            chatArea.Add(ChatMessage(VStack().WS().Children(
+            AddTurn(() => ChatMessage(VStack().WS().Children(
                 ToolsUsed(
                     ToolCall(UIcons.Terminal, "Bash ls -la && git status",                       () => TextBlock("On branch main\nnothing to commit, working tree clean").BreakSpaces()),
                     ToolCall(UIcons.Eye,      "Read /home/user/project/README.md",              () => TextBlock("# Project\n\nA sample app.").BreakSpaces()),
@@ -148,7 +160,7 @@ namespace Tesserae.Tests.Samples
             ), Avatar(null, "AI")).MaxWidth());
 
             // An edit shows up between the tool call that made it and the reply, as an InlineDiff.
-            chatArea.Add(ChatMessage(VStack().WS().Children(
+            AddTurn(() => ChatMessage(VStack().WS().Children(
                 ToolCall(UIcons.FileEdit, "Edit src/Greeter.cs", () => TextBlock("The file was updated.").BreakSpaces()),
                 InlineDiff(
                     "public static string Greet(string name)\n{\n    return \"Hello, \" + name;\n}\n",

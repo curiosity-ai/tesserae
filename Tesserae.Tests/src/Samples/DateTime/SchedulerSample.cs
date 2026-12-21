@@ -14,7 +14,7 @@ namespace Tesserae.Tests.Samples
     {
         private readonly IComponent _content;
 
-        private readonly List<SchedulerAppointment> _appointments = new List<SchedulerAppointment>();
+        private readonly StateList<SchedulerAppointment> _appointments = new StateList<SchedulerAppointment>(name: "appointments");
         private readonly Scheduler                  _scheduler;
         private readonly Scheduler                  _readOnly;
         private readonly State<string>              _log = new State<string>("Drag, resize, double-click or right-click an appointment.");
@@ -76,22 +76,21 @@ namespace Tesserae.Tests.Samples
                         e.Appointment.ResourceIds = MoveResource(e.Appointment.ResourceIds, e.FromResourceId, e.ToResourceId);
                         Log($"Moved “{e.Appointment.Title}” to {Describe(e.NewStart)}" + (e.ChangesResource ? $" ({NameOf(e.ToResourceId)})" : ""));
                     }
-                    Refresh();
+                    Changed();
                 })
                .OnResize(e =>
                 {
                     e.Appointment.Start = e.NewStart;
                     e.Appointment.End = e.NewEnd;
                     Log($"Resized “{e.Appointment.Title}” to {Describe(e.NewStart)} – {e.NewEnd.Hour:00}:{e.NewEnd.Minute:00}");
-                    Refresh();
+                    Changed();
                 })
                .OnCreate(slot => OpenEditor(null, slot))
                .OnEdit(a => OpenEditor(a, null))
                .OnDelete(list =>
                 {
-                    foreach (var a in list) _appointments.Remove(a);
+                    _appointments.RemoveAll(a => list.Contains(a));
                     Log($"Deleted {list.Count} appointment(s)");
-                    Refresh();
                 })
                .OnContextMenu((a, e) => ShowMenu(a, e))
                .OnExternalDrop(drop =>
@@ -102,7 +101,6 @@ namespace Tesserae.Tests.Samples
                         ResourceIds = drop.ResourceId is object ? new List<object> { drop.ResourceId } : new List<object>(),
                     });
                     Log($"Scheduled “{drop.Title}” at {Describe(drop.Start)}");
-                    Refresh();
                 })
                .OnNavigate((view, date) => Log($"Showing {view} around {date.Day}/{date.Month}"));
 
@@ -117,7 +115,9 @@ namespace Tesserae.Tests.Samples
                .Resources(Technicians)
                .ReadOnly();
 
-            Refresh();
+            // Both schedulers draw from the list and draw again when it changes.
+            _scheduler.Appointments(_appointments);
+            _readOnly.Appointments(_appointments);
 
             var queue = VStack().Gap(6.px()).Children(
                 SampleSubTitle("Unscheduled"),
@@ -181,11 +181,8 @@ namespace Tesserae.Tests.Samples
             });
         }
 
-        private void Refresh()
-        {
-            _scheduler.Appointments(_appointments.ToList());
-            _readOnly.Appointments(_appointments.ToList());
-        }
+        // An appointment edited in place is not a change of the list, so the list is told that it changed.
+        private void Changed() => _appointments.ReplaceAll(_appointments.Peek().ToArray());
 
         private void Log(string text) => _log.Value = text;
 
@@ -223,19 +220,17 @@ namespace Tesserae.Tests.Samples
                     copy.Start = a.Start.AddDays(1);
                     copy.End = a.End.AddDays(1);
                     _appointments.Add(copy);
-                    Refresh();
                 }),
                 ContextMenuItem(a.IsLocked ? "Unlock" : "Lock").OnClick(() =>
                 {
                     a.IsLocked = !a.IsLocked;
-                    Refresh();
+                    Changed();
                 }),
                 ContextMenuItem().Divider(),
                 ContextMenuItem("Delete").Disabled(a.IsLocked).OnClick(() =>
                 {
                     _appointments.Remove(a);
                     Log($"Deleted “{a.Title}”");
-                    Refresh();
                 })
             ).ShowAt((int)e.clientX, (int)e.clientY, 160);
         }
@@ -260,6 +255,7 @@ namespace Tesserae.Tests.Samples
                     existing.Title = title.Text;
                     existing.Description = notes.Text;
                     Log($"Edited “{existing.Title}”");
+                    Changed();
                 }
                 else
                 {
@@ -270,7 +266,6 @@ namespace Tesserae.Tests.Samples
                     });
                     Log($"Created “{title.Text}” at {Describe(slot.Start)}");
                 }
-                Refresh();
             });
         }
 
