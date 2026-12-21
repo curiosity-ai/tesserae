@@ -121,7 +121,7 @@
     align-items: center;
     gap: 8px;
     min-width: 0;
-    padding: 4px;
+    padding: 2px 4px;
     overflow-x: auto;
     scrollbar-width: none;
 }
@@ -211,6 +211,14 @@
 }
 
 @container (max-width: 400px) {
+    .tss-selectionbar-host > .tss-selectionbar {
+        padding: 0 4px 0 0;
+    }
+
+    .tss-selectionbar-actions {
+        gap: 2px;
+    }
+
     .tss-selectionbar > .tss-selectionbar-count {
         font-size: 0;
     }
@@ -218,5 +226,12 @@
     .tss-selectionbar > .tss-selectionbar-count::before {
         content: attr(data-count);
         font-size: var(--tss-font-size-small);
+    }
+}
+
+/* Buttons are 40px tall under a finger, and the strip has to be tall enough for them before they appear. */
+@media (pointer: coarse) {
+    .tss-selectionbar-host {
+        min-height: 52px;
     }
 }

@@ -55,7 +55,8 @@ DataTable()
 ```
 
 ```csharp
-var members = DataTable().Column("Name", 2.fr()).Column("Role", 1.fr())
+DataTable members = null;
+members = DataTable().Column("Name", 2.fr()).Column("Role", 1.fr())
     .Selectable()
     .SelectionBar(ids => new IComponent[] { Button("Remove").OnClick(() => { foreach (var id in ids) members.RemoveRow(id); }) })
     .WithEmptyMessage(() => EmptyState("No members", UIcons.Users));
