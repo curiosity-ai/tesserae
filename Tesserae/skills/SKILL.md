@@ -218,7 +218,7 @@ list-item-text · log-viewer · markdown-block · section-title · text-block
 
 **Buttons & Commands** — things the user clicks to do something
 action-button · button · command-bar · command-palette · context-menu ·
-icon-toggle · menu · overflow-set · toggle-button
+icon-toggle · menu · overflow-set · toggle-button · toolbox
 
 **Inputs** — form controls that capture a value
 annotated-text-editor · auto-complete-box · check-box · choice-group · color-picker · dictation-targets · dropdown ·
