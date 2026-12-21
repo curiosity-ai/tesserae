@@ -16,7 +16,7 @@ factories into scope with `using static Tesserae.UI;`.
 
 ## Key configuration
 
-- `Float.Position` values: `TopLeft`, `TopMiddle`, `TopRight`, `LeftCenter`, `Center`, `RightCenter`, `BottomLeft`, `BottonMiddle` (note spelling), `BottomRight`.
+- `Float.Position` values: `TopLeft`, `TopMiddle`, `TopRight`, `LeftCenter`, `Center`, `RightCenter`, `BottomLeft`, `BottomMiddle`, `BottomRight`.
 - The parent container must be `.Relative()` for the anchor to position correctly.
 
 ## Example
