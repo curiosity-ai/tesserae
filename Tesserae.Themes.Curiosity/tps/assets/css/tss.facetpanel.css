@@ -1,0 +1,24 @@
+/* ==========================================================================
+   Curiosity theme - FacetPanel
+   --------------------------------------------------------------------------
+   The field name is a label (mono, uppercase) and so is the count; the
+   values are the user's own data and stay in the text face. Focus is the
+   ink ring, inside the plate.
+   ========================================================================== */
+
+body.tss-theme-curiosity .tss-facet-name {
+    font-family: var(--tss-monospace-font-family);
+    font-size: var(--tss-font-size-xsmall);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+body.tss-theme-curiosity .tss-facet-count,
+body.tss-theme-curiosity .tss-facet-selected {
+    font-family: var(--tss-monospace-font-family);
+    font-size: var(--tss-font-size-xsmall);
+}
+
+body.tss-theme-curiosity .tss-facet-header:focus-visible {
+    outline-color: var(--tss-default-foreground-color);
+}

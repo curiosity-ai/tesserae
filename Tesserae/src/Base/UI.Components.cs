@@ -1159,6 +1159,16 @@ namespace Tesserae
         public static GridPicker GridPicker(string[] columnNames, string[] rowNames, int states, int[][] initialStates, Action<Button, int, int> formatState, UnitSize[] columns = null, UnitSize rowHeight = null) => new GridPicker(columnNames, rowNames, states, initialStates, formatState, columns, rowHeight);
 
         /// <summary>
+        /// Creates a <see cref="Tesserae.FacetPanel"/>: the fields a list of results can be narrowed by, with counts, beside the list.
+        /// </summary>
+        public static FacetPanel FacetPanel(params Facet[] facets) => new FacetPanel(facets);
+
+        /// <summary>
+        /// Creates one group of a <see cref="Tesserae.FacetPanel"/>.
+        /// </summary>
+        public static Facet Facet(string id, string name) => new Facet(id, name);
+
+        /// <summary>
         /// Creates a <see cref="Tesserae.FilterBar"/>: the filters in force, as removable chips above the results.
         /// </summary>
         public static FilterBar FilterBar(params FilterBarItem[] items) => new FilterBar(items);
