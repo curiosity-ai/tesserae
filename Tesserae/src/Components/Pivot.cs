@@ -731,6 +731,8 @@ namespace Tesserae
 
             _renderedContent.appendChild(content);
 
+            var previousID = _currentSelectedID;
+
             _currentSelectedID = tab.Id;
             UpdateTitleStyles(title);
             ScrollIntoView(title);
@@ -738,7 +740,7 @@ namespace Tesserae
 
             _observable.Value = _currentSelectedID;
 
-            var pne = new PivotNavigateEvent(_currentSelectedID, tab.Id);
+            var pne = new PivotNavigateEvent(_currentSelectedID, tab.Id, previousID);
 
             _navigated?.Invoke(this, pne);
 
@@ -937,7 +939,13 @@ namespace Tesserae
 
         public sealed class PivotNavigateEvent : PivotEvent
         {
-            internal PivotNavigateEvent(string currentPivot, string targetPivot) : base(currentPivot, targetPivot) { }
+            internal PivotNavigateEvent(string currentPivot, string targetPivot, string previousPivot) : base(currentPivot, targetPivot) => PreviousPivot = previousPivot;
+
+            /// <summary>
+            /// Gets the id of the tab that was open before this one, or null for the first tab shown. <c>CurrentPivot</c> is
+            /// already the new tab when this event is raised.
+            /// </summary>
+            public string PreviousPivot { get; }
         }
 
         public sealed class PivotReorderEvent
