@@ -54,6 +54,7 @@ namespace Tesserae
 
         private HTMLElement                          _header;
         private bool                                 _resizable;
+        private ColumnShares                         _columnShares;
         private Action<IDetailsListColumn, int>      _columnResized;
         private Dictionary<IDetailsListColumn, HTMLElement> _columnHeaders = new Dictionary<IDetailsListColumn, HTMLElement>();
         private bool                                 _columnsFrozen;
@@ -268,10 +269,9 @@ namespace Tesserae
                 width = "10px";
                 grow  = column.Width.Size.ToString();
             }
-            else if (column.Width.Unit == Unit.Percent && HasCheckColumn)
+            else if (column.Width.Unit == Unit.Percent)
             {
-                // Of what the checkbox column leaves, or columns that add up to the list's width run past it.
-                width = "calc((100% - " + CheckColumnWidth + "px) * " + column.Width.Size + " / 100)";
+                width = _columnShares.WidthOf(column.Width.Size);
             }
 
             var index = _resizable ? _columns.IndexOf(column) : -1;
@@ -388,6 +388,8 @@ namespace Tesserae
 
         private void CreateList()
         {
+            _columnShares = new ColumnShares(_columns, HasCheckColumn ? CheckColumnWidth : 0);
+
             var detailsListHeader = Div(Att("tss-detailslist-header").WithRole("row"));
             _listContainer.appendChild(detailsListHeader);
             _header = detailsListHeader;
@@ -416,15 +418,13 @@ namespace Tesserae
             if (_columns.All(detailsListColumn => detailsListColumn.Width.Unit == Unit.Pixels))
             {
                 var totalWidth = _columns.Sum(detailsListColumn => detailsListColumn.Width.Size + 4) + (HasCheckColumn ? CheckColumnWidth : 0);
-                detailsListHeader.style.width   = (totalWidth).px().ToString();
-                _listContainer.style.width      = $"min(100%, {(totalWidth + 32).px()})";
-                _listItemsContainer.style.width = (totalWidth).px().ToString();
+                _listContainer.style.width = $"min(100%, {(totalWidth + 32).px()})";
+                SetRowsWidth((totalWidth).px().ToString());
             }
             else
             {
-                detailsListHeader.style.width   = "100%";
-                _listContainer.style.width      = "100%";
-                _listItemsContainer.style.width = "100%";
+                _listContainer.style.width = "100%";
+                SetRowsWidth(_columnShares.RowsWidth);
             }
 
             DomObserver.WhenMounted(detailsListHeader, () =>
@@ -640,8 +640,16 @@ namespace Tesserae
                 _listContainer.style.width = $"min(100%, {total + 32}px)";
             }
 
-            _header.style.width             = rows;
-            _listItemsContainer.style.width = rows;
+            SetRowsWidth(rows);
+        }
+
+        // The header and the rows are as wide as their columns, past the list's own edge if need be. What holds the rows
+        // stays as wide as the list, so that the empty message and the loading spinner are centred in what can be seen.
+        private void SetRowsWidth(string width)
+        {
+            _header.style.width             = width;
+            _listItemsContainer.style.width = "min(100%, " + width + ")";
+            _listContainer.style.setProperty("--tss-detailslist-rows-width", width);
         }
 
         private void WriteColumnWidth(int index, string width)

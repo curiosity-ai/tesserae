@@ -44,6 +44,11 @@
     width: 100%;
 }
 
+/* A row is as wide as its columns, also past the edge of the list (DetailsList.SetRowsWidth). */
+.tss-detailslist-list-item-container {
+    width: max(100%, var(--tss-detailslist-rows-width, 100%));
+}
+
 .tss-detailslist-list-item-container {
     border-top: 1px;
     border-top-color: var(--tss-default-separator-color);
@@ -189,7 +194,9 @@
     overflow: visible;
 }
 
-/* As wide as the rows, not the sensor's own 1px: scrolled sideways, that pixel is out of view and no page would load. */
+/* As wide as the rows, not the sensor's own 1px: scrolled sideways, that pixel is out of view and no page would load.
+   The padding is what the rows run past the list, so the spinner is centred in the list. */
 .tss-detailslist-loading .tss-visibility-sensor {
-    width: 100% !important;
+    width: max(100%, var(--tss-detailslist-rows-width, 100%)) !important;
+    padding-right: max(0px, var(--tss-detailslist-rows-width, 100%) - 100%);
 }
