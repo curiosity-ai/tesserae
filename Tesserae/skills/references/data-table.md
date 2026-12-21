@@ -8,7 +8,9 @@ description: A table whose cells are components, with a header band and an optio
 A header band over rows that hold whatever the columns call for: a label, a `Sparkline`, a `TrendBadge`,
 a `TargetBar`. A row can carry a coloured accent on its leading edge. Rows are just the components you hand
 it; there is no sorting, selection or paging (use `DetailsList` for those). Below its minimum width (640px,
-`--tss-datatable-min-width`) the table scrolls sideways.
+`--tss-datatable-min-width`) the table scrolls sideways, and when it is also narrower than 560px, as on a phone, it is
+drawn as a list: the first column is the row's title, the others a line each after their heading, and a last column
+without a heading (the actions) sits at the end.
 
 ## Create
 
@@ -19,6 +21,7 @@ it; there is no sorting, selection or paging (use `DetailsList` for those). Belo
 - `.Column(string title, UnitSize width = null, DataTableAlign align = Start)` — add every column first; no width shares the remainder (`3.fr()`, `120.px()`).
 - `.Row(params IComponent[] cells)` / `.Row(string accent, params IComponent[] cells)` — one component per column; `accent` is any CSS colour.
 - `.Clear()` — remove the rows, keep the columns.
+- `.StackWhenNarrow(false)` — always scroll sideways, never the list.
 - `.Compact()` — tighter padding.
 
 ## Example

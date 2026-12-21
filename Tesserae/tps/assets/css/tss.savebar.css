@@ -1,0 +1,57 @@
+/* SaveBar - the unsaved changes of a page and what to do with them, at the bottom edge of what scrolls. */
+
+.tss-savebar {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 8px 0;
+    /* Its place is kept, so appearing moves nothing; hidden it is not there to click or to read. */
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.tss-savebar-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 8px 8px 8px 16px;
+    border: 1px solid var(--tss-default-border-color);
+    border-radius: var(--tss-border-radius-lg);
+    background: var(--tss-default-background-color);
+    color: var(--tss-default-foreground-color);
+    box-shadow: var(--tss-shadow-md);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity .15s ease, transform .15s ease;
+}
+
+.tss-savebar-box > .tss-btn {
+    flex: none;
+    margin: 0;
+}
+
+.tss-savebar-visible {
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.tss-savebar-visible > .tss-savebar-box {
+    opacity: 1;
+    transform: none;
+}
+
+.tss-savebar-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--tss-font-size-small);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tss-savebar-box { transition: none; }
+}

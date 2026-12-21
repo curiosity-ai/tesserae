@@ -51,6 +51,36 @@ namespace Tesserae.Tests.Samples
                                .SetSubtitle("Already has access")
                                .Muted()),
 
+                        SampleSubTitle("Read, unread, open, and a menu in the place of the time"),
+                        VStack().WS().Children(
+                            StatefulItemRow()
+                               .SetTitle("Allow api.example.com?")
+                               .SetSubtitle("Network request")
+                               .Unread()
+                               .Interactive()
+                               .Trailing(Badge("Needs you").Warning().Quiet())
+                               .Menu(() => RowMenu("Allow api.example.com?"))
+                               .OnClick(() => Toast().Information("Allow api.example.com?")),
+
+                            StatefulItemRow()
+                               .SetTitle("Upgrade the Postgres driver")
+                               .SetSubtitle("Review")
+                               .Unread(false)
+                               .Selected()
+                               .Interactive()
+                               .Trailing(TextBlock("2h").Small().Secondary())
+                               .Menu(() => RowMenu("Upgrade the Postgres driver"))
+                               .OnClick(() => Toast().Information("Upgrade the Postgres driver")),
+
+                            StatefulItemRow()
+                               .SetTitle("Rename the tenant setting")
+                               .SetSubtitle("Review")
+                               .Unread(false)
+                               .Interactive()
+                               .Trailing(TextBlock("3d").Small().Secondary())
+                               .Menu(() => RowMenu("Rename the tenant setting"))
+                               .OnClick(() => Toast().Information("Rename the tenant setting"))),
+
                         SampleSubTitle("Compact, clickable, and with no leading visual"),
                         VStack().WS().Children(
                             StatefulItemRow(Avatar(initials: "SA").Size(AvatarSize.Small))
@@ -66,6 +96,12 @@ namespace Tesserae.Tests.Samples
                     )).SetTitle("Usage")))
                .SeeAlso(typeof(ListItemTextSample), typeof(AvatarSample), typeof(ItemsListSample), typeof(DetailsListSample));
         }
+
+        private static ContextMenu.Item[] RowMenu(string title) => new[]
+        {
+            ContextMenuItem("Mark as unread").OnClick(() => Toast().Information(title + ": unread")),
+            ContextMenuItem("Archive").OnClick(() => Toast().Information(title + ": archived")),
+        };
 
         public HTMLElement Render() => _content.Render();
     }

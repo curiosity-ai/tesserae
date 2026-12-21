@@ -11,7 +11,7 @@ namespace Tesserae.Tests.Samples
 
         public PixelAvatarSample()
         {
-            _content = SectionStack().Secondary()
+            var content = SectionStack().Secondary()
                .SampleTitle(typeof(PixelAvatarSample), UIcons.Cat, "An animated pixel-art avatar built out of one div per pixel")
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
@@ -90,6 +90,103 @@ namespace Tesserae.Tests.Samples
                         PaletteEditor()))
                        .SetTitle("Edit the palette")))
                .SeeAlso(typeof(AvatarSample), typeof(ChatSample), typeof(FloatSample), typeof(EmojiSample));
+
+            _content = content;
+            HideOccasionsBehindCats(content);
+        }
+
+        // An easter egg about easter eggs: the costumes are not on the page until somebody pokes a
+        // cat - any cat - five times in quick succession. They arrive after everything else, so
+        // nothing already on screen moves, and the page then scrolls down to them.
+        private static void HideOccasionsBehindCats(SectionStack content)
+        {
+            const int pokesNeeded = 5;
+            const int maxGapMs    = 700;
+
+            var root  = content.Render();
+            var pokes = 0;
+            var poked = 0.0;
+            var shown = false;
+
+            // Captured, so that a cat whose click belongs to a button of its own counts as well.
+            root.addEventListener("click", (Event e) =>
+            {
+                if (shown || ((Element)e.target).closest(".tss-pixelavatar") == null) return;
+
+                var now = performance.now();
+                pokes = now - poked <= maxGapMs ? pokes + 1 : 1;
+                poked = now;
+
+                if (pokes < pokesNeeded) return;
+
+                shown = true;
+
+                var occasions = OccasionsSection();
+                content.FlatSection(occasions);
+                occasions.Render().scrollIntoView();
+            }, true);
+        }
+
+        private static IComponent OccasionsSection()
+        {
+            return Stack().Children(
+                Card(VStack().WS().Children(
+                    TextBlock("Costume() dresses a cat for a day of the year, and PixelAvatarScene puts it on a field with that day's props and weather. Click a scene to startle the cat."),
+                    OccasionGallery(),
+                    SampleSubTitle("By the calendar"),
+                    TextBlock("PixelAvatarOccasions.Enable(), called once at startup, dresses every avatar in the application on the day. It is off until then."),
+                    SampleSubTitle("On a button, and in a badge"),
+                    TextBlock("An attached avatar gets room for its hat, and a badge scales the cat down to fit it."),
+                    CostumeGallery()))
+                   .SetTitle("Occasions"));
+        }
+
+        private static IComponent OccasionGallery()
+        {
+            var gallery = HStack().WS().Wrap().Gap(16.px());
+
+            void Add(PixelAvatarOccasion occasion, string name, string when, PixelAvatarDesign design)
+            {
+                gallery.Add(VStack().Width(150.px()).Children(
+                    PixelAvatarScene(PixelAvatar(42, design), occasion, 6),
+                    TextBlock(name).SemiBold().PT(8),
+                    TextBlock(when).Small().Secondary()));
+            }
+
+            Add(PixelAvatarOccasion.NewYear,        "New Year",               "31 Dec to 1 Jan",       PixelAvatarDesign.Tuxedo);
+            Add(PixelAvatarOccasion.LunarNewYear,   "Lunar New Year",         "First 3 days",          PixelAvatarDesign.Orange);
+            Add(PixelAvatarOccasion.ValentinesDay,  "Valentine's Day",        "14 Feb",                PixelAvatarDesign.White);
+            Add(PixelAvatarOccasion.PiDay,          "Pi Day",                 "14 Mar",                PixelAvatarDesign.Cobalt);
+            Add(PixelAvatarOccasion.StPatricksDay,  "St Patrick's Day",       "17 Mar",                PixelAvatarDesign.Ember);
+            Add(PixelAvatarOccasion.AprilFools,     "April Fools' Day",       "1 Apr",                 PixelAvatarDesign.Black);
+            Add(PixelAvatarOccasion.Easter,         "Easter",                 "Good Friday to Monday", PixelAvatarDesign.White);
+            Add(PixelAvatarOccasion.EarthDay,       "Earth Day",              "22 Apr",                PixelAvatarDesign.Beige);
+            Add(PixelAvatarOccasion.Pride,          "Pride",                  "28 Jun",                PixelAvatarDesign.Grey);
+            Add(PixelAvatarOccasion.MoonLanding,    "Moon Landing",           "20 Jul",                PixelAvatarDesign.Ember);
+            Add(PixelAvatarOccasion.CatDay,         "International Cat Day",  "8 Aug",                 PixelAvatarDesign.Lynx);
+            Add(PixelAvatarOccasion.ProgrammersDay, "Programmer's Day",       "Day 256",               PixelAvatarDesign.Sudo);
+            Add(PixelAvatarOccasion.PirateDay,      "Talk Like a Pirate Day", "19 Sep",                PixelAvatarDesign.SpottedOrange);
+            Add(PixelAvatarOccasion.Halloween,      "Halloween",              "25 to 31 Oct",          PixelAvatarDesign.Black);
+            Add(PixelAvatarOccasion.Diwali,         "Diwali",                 "A day either side",     PixelAvatarDesign.Siamese);
+            Add(PixelAvatarOccasion.Advent,         "Advent",                 "1 to 23 Dec",           PixelAvatarDesign.Beige);
+            Add(PixelAvatarOccasion.Christmas,      "Christmas",              "24 to 26 Dec",          PixelAvatarDesign.Grey);
+            Add(PixelAvatarOccasion.Birthday,       "Birthday",               "A date you set",        PixelAvatarDesign.Bubblegum);
+
+            return gallery;
+        }
+
+        private static IComponent CostumeGallery()
+        {
+            PixelAvatar Dressed(PixelAvatarDesign design, PixelAvatarOccasion occasion) => PixelAvatar(42, design, PixelAvatarAnimation.SitIdle).Costume(occasion);
+
+            return HStack().Wrap().Gap(24.px()).AlignItems(ItemAlign.End).Children(
+                Button("Happy holidays").WithPixelAvatar(Dressed(PixelAvatarDesign.Orange, PixelAvatarOccasion.Christmas), PixelAvatarAnchor.TopCenter),
+                Button("Trick or treat").WithPixelAvatar(Dressed(PixelAvatarDesign.Black, PixelAvatarOccasion.Halloween), PixelAvatarAnchor.TopLeft),
+                PixelAvatarBadge(Dressed(PixelAvatarDesign.Orange, PixelAvatarOccasion.Christmas), AvatarSize.XLarge),
+                PixelAvatarBadge(Dressed(PixelAvatarDesign.Black, PixelAvatarOccasion.Halloween), AvatarSize.XLarge),
+                PixelAvatarBadge(Dressed(PixelAvatarDesign.White, PixelAvatarOccasion.Easter), AvatarSize.XLarge),
+                PixelAvatarBadge(Dressed(PixelAvatarDesign.Beige, PixelAvatarOccasion.Advent), AvatarSize.Medium),
+                PixelAvatarBadge(Dressed(PixelAvatarDesign.Lynx, PixelAvatarOccasion.CatDay), AvatarSize.Small));
         }
 
         private static IComponent DesignGallery()

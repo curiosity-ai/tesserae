@@ -37,6 +37,14 @@ namespace Tesserae.Tests.Samples
                         Tag("Metadata").SetIcon(Icon.Transform(UIcons.Tags, UIconsWeight.Regular)).Outline(),
                         Chip("Interactive Chip").Filled().OnClick((c, e) => Toast().Information("Clicked chip")).OnRemove(c => Toast().Success("Removed chip")),
                         Chip("Status Chip").Success().Pill()),
+                    SampleSubTitle("Quiet"),
+                    TextBlock("Quiet() leaves the words and a dot in the tone's colour. For a status said many times on a page, beside what it is about.").MB(8),
+                    HStack().AlignItemsCenter().Gap(16.px()).Wrap().Children(
+                        Badge("Draft").Quiet(),
+                        Badge("In progress").Primary().Quiet(),
+                        Badge("Passed").Success().Quiet(),
+                        Badge("2 open findings").Warning().Quiet(),
+                        Badge("Failed").Danger().Quiet()),
                     SampleSubTitle("AI Tone"),
                     TextBlock("BadgeTone.AI - reached through AI() - marks a value, a row or a section as something a model produced. A badge is small enough that a tint would not read, so this tone fills with the purple-to-blue gradient; asking for Outline() gives you the tint and the accent instead. AIBadge() is the shorthand for the common one: a Sparkles-led gradient pill saying \"AI\".").MB(8),
                     HStack().Gap(8.px()).Wrap().Children(

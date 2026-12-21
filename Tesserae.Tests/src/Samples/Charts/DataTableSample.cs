@@ -4,7 +4,7 @@ using static Tesserae.Tests.Samples.SamplesHelper;
 
 namespace Tesserae.Tests.Samples
 {
-    [SampleDetails(Group = SampleGroup.Lists, Order = 25, Icon = UIcons.TableList, Description = "A small table whose cells are components")]
+    [SampleDetails(Group = SampleGroup.Charts, Order = 37, Icon = UIcons.TableList, Description = "A plain table that becomes a list on a phone")]
     public class DataTableSample : IComponent, ISample
     {
         private readonly IComponent _content;
@@ -12,19 +12,33 @@ namespace Tesserae.Tests.Samples
         public DataTableSample()
         {
             _content = SectionStack().Secondary()
-               .SampleTitle(typeof(DataTableSample), UIcons.TableList, "A header band over rows of components")
+               .SampleTitle(typeof(DataTableSample), UIcons.TableList, "A plain table that becomes a list on a phone")
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
-                        TextBlock("A DataTable lays any components out in named columns: a label, a Sparkline, a TrendBadge. It suits a scorecard of a dozen rows. For sorting, paging or grouping use a DetailsList."))).SetTitle("Overview")))
+                    TextBlock("A DataTable lines components up under headings. Where its columns do not fit a narrow container it is drawn as a list: the first column is the title, the others follow their heading, and the actions come last.").WS().BreakSpaces())).SetTitle("Overview")))
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
                         SampleSubTitle("Scorecard"),
                         Scorecard(),
                         SampleSubTitle("Compact, with a state on the leading edge").PT(16),
-                        Services()
-                    )).SetTitle("Usage")))
-               .SeeAlso(typeof(DetailsListSample), typeof(DetailsGridSample), typeof(StatefulItemRowSample));
+                        Services(),
+                        SampleSubTitle("With room").PT(16),
+                        Members(),
+                        SampleSubTitle("In 340px"),
+                        Members().W(340),
+                        SampleSubTitle("In 340px, scrolled sideways"),
+                        Members().StackWhenNarrow(false).W(340))).SetTitle("Usage")))
+               .SeeAlso(typeof(DashboardSample), typeof(DetailsListSample), typeof(StatefulItemRowSample));
         }
+
+        private static DataTable Members() => DataTable()
+           .Column("Name", 2.fr())
+           .Column("Role", 1.fr())
+           .Column("Spend", 1.fr(), DataTableAlign.End)
+           .Column("", 120.px(), DataTableAlign.End)
+           .Row(TextBlock("Ada Park").SemiBold(),  TextBlock("Owner"),  TextBlock("$120"), Button("Edit").Compact())
+           .Row(TextBlock("Sam Reyes").SemiBold(), TextBlock("Member"), TextBlock("$48"),  Button("Edit").Compact())
+           .Row(TextBlock("Kim Osei").SemiBold(),  TextBlock("Guest"),  null,              Button("Edit").Compact());
 
         private static IComponent Scorecard()
         {
