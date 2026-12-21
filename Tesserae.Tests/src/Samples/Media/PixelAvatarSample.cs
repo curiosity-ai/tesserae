@@ -11,7 +11,7 @@ namespace Tesserae.Tests.Samples
 
         public PixelAvatarSample()
         {
-            _content = SectionStack().Secondary()
+            var content = SectionStack().Secondary()
                .SampleTitle(typeof(PixelAvatarSample), UIcons.Cat, "An animated pixel-art avatar built out of one div per pixel")
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
@@ -89,17 +89,56 @@ namespace Tesserae.Tests.Samples
                         TextBlock("Every index below is one color of the sprite. Indices 1 to 3 are the artwork's highlight shade, 4 to 9 the base shade and 10 to 11 the shadow shade, which is why the single-hue designs are just three colors repeated - and why pasting three colors is enough to build a whole coat."),
                         PaletteEditor()))
                        .SetTitle("Edit the palette")))
-               .FlatSection(Stack().Children(
-                    Card(VStack().WS().Children(
-                        TextBlock("Costume() dresses a cat for a day of the year, and PixelAvatarScene puts it on a field with that day's props and weather. Click a scene to startle the cat."),
-                        OccasionGallery(),
-                        SampleSubTitle("By the calendar"),
-                        TextBlock("PixelAvatarOccasions.Enable(), called once at startup, dresses every avatar in the application on the day. It is off until then."),
-                        SampleSubTitle("On a button, and in a badge"),
-                        TextBlock("An attached avatar gets room for its hat, and a badge scales the cat down to fit it."),
-                        CostumeGallery()))
-                       .SetTitle("Occasions")))
                .SeeAlso(typeof(AvatarSample), typeof(ChatSample), typeof(FloatSample), typeof(EmojiSample));
+
+            _content = content;
+            HideOccasionsBehindCats(content);
+        }
+
+        // An easter egg about easter eggs: the costumes are not on the page until somebody pokes a
+        // cat - any cat - five times in quick succession. They arrive after everything else, so
+        // nothing already on screen moves, and the page then scrolls down to them.
+        private static void HideOccasionsBehindCats(SectionStack content)
+        {
+            const int pokesNeeded = 5;
+            const int maxGapMs    = 700;
+
+            var root  = content.Render();
+            var pokes = 0;
+            var poked = 0.0;
+            var shown = false;
+
+            // Captured, so that a cat whose click belongs to a button of its own counts as well.
+            root.addEventListener("click", (Event e) =>
+            {
+                if (shown || ((Element)e.target).closest(".tss-pixelavatar") == null) return;
+
+                var now = performance.now();
+                pokes = now - poked <= maxGapMs ? pokes + 1 : 1;
+                poked = now;
+
+                if (pokes < pokesNeeded) return;
+
+                shown = true;
+
+                var occasions = OccasionsSection();
+                content.FlatSection(occasions);
+                occasions.Render().scrollIntoView();
+            }, true);
+        }
+
+        private static IComponent OccasionsSection()
+        {
+            return Stack().Children(
+                Card(VStack().WS().Children(
+                    TextBlock("Costume() dresses a cat for a day of the year, and PixelAvatarScene puts it on a field with that day's props and weather. Click a scene to startle the cat."),
+                    OccasionGallery(),
+                    SampleSubTitle("By the calendar"),
+                    TextBlock("PixelAvatarOccasions.Enable(), called once at startup, dresses every avatar in the application on the day. It is off until then."),
+                    SampleSubTitle("On a button, and in a badge"),
+                    TextBlock("An attached avatar gets room for its hat, and a badge scales the cat down to fit it."),
+                    CostumeGallery()))
+                   .SetTitle("Occasions"));
         }
 
         private static IComponent OccasionGallery()
