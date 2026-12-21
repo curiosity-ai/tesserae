@@ -26,6 +26,9 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - `.OnBeforeHide(Func<bool>)` — return `false` to cancel a hide.
 - `.DelayShow(ms)` / `.DelayHide(ms)`, `.Animation(TooltipAnimation)`, `.Theme(string)`.
 
+Keyboard: Tab goes from the anchor into the popover and out of its last control to what follows the anchor; Shift+Tab goes
+back. A text field keeps its own Tab. Hiding it with the focus inside returns the focus to the anchor.
+
 Text in a popover (theme `tss-popover`, also `Tippy.ShowFor(..., theme: "tss-popover")`) takes the page's
 foreground (`--tss-default-foreground-color`), because the content draws the page's surface. Text in a
 tooltip takes the tooltip's foreground. So a `Label` or `TextBlock` in a popover needs no colour of its own.
