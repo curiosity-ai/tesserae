@@ -163,6 +163,8 @@
 }
 
 .tss-contextmenu-item > .tss-btn {
+    justify-content: flex-start; /* rows of a menu line up, whatever the width of a label */
+    text-align: left;
     border: 1px transparent;
     outline: transparent none medium;
 }

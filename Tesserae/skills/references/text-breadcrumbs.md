@@ -24,7 +24,9 @@ Bring the factories into scope with `using static Tesserae.UI;`.
 
 `TextBreadcrumb`:
 
-- `.OnClick((s, e) => ...)` — handle a click on the crumb.
+- `.OnClick((s, e) => ...)` — handle a click on the crumb. It also makes the crumb a link the keyboard reaches; a crumb without one is plain text.
+
+Levels that do not fit collapse behind a "more" button after the first one; the last level always shows.
 
 ## Example
 

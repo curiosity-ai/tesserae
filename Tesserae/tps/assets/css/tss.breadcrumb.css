@@ -66,9 +66,33 @@
 }
 
 
-.tss-breadcrumb-opencolapsed{
-    pointer-events:auto;
-    cursor:pointer;
+/* The "more" button the collapsed items of a Breadcrumb, a TextBreadcrumbs or an OverflowSet sit behind (ItemOverflow.cs). */
+.tss-overflow-more {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    min-width: 24px;
+    height: 24px;
+    margin: 0 2px;
+    padding: 0 4px;
+    border: none;
+    border-radius: var(--tss-border-radius-sm);
+    background: transparent;
+    color: var(--tss-secondary-foreground-color);
+    font-size: inherit;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.tss-overflow-more:hover {
+    background: var(--tss-default-background-hover-color);
+    color: var(--tss-default-foreground-color);
+}
+
+.tss-overflow-more:focus-visible {
+    outline: 2px solid var(--tss-default-foreground-color);
+    outline-offset: -2px;
 }
 
 .tss-breadcrumb.tss-small {
