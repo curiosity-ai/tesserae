@@ -24,6 +24,15 @@
     background: var(--tss-default-background-hover-color);
 }
 
+.tss-expander-header:focus-visible {
+    outline: 2px solid var(--tss-primary-background-color);
+}
+
+/* Inside the box, whatever ring a theme draws: the expander clips what leaves it */
+.tss-expander > .tss-expander-header:focus-visible {
+    outline-offset: -3px;
+}
+
 .tss-expander-header-content {
     display: flex;
     align-items: center;

@@ -24,6 +24,8 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - `.ChevronRight()` — move the chevron to the right side.
 - `.OnToggle(Action<Expander>)`, `.OnExpand(...)`, `.OnCollapse(...)` — callbacks.
 
+The header is a button named by its title (or by the text of a custom header): Tab reaches it, Enter and Space toggle it.
+
 ## Example
 
 ```csharp
