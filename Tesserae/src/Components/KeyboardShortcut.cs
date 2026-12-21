@@ -26,11 +26,12 @@ namespace Tesserae
                 }
 
                 var key = Span(Att("tss-kbd-key", text: NormalizeKey(keys[i])));
-                key.setAttribute("role", "term");
                 InnerElement.appendChild(key);
             }
 
-            InnerElement.setAttribute("aria-label", string.Join("+", keys.Select(NormalizeKey)));
+            // One mark with one name: read key by key it is a row of loose glyphs ("⌘", "+", "↵")
+            InnerElement.setAttribute("role",       "img");
+            InnerElement.setAttribute("aria-label", string.Join("+", keys.Select(k => SpokenKey(NormalizeKey(k)))));
         }
 
         /// <summary>
@@ -114,6 +115,26 @@ namespace Tesserae
             if (needShift != e.shiftKey) return false;
 
             return string.Equals(e.key, mainKey, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string SpokenKey(string shown)
+        {
+            switch (shown)
+            {
+                case "⌘": return "Command";
+                case "⌃": return "Control";
+                case "⌥": return "Option";
+                case "⇧": return "Shift";
+                case "↵": return "Enter";
+                case "↑": return "Up";
+                case "↓": return "Down";
+                case "←": return "Left";
+                case "→": return "Right";
+                case "⌫": return "Backspace";
+                case "⌦": return "Delete";
+                case "⇥": return "Tab";
+                default:  return shown;
+            }
         }
 
         private static string NormalizeKey(string key)

@@ -496,6 +496,10 @@ namespace Tesserae
                 InnerElement.removeAttribute("tabindex");
             }
 
+            //A label with an address is a link already; one that only runs a handler has to say it can be pressed
+            if (isInteractive && !InnerElement.hasAttribute("href")) InnerElement.setAttribute("role", "button");
+            else if (InnerElement.getAttribute("role") == "button")  InnerElement.removeAttribute("role");
+
             return this;
         }
     }

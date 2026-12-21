@@ -618,7 +618,7 @@ namespace Tesserae
             var label = expanded ? "Collapse agents".t() : "Expand agents".t();
             row.Toggle.setAttribute("aria-label", label);
             row.Toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
-            row.Count.setAttribute("aria-label", label);
+            row.Count.setAttribute("aria-label", row.Count.title == row.CountText.textContent ? $"{label}: {row.CountText.textContent}" : $"{label}: {row.CountText.textContent}, {row.Count.title}"); // The number is all the pill shows: a label of its own must not hide it
         }
 
         /// <summary>Marks the conversation (or the child of one) with this id as the one open, scrolling it into view when it is off screen. A child opens its conversation.</summary>
@@ -1115,11 +1115,26 @@ namespace Tesserae
             //Whatever is left after the last expected row belongs to the other section (and is moved there next) or is gone (and Refresh removes it).
         }
 
+        // A dot or a glyph that stands for a state: named when the state has a name, silent when it has none.
+        private static void NameStatus(HTMLElement mark, string label)
+        {
+            if (string.IsNullOrEmpty(label))
+            {
+                mark.removeAttribute("role");
+                mark.removeAttribute("aria-label");
+            }
+            else
+            {
+                mark.setAttribute("role",       "img");
+                mark.setAttribute("aria-label", label);
+            }
+        }
+
         private Row CreateRow(ConversationListItem item)
         {
             var row = new Row
             {
-                Dot          = Div(Att("tss-convlist-dot")),
+                Dot          = Div(Att("tss-convlist-dot", role: "img")),
                 IconHost     = Div(Att("tss-convlist-row-icon")),
                 Title        = Div(Att("tss-convlist-row-title")),
                 Subtitle     = Div(Att("tss-convlist-row-subtitle")),
@@ -1264,7 +1279,7 @@ namespace Tesserae
             var tone  = state?.Tone ?? ConversationStateTone.Idle;
 
             row.Dot.className = "tss-convlist-dot tss-convlist-dot-" + tone.ToString().ToLowerInvariant();
-            row.Dot.setAttribute("aria-label", state?.Label ?? "");
+            NameStatus(row.Dot, state?.Label);
             row.Dot.title = state?.Label ?? "";
 
             row.Element.classList.toggle("tss-convlist-row-has-menu", _itemMenu is object);
@@ -1399,7 +1414,7 @@ namespace Tesserae
 
             row.Status.className = "tss-convlist-child-status tss-convlist-child-status-" + child.Tone.ToString().ToLowerInvariant();
             row.Status.title     = child.StateLabel ?? "";
-            row.Status.setAttribute("aria-label", child.StateLabel ?? "");
+            NameStatus(row.Status, child.StateLabel);
 
             switch (child.Tone)
             {
