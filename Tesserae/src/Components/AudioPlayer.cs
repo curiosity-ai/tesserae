@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 using static TNT.T;
@@ -311,6 +312,10 @@ namespace Tesserae
                 Fail();
                 return;
             }
+
+            // The browser picks up a new source in a later task, and the waveform is decoded from the source the
+            // element reports: drawn straight after SetSource it would be the previous file's.
+            for (var i = 0; i < 20 && _audio.currentSrc != _source.src; i++) await Task.Delay(10);
 
             // The player may have left the page, or drawn its waveform from another call, while the script loaded.
             if (_wavesurfer is object || !InnerElement.IsMounted() || !_waveform) return;
