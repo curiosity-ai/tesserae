@@ -107,6 +107,11 @@ body.tss-theme-rechenwerk .tss-chart rect[fill="var(--tss-colors-blue-600)"] {
     fill: var(--tss-rw-signal);
 }
 
+/* So does the bar of its legend. */
+body.tss-theme-rechenwerk .tss-chart stop[stop-color="var(--tss-colors-blue-600)"] {
+    stop-color: var(--tss-rw-signal);
+}
+
 body.tss-theme-rechenwerk .tss-chart text[fill="#ffffff"] {
     fill: var(--tss-rw-on-signal);
 }

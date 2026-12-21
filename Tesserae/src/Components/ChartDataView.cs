@@ -15,6 +15,7 @@ namespace Tesserae
         public ChartDataRows(string[] columns, int rowCount, Func<int, int, object> raw, Func<int, int, string> text)
         {
             Columns  = columns;
+            if (columns.Length > 0 && string.IsNullOrEmpty(columns[0])) columns[0] = "Category";
             RowCount = rowCount;
             Raw      = raw;
             Text     = text;
