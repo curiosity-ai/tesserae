@@ -581,6 +581,28 @@ on `body` (not `:root`, so they resolve against the theme's own colour tokens) a
 theme's class. ActionCard's lines and `Stack.Skeleton()`'s glow used to be two more implementations, and
 the stack used to share the component's `tss-skeleton` class, which painted the stack itself as a block.
 
+### Write only what changes
+
+A DOM write that sets what is already there is not free: `classList.add` of a present class,
+`classList.remove` of an absent one, `setAttribute` or an inline style with the same value all record a
+mutation and recalculate style. In code that runs per pointer move or per item it is most of the cost
+(TimeHistogramPicker made 827 such writes in one drag). So a component writes only the difference:
+
+- **Classes**: `UpdateClassIf(el, on, cls)` (writes only when the state differs), `el.SwapClasses(remove, add)`
+  for a variant change (never `remove` then `add`), and `classList.toggle(cls, force)`, which is a no-op
+  when the class is already in that state. `Class(...)` / `RemoveClass(...)` already skip parts that are
+  in place.
+- **Styles and attributes**: `UI.SetStyle(el, property, value)` compares before it writes; guard an
+  attribute or `textContent` the same way.
+- **State that drives many elements**: keep it in signals and render the difference in one `Watch`
+  (TimeHistogramPicker), or touch only the old and the new element (ColorPalette's selection), not a loop
+  over every element.
+- **Listeners**: one delegated handler on the container instead of one per item; add an optional listener
+  only when its feature is used (InlineLabel's click); read the layout once at the start of a drag.
+
+`Tesserae.Bench/playwright/dom-writes.js` is the gate: it fails on a no-op write or a window/document
+listener left behind. Add a scenario when you make a component interactive.
+
 ### Scrollbars are CSS only
 
 A scrollbar is styled with CSS and nothing else: `::-webkit-scrollbar*` where the engine draws
