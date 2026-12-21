@@ -349,6 +349,9 @@
     position: absolute;
     top: 6px;
     right: 6px;
+    /* A plate of the page's own colour: the button is drawn for the page, and a theme's code block can be dark on a light one */
+    background: var(--tss-default-background-color);
+    border-radius: var(--tss-border-radius-sm);
     opacity: 0;
     transition: opacity 0.15s;
 }
