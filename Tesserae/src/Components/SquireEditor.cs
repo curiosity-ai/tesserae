@@ -70,6 +70,7 @@ namespace Tesserae
 
             _root.setAttribute("role", "textbox");
             _root.setAttribute("aria-multiline", "true");
+            AccessibleName.SetDefault(_root, "Text editor");
 
             _toolbarStart = HStack().AlignItemsCenter().NoShrink();
             _toolbar      = HStack().AlignItemsCenter().WS().Wrap().Class("tss-squire-toolbar");

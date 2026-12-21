@@ -142,6 +142,7 @@ namespace Tesserae
             _highlights          = Div(Att("tss-annotated-text-highlights"), _highlightsContent);
             _textarea            = TextArea(Att("tss-annotated-text-input", placeholder: placeholder ?? ""));
             _textarea.spellcheck = false;
+            AccessibleName.SetDefault(_textarea, string.IsNullOrWhiteSpace(placeholder) ? "Text" : placeholder);
 
             _container = Div(Att("tss-annotated-text-container"), _highlights, _textarea);
 

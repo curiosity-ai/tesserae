@@ -105,6 +105,9 @@ namespace Tesserae
             _maxBuckets = Math.Max(1, maxBuckets);
 
             _histogram    = Div(Att("tss-time-histogram-picker-bars"));
+
+            // The picture of the data. What it is for, the two ends of the range, is on the thumbs, which are named sliders.
+            _histogram.setAttribute("aria-hidden", "true");
             _emptyMessage = Div(Att("tss-time-histogram-picker-empty"), Span(Att(text: "No values")));
 
             _selection  = Div(Att("tss-time-histogram-picker-selection"));
@@ -506,7 +509,6 @@ namespace Tesserae
                 var rangeText = RenderRange(_buckets[i].Start, _buckets[i].End);
                 var countText = _buckets[i].Count.ToString("n0");
                 bar.style.height = $"{height:0.##}%";
-                bar.setAttribute("aria-label", $"{rangeText}, {countText}");
 
                 if (_showBucketTooltipOnHover)
                 {
