@@ -139,6 +139,7 @@ namespace Tesserae
         private Action<OmniResult<T>>        _sourceClickHandler;
         private Func<OmniResult<T>, ContextMenu.Item[]> _menuGenerator;
         private MouseEvent                   _lastPointerEvent;
+        private HTMLElement                  _commandsAnchor;
 
         private readonly List<OmniResultOpenAction<T>> _openActions = new List<OmniResultOpenAction<T>>();
 
@@ -1467,7 +1468,7 @@ namespace Tesserae
             {
                 commands.Add(Raw(ModalButton(UIcons.MenuDots, "More commands", e =>
                 {
-                    _lastPointerEvent = e;
+                    AskedForCommandsWith(e);
 
                     _modalCommands(this);
                 })));
@@ -1816,6 +1817,10 @@ namespace Tesserae
             {
                 menu.ShowAt((int)_lastPointerEvent.clientX, (int)_lastPointerEvent.clientY, 0);
             }
+            else if (_commandsAnchor is object && _commandsAnchor.isConnected)
+            {
+                menu.ShowFor(_commandsAnchor);
+            }
             else if (_menuButton is object)
             {
                 menu.ShowFor(_menuButton);
@@ -1931,9 +1936,18 @@ namespace Tesserae
                 {
                     StopEvent(keyboardEvent);
                     _lastPointerEvent = null;
+                    _commandsAnchor   = null;
                     OpenCommands();
                 }
             });
+        }
+
+        // A button pressed with Enter or Space raises a click too, one that no pointer made (detail is 0) and that says it
+        // happened at the page's corner: the menu belongs beside the button then.
+        private void AskedForCommandsWith(MouseEvent click)
+        {
+            _lastPointerEvent = click.detail == 0 ? null : click;
+            _commandsAnchor   = click.currentTarget.As<HTMLElement>();
         }
 
         private bool HasCommands() => _commandsHandler is object || _menuGenerator is object;
@@ -2082,7 +2096,7 @@ namespace Tesserae
             {
                 StopEvent(e);
 
-                _lastPointerEvent = e.As<MouseEvent>();
+                AskedForCommandsWith(e.As<MouseEvent>());
 
                 OpenCommands();
             });
