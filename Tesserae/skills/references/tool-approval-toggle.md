@@ -33,6 +33,7 @@ strings when the UI is translated. Bring the factory into scope with `using stat
 
 ```csharp
 using static Tesserae.UI;
+using static TNT.T;   // "text".t()
 
 var rows = VStack().Children(tools.Select(tool =>
     HStack().WS().AlignItemsCenter().Children(

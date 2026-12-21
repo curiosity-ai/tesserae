@@ -49,8 +49,8 @@ var nodeView = NodeView().S();
 
 nodeView.DefineNode("SimpleNode", ib =>
 {
-    ib.AddInput("inp",  () => NodeView.Interfaces.TextInputInterface("Input", "Initial value"));
-    ib.AddOutput("out", () => NodeView.Interfaces.TextInterface("Output", "Result"));
+    ib.AddInput("inp",  () => Tesserae.NodeView.Interfaces.TextInputInterface("Input", "Initial value"));
+    ib.AddOutput("out", () => Tesserae.NodeView.Interfaces.TextInterface("Output", "Result"));
 });
 
 nodeView.OnChange(nv => console.log(nv.GetJsonState(true)));
@@ -62,14 +62,14 @@ A live, read-only view:
 var flow = NodeView().ReadOnly().S();
 
 flow.DefineNode("Session", ib => ib.TwoColumn().Width(300)
-    .AddInput("in",   () => NodeView.Interfaces.PortInterface("in"))
-    .AddOutput("out", () => NodeView.Interfaces.PortInterface("out", allowMultipleConnections: true)));
+    .AddInput("in",   () => Tesserae.NodeView.Interfaces.PortInterface("in"))
+    .AddOutput("out", () => Tesserae.NodeView.Interfaces.PortInterface("out", allowMultipleConnections: true)));
 
 var calls = VStack().WS();
 
 flow.AddNode("Session", "lead", "Explore lead", 40, 70)
     .SetNodeContent("lead", calls)
-    .SetNodeAccent("lead", NodeView.NodeAccent.Primary)
+    .SetNodeAccent("lead", Tesserae.NodeView.NodeAccent.Primary)
     .OnNodeClick((_, id) => OpenConversation(id));
 
 // later, as the run goes on - nothing is redrawn but the new row and the new node

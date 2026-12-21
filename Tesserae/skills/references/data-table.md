@@ -36,7 +36,7 @@ DataTable()
         TextBlock("Net revenue per customer").Small(),
         Sparkline(series, 200, 36, Theme.Colors.Orange600).EndMarker().ReferenceLine().WS(),
         TextBlock("\u00a32,918").SemiBold(),
-        TrendBadge.For(-31, "\u00a331", higherIsBetter: false),
+        Tesserae.TrendBadge.For(-31, "\u00a331", higherIsBetter: false),
         TargetBar(84).Warning().Label("Watch").ValueText("84%"));
 ```
 

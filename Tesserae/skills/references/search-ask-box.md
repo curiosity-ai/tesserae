@@ -59,9 +59,9 @@ door are not offered, so chips never conflict. Filters belong to Search; a searc
 
 ```csharp
 var box = SearchAskBox("Search or ask")
-    .Mentions(new SearchAskBox.Mention("files", "Files", SearchAskBox.Door.Search, UIcons.Document, "Only files"))
+    .Mentions(new SearchAskBox.Mention("files", "Files", Tesserae.SearchAskBox.Door.Search, UIcons.Document, "Only files"))
     .Mentions(async () => (await LoadAssistantsAsync())
-        .Select(a => new SearchAskBox.Mention(a.Id, a.Name, SearchAskBox.Door.Ask, UIcons.Robot, a.Description, tag: a)))
+        .Select(a => new SearchAskBox.Mention(a.Id, a.Name, Tesserae.SearchAskBox.Door.Ask, UIcons.Robot, a.Description, tag: a)))
     .Filters(new SearchAskBox.Filter("ext", "Extension", new[] { "ext" }, new[] { "pdf", "docx" }, UIcons.FileCode))
     .OnSearch((s, text) => ShowResults(text, s.Chips))
     .OnAsk((s, text)    => StartChat(text, s.SelectedMentions.FirstOrDefault()?.Tag));

@@ -38,7 +38,7 @@ var center = NotificationCenter()
             {
                 Id = "1", Title = "Deployed", Message = "v2.4.1 is live.",
                 Timestamp = DateTime.Now.AddMinutes(-5),
-                Tone = NotificationCenter.NotificationTone.Success, IsRead = false
+                Tone = Tesserae.NotificationCenter.NotificationTone.Success, IsRead = false
             }
         };
     })

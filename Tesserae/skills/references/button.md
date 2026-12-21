@@ -72,12 +72,16 @@ Content:
   look (`tss-btn-only-icon`) from the new span: an empty span makes the button icon-only, a span with content
   takes it off. `.ReplaceContent(IComponent)` replaces the icon and the label and is never icon-only.
 - `.Wrap()` / `.NoWrap()` / `.Ellipsis()`.
+- `.IconOnHover()` — show the icon only while the pointer is on the button.
+- `.NoHover()` / `.NoMargin()` / `.NoMinSize()` — drop the hover wash, the outer margin, the minimum size (a button inside a
+  dense row).
 - `.HideTextOnMobile(bool = true)` — while `Theme.IsMobileMode` is on, show only the
   icon (a button with no icon keeps its text). The text stays the `aria-label`.
 
 Behaviour:
 
 - `.OnClick((sender, evt) => ...)` or `.OnClick(Action)`.
+- `.OpenInNewTab()` — for a button built with an `href`.
 - `.OnClickSpinWhile(Func<Task> action, string text = null, ...)` — show a spinner while the async action runs.
 - `.OnClickSpinWhile(Func<Task<ButtonSpinnerOutcome>> action, string text = null, ...)` — the same, ending on the outcome the action returns (a check for `Success`, an x for `Error` or an exception).
 - `.AnimateOnClick(UIcons icon, string text = null, int holdMilliseconds = 1500)` — on every click, swap the icon (and the label, when `text` is given) for `icon` with a short pop, hold it, then swap back: the feedback for an action with no result of its own to show (a copy glyph that turns into a check). It has its own click listener, so `.OnClick(...)` neither replaces it nor is replaced by it; a click while swapped holds it another full period; a swapped label keeps the button's width. `.AnimateOnClick(bool enabled = true)` enables or disables what was configured (a check, no text, until configured) and `.NoAnimateOnClick()` is `.AnimateOnClick(false)`; `IsAnimateOnClick` reads it. Skipped while the button is spinning.
@@ -88,6 +92,12 @@ Behaviour:
 - `.Focus()` — move focus to the button.
 
 Spinner control: `.ToSpinner(text)` / `.UndoSpinner()` / `.UndoSpinner(ButtonSpinnerOutcome)` / `.SpinWhile(...)`. Every button spins in place, the "orbiting dot": its content (icon, label) fades, a dot appears on a ring drawn in the button's own colour, orbits and stretches into an arc, and collapses back to the content when the spinner ends. The button keeps its box (its width and height do not change, so nothing around it shifts; a spinner text sits beside the ring and is ellipsized if it does not fit). To end on a result, give `OnClickSpinWhile` / `SpinWhile` an action that returns `Task<ButtonSpinnerOutcome>`: `Success` closes the ring around a check, `Error` (or an exception) around an x, `None` goes straight back. A ghost button draws the mark green or red; a filled button keeps its text colour for the mark and turns its fill green or red instead. `.UndoSpinner(ButtonSpinnerOutcome.Success)` does the same by hand after `.ToSpinner()`.
+
+## ButtonAndIcon
+
+`UI.ButtonAndIcon(string text, IconClickHandler onIconClick, UIcons mainIcon, UIcons secondaryIcon = UIcons.AngleDown)` is a
+split button: the main part takes `.OnClick(...)` like any `Button`, the icon at its end calls `onIconClick(main, icon, e)`,
+usually to open a `ContextMenu`. `.SetSecondaryIcon(UIcons)` changes that icon.
 
 ## Example
 
@@ -104,5 +114,6 @@ var actions = HStack().Children(
 ## Related
 
 - ActionButton — `action-button.md`
+- CopyButton — a button that copies a value and says so in place — `copy-button.md`
 - AI variants — the `.AI()` / `.AISubtle()` variant — `ai-variants.md`
 - Full docs & API: `/tesserae/commands/button`
