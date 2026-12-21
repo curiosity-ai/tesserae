@@ -91,16 +91,24 @@ namespace Tesserae
         private static void SetName(HTMLElement element, string name)
         {
             if (element.hasAttribute("aria-labelledby")) return;
-            if (element.hasAttribute("aria-label") && !element.hasAttribute(IComponentExtensions.TOOLTIP_NAME_ATTRIBUTE)) return;
+            if (element.hasAttribute("aria-label") && !HasOurName(element)) return;
             if (element.getAttribute("aria-label") == name) return;
 
             element.setAttribute("aria-label", name);
-            element.setAttribute(IComponentExtensions.TOOLTIP_NAME_ATTRIBUTE, "");
+            element.setAttribute(IComponentExtensions.TOOLTIP_NAME_ATTRIBUTE, name);
+        }
+
+        // The mark holds the name it was put there with, so a label somebody set over it since is seen to be theirs.
+        private static bool HasOurName(HTMLElement element)
+        {
+            var given = element.getAttribute(IComponentExtensions.TOOLTIP_NAME_ATTRIBUTE);
+
+            return given != null && (given == "" || given == element.getAttribute("aria-label"));
         }
 
         private static void RemoveName(HTMLElement element)
         {
-            if (!element.hasAttribute(IComponentExtensions.TOOLTIP_NAME_ATTRIBUTE)) return;
+            if (!HasOurName(element)) return;
 
             element.removeAttribute("aria-label");
             element.removeAttribute(IComponentExtensions.TOOLTIP_NAME_ATTRIBUTE);
