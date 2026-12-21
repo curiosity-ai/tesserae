@@ -1,6 +1,7 @@
 using System;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -54,7 +55,20 @@ namespace Tesserae
         public string Text
         {
             get => _textSpan.innerText;
-            set => _textSpan.innerText = value ?? string.Empty;
+            set
+            {
+                _textSpan.innerText = value ?? string.Empty;
+                NameRemoveButton();
+            }
+        }
+
+        // Tokens come in rows, so each remove button says what it removes.
+        private void NameRemoveButton()
+        {
+            if (_removeButton is null) return;
+
+            var text = _textSpan.textContent;
+            _removeButton.setAttribute("aria-label", string.IsNullOrEmpty(text) ? "Remove".t() : "Remove".t() + " " + text);
         }
 
         /// <summary>
@@ -327,7 +341,8 @@ namespace Tesserae
                 return;
             }
 
-            _removeButton = Button(Att("tss-token-remove", type: "button", ariaLabel: "Remove"), I(UIcons.CrossSmall));
+            _removeButton = Button(Att("tss-token-remove", type: "button"), I(UIcons.CrossSmall));
+            NameRemoveButton();
             _removeButton.addEventListener("click", ev =>
             {
                 StopEvent(ev);

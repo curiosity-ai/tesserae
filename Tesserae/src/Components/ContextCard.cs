@@ -2,6 +2,7 @@ using System;
 using static Transpose.Core.dom;
 using Transpose.Core;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -149,6 +150,7 @@ namespace Tesserae
             // The card is narrow by design and the interesting part of a file name is often its tail,
             // so the untruncated text stays reachable on hover.
             _labelContainer.setAttribute("title", _label);
+            NameRemoveButton();
 
             FitLabelWhenMeasurable();
 
@@ -466,6 +468,9 @@ namespace Tesserae
                 {
                     var ev = e.As<KeyboardEvent>();
 
+                    // Enter on the remove button removes: it must not reach the card and open it instead.
+                    if (ev.target.As<HTMLElement>() != InnerElement) return;
+
                     if (ev.key == "Enter" || ev.key == " ")
                     {
                         StopEvent(ev);
@@ -590,11 +595,18 @@ namespace Tesserae
             });
         }
 
+        // A composer carries a row of these, so each one says what it removes.
+        private void NameRemoveButton()
+        {
+            _removeButton?.setAttribute("aria-label", string.IsNullOrEmpty(_label) ? "Remove".t() : "Remove".t() + " " + _label);
+        }
+
         private void EnsureRemoveButton()
         {
             if (_removeButton != null) return;
 
-            _removeButton = Button(Att("tss-contextcard-remove", type: "button", ariaLabel: "Remove"), I(UIcons.CrossSmall));
+            _removeButton = Button(Att("tss-contextcard-remove", type: "button"), I(UIcons.CrossSmall));
+            NameRemoveButton();
 
             _removeButton.addEventListener("click", ev =>
             {
