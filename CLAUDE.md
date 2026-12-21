@@ -602,8 +602,8 @@ mutation and recalculate style. In code that runs per pointer move or per item i
 - **Build once, then keep**: an element that is shown again (a sidebar row in the open and the closed rail)
   is built the first time and kept, with its state applied by one subscription made once, not per render.
   `SidebarNav` used to build both forms anew, through a `DeferSync` with a spinner, on every open and close
-  of the rail, and applied its state twice per render; `SidebarButton` removed its rail tooltip and set it again
-  on every close. A tooltip on a kept element is set once: `Tooltip(...)` re-arms itself when the element
+  of the rail, and applied its state twice per render; `SidebarButton` and `SidebarIdentityRow` removed their
+  rail tooltips and set them again on every close. A tooltip on a kept element is set once: `Tooltip(...)` re-arms itself when the element
   leaves the page, and called again before the first hover it replaces the waiting handler rather than
   queueing one more.
 
