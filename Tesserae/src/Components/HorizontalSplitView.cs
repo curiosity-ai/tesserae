@@ -16,6 +16,7 @@ namespace Tesserae
         private readonly Raw         _splitterComponent;
         private readonly Raw         _bottomComponent;
         private          bool        _resizable;
+        private          bool        _hooked;
         private          Action<int> _onResizeEnd;
 
         /// <summary>
@@ -42,6 +43,7 @@ namespace Tesserae
             _topComponent = Raw(Div(Att()));
             var splitter = Div(Att("tss-splitter  tss-no-splitter"));
             splitter.draggable        = false;
+            splitter.setAttribute("aria-hidden", "true"); //Only a divider until it can be dragged
             _splitterComponent        = Raw(splitter);
             _bottomComponent          = Raw(Div(Att()));
             _splitterComponent.Height = _splitterSize;
@@ -67,7 +69,19 @@ namespace Tesserae
             _onResizeEnd = onResizeEnd;
             _splitterComponent.RemoveClass("tss-no-splitter");
             _splitterComponent.Height = _splitterSize;
-            HookDragEvents(_splitterComponent);
+
+            var splitter = _splitterComponent.Render();
+            splitter.tabIndex = 0;
+            splitter.removeAttribute("aria-hidden");
+
+            // Once, however often it is made resizable: a second set of listeners would report every resize twice
+            if (!_hooked)
+            {
+                _hooked = true;
+                HookDragEvents(_splitterComponent);
+                SplitterKeys.Hook(splitter, _splitContainer, stacked: true, paneIsAfter: () => _splitContainer.classList.contains("tss-split-bottom"),
+                    before: _topComponent.Render(), after: _bottomComponent.Render(), onResizeEnd: size => _onResizeEnd?.Invoke(size));
+            }
             return this;
         }
 
@@ -152,6 +166,8 @@ namespace Tesserae
         public HorizontalSplitView NotResizable()
         {
             _splitterComponent.Class("tss-no-splitter");
+            _splitterComponent.Render().removeAttribute("tabindex");
+            _splitterComponent.Render().setAttribute("aria-hidden", "true");
             _splitterComponent.Height = "";
             return this;
         }

@@ -16,6 +16,7 @@ namespace Tesserae
         private readonly Raw         _splitterComponent;
         private readonly Raw         _rightComponent;
         private          bool        _resizable;
+        private          bool        _hooked;
         private          Action<int> _onResizeEnd;
 
         /// <summary>
@@ -43,6 +44,7 @@ namespace Tesserae
             _leftComponent = Raw(Div(Att()));
             var splitter = Div(Att("tss-splitter tss-no-splitter"));
             splitter.draggable        = false;
+            splitter.setAttribute("aria-hidden", "true"); //Only a divider until it can be dragged
             _splitterComponent        = Raw(splitter);
             _rightComponent           = Raw(Div(Att()));
             _splitterComponent.Width  = _splitterSize;
@@ -76,7 +78,18 @@ namespace Tesserae
                 _splitterComponent.Render().style.backgroundColor = backgroundColor;
             }
 
-            HookDragEvents(_splitterComponent);
+            var splitter = _splitterComponent.Render();
+            splitter.tabIndex = 0;
+            splitter.removeAttribute("aria-hidden");
+
+            // Once, however often it is made resizable: a second set of listeners would report every resize twice
+            if (!_hooked)
+            {
+                _hooked = true;
+                HookDragEvents(_splitterComponent);
+                SplitterKeys.Hook(splitter, _splitContainer, stacked: false, paneIsAfter: () => _splitContainer.classList.contains("tss-split-right"),
+                    before: _leftComponent.Render(), after: _rightComponent.Render(), onResizeEnd: size => _onResizeEnd?.Invoke(size));
+            }
             return this;
         }
 
@@ -177,6 +190,8 @@ namespace Tesserae
         public SplitView NotResizable()
         {
             _splitterComponent.Class("tss-no-splitter");
+            _splitterComponent.Render().removeAttribute("tabindex");
+            _splitterComponent.Render().setAttribute("aria-hidden", "true");
             _splitterComponent.Width = "";
             return this;
         }

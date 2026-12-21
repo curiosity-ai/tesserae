@@ -27,6 +27,9 @@ left/right split, use `SplitView`.)
 - `.PanelStyle()` — panel-style border treatment.
 - Combine with sizing helpers like `.WS()` and `.H(...)` for overall dimensions.
 
+A resizable divider is also a keyboard control: Tab to it, then Up/Down moves it by 16px (Shift: 64px) and Home / End go
+to its limits. `onResizeEnd` runs once the key is let go, as it does at the end of a drag.
+
 ## Example
 
 ```csharp
