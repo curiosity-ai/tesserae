@@ -464,15 +464,7 @@ namespace Tesserae
 
             RenderContent();
 
-            _toastContainer.onmouseenter = (e) =>
-            {
-                ClearTimeout();
-            };
-
-            _toastContainer.onmouseleave = (e) =>
-            {
-                ResetTimeout();
-            };
+            HoldWhileInUse();
 
             if (_dismissOnClick)
             {
@@ -519,10 +511,7 @@ namespace Tesserae
 
                 RenderContent();
 
-                _toastContainer.onmouseenter = (e) =>
-                {
-                    ClearTimeout();
-                };
+                HoldWhileInUse();
 
                 if (_dismissOnClick)
                 {
@@ -532,11 +521,6 @@ namespace Tesserae
                         RemoveAndHide();
                     };
                 }
-
-                _toastContainer.onmouseleave = (e) =>
-                {
-                    ResetTimeout();
-                };
 
                 if (!OpenToasts.TryGetValue(_simPos, out var list))
                 {
@@ -594,6 +578,46 @@ namespace Tesserae
             HookDismiss();
 
             _toastContainer.appendChild(_content.Render());
+
+            Announce();
+        }
+
+        private string _announced;
+        private bool   _holdsOnFocus;
+
+        // Floated at the end of the page, a toast is never come across by reading on: what it says is announced, once per
+        // text, since a toast that is fired again to change its look has nothing new to say.
+        private void Announce()
+        {
+            var rendered = _content.Render();
+            var texts    = new[] { ".tss-banner-title", ".tss-banner-badge", ".tss-banner-text" }
+               .Select(part => rendered.querySelector(part).As<HTMLElement>())
+               .Where(part => part is object && !string.IsNullOrWhiteSpace(part.textContent))
+               .Select(part => part.textContent.Trim());
+
+            var message = string.Join(". ", texts);
+
+            if (message == _announced) return;
+            _announced = message;
+
+            Announcer.Announce(message, assertive: _type == Type.Error || _type == Type.Warning);
+        }
+
+        // Nothing is dismissed from under whoever is reading it: the clock stops while the pointer or the focus is on it
+        private void HoldWhileInUse()
+        {
+            _toastContainer.onmouseenter = (e) => ClearTimeout();
+
+            _toastContainer.onmouseleave = (e) =>
+            {
+                if (!_toastContainer.contains(document.activeElement)) ResetTimeout();
+            };
+
+            if (_holdsOnFocus) return;
+            _holdsOnFocus = true;
+
+            _toastContainer.addEventListener("focusin",  _ => ClearTimeout());
+            _toastContainer.addEventListener("focusout", _ => { if (_contentHtml.IsMounted()) ResetTimeout(); });
         }
 
         /// <summary>
@@ -681,7 +705,7 @@ namespace Tesserae
             {
                 foreach (var kv in OpenToasts)
                 {
-                    double sum = 0;
+                    double sum = BannerHeight(top: kv.Key != Position.BottomRight && kv.Key != Position.BottomCenter && kv.Key != Position.BottomLeft && kv.Key != Position.BottomFull);
 
                     foreach (var t in kv.Value)
                     {
@@ -713,13 +737,30 @@ namespace Tesserae
             },15);
         }
 
+        // A full-width banner has taken a strip off that edge of the page, and the toasts start below it
+        private static double BannerHeight(bool top)
+        {
+            double height = 0;
+
+            foreach (var kv in OpenToasts)
+            {
+                foreach (var toast in kv.Value)
+                {
+                    if (!toast._banner || (toast._pos == Position.BottomFull) == top) continue;
+
+                    toast.Measure();
+                    height = Math.Max(height, toast._height);
+                }
+            }
+
+            return height;
+        }
+
         private void Measure()
         {
-            if (_height == 0)
-            {
-                var rect = (DOMRect)_toastContainer.getBoundingClientRect();
-                _height = rect.height;
-            }
+            // Every time: a toast fired again with a longer message is taller than it was
+            var rect = (DOMRect)_toastContainer.getBoundingClientRect();
+            _height = rect.height;
         }
 
         private void ClearTimeout()
@@ -757,7 +798,11 @@ namespace Tesserae
 
         private void RemoveAndHide(Action onHidden = null)
         {
-            OpenToasts[_simPos].Remove(this);
+            // Every list rather than the one its position names now: it can be hidden before it was ever shown, or moved since
+            foreach (var kv in OpenToasts)
+            {
+                kv.Value.Remove(this);
+            }
 
             switch (_simPos)
             {
