@@ -122,6 +122,14 @@ namespace Tesserae
         /// <summary>Gets whether the cat is at its laptop - see <see cref="Working"/>.</summary>
         public bool IsWorking => _working;
 
+        private Transpose.Signals.State<bool> _workingSignal;
+
+        /// <summary>
+        /// <see cref="IsWorking"/> as a signal, written in the same call as <see cref="Working"/>. Read it in a binding
+        /// to follow it: <c>label.Bind(() => companion.IsWorkingSignal.Value, (l, w) => l.Text = w ? "Working" : "Idle")</c>.
+        /// </summary>
+        public Transpose.Signals.IReadable<bool> IsWorkingSignal => _workingSignal ?? (_workingSignal = new Transpose.Signals.State<bool>(_working, name: "PixelAvatarCompanion.IsWorking"));
+
         /// <summary>
         /// Sits the cat down at its laptop, or takes it back off. Use it to show that the
         /// application itself is busy: the pose holds for as long as whatever it is waiting on
@@ -139,6 +147,7 @@ namespace Tesserae
             if (_working == working) return this;
 
             _working = working;
+            if (_workingSignal is object) _workingSignal.Value = working;
 
             if (!working)
             {

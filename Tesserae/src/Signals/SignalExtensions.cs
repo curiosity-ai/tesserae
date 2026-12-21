@@ -165,6 +165,65 @@ namespace Tesserae.Signals
             return component;
         }
 
+        /// <summary>
+        /// Keeps the items of a host that draws each item in an element of its own (<see cref="IItemsHost{T}"/>:
+        /// <see cref="Conversation"/>, <see cref="ChatArea"/>, <see cref="ContextCards"/>, <see cref="SidebarNav"/>)
+        /// in step with <paramref name="items"/>: <paramref name="render"/> runs once per key, and the host gets the
+        /// current list on every change, keeping the items whose key stayed. What an item binds stops when its key
+        /// leaves the list. Use it where <see cref="UI.ForEach{T, TKey}(Func{IReadOnlyList{T}}, Func{T, TKey}, Func{T, IComponent}, string)"/>
+        /// would put every row into one element of the host.
+        /// </summary>
+        /// <example><code>conversation.ForEach(comments, c => c.Id, c => new ConversationComment(c.Author, c.Text))</code></example>
+        public static THost ForEach<THost, TItem, T, TKey>(this THost host, Func<IReadOnlyList<T>> items, Func<T, TKey> key, Func<T, TItem> render,
+            [CallerArgumentExpression("items")] string expression = null) where THost : IItemsHost<TItem>
+        {
+            if (host == null) throw new ArgumentNullException(nameof(host));
+            if (items is null) throw new ArgumentNullException(nameof(items));
+            if (key is null) throw new ArgumentNullException(nameof(key));
+            if (render is null) throw new ArgumentNullException(nameof(render));
+
+            var name = "ForEach(" + expression + ")";
+
+            Action fill = () =>
+            {
+                var rows = Sig.MapKeyed(items, key, render, name);
+                new Watch(() =>
+                {
+                    var current = rows.Value;
+                    Sig.Untrack(() => host.ReplaceItems(current));
+                }, name + ".Replace");
+            };
+
+            // A component host stops with its element, like any binding on it; anything else (a sidebar nav)
+            // stops with the owner it was bound in.
+            if (host is IComponent component) ComponentLifetime.For(component).Add(fill);
+            else ItemLifetime.For(host).Add(fill);
+
+            return host;
+        }
+
+        /// <summary>
+        /// <see cref="ForEach{THost, TItem, T, TKey}(THost, Func{IReadOnlyList{T}}, Func{T, TKey}, Func{T, TItem}, string)"/>
+        /// over a <see cref="StateList{T}"/>.
+        /// </summary>
+        public static THost ForEach<THost, TItem, T, TKey>(this THost host, StateList<T> list, Func<T, TKey> key, Func<T, TItem> render,
+            [CallerArgumentExpression("list")] string expression = null) where THost : IItemsHost<TItem>
+        {
+            if (list is null) throw new ArgumentNullException(nameof(list));
+            return host.ForEach(() => list, key, render, expression);
+        }
+
+        /// <summary>
+        /// <see cref="ForEach{THost, TItem, T, TKey}(THost, Func{IReadOnlyList{T}}, Func{T, TKey}, Func{T, TItem}, string)"/>
+        /// over a reactive list value (a <see cref="State{T}"/>, <see cref="Computed{T}"/> or <see cref="AsyncState{T}"/>).
+        /// </summary>
+        public static THost ForEach<THost, TItem, T, TKey>(this THost host, IReadable<IReadOnlyList<T>> source, Func<T, TKey> key, Func<T, TItem> render,
+            [CallerArgumentExpression("source")] string expression = null) where THost : IItemsHost<TItem>
+        {
+            if (source is null) throw new ArgumentNullException(nameof(source));
+            return host.ForEach(() => source.Value, key, render, expression);
+        }
+
         /// <summary>Whether the component has bindings that are running now. False when it has none, or
         /// after they stopped.</summary>
         public static bool HasRunningBindings(this IComponent component)

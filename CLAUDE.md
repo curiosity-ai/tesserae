@@ -380,10 +380,17 @@ which keep their behaviour. The factories are in [UI.Signals.cs](Tesserae/src/Ba
   the module of `T` and does not pin `T` into the caller's chunk. The chunker can still coalesce `T` with
   its caller (the gallery's `LazyPanel` lands in the Signals sample's chunk); that is expected.
 - **Toolkit state a binding follows is a signal too**: `Theme.IsDarkSignal`, `Theme.CustomThemeSignal`,
-  `sidebar.IsClosedSignal`. Each is a `State` written in the same call as the change it reports (not from the
+  `sidebar.IsClosedSignal`, `companion.IsWorkingSignal`. Each is a `State` written in the same call as the change it reports (not from the
   debounced observable or the event), so a binding never lags behind the property. Expose the next one the same way
   rather than making a consumer keep a copy of the toolkit's state.
-- **No server rendering, by decision.** Components are C# objects built in the browser; there is no SSR,
+- **A component that holds its own items implements `IItemsHost<T>`** (`Conversation`, `ChatArea`, `ContextCards`,
+  `SidebarNav`), and `host.ForEach(list, key, render)` calls its `ReplaceItems` on every change. The host keeps the
+  element of an item that stays and adds a new one the way its `Add` does (ChatArea follows, prepends or rebuilds with
+  the scroll kept). A consumer's component takes part by implementing the one method.
+- **A sidebar item's binding belongs to the owner scope** it is created in (`ItemLifetime`, `__tssItemSignals`), as
+  in SolidJS: items are not components and the sidebar renders them twice, and the gallery removes and adds the same
+  item objects on a layout change, so a binding must not stop on removal.
+- - **No server rendering, by decision.** Components are C# objects built in the browser; there is no SSR,
   no streaming HTML and no hydration, and none is planned. Do not add server copies of signal state.
 - Inside a `Tesserae.*` namespace, `Signals` names the namespace `Tesserae.Signals`; the code here calls the
   runtime as `Transpose.Signals.Signals` (alias `Sig`).

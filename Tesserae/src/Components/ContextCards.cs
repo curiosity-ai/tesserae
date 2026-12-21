@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Tesserae.Signals;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 
@@ -17,7 +18,7 @@ namespace Tesserae
     /// </para>
     /// </summary>
     [Transpose.Name("tss.ContextCards")]
-    public sealed class ContextCards : ComponentBase<ContextCards, HTMLElement>
+    public sealed class ContextCards : ComponentBase<ContextCards, HTMLElement>, IItemsHost<ContextCard>
     {
         private readonly HTMLElement       _header;
         private readonly HTMLElement       _iconContainer;
@@ -159,6 +160,36 @@ namespace Tesserae
             }
 
             return this;
+        }
+
+        /// <summary>
+        /// Makes the group exactly <paramref name="cards"/>, in that order: a card already in the group keeps its
+        /// element, a new one is added as <see cref="Add"/> adds it, and the rest are removed.
+        /// <c>cards.ForEach(items, key, render)</c> calls it on every change of a list.
+        /// </summary>
+        public void ReplaceItems(IReadOnlyList<ContextCard> cards)
+        {
+            var next = new List<ContextCard>();
+            foreach (var card in cards ?? Array.Empty<ContextCard>())
+            {
+                if (card != null && !next.Contains(card)) next.Add(card);
+            }
+
+            var elements = new List<HTMLElement>();
+            foreach (var card in next)
+            {
+                if (!_cards.Contains(card)) card.OnRemove(c => Remove(c));
+                elements.Add(card.Render());
+            }
+            elements.Add(_more);
+
+            KeyedList.Reconcile(_list, elements);
+
+            _cards.Clear();
+            _cards.AddRange(next);
+
+            UpdateSummary();
+            UpdateVisibleCards();
         }
 
         /// <summary>

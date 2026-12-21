@@ -147,6 +147,9 @@ distraction, so it plays only when you ask for it. On a companion, ask through
 `.Working(bool)` rather than `Play(Work)` — see **As an OmniBox companion** — or the roaming will
 pull the cat off the laptop a few seconds later.
 
+`companion.IsWorkingSignal` is `IsWorking` as a signal (see `signals.md`):
+`label.Bind(() => companion.IsWorkingSignal.Value, (l, w) => l.Text = w ? "Working" : "Idle")`.
+
 ## Clicking the cat
 
 A cat that ignores you is furniture, so an avatar with no click of its own to do answers when

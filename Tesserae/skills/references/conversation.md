@@ -52,6 +52,15 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - `.Actions(params Button[])` — extra buttons left of submit ("Close issue").
 - `.SetText(string)`, `.Text`, `.Focus()`, `.SetAvatar(Avatar)`, `.TextArea` (the underlying `TextArea`).
 
+## From a list (signals)
+
+```csharp
+Conversation().ForEach(comments, c => c.Id, c => ConversationComment(c.Author, c.Text))
+```
+
+`Conversation` is an `IItemsHost<IComponent>`: an item that stays keeps its place, new items are
+added as `Add` adds them. See `signals.md`.
+
 ## Example
 
 ```csharp

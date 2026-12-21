@@ -48,7 +48,7 @@ Badge().Bind(() => count.Value, (b, n) => b.SetText(n.ToString()))
 ```
 
 Two-way, for every input that implements `IBindableComponent<T>` (`TextBox`, `TextArea`,
-`Toggle`, `CheckBox`, `Slider`, `NumberPicker`, `Rating`, the date pickers, ...):
+`SearchBox`, `Toggle`, `CheckBox`, `Slider`, `NumberPicker`, `Rating`, the date pickers, ...):
 
 ```csharp
 var name = new State<string>("Ada");
@@ -83,6 +83,29 @@ that stay, and a focused field keeps its focus while the list reorders around it
 own scope: its bindings stop when its key leaves. Two items with one key are an error (sent to the
 nearest `Errored`). Also takes `Func<IReadOnlyList<T>>` or `IReadable<IReadOnlyList<T>>` (for
 example an `AsyncState`). The stack holds only the list.
+
+## Lists in a component: `host.ForEach`
+
+`Conversation`, `ChatArea`, `ContextCards` and `SidebarNav` hold their items themselves. They implement
+`IItemsHost<T>`, and `host.ForEach(list, key, render)` keeps their items equal to the list:
+
+```csharp
+var comments = new StateList<Comment>(...);
+Conversation().ForEach(comments, c => c.Id, c => ConversationComment(c.Author, c.Text));
+
+var messages = new StateList<Msg>(...);
+ChatArea().ForEach(messages, m => m.Id, m => ChatMessage(TextBlock(m.Text)));
+```
+
+- `render` runs once per key, as in `ForEach`. Each item has its own scope.
+- The host keeps the element of an item that stays. `ChatArea` adds new items at the end as `Add`
+  adds them (the transcript follows), new items at the start as `PrependRange` adds them (the reader
+  does not move), and rebuilds with the scroll kept for any other change.
+- `Add` / `Remove` on a bound host still work, but the next change of the list replaces the items.
+- A consumer's component takes part by implementing `IItemsHost<T>.ReplaceItems(IReadOnlyList<T>)`.
+  An `IComponent` host gets the component's lifetime; any other host gets the owner it is bound in.
+
+`Scheduler` redraws from a list: `Scheduler().Appointments(stateList)`.
 
 ## Selection: `Selector`
 
@@ -205,6 +228,15 @@ Say what you want instead:
 
 A component that is bound and never mounted lives as long as the values it reads.
 
+Sidebar items (`SidebarButton`, `SidebarCommand`, `SidebarNav`, ...) are not components: the sidebar
+renders them again for the open and the closed state. `item.Bind(read, apply)` belongs to the **owner
+scope** it is called in (a `ForEach` row, a `Scope`, or nothing, as in SolidJS) and does not stop when
+the item leaves the sidebar, so an item can be removed and added again:
+
+```csharp
+themeButton.Bind(() => selectedTheme.Value == "dark", (b, on) => b.IsSelected = on);
+```
+
 ## Toolkit state
 
 Some of the toolkit's own state is a signal too, so a binding follows it without an event handler:
@@ -214,6 +246,7 @@ Some of the toolkit's own state is a signal too, so a binding follows it without
 | `Theme.IsDarkSignal` | `IReadable<bool>` | `Theme.Dark()` / `Light()` / `IsDark` |
 | `Theme.CustomThemeSignal` | `IReadable<ICustomTheme>` | `SetCustomTheme` once the theme is applied |
 | `sidebar.IsClosedSignal` | `IReadable<bool>` | `Toggle()`, `Closed()`, `IsClosed`, the burger and the backdrop |
+| `companion.IsWorkingSignal` | `IReadable<bool>` | `PixelAvatarCompanion.Working(...)` |
 
 ```csharp
 var toggle = new SidebarCommand(UIcons.Sun)

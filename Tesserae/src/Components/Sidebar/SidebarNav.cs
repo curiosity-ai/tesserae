@@ -15,7 +15,7 @@ namespace Tesserae
     /// A hierarchical navigation component for use within a Sidebar,
     /// allowing for nested ISidebarItem elements.
     /// </summary>
-    public class SidebarNav : ISearchableSidebarItem
+    public class SidebarNav : ISearchableSidebarItem, IItemsHost<ISidebarItem>
     {
         /// <summary>Event fired when sorting changes within the navigation.</summary>
         public event Action<Dictionary<string, string[]>> _onSortingChanged;
@@ -750,6 +750,44 @@ namespace Tesserae
             newItems     = newItems.Where(i => i.Identifier != identifierWithGroupIdentifier).ToArray();
             _items.Value = newItems;
             _itemOrder.Remove(identifierWithGroupIdentifier);
+        }
+
+        /// <summary>
+        /// Makes the group's items exactly <paramref name="items"/>, in that order. Items are matched by
+        /// identifier, as <see cref="Add"/> matches them. <c>nav.ForEach(list, key, render)</c> calls it on every
+        /// change of a list. A drag-sorted order is replaced by the list order.
+        /// </summary>
+        public void ReplaceItems(IReadOnlyList<ISidebarItem> items)
+        {
+            var standing = new Dictionary<string, ISidebarItem>();
+            foreach (var item in _items.Value) standing[item.Identifier] = item;
+
+            var next  = new List<ISidebarItem>();
+            var order = new List<string>();
+
+            foreach (var item in items ?? Array.Empty<ISidebarItem>())
+            {
+                if (item is null) continue;
+                item.AddGroupIdentifier(Identifier);
+                if (order.Contains(item.Identifier)) continue;
+
+                if (!standing.TryGetValue(item.Identifier, out var previous) || !ReferenceEquals(previous, item))
+                {
+                    UnhookSelectionReveal(item.Identifier);
+                    HookSelectionReveal(item);
+                }
+
+                next.Add(item);
+                order.Add(item.Identifier);
+            }
+
+            foreach (var identifier in standing.Keys)
+            {
+                if (!order.Contains(identifier)) UnhookSelectionReveal(identifier);
+            }
+
+            _itemOrder   = order;
+            _items.Value = next.ToArray();
         }
 
         /// <summary>

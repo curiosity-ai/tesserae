@@ -69,6 +69,16 @@ ChatMessage:
   The click is stopped on the button, so a bubble that is itself clickable (`.OnTapped(...)`) does
   not also fire.
 
+## From a list (signals)
+
+```csharp
+ChatArea().ForEach(messages, m => m.Id, m => ChatMessage(TextBlock(m.Text)))
+```
+
+`ChatArea` is an `IItemsHost<IComponentWithID>`. New items at the end are added as `Add` adds them, so
+the transcript follows a reply; new items at the start keep the reader's position, as `PrependRange`
+does; any other change rebuilds with the scroll kept. See `signals.md`.
+
 ## Example
 
 ```csharp
