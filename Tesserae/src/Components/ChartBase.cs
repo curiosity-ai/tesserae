@@ -186,6 +186,8 @@ namespace Tesserae
         /// <summary>An optional caption used as the accessibility summary; falls back to a generated description.</summary>
         protected string _title;
 
+        private string _emptyMessage;
+
         /// <summary>Optional formatter for values shown in tooltips / axis labels.</summary>
         protected Func<double, string> _valueFormatter = FormatValueCompact;
 
@@ -235,16 +237,16 @@ namespace Tesserae
             _container.style.minWidth  = minWidth + "px";
             _container.style.minHeight = minHeight + "px";
             _container.style.position  = "relative";
-            _container.setAttribute("role", "img");
-
+            //The drawing carries the role and the name, not this box: the box also holds the export button, and an
+            //image may not have a control inside it.
+            _container.setAttribute("role", "group");
             _svg = document.createElementNS(SvgNs, "svg");
             _svg.setAttribute("width", "100%");
             _svg.setAttribute("height", "100%");
             _svg.As<HTMLElement>().style.display = "block";
             _container.appendChild(_svg);
-
             _plotSurface = _svg;
-
+            AttachKeyboard();
             _resizeObserver = new ResizeObserver((entries, obs) => QueueRender());
             _resizeObserver.observe(_container);
             DomObserver.WhenMounted(_container, QueueRender);
@@ -323,7 +325,16 @@ namespace Tesserae
             return Self;
         }
 
-        /// <summary>Enables or disables per-element tooltips.</summary>
+        /// <summary>
+        /// Sets the text drawn in the middle of the chart while it has no values, so an empty chart reads as one with
+        /// nothing to show rather than one that failed. Without it an empty chart draws its bare axes.
+        /// </summary>
+        public T EmptyMessage(string message) { _emptyMessage = message; QueueRender(); return Self; }
+
+        /// <summary>
+        /// Enables or disables the tooltips of the points, bars, slices and cells. With them on the chart is also a tab
+        /// stop: the arrow keys step through the same marks, showing and announcing what a hover would.
+        /// </summary>
         public T Tooltips(bool show = true) { _showTooltips = show; QueueRender(); return Self; }
 
         /// <summary>Enables or disables the legend.</summary>
@@ -374,15 +385,7 @@ namespace Tesserae
             _exportButton = Button().Compact().SetIcon(UIcons.Download).Tooltip("Save as PNG").OnClick(() => chart.ExportPng(fileName));
 
             var el = _exportButton.Render();
-            el.style.position   = "absolute";
-            el.style.top        = "2px";
-            el.style.right      = "2px";
-            el.style.opacity    = "0";
-            el.style.transition = "opacity 0.15s";
-
-            _container.addEventListener("mouseenter", (Action<Event>)(_ => el.style.opacity = "1"));
-            _container.addEventListener("mouseleave", (Action<Event>)(_ => el.style.opacity = "0"));
-
+            el.classList.add("tss-chart-export");
             _container.appendChild(el);
             return Self;
         }
@@ -412,18 +415,16 @@ namespace Tesserae
             //Image, neither of which has a typed binding here.
             Script.Write(@"(function () {
                 var svg = {0}.cloneNode(true);
-                var computed = window.getComputedStyle(document.body);
-                function flatten(el) {
-                    ['fill', 'stroke', 'stop-color'].forEach(function (attribute) {
-                        var value = el.getAttribute(attribute);
-                        if (value && value.indexOf('var(') === 0) {
-                            el.setAttribute(attribute, computed.getPropertyValue(value.substring(4, value.length - 1)).trim());
-                        }
-                    });
-                }
-                flatten(svg);
-                var all = svg.querySelectorAll('*');
-                for (var i = 0; i < all.length; i++) flatten(all[i]);
+                //Read off the live elements, not worked out from the attributes: a series colour is a var() with a
+                //var() for its fallback, and a theme's stylesheet also has a say in the colours and the type.
+                var live  = [{0}].concat(Array.prototype.slice.call({0}.querySelectorAll('*')));
+                var clone = [svg].concat(Array.prototype.slice.call(svg.querySelectorAll('*')));
+                var properties = ['fill', 'fill-opacity', 'stroke', 'stroke-opacity', 'stroke-width', 'stroke-dasharray', 'stop-color', 'stop-opacity', 'opacity', 'font-family', 'font-size', 'font-weight', 'letter-spacing', 'text-transform', 'paint-order'];
+                live.forEach(function (element, index) {
+                    var computed = window.getComputedStyle(element);
+                    properties.forEach(function (property) { clone[index].style.setProperty(property, computed.getPropertyValue(property)); });
+                });
+                svg.querySelectorAll('.tss-chart-cursor').forEach(function (e) { e.parentNode.removeChild(e); });
                 svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
                 svg.setAttribute('width', {1});
                 svg.setAttribute('height', {2});
@@ -480,48 +481,267 @@ namespace Tesserae
         /// <summary>Sets an attribute on an SVG element.</summary>
         protected static void Attr(Element el, string name, string value) => el.setAttribute(name, value);
 
-        /// <summary>
-        /// Attaches a hover tooltip to an SVG element: a native &lt;title&gt; child (for accessibility / no-JS fallback)
-        /// and, when enabled, a tippy popover reusing the bundled tippy.js.
-        /// </summary>
-        /// <remarks>
-        /// The tippy instance is created the first time the point is hovered rather than at render time.
-        /// A chart is drawn point by point, so building one instance per point up front cost a tippy
-        /// object, its listeners and a full-document z-index scan for every value in the series — all of
-        /// it before the user has pointed at anything. One delegated listener on the SVG surface replaces
-        /// them; the created instance keeps tippy's own trigger from then on, so hover behaviour and the
-        /// show delay are unchanged.
-        /// </remarks>
+        /// <summary>Shows the given text in a tooltip while the element is hovered, when tooltips are enabled.</summary>
         protected void AttachPointTooltip(Element el, string content)
         {
-            if (string.IsNullOrEmpty(content)) return;
+            //No <title> beside it: the browser shows that as a second, native tooltip over this one, and nothing else
+            //reads it, since the drawing is one element to assistive technology.
+            if (string.IsNullOrEmpty(content) || !_showTooltips) return;
 
-            var title = El("title");
-            title.textContent = content;
-            el.appendChild(title);
-
-            if (_showTooltips)
-            {
-                el[TooltipContentProperty] = content;
-                EnsureTooltipDelegate();
-            }
+            el[TooltipContentProperty] = content;
+            EnsureTooltipDelegate();
         }
 
         /// <summary>
-        /// Attaches the full text of a shortened label as its hover tooltip, whatever <see cref="Tooltips"/> says:
-        /// the tooltip is the only place the cut text can be read.
+        /// Shows the given text while the element is hovered, and makes the element a stop for the arrow keys at the
+        /// given row (its series) and column (its position in the series).
         /// </summary>
+        protected void AttachPointTooltip(Element el, string content, int row, int column)
+        {
+            AttachPointTooltip(el, content);
+            _marks[MarkKey(row, column)] = new Mark { Element = el, Text = content };
+        }
+
+        /// <summary>Attaches a tooltip naming a label that had to be cut short, regardless of <see cref="Tooltips"/>.</summary>
         protected void AttachLabelTooltip(Element el, string text)
         {
             if (string.IsNullOrEmpty(text)) return;
 
-            var title = El("title");
-            title.textContent = text;
-            el.appendChild(title);
-
             el[TooltipContentProperty] = text;
             EnsureTooltipDelegate();
         }
+
+        // ===================================================================
+        //                          KEYBOARD READING
+        // ===================================================================
+
+        /// <summary>One thing drawn from the data that the arrow keys can stop at: a point, a bar, a slice, a cell.</summary>
+        protected sealed class Mark
+        {
+            /// <summary>What it stands for, as the tooltip words it.</summary>
+            public string Text;
+            /// <summary>The element drawn for it, or null when it is only a position.</summary>
+            public Element Element;
+            /// <summary>Its horizontal centre, when it has no element.</summary>
+            public double X;
+            /// <summary>Its vertical centre, when it has no element.</summary>
+            public double Y;
+        }
+
+        private readonly Dictionary<string, Mark> _marks = new Dictionary<string, Mark>();
+        private HTMLElement _live;
+        private Element     _cursor;
+        private bool        _cursorShown;
+        private int         _cursorRow    = -1;
+        private int         _cursorColumn = -1;
+
+        private static string MarkKey(int row, int column) => row + ":" + column;
+
+        /// <summary>How many rows of marks the Up and Down keys move through: the series of the chart.</summary>
+        protected virtual int MarkRows => _series.Count;
+
+        /// <summary>How many marks a row can hold, which is what the Left and Right keys move through.</summary>
+        protected virtual int MarkColumns => _series.Count == 0 ? 0 : _series.Max(s => s.Values.Length);
+
+        /// <summary>The mark at a position, or null when nothing is drawn there (a gap, a point outside the zoomed range).</summary>
+        protected virtual Mark MarkAt(int row, int column) => _marks.TryGetValue(MarkKey(row, column), out var mark) ? mark : null;
+
+        /// <summary>Whether Enter and Space click the mark the cursor is on.</summary>
+        protected virtual bool MarksAreClickable => false;
+
+        /// <summary>Lets a chart answer a key of its own (zooming, panning) before the cursor does. True when it did.</summary>
+        protected virtual bool HandleKey(KeyboardEvent e) => false;
+
+        private void AttachKeyboard()
+        {
+            _live = Div(Att("tss-chart-live"));
+            _live.setAttribute("aria-live", "polite");
+            _container.appendChild(_live);
+
+            _svg.addEventListener("keydown", (Action<Event>)(e => OnKeyDown(e.As<KeyboardEvent>())));
+            _svg.addEventListener("blur",    (Action<Event>)(_ => HideCursor()));
+        }
+
+        private void DescribeForAssistiveTechnology()
+        {
+            var readable = (_showTooltips || MarksAreClickable) && MarkRows > 0 && MarkColumns > 0;
+
+            //An application is what makes a screen reader hand the arrow keys over instead of using them itself.
+            _svg.setAttribute("role", readable ? "application" : "img");
+
+            if (readable)
+            {
+                _svg.setAttribute("tabindex", "0");
+                _svg.setAttribute("aria-roledescription", "chart");
+            }
+            else
+            {
+                _svg.removeAttribute("tabindex");
+                _svg.removeAttribute("aria-roledescription");
+            }
+
+            //.AriaLabel(...) writes to the box, and a name the application gave says more than the summary.
+            var given = _container.getAttribute("aria-label");
+            _svg.setAttribute("aria-label", string.IsNullOrEmpty(given) ? BuildAriaLabel() : given);
+        }
+
+        private void OnKeyDown(KeyboardEvent e)
+        {
+            //A label that is a control of its own (HeatMap.OnXLabelClick) keeps its keys
+            if (e.target != _svg) return;
+
+            if (HandleKey(e))
+            {
+                StopEvent(e);
+                return;
+            }
+
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+            var moved = false;
+
+            switch (e.key)
+            {
+                case "ArrowRight": moved = MoveCursor(0, 1);  break;
+                case "ArrowLeft":  moved = MoveCursor(0, -1); break;
+                case "ArrowDown":  moved = MoveCursor(1, 0);  break;
+                case "ArrowUp":    moved = MoveCursor(-1, 0); break;
+                case "PageDown":   moved = MoveCursor(0, 1,  Math.Max(1, MarkColumns / 10)); break;
+                case "PageUp":     moved = MoveCursor(0, -1, Math.Max(1, MarkColumns / 10)); break;
+                case "Home":       moved = SeekCursor(Math.Max(0, _cursorRow), 0, 1); break;
+                case "End":        moved = SeekCursor(Math.Max(0, _cursorRow), MarkColumns - 1, -1); break;
+                case "Escape":
+                {
+                    if (!_cursorShown) return; // not ours: it may be closing the Modal the chart is in
+                    HideCursor();
+                    moved = true;
+                    break;
+                }
+                case "Enter":
+                case " ":
+                {
+                    var mark = _cursorShown && MarksAreClickable ? MarkAt(_cursorRow, _cursorColumn) : null;
+                    if (mark is null || mark.Element is null) return;
+                    Script.Write("{0}.dispatchEvent(new MouseEvent('click', { bubbles: true }))", mark.Element);
+                    moved = true;
+                    break;
+                }
+            }
+
+            //At the end of a chart with one series Up and Down did nothing, so they stay the page's
+            if (moved) StopEvent(e);
+        }
+
+        private bool MoveCursor(int rows, int columns, int by = 1)
+        {
+            if (_cursorRow < 0 || _cursorColumn < 0 || MarkAt(_cursorRow, _cursorColumn) is null)
+            {
+                for (int row = 0; row < MarkRows; row++)
+                {
+                    if (SeekCursor(row, 0, 1)) return true;
+                }
+
+                return false;
+            }
+
+            if (!_cursorShown) return ShowCursor(announce: true);
+
+            if (rows != 0)
+            {
+                for (int row = _cursorRow + rows; row >= 0 && row < MarkRows; row += rows)
+                {
+                    if (MarkAt(row, _cursorColumn) is null) continue;
+                    _cursorRow = row;
+                    return ShowCursor(announce: true);
+                }
+
+                return false;
+            }
+
+            var target = Math.Max(0, Math.Min(MarkColumns - 1, _cursorColumn + columns * by));
+
+            //The last mark is a wall, not a way out: the arrow is still the chart's, so the page does not scroll
+            return target == _cursorColumn || SeekCursor(_cursorRow, target, columns) || SeekCursor(_cursorRow, target, -columns);
+        }
+
+        private bool SeekCursor(int row, int from, int step)
+        {
+            for (int column = from; column >= 0 && column < MarkColumns; column += step)
+            {
+                if (MarkAt(row, column) is null) continue;
+                _cursorRow    = row;
+                _cursorColumn = column;
+                return ShowCursor(announce: true);
+            }
+
+            return false;
+        }
+
+        private bool ShowCursor(bool announce)
+        {
+            RemoveCursorElement();
+
+            var mark = MarkAt(_cursorRow, _cursorColumn);
+            _cursorShown = mark is object;
+            if (!_cursorShown) return false;
+
+            //Two outlines, one of the text colour on a wider one of the background: either alone disappears on a
+            //mark, or on a page, of its own colour.
+            _cursor = El("g");
+            _cursor.setAttribute("class", "tss-chart-cursor");
+            _cursor.appendChild(CursorOutline(mark, "tss-chart-cursor-halo"));
+            _cursor.appendChild(CursorOutline(mark, "tss-chart-cursor-line"));
+            _svg.appendChild(_cursor);
+
+            if (_showTooltips && !string.IsNullOrEmpty(mark.Text))
+            {
+                _hasCreatedTooltip = true;
+                Script.Write("tippy({0}, { content: {1}, allowHTML: false, trigger: 'manual', showOnCreate: true, duration: 0, appendTo: document.body, zIndex: {2} });", _cursor, mark.Text, TooltipZIndex());
+            }
+
+            if (announce) _live.textContent = mark.Text;
+
+            return true;
+        }
+
+        private Element CursorOutline(Mark mark, string className)
+        {
+            Element outline;
+
+            if (mark.Element is object)
+            {
+                outline = mark.Element.cloneNode(false).As<Element>();
+            }
+            else
+            {
+                outline = El("circle");
+                Attr(outline, "cx", mark.X);
+                Attr(outline, "cy", mark.Y);
+                Attr(outline, "r", 6);
+            }
+
+            outline.setAttribute("class", className);
+            return outline;
+        }
+
+        private void HideCursor()
+        {
+            _cursorShown = false;
+            RemoveCursorElement();
+            _live.textContent = "";
+        }
+
+        private void RemoveCursorElement()
+        {
+            if (_cursor is null) return;
+            Script.Write("if ({0}._tippy) {0}._tippy.destroy();", _cursor);
+            _cursor.parentElement?.removeChild(_cursor);
+            _cursor = null;
+        }
+
+        //Into the application z-index lane, like every other tippy here: a chart in a Modal would
+        //otherwise hand its tooltips tippy's fixed 9999 and draw them behind the Layer above it.
+        private static int TooltipZIndex() => int.TryParse(Layers.AboveCurrent(), out var zIndex) ? zIndex : 9999;
 
         private const string TooltipContentProperty = "_tssChartTooltip";
 
@@ -553,11 +773,7 @@ namespace Tesserae
                 //tippy shows it as text (allowHTML: false) and never parses it.
                 var content = target[TooltipContentProperty].As<string>();
 
-                //Into the application z-index lane, like every other tippy here: a chart in a Modal would
-                //otherwise hand its tooltips tippy's fixed 9999 and draw them behind the Layer above it.
-                if (!int.TryParse(Layers.AboveCurrent(), out var zIndex)) zIndex = 9999;
-
-                Script.Write("tippy({0}, { content: {1}, allowHTML: false, delay: [100, 0], appendTo: document.body, zIndex: {2} });", target, content, zIndex);
+                Script.Write("tippy({0}, { content: {1}, allowHTML: false, delay: [100, 0], appendTo: document.body, zIndex: {2} });", target, content, TooltipZIndex());
 
                 //The mouseenter that would normally open it has already gone by, so replay it against the
                 //instance we just built — tippy then applies its own show delay, as it would on any hover.
@@ -578,6 +794,9 @@ namespace Tesserae
             }
 
             while (_svg.firstChild != null) _svg.removeChild(_svg.firstChild);
+
+            _marks.Clear();
+            _cursor = null;
         }
 
         /// <summary>Schedules a render on the next animation frame, coalescing bursts of changes.</summary>
@@ -605,8 +824,9 @@ namespace Tesserae
             _plotSurface = _svg;
             ResetLegendInsets();
             RenderChart(w, h);
-            _container.setAttribute("aria-label", BuildAriaLabel());
-
+            DrawEmptyMessage(w, h);
+            DescribeForAssistiveTechnology();
+            if (_cursorShown) ShowCursor(announce: false);
             //Labels are measured as drawn; a web font still loading would widen them after the measure.
             if (!_waitingForFonts && Script.Write<bool>("!!(document.fonts && document.fonts.status === 'loading')"))
             {
@@ -616,6 +836,29 @@ namespace Tesserae
         }
 
         private bool _waitingForFonts;
+
+        private void DrawEmptyMessage(double width, double height)
+        {
+            if (string.IsNullOrEmpty(_emptyMessage)) return;
+
+            foreach (var series in _series)
+            {
+                foreach (var value in series.Values)
+                {
+                    if (!double.IsNaN(value)) return;
+                }
+            }
+
+            var text = El("text");
+            Attr(text, "x", width / 2);
+            Attr(text, "y", height / 2);
+            Attr(text, "text-anchor", "middle");
+            Attr(text, "font-size", "11");
+            Attr(text, "fill", Theme.Secondary.Foreground);
+            Attr(text, "class", "tss-chart-empty");
+            text.textContent = _emptyMessage;
+            _svg.appendChild(text);
+        }
 
         //The layout size, not getBoundingClientRect's: that one includes CSS transforms, so a chart measured while an
         //ancestor scales in (a Modal opening) was drawn at the scaled size, and no ResizeObserver fires when the
@@ -716,38 +959,95 @@ namespace Tesserae
 
             if (_legendPosition == ChartLegendPosition.Left || _legendPosition == ChartLegendPosition.Right)
             {
-                var columnWidth = labels.Max(l => l.Length) * 6.5 + swatch + gap + 16;
+                var columnWidth = labels.Max(l => MeasureLabel(l, LEGEND_FONT_SIZE)) + swatch + gap + 16;
                 columnWidth     = Math.Min(columnWidth, Math.Max(40, width * 0.4));
 
-                var x = _legendPosition == ChartLegendPosition.Left ? 8 : width - columnWidth + 8;
-                var y = Math.Max(8, height / 2 - labels.Length * rowStep / 2);
+                var x    = _legendPosition == ChartLegendPosition.Left ? 8 : width - columnWidth + 8;
+                var y    = Math.Max(8, height / 2 - labels.Length * rowStep / 2);
+                var room = columnWidth - swatch - gap - 8;
 
                 for (int i = 0; i < labels.Length; i++)
                 {
-                    DrawLegendEntry(labels[i], colors[i], x, y, swatch, gap);
+                    DrawLegendEntry(labels[i], colors[i], x, y, swatch, gap, room);
                     y += rowStep;
                 }
 
                 if (_legendPosition == ChartLegendPosition.Left) _legendInsetLeft = columnWidth;
                 else _legendInsetRight = columnWidth;
-
                 return;
             }
 
-            var rowY = _legendPosition == ChartLegendPosition.Top ? 6 : height - 16;
+            //Laid out before it is drawn: entries that do not fit the width wrap, and a legend below the plot has to
+            //know how many rows it takes to start at the right height.
+            var widest = Math.Max(swatch, width - 16);
+            var lefts  = new double[labels.Length];
+            var rows   = new int[labels.Length];
+            var row    = 0;
             double cursor = 8;
 
             for (int i = 0; i < labels.Length; i++)
             {
-                DrawLegendEntry(labels[i], colors[i], cursor, rowY, swatch, gap);
-                cursor += swatch + gap + labels[i].Length * 6.5 + itemGap;
+                var entry = Math.Min(widest, swatch + gap + MeasureLabel(labels[i], LEGEND_FONT_SIZE));
+
+                if (cursor > 8 && cursor + entry > width - 8)
+                {
+                    cursor = 8;
+                    row++;
+                }
+
+                lefts[i] = cursor;
+                rows[i]  = row;
+                cursor  += entry + itemGap;
             }
 
-            if (_legendPosition == ChartLegendPosition.Top) _legendInsetTop = 22;
-            else _legendInsetBottom = 22;
+            var inset = 4 + rowStep * (row + 1);
+            var top   = _legendPosition == ChartLegendPosition.Top ? 6 : height - inset + 6;
+
+            for (int i = 0; i < labels.Length; i++)
+            {
+                DrawLegendEntry(labels[i], colors[i], lefts[i], top + rows[i] * rowStep, swatch, gap, widest - swatch - gap);
+            }
+
+            if (_legendPosition == ChartLegendPosition.Top) _legendInsetTop = inset;
+            else _legendInsetBottom = inset;
         }
 
-        private void DrawLegendEntry(string label, string color, double x, double y, double swatch, double gap)
+        private const double LEGEND_FONT_SIZE = 11;
+
+        /// <summary>The width a text takes in the chart, measured as the theme draws it.</summary>
+        protected double MeasureLabel(string text, double fontSize = 10)
+        {
+            if (string.IsNullOrEmpty(text)) return 0;
+
+            var probe = El("text");
+            Attr(probe, "font-size", fontSize);
+            probe.textContent = text;
+            _svg.appendChild(probe);
+            var length = TextLength(probe);
+            _svg.removeChild(probe);
+            return length;
+        }
+
+        /// <summary>Cuts a drawn label wider than its room with "…" and names the full text on hover.</summary>
+        protected void FitLabel(Element label, string text, double room)
+        {
+            if (string.IsNullOrEmpty(text) || TextLength(label) <= room) return;
+
+            var keep = text.Length - 1;
+            while (keep > 0)
+            {
+                label.textContent = text.Substring(0, keep).TrimEnd() + "…";
+                if (TextLength(label) <= room) break;
+                keep--;
+            }
+
+            if (keep == 0) label.textContent = "…";
+            AttachLabelTooltip(label, text);
+        }
+
+        protected static double TextLength(Element text) => Script.Write<double>("{0}.getComputedTextLength()", text);
+
+        private void DrawLegendEntry(string label, string color, double x, double y, double swatch, double gap, double room)
         {
             var rect = El("rect");
             Attr(rect, "x", x);
@@ -765,6 +1065,7 @@ namespace Tesserae
             Attr(text, "fill", Theme.Default.Foreground);
             text.textContent = label;
             _svg.appendChild(text);
+            FitLabel(text, label, room);
         }
 
         /// <summary>
@@ -914,7 +1215,8 @@ namespace Tesserae
 
         /// <summary>
         /// Allows the user to zoom the X axis with the wheel, pan it by dragging, and reset to the full data
-        /// range by double-clicking. Only meaningful on a continuous X scale.
+        /// range by double-clicking. From the keyboard, + and - zoom, 0 resets and Shift with an arrow pans.
+        /// Only meaningful on a continuous X scale.
         /// <para>
         /// The wheel zooms only while Ctrl (Cmd on a Mac) is held; a plain wheel is left to whatever is
         /// scrolling behind the chart, because a full-width chart that swallowed it traps the page under the
@@ -1045,6 +1347,137 @@ namespace Tesserae
         /// the continuous scale when the chart has X values and evenly spaced slots otherwise.
         /// </summary>
         protected double SeriesPointX(ChartSeries series, int index) => _continuousX ? PixelXForValue(XOf(series, index)) : PointX(index);
+
+        private const double POINT_RADIUS     = 3;
+        private const double POINT_HIT_RADIUS = 10;
+
+        /// <summary>The text of a point's tooltip: its series, its position and its value.</summary>
+        protected string PointTooltip(ChartSeries series, int index)
+        {
+            var label = _continuousX
+                ? FormatXValue(XOf(series, index))
+                : (index < _categories.Length ? _categories[index] : "#" + (index + 1));
+            var name = string.IsNullOrEmpty(series.Name) ? "" : series.Name + " — ";
+            return $"{name}{label}: {_valueFormatter(series.Values[index])}";
+        }
+
+        /// <summary>
+        /// Draws the marker of every point of every series, each under an invisible target larger than the marker,
+        /// since a 6px dot is hard to put a pointer on. A series with more than <see cref="ChartBase{T}.MaxMarkersPerSeries"/>
+        /// points gets none.
+        /// </summary>
+        protected void DrawPoints()
+        {
+            var targets = El("g");
+
+            for (int s = 0; s < _series.Count; s++)
+            {
+                var series = _series[s];
+                if (series.Values.Length > MaxMarkersPerSeries) continue;
+
+                for (int i = 0; i < series.Values.Length; i++)
+                {
+                    if (double.IsNaN(series.Values[i])) continue;
+
+                    var x = SeriesPointX(series, i);
+                    var y = PixelY(series.Values[i]);
+
+                    var circle = El("circle");
+                    Attr(circle, "cx", x);
+                    Attr(circle, "cy", y);
+                    Attr(circle, "r", POINT_RADIUS);
+                    Attr(circle, "fill", ColorFor(s, series));
+                    _plotSurface.appendChild(circle);
+
+                    if (!_showTooltips) continue;
+
+                    var target = El("circle");
+                    Attr(target, "cx", x);
+                    Attr(target, "cy", y);
+                    Attr(target, "r", HitRadius(s, i, x, y));
+                    Attr(target, "class", "tss-chart-hit");
+                    AttachPointTooltip(target, PointTooltip(series, i));
+                    targets.appendChild(target);
+                }
+            }
+
+            _plotSurface.appendChild(targets);
+        }
+
+        // Half way to the nearest point that could be meant instead, so that neither covers the other.
+        private double HitRadius(int s, int i, double x, double y)
+        {
+            var nearest = POINT_HIT_RADIUS * 2;
+
+            for (int other = 0; other < _series.Count; other++)
+            {
+                var values = _series[other].Values;
+
+                for (int n = i - 1; n <= i + 1; n++)
+                {
+                    if ((other == s && n == i) || n < 0 || n >= values.Length || double.IsNaN(values[n])) continue;
+
+                    var dx = SeriesPointX(_series[other], n) - x;
+                    var dy = PixelY(values[n]) - y;
+                    nearest = Math.Min(nearest, Math.Sqrt(dx * dx + dy * dy));
+                }
+            }
+
+            return Math.Max(POINT_RADIUS, nearest / 2);
+        }
+
+        /// <summary>The point of a series as a stop for the arrow keys, whether or not it is drawn as a marker.</summary>
+        protected Mark PointMarkAt(int row, int column)
+        {
+            if (row < 0 || row >= _series.Count) return null;
+
+            var series = _series[row];
+            if (column < 0 || column >= series.Values.Length || double.IsNaN(series.Values[column])) return null;
+
+            var x = SeriesPointX(series, column);
+            if (x < _plotLeft - 0.5 || x > _plotLeft + _plotWidth + 0.5) return null;
+
+            return new Mark { Text = PointTooltip(series, column), X = x, Y = PixelY(series.Values[column]) };
+        }
+
+        /// <inheritdoc />
+        protected override bool HandleKey(KeyboardEvent e)
+        {
+            if (!_zoomable || !_continuousX || e.ctrlKey || e.metaKey || e.altKey) return false;
+
+            var span   = _viewXMax - _viewXMin;
+            var middle = _viewXMin + span / 2;
+
+            switch (e.key)
+            {
+                case "+":
+                case "=": ZoomAround(middle, 0.8);  return true;
+                case "-": ZoomAround(middle, 1.25); return true;
+                case "0":
+                {
+                    if (_hasExplicitRange) ResetXRange();
+                    return true;
+                }
+                case "ArrowLeft":
+                case "ArrowRight":
+                {
+                    if (!e.shiftKey) return false;
+                    var by = e.key == "ArrowLeft" ? -span / 10 : span / 10;
+                    XRange(_viewXMin + by, _viewXMax + by);
+                    RaiseRangeChanged(isAutoRange: false);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void ResetXRange()
+        {
+            AutoRangeX();
+            ResolveXRange(); // so the reported range is the data extent, not the range we just dropped
+            RaiseRangeChanged(isAutoRange: true);
+        }
 
         /// <summary>
         /// Splits a series into runs of consecutive plottable points, breaking at <see cref="double.NaN"/> gaps.
@@ -1258,7 +1691,7 @@ namespace Tesserae
             ComputeValueRange();
 
             double marginTop    = 8 + _legendInsetTop;
-            double marginRight  = 12 + _legendInsetRight;
+            double marginRight  = PlotMarginRight + _legendInsetRight;
             double marginBottom = (_showAxes ? (_categories.Length > 0 || _continuousX || !string.IsNullOrEmpty(_xAxisTitle) ? 34 : 18) : 6) + _legendInsetBottom;
             double marginLeft   = (_showAxes ? MeasureValueAxisWidth(width) : 6) + _legendInsetLeft;
 
@@ -1291,10 +1724,12 @@ namespace Tesserae
             Attr(clip, "id", _clipId);
 
             var rect = El("rect");
-            Attr(rect, "x", _plotLeft);
-            Attr(rect, "y", _plotTop);
-            Attr(rect, "width", _plotWidth);
-            Attr(rect, "height", _plotHeight);
+            //Nothing runs past the plot while all of the data is in view, so the marker of a point on its edge is let out whole.
+            var bleed = _hasExplicitRange ? 0 : POINT_RADIUS + 1;
+            Attr(rect, "x", _plotLeft - bleed);
+            Attr(rect, "y", _plotTop - bleed);
+            Attr(rect, "width", _plotWidth + bleed * 2);
+            Attr(rect, "height", _plotHeight + bleed * 2);
             clip.appendChild(rect);
             defs.appendChild(clip);
             _svg.appendChild(defs);
@@ -1561,21 +1996,17 @@ namespace Tesserae
         // The value-axis equivalent of Plotly's automargin: wide enough for the widest tick label it will draw.
         private double MeasureValueAxisWidth(double width)
         {
-            var widest = 0;
+            var widest = 0.0;
+            foreach (var tick in _valueTicks) widest = Math.Max(widest, MeasureLabel(_valueFormatter(tick)));
 
-            foreach (var tick in _valueTicks)
-            {
-                var text = _valueFormatter(tick);
-                if (text != null && text.Length > widest) widest = text.Length;
-            }
-
-            //~6px per character at the 10px label size, plus the 6px gap to the axis and a little slack.
-            var needed = widest * 6 + 12 + (string.IsNullOrEmpty(_yAxisTitle) ? 0 : 14);
-
+            //The 6px gap to the axis, and as much again at the outer edge.
+            var needed = widest + 12 + (string.IsNullOrEmpty(_yAxisTitle) ? 0 : 14);
             return Math.Max(28, Math.Min(needed, width * 0.4));
         }
 
         private const int ValueTicks = 4;
+
+        private const double PlotMarginRight = 12;
 
         private int EffectiveMaxXTicks()
         {
@@ -1660,12 +2091,14 @@ namespace Tesserae
 
             DrawAxisTitles(textColor);
 
-            // Axis lines
-            var axis = El("line");
+            // The axis is drawn at zero when the values run to both sides of it: that is the line they are read from,
+            // and at the foot of the plot it would say nothing about which bars are negative.
+            var axisY = _minValue < 0 && _maxValue > 0 ? PixelY(0) : _plotTop + _plotHeight;
+            var axis  = El("line");
             Attr(axis, "x1", _plotLeft);
-            Attr(axis, "y1", _plotTop + _plotHeight);
+            Attr(axis, "y1", axisY);
             Attr(axis, "x2", _plotLeft + _plotWidth);
-            Attr(axis, "y2", _plotTop + _plotHeight);
+            Attr(axis, "y2", axisY);
             Attr(axis, "stroke", textColor);
             Attr(axis, "stroke-width", 1);
             _svg.appendChild(axis);
@@ -1702,11 +2135,11 @@ namespace Tesserae
                     Attr(label, "text-anchor", "end");
                     Attr(label, "dominant-baseline", _labelAngle >= 90 ? "middle" : "hanging");
                     Attr(label, "transform", $"rotate(-{_labelAngle} {x.ToString("0.##")} {y.ToString("0.##")})");
-                    FitCategoryLabel(label, _categories[i], _labelMaxLength);
+                    FitLabel(label, _categories[i], _labelMaxLength);
                 }
                 else
                 {
-                    FitCategoryLabel(label, _categories[i], room);
+                    FitLabel(label, _categories[i], room);
                 }
             }
         }
@@ -1764,40 +2197,6 @@ namespace Tesserae
             }
         }
 
-        private double MeasureLabel(string text)
-        {
-            if (string.IsNullOrEmpty(text)) return 0;
-
-            var probe = El("text");
-            Attr(probe, "font-size", "10");
-            probe.textContent = text;
-            _svg.appendChild(probe);
-            var length = TextLength(probe);
-            _svg.removeChild(probe);
-            return length;
-        }
-
-        // Cuts a label wider than its slot with "…" and names the full text on hover, so neighbouring labels never overlap.
-        private void FitCategoryLabel(Element label, string text, double room)
-        {
-            if (string.IsNullOrEmpty(text) || TextLength(label) <= room) return;
-
-            var keep = text.Length - 1;
-
-            while (keep > 0)
-            {
-                label.textContent = text.Substring(0, keep).TrimEnd() + "…";
-                if (TextLength(label) <= room) break;
-                keep--;
-            }
-
-            if (keep == 0) label.textContent = "…";
-
-            AttachLabelTooltip(label, text);
-        }
-
-        private static double TextLength(Element text) => Script.Write<double>("{0}.getComputedTextLength()", text);
-
         private void DrawContinuousXLabels(string textColor)
         {
             var tickValues = _xIsTime
@@ -1830,6 +2229,11 @@ namespace Tesserae
                 Attr(label, "fill", textColor);
                 label.textContent = FormatXValue(tick);
                 _svg.appendChild(label);
+
+                //A tick at the end of the range keeps its whole label: past the edge of the drawing it is cut off,
+                //in the exported image always.
+                var overhang = x + TextLength(label) / 2 - (_plotLeft + _plotWidth + PlotMarginRight);
+                if (overhang > 0) Attr(label, "x", x - overhang);
             }
         }
 
@@ -1957,6 +2361,10 @@ namespace Tesserae
         protected double PointX(int index)
         {
             if (_pointCount <= 1) return _plotLeft + _plotWidth / 2;
+
+            // Labelled categories: the point stands over its own label, where a bar of the same category would.
+            if (_showAxes && _categories.Length > 0) return CategoryCenterX(index);
+
             return _plotLeft + _plotWidth * index / (_pointCount - 1);
         }
 
@@ -2005,9 +2413,7 @@ namespace Tesserae
             {
                 if (!_zoomable || !_continuousX || !_hasExplicitRange) return;
 
-                AutoRangeX();
-                ResolveXRange(); // so the reported range is the data extent, not the range we just dropped
-                RaiseRangeChanged(isAutoRange: true);
+                ResetXRange();
             }));
 
             _svg.addEventListener("mousemove", (Action<Event>)(e =>

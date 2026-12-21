@@ -1,0 +1,70 @@
+/* Charts (LineChart, BarChart, AreaChart, PieChart, HeatMap). The drawing itself is SVG with its colours in attributes,
+   which each theme's own tss.charts.css restyles; this file holds what the drawing answers to: focus, the keyboard's
+   cursor, the pointer targets and the export button. */
+
+.tss-chart > svg:focus {
+    outline: none;
+}
+
+.tss-chart > svg:focus-visible {
+    outline: 2px solid var(--tss-primary-background-color);
+    outline-offset: 2px;
+}
+
+/* The area a point answers the pointer in. !important: a theme may paint every circle of a chart. */
+.tss-chart .tss-chart-hit {
+    fill: transparent !important;
+    stroke: none !important;
+}
+
+/* The outline of the mark the arrow keys stopped at: a line of the text colour on a halo of the background. */
+.tss-chart .tss-chart-cursor {
+    pointer-events: none;
+}
+
+.tss-chart .tss-chart-cursor > * {
+    fill: none !important;
+    stroke-dasharray: none !important;
+    stroke-opacity: 1 !important;
+}
+
+.tss-chart .tss-chart-cursor-halo {
+    stroke: var(--tss-default-background-color) !important;
+    stroke-width: 6px !important;
+}
+
+.tss-chart .tss-chart-cursor-line {
+    stroke: var(--tss-default-foreground-color) !important;
+    stroke-width: 2px !important;
+}
+
+.tss-chart-live {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* Over the chart's corner, so its arrival moves nothing. It also shows while it has the focus, and always where
+   there is no pointer to hover with. */
+.tss-chart > .tss-chart-export {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.tss-chart:hover > .tss-chart-export,
+.tss-chart > .tss-chart-export:focus-visible,
+.tss-chart > .tss-chart-export:focus-within {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .tss-chart > .tss-chart-export {
+        opacity: 1;
+    }
+}

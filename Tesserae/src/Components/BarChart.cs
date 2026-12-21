@@ -95,7 +95,7 @@ namespace Tesserae
                     var top    = Math.Min(yValue, baselineY);
                     var height = Math.Abs(baselineY - yValue);
 
-                    DrawBar(x, top, Math.Max(0, barWidth - 1), height, ColorFor(s, series), TooltipFor(series, i));
+                    DrawBar(x, top, Math.Max(0, barWidth - 1), height, ColorFor(s, series), s, i);
                 }
             }
         }
@@ -140,12 +140,12 @@ namespace Tesserae
                         height = Math.Abs(PixelY(from) - PixelY(negativeTop));
                     }
 
-                    DrawBar(x, top, Math.Max(0, barWidth - 1), height, ColorFor(s, series), TooltipFor(series, i));
+                    DrawBar(x, top, Math.Max(0, barWidth - 1), height, ColorFor(s, series), s, i);
                 }
             }
         }
 
-        private void DrawBar(double x, double y, double width, double height, string color, string tooltip)
+        private void DrawBar(double x, double y, double width, double height, string color, int s, int i)
         {
             var rect = El("rect");
             Attr(rect, "x", x);
@@ -154,7 +154,7 @@ namespace Tesserae
             Attr(rect, "height", height);
             Attr(rect, "rx", _cornerRadius);
             Attr(rect, "fill", color);
-            AttachPointTooltip(rect, tooltip);
+            AttachPointTooltip(rect, TooltipFor(_series[s], i), s, i);
             _plotSurface.appendChild(rect);
         }
 
