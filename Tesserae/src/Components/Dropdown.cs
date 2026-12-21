@@ -37,6 +37,7 @@ namespace Tesserae
         private string                   _search = string.Empty;
         private SearchBox                _searchBox;
         private int                      _latestRequestID;
+        private int                      _tabIndex;
         private Func<Item[], IComponent> _customRenderer;
 
         private Func<string, Task<Item[]>> _asyncSearcher;
@@ -72,7 +73,7 @@ namespace Tesserae
 
             _container = Div(Att("tss-dropdown-container"), InnerElement, _errorSpan, _iconContainer);
 
-            _childContainer = Div(Att("tss-dropdown-items"));
+            _childContainer = Div(Att("tss-dropdown-items", role: "listbox", ariaLabel: "Options"));
 
             // The pointer moves the keyboard's row, in one place for every row: with a search box the
             // row is only marked, so the box keeps the focus and the keystrokes; without one it is
@@ -101,6 +102,12 @@ namespace Tesserae
                 {
                     StopEvent(e);
                     Show();
+                }
+                else if (ev.key.Length == 1)
+                {
+                    // Typing opens the list on what was typed, the way a native select jumps to it.
+                    StopEvent(e);
+                    ShowAndSearch(ev.key);
                 }
             });
 
@@ -153,7 +160,8 @@ namespace Tesserae
         {
             set
             {
-                InnerElement.tabIndex = value;
+                _tabIndex = value;
+                if (IsEnabled) InnerElement.tabIndex = value;
             }
         }
 
@@ -168,10 +176,12 @@ namespace Tesserae
                 if (value == SelectMode.Single)
                 {
                     _childContainer.classList.remove("tss-dropdown-multi");
+                    _childContainer.removeAttribute("aria-multiselectable");
                 }
                 else
                 {
                     _childContainer.classList.add("tss-dropdown-multi");
+                    _childContainer.setAttribute("aria-multiselectable", "true");
                 }
             }
         }
@@ -240,6 +250,8 @@ namespace Tesserae
                 {
                     _container.classList.remove("tss-invalid");
                 }
+
+                AccessibleName.SetInvalid(InnerElement, _errorSpan, value);
             }
         }
 
@@ -259,6 +271,12 @@ namespace Tesserae
                 {
                     _container.classList.add("tss-disabled");
                 }
+
+                // Drawn as disabled is not enough: the box is a div, so what a disabled control says is said here.
+                InnerElement.tabIndex = value ? _tabIndex : -1;
+
+                if (value) InnerElement.removeAttribute("aria-disabled");
+                else InnerElement.setAttribute("aria-disabled", "true");
             }
         }
 
@@ -278,6 +296,8 @@ namespace Tesserae
                 {
                     _container.classList.remove("tss-required");
                 }
+
+                AccessibleName.SetRequired(InnerElement, value);
             }
         }
 
@@ -362,11 +382,14 @@ namespace Tesserae
                 if (_searchBox != null)
                 {
                     _searchBox.Render().classList.add("tss-dropdown-searchbox");
-                    _popupDiv = Div(Att("tss-dropdown-popup", role: "listbox"), _searchBox.Render(), _childContainer);
+                    _searchBox.InnerElement.setAttribute("role",          "combobox");
+                    _searchBox.InnerElement.setAttribute("aria-expanded", "true");
+                    _searchBox.InnerElement.setAttribute("aria-controls", AccessibleName.IdOf(_childContainer));
+                    _popupDiv = Div(Att("tss-dropdown-popup"), _searchBox.Render(), _childContainer);
                 }
                 else
                 {
-                    _popupDiv = Div(Att("tss-dropdown-popup", role: "listbox"), _childContainer);
+                    _popupDiv = Div(Att("tss-dropdown-popup"), _childContainer);
                 }
                 _contentHtml = Div(Att("tss-dropdown-layer"), _popupDiv);
 
@@ -392,6 +415,7 @@ namespace Tesserae
 
             base.Show();
             InnerElement.setAttribute("aria-expanded", "true");
+            InnerElement.setAttribute("aria-controls", AccessibleName.IdOf(_childContainer));
 
             _isChanged = false;
 
@@ -427,6 +451,27 @@ namespace Tesserae
             });
 
             return this;
+        }
+
+        private void ShowAndSearch(string text)
+        {
+            Show();
+
+            if (!IsVisible) return; // Still loading its items
+
+            DomObserver.WhenMounted(_popupDiv, () =>
+            {
+                if (_searchBox is object)
+                {
+                    _searchBox.Text = text;
+                }
+                else
+                {
+                    _search = text;
+                    SearchItems();
+                    RecomputePopupPosition();
+                }
+            });
         }
 
         private void RecomputePopupPosition()
@@ -535,6 +580,7 @@ namespace Tesserae
             ClearSearch();
             ResetSearchItems();
             InnerElement.setAttribute("aria-expanded", "false");
+            InnerElement.removeAttribute("aria-controls"); // The list leaves the page with the popup
             // The click/dblclick/contextmenu/wheel listeners are attached once to
             // _contentHtml when it's first created (see Show) and intentionally live
             // for the dropdown's lifetime, so they're not removed here.
@@ -921,6 +967,7 @@ namespace Tesserae
         public Dropdown Placeholder(string text)
         {
             _placeholder = TextBlock(text).Secondary();
+            AccessibleName.SetDefault(InnerElement, text); // Until a Label names it, as an input's placeholder does
             RefreshPlaceholder();
             return this;
         }
@@ -1112,8 +1159,6 @@ namespace Tesserae
         // reader announces as the combobox's value. A custom selection render is left as it was built.
         private static void KeepOutOfTabOrder(HTMLElement onBox)
         {
-            onBox.tabIndex = -1;
-
             var focusable = onBox.querySelectorAll("a[href], button, input, select, textarea, [tabindex]");
 
             for (uint i = 0; i < focusable.length; i++)
@@ -1127,6 +1172,30 @@ namespace Tesserae
             var ev = e as KeyboardEvent;
 
             if (ev.ctrlKey || ev.altKey || ev.metaKey) return;
+
+            if (ev.key == "Tab")
+            {
+                // Closes the list and moves on: Hide puts the focus back on the box, and the browser's own Tab leaves
+                // from there. The list is outside the page's order, so moving through it went nowhere useful.
+                Hide();
+                return;
+            }
+
+            if ((ev.key == "Home" || ev.key == "End") && _searchBox is null)
+            {
+                var rows = _childContainer.children.Select(he => (HTMLElement)he).Where(he => he.style.display != "none" && IsSelectableRow(he)).ToArray();
+
+                StopEvent(e);
+
+                if (rows.Length == 0) return;
+
+                _popupDiv.classList.remove("tss-no-focus");
+                _firstItem = ev.key == "Home" ? rows[0] : rows[rows.Length - 1];
+                FocusOnItem(_firstItem);
+                return;
+            }
+
+            if (ev.key == "ArrowUp" || ev.key == "ArrowDown") e.preventDefault(); // The page behind does not scroll along
 
             if (ev.key == "ArrowUp")
             {
@@ -1233,7 +1302,7 @@ namespace Tesserae
                     SearchItems();
                 }
             }
-            else if (e.key == "Enter")
+            else if (e.key == "Enter" || (e.key == " " && string.IsNullOrEmpty(_search)))
             {
                 _firstItem?.click();
             }
@@ -1282,6 +1351,7 @@ namespace Tesserae
             if (_searchBox != null)
             {
                 _searchBox.Text = string.Empty;
+                _searchBox.InnerElement.removeAttribute("aria-activedescendant");
             }
         }
 
@@ -1310,7 +1380,8 @@ namespace Tesserae
                 return;
 
             _spinner.remove();
-            _container.style.pointerEvents = "unset";
+            _spinner = null; // Or the next load finds it and shows nothing
+            _container.style.pointerEvents = "";
         }
 
         private (HTMLElement item, string textContent)[] GetItems() => _childContainer.children.Select(child => ((HTMLElement)child, child.textContent)).ToArray();
@@ -1387,6 +1458,9 @@ namespace Tesserae
                 }
 
                 item.classList.add("tss-dropdown-item-focus");
+
+                // The caret stays in the search box, so the box is what says which row is current.
+                _searchBox.InnerElement.setAttribute("aria-activedescendant", AccessibleName.IdOf(item));
             }
             else
             {
@@ -1611,16 +1685,20 @@ namespace Tesserae
             // constructor, cloning before anything was selected, copied.
             private void CopyRowForBox()
             {
-                _selectedElement = (HTMLElement)InnerElement.cloneNode(true);
+                var copy = (HTMLElement)InnerElement.cloneNode(true);
+
+                // A div rather than the row's button: the option is usually a button itself, and one button
+                // inside another is announced as neither.
+                _selectedElement           = Div(Att());
+                _selectedElement.className = copy.className;
+
+                while (copy.firstChild != null) _selectedElement.appendChild(copy.firstChild);
 
                 // Not a row: the box carries no role or aria-selected, is out of the tab order, and is styled
                 // as the box's own single clipped line.
                 _selectedElement.classList.remove("tss-dropdown-item");
                 _selectedElement.classList.remove("tss-selected");
                 _selectedElement.classList.add("tss-dropdown-item-on-box");
-                _selectedElement.removeAttribute("role");
-                _selectedElement.removeAttribute("aria-selected");
-                _selectedElement.tabIndex = -1;
             }
 
             /// <summary>
@@ -1714,6 +1792,9 @@ namespace Tesserae
 
                     if (value == ItemType.Item) InnerElement.tabIndex = 0;
                     else InnerElement.tabIndex                        = -1;
+
+                    // A header or a divider is not something to pick, so it is not one of the list's options.
+                    InnerElement.setAttribute("role", value == ItemType.Item ? "option" : "presentation");
                 }
             }
 
@@ -1728,11 +1809,13 @@ namespace Tesserae
                     if (value)
                     {
                         InnerElement.classList.remove("tss-disabled");
+                        InnerElement.removeAttribute("aria-disabled");
                         if (Type == ItemType.Item) InnerElement.tabIndex = 0;
                     }
                     else
                     {
                         InnerElement.classList.add("tss-disabled");
+                        InnerElement.setAttribute("aria-disabled", "true");
                         InnerElement.tabIndex = -1;
                     }
                 }
@@ -1831,8 +1914,7 @@ namespace Tesserae
                 {
                     // Not a row: it carries no role or aria-selected, and nothing in the box is in the tab
                     // order - the box is a picture of the selection, and the list is what you interact with.
-                    _selectedElement          = Button(Att("tss-dropdown-item-on-box"));
-                    _selectedElement.tabIndex = -1;
+                    _selectedElement = Div(Att("tss-dropdown-item-on-box"));
                     _selectedElement.appendChild(_selectedContentFactory().Render());
                 }
 

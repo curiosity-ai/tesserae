@@ -14,8 +14,9 @@ body.tss-theme-curiosity .tss-dropdown-container {
     transition: border-color .15s linear, background-color .15s linear;
 }
 
+/* The text starts where a text box's does. */
 body.tss-theme-curiosity .tss-dropdown {
-    padding-left: 11px;
+    padding-left: 16px;
 }
 
 body.tss-theme-curiosity .tss-dropdown-container:hover {
