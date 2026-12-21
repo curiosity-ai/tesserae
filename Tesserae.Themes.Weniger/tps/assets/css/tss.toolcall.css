@@ -51,8 +51,8 @@ body.tss-theme-weniger .tss-toolcall-header.tss-toolcall-not-expandable:hover {
     background: transparent;
 }
 
-body.tss-theme-weniger .tss-toolcall-header:focus-visible,
-body.tss-theme-weniger .tss-toolsused-header:focus-visible,
+body.tss-theme-weniger .tss-toolcall-header:has(> .tss-toolcall-text:focus-visible),
+body.tss-theme-weniger .tss-toolsused-header:has(> .tss-toolsused-text:focus-visible),
 body.tss-theme-weniger .tss-toolcall-action:focus-visible,
 body.tss-theme-weniger .tss-toolcall-secondary-action:focus-visible {
     outline: 2px solid rgba(236, 88, 26, 0.85);

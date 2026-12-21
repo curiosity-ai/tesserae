@@ -20,7 +20,7 @@
 body.tss-theme-curiosity .tss-codediff {
     --d2h-bg-color: #F4F4F2;
     --d2h-border-color: #DEE0DF;
-    --d2h-dim-color: #8A9099;
+    --d2h-dim-color: #595F6B;
     --d2h-line-border-color: #E6E8E8;
     --d2h-file-header-bg-color: #ECEDEB;
     --d2h-file-header-border-color: #DEE0DF;
@@ -30,22 +30,22 @@ body.tss-theme-curiosity .tss-codediff {
     --d2h-ins-bg-color: #E4F1E7;
     --d2h-ins-border-color: #B5D9C0;
     --d2h-ins-highlight-bg-color: #BEE2C8;
-    --d2h-ins-label-color: #157A3C;
+    --d2h-ins-label-color: #126A34;
     --d2h-del-bg-color: #F8E6E4;
     --d2h-del-border-color: #EAB8B2;
     --d2h-del-highlight-bg-color: #F1C6C0;
-    --d2h-del-label-color: #C42B1C;
+    --d2h-del-label-color: #B52618;
     --d2h-change-del-color: #F8E6E4;
     --d2h-change-ins-color: #E4F1E7;
     --d2h-info-bg-color: #ECEDEB;
     --d2h-info-border-color: #DEE0DF;
-    --d2h-change-label-color: #616774;
+    --d2h-change-label-color: #595F6B;
     --d2h-moved-label-color: #0029E7;
 
     --d2h-dark-color: #F4F4F2;
     --d2h-dark-bg-color: #111418;
     --d2h-dark-border-color: #2A2F38;
-    --d2h-dark-dim-color: #6E7580;
+    --d2h-dark-dim-color: #9AA1AB;
     --d2h-dark-line-border-color: #1B1F25;
     --d2h-dark-file-header-bg-color: #161A1F;
     --d2h-dark-file-header-border-color: #2A2F38;
@@ -55,11 +55,11 @@ body.tss-theme-curiosity .tss-codediff {
     --d2h-dark-ins-bg-color: rgba(36, 150, 80, 0.14);
     --d2h-dark-ins-border-color: rgba(36, 150, 80, 0.4);
     --d2h-dark-ins-highlight-bg-color: rgba(36, 150, 80, 0.38);
-    --d2h-dark-ins-label-color: #4CC37A;
+    --d2h-dark-ins-label-color: #3FB56D;
     --d2h-dark-del-bg-color: rgba(226, 72, 56, 0.12);
     --d2h-dark-del-border-color: rgba(226, 72, 56, 0.4);
     --d2h-dark-del-highlight-bg-color: rgba(226, 72, 56, 0.38);
-    --d2h-dark-del-label-color: #FF6B5C;
+    --d2h-dark-del-label-color: #F0665A;
     --d2h-dark-change-del-color: rgba(226, 72, 56, 0.12);
     --d2h-dark-change-ins-color: rgba(36, 150, 80, 0.14);
     --d2h-dark-info-bg-color: #161A1F;
@@ -71,7 +71,7 @@ body.tss-theme-curiosity .tss-codediff {
 body.tss-theme-curiosity.tss-dark-mode .tss-codediff {
     --d2h-bg-color: #111418;
     --d2h-border-color: #2A2F38;
-    --d2h-dim-color: #6E7580;
+    --d2h-dim-color: #9AA1AB;
     --d2h-line-border-color: #1B1F25;
     --d2h-file-header-bg-color: #161A1F;
     --d2h-file-header-border-color: #2A2F38;
@@ -81,11 +81,11 @@ body.tss-theme-curiosity.tss-dark-mode .tss-codediff {
     --d2h-ins-bg-color: rgba(36, 150, 80, 0.14);
     --d2h-ins-border-color: rgba(36, 150, 80, 0.4);
     --d2h-ins-highlight-bg-color: rgba(36, 150, 80, 0.38);
-    --d2h-ins-label-color: #4CC37A;
+    --d2h-ins-label-color: #3FB56D;
     --d2h-del-bg-color: rgba(226, 72, 56, 0.12);
     --d2h-del-border-color: rgba(226, 72, 56, 0.4);
     --d2h-del-highlight-bg-color: rgba(226, 72, 56, 0.38);
-    --d2h-del-label-color: #FF6B5C;
+    --d2h-del-label-color: #F0665A;
     --d2h-change-del-color: rgba(226, 72, 56, 0.12);
     --d2h-change-ins-color: rgba(36, 150, 80, 0.14);
     --d2h-info-bg-color: #161A1F;

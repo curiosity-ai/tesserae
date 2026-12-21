@@ -25,8 +25,11 @@ display. Setting `Text` re-renders.
   from (images, a diagram's pictures, a chart's data); re-renders, and every later
   render keeps it. See [Content sources](#content-sources).
 - `.OnAfterRender(Action<HTMLElement>)` — called with the inner element every time
-  the source is re-parsed, for post-processing the rendered tree (wrapping code
-  blocks, attaching copy buttons, …).
+  the source is re-parsed, for post-processing the rendered tree (rewriting links,
+  adding controls of your own, …).
+- `.CodeCopyButtons(bool show = true)` — on by default: a code block shows a **Copy code**
+  button over its corner while hovered or focused (`div.tss-markdown-code` wraps the
+  `pre`). Pass `false` when you attach your own. Diagrams and charts get none.
 - `.TableCopyButtons(bool show = true)` — on by default: every rendered table is
   wrapped in a `div.tss-markdown-table` with two buttons beside it, **Copy Table**
   (puts it on the clipboard as HTML plus tab-separated text, so it pastes as a table

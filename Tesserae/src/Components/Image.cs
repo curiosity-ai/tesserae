@@ -60,6 +60,26 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Gets or sets the text that stands for the image where it is not seen: a screen reader, a failed load. Empty
+        /// by default, which marks the image as decorative.
+        /// </summary>
+        public string AlternativeText
+        {
+            get => InnerElement.alt;
+            set => InnerElement.alt = value ?? string.Empty;
+        }
+
+        /// <summary>
+        /// Sets the <see cref="AlternativeText"/>. Say what the image shows, not that it is one; leave it out for an
+        /// image that repeats the text beside it.
+        /// </summary>
+        public Image Alt(string text)
+        {
+            AlternativeText = text;
+            return this;
+        }
+
+        /// <summary>
         /// Gets or sets the CSS cursor of the component.
         /// </summary>
         public string Cursor

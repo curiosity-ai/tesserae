@@ -35,6 +35,21 @@ namespace Tesserae
             return button;
         }
 
+        // Enter and Space on the element that carries the button role, and only on it: a key pressed on an
+        // action beside it belongs to the action.
+        internal static void OnActivationKey(HTMLElement element, Action activate)
+        {
+            element.addEventListener("keydown", ev =>
+            {
+                var ke = ev.As<KeyboardEvent>();
+
+                if (ke.key != "Enter" && ke.key != " ") return;
+
+                StopEvent(ev);
+                activate();
+            });
+        }
+
         // The actions hang outside the chip, so the chip gives up their width: a chip that fills its
         // container would otherwise push them past the container's edge.
         internal static void ReserveSpace(HTMLElement root, HTMLElement actions)
@@ -234,8 +249,13 @@ namespace Tesserae
             _textContainer = Div(Att("tss-toolcall-text", text: _text));
             _chevron       = I(UIcons.AngleDown, cssClass: "tss-toolcall-chevron");
 
-            _header = Div(Att("tss-toolcall-header", role: "button", ariaLabel: "Toggle tool call"),
+            // The text is the button, not the whole header: the call is then named by what it says, and the
+            // actions and live progress beside it are not nested inside a button. A click anywhere on the
+            // header still toggles.
+            _header = Div(Att("tss-toolcall-header"),
                           _iconContainer, _textContainer, _chevron);
+
+            ToolCallActions.OnActivationKey(_textContainer, () => { if (CanExpand) Toggle(); });
 
             _content = Div(Att("tss-toolcall-content"));
             _content.style.display = "none";
@@ -558,7 +578,7 @@ namespace Tesserae
         {
             InnerElement.UpdateClassIf(_isExpanded, "tss-expanded");
             _content.style.display = _isExpanded ? "block" : "none";
-            _header.setAttribute("aria-expanded", _isExpanded ? "true" : "false");
+            if (CanExpand) _textContainer.setAttribute("aria-expanded", _isExpanded ? "true" : "false");
         }
 
         private void UpdateExpandableUI()
@@ -567,6 +587,20 @@ namespace Tesserae
             _chevron.style.display = canExpand ? "" : "none";
             _header.UpdateClassIf(!canExpand, "tss-toolcall-not-expandable");
             if (!canExpand && _isExpanded) Collapse();
+
+            if (canExpand)
+            {
+                _textContainer.setAttribute("role", "button");
+                _textContainer.setAttribute("tabindex", "0");
+                _textContainer.setAttribute("aria-expanded", _isExpanded ? "true" : "false");
+            }
+            else
+            {
+                // A call with nothing to open is a plain line of the transcript, not a dead tab stop.
+                _textContainer.removeAttribute("role");
+                _textContainer.removeAttribute("tabindex");
+                _textContainer.removeAttribute("aria-expanded");
+            }
         }
 
         /// <summary>
@@ -614,6 +648,7 @@ namespace Tesserae
         private          HTMLElement      _detailIconHolder;
         private          HTMLElement      _backButton;
         private          HTMLElement      _titleEl;
+        private          HTMLElement      _openedRow;
 
         private event Action<ToolsUsed> Toggled;
 
@@ -625,10 +660,12 @@ namespace Tesserae
             _tools = new List<ToolCall>();
 
             _summaryIcon    = Div(Att("tss-toolsused-icon"), I(_summaryIconKind));
-            _summaryText    = Div(Att("tss-toolsused-text"));
+            _summaryText    = Div(Att("tss-toolsused-text", role: "button"));
             _summaryChevron = I(UIcons.AngleRight, cssClass: "tss-toolsused-chevron");
 
-            _header = Div(Att("tss-toolsused-header", role: "button", ariaLabel: "Show tools used"),
+            // The summary text is the button, so the group is named by what it says ("Ran 4 commands") and its
+            // actions are not nested inside it. A tap anywhere on the header still opens it.
+            _header = Div(Att("tss-toolsused-header"),
                           _summaryIcon, _summaryText, _summaryChevron);
 
             // Only ever filled in inline mode, but the element is always there so the list has a place to
@@ -647,18 +684,10 @@ namespace Tesserae
             // not fold it back up.
             Raw(_header).OnTapped(() => Toggle());
 
-            _header.tabIndex = 0;
+            _summaryText.tabIndex = 0;
+            _summaryText.setAttribute("aria-haspopup", "dialog");
 
-            _header.addEventListener("keydown", ev =>
-            {
-                var ke = ev.As<KeyboardEvent>();
-
-                if (ke.key == "Enter" || ke.key == " ")
-                {
-                    StopEvent(ev);
-                    Toggle();
-                }
-            });
+            ToolCallActions.OnActivationKey(_summaryText, () => Toggle());
 
             if (tools != null)
             {
@@ -770,10 +799,14 @@ namespace Tesserae
             // Sideways for "this opens somewhere else", down-and-rotating for a disclosure that happens
             // right here.
             _summaryChevron.className = $"{Tesserae.Icon.Transform(value ? UIcons.AngleDown : UIcons.AngleRight, UIconsWeight.Regular)} tss-toolsused-chevron";
-            _header.setAttribute("aria-label", value ? "Toggle tools used" : "Show tools used");
 
-            if (!value)
+            if (value)
             {
+                _summaryText.removeAttribute("aria-haspopup");
+            }
+            else
+            {
+                _summaryText.setAttribute("aria-haspopup", "dialog");
                 _isExpanded = false;
                 ClearChildren(_inlineList);
             }
@@ -976,7 +1009,8 @@ namespace Tesserae
         private void UpdateExpandedState()
         {
             InnerElement.UpdateClassIf(_isExpanded, "tss-expanded");
-            _header.setAttribute("aria-expanded", _isExpanded ? "true" : "false");
+            if (_inline) _summaryText.setAttribute("aria-expanded", _isExpanded ? "true" : "false");
+            else         _summaryText.removeAttribute("aria-expanded");
             _inlineList.style.display = _isExpanded ? "" : "none";
         }
 
@@ -1040,7 +1074,9 @@ namespace Tesserae
                 var row     = Div(Att("tss-toolsused-list-row", role: "button"), iconEl, labelEl, chevron);
 
                 var capturedTool = tool;
-                row.addEventListener("click", _ => ShowDetail(capturedTool));
+                row.tabIndex = 0;
+                row.addEventListener("click", _ => ShowDetail(capturedTool, row));
+                ToolCallActions.OnActivationKey(row, () => ShowDetail(capturedTool, row));
 
                 _listPanel.appendChild(row);
             }
@@ -1050,6 +1086,15 @@ namespace Tesserae
         {
             ClearChildren(_detailContent);
             _slider.classList.remove("tss-toolsused-show-detail");
+
+            // The panel slid out of view stays in the document, so it is taken out of the tab order by hand.
+            _listPanel.removeAttribute("inert");
+            _detailPanel.setAttribute("inert", "");
+
+            // Back where the reader came from: the back button they pressed is about to be hidden.
+            if (_openedRow is object && _openedRow.isConnected && document.activeElement == _backButton) Transpose.Script.Write("{0}.focus({ preventScroll: true })", _openedRow);
+            _openedRow = null;
+
             _backButton.style.visibility       = "hidden";
             _detailIconHolder.style.display    = "none";
             ClearChildren(_detailIconHolder);
@@ -1063,7 +1108,7 @@ namespace Tesserae
             }
         }
 
-        private void ShowDetail(ToolCall tool)
+        private void ShowDetail(ToolCall tool, HTMLElement row)
         {
             ClearChildren(_detailContent);
 
@@ -1085,6 +1130,11 @@ namespace Tesserae
 
             _backButton.style.visibility = "visible";
             _slider.classList.add("tss-toolsused-show-detail");
+            _detailPanel.removeAttribute("inert");
+
+            _openedRow = row;
+            _backButton.focus();
+            _listPanel.setAttribute("inert", "");
         }
 
         /// <summary>

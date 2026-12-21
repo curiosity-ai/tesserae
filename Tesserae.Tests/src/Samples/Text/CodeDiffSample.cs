@@ -45,9 +45,7 @@ index 1111111..2222222 100644
 +Or try it out: `node sample.js Tesserae`
 ";
 
-        // Repro for the misaligned side-by-side gutter bug: a diff whose lines are long
-        // prose sentences (much wider than the 50% pane), so they wrap when the
-        // tss-codediff-wrap class is applied.
+        // Long prose sentences, much wider than half a page: what Wrap() is for.
         private const string LongProseDiff =
 @"diff --git a/lorem-notes.md b/lorem-notes.md
 index 3333333..4444444 100644
@@ -120,13 +118,12 @@ index 5555555..6666666 100644
                 .OnChange((s, _) => diff.DrawFileList = s.IsChecked);
 
             var longProseDiff = CodeDiff(LongProseDiff, CodeDiff.Format.SideBySide).WS().MT(8);
-            longProseDiff.Id("code-diff-long-prose").Class("tss-codediff-wrap");
+            longProseDiff.Id("code-diff-long-prose").Wrap();
 
-            var wrapToggle = Toggle("Wrap long lines (triggers the bug)").Checked(true)
+            var wrapToggle = Toggle("Wrap long lines").Checked(true)
                 .OnChange((s, _) =>
                 {
-                    if (s.IsChecked) longProseDiff.Class("tss-codediff-wrap");
-                    else longProseDiff.RemoveClass("tss-codediff-wrap");
+                    longProseDiff.Wrap(s.IsChecked);
                 });
 
             // Several CodeDiff instances on one page, including two rendering the *same*
@@ -155,8 +152,8 @@ index 5555555..6666666 100644
                .SampleTitle(typeof(CodeDiffSample), UIcons.CodeCompare, "Render unified diffs with diff2html")
                .FlatSection(VStack().Children(
                     Card(VStack().WS().Children(
-                        TextBlock("CodeDiff renders a unified diff string (the output of git diff, hg diff, etc.) using the diff2html library. The slim UI bundle and stylesheet are fetched from jsDelivr the first time a CodeDiff is shown, so no bundled dependency is required."),
-                        TextBlock("Set the Diff property to update the rendering, or toggle Format between LineByLine and SideBySide. DrawFileList controls the file summary above the diff; MatchingLines (none/lines/words) tweaks diff2html's intra-line matching heuristic.").MT(8))).SetTitle("Overview")))
+                        TextBlock("CodeDiff renders a unified diff string (the output of git diff, hg diff, etc.) using the diff2html library. The library ships with Tesserae."),
+                        TextBlock("Set DiffText to update the rendering, or switch OutputFormat between LineByLine and SideBySide. DrawFileList controls the file summary above the diff; LineMatching (none/lines/words) tweaks diff2html's intra-line matching heuristic.").MT(8))).SetTitle("Overview")))
                .FlatSection(VStack().Children(
                     Card(VStack().WS().Children(
                         TextBlock("Pass a valid unified diff. CodeDiff itself does not perform diffing - it visualizes a diff produced elsewhere (e.g. by a git command, a server endpoint, or a JavaScript diff library)."),
@@ -165,39 +162,39 @@ index 5555555..6666666 100644
                     Card(VStack().WS().Children(
                         SampleSubTitle("Try it"),
                         TextBlock("Edit the unified diff on the left; the rendered diff updates live on the right. Use the controls to switch between layouts and matching strategies, mirroring the diff2html demo."),
-                        HStack().AlignItemsCenter().WS().MT(8).Children(
+                        HStack().AlignItemsCenter().WS().MT(8).Wrap().Children(
                             formatChoice.MR(24),
                             matchingChoice.MR(24),
                             fileListToggle),
-                        HStack().AlignItemsCenter().WS().MT(16).Children(
-                            VStack().Grow().PR(8).Children(
+                        HStack().AlignItems(ItemAlign.Start).WS().MT(16).Gap(16.px()).Wrap().Children(
+                            VStack().W(320).Grow().Children(
                                 SampleSubTitle("Unified diff input"),
                                 editor),
-                            VStack().Grow().PL(8).Children(
+                            VStack().W(320).Grow().Children(
                                 SampleSubTitle("Rendered output"),
                                 diff))
                     )).SetTitle("Usage")))
                .FlatSection(VStack().Children(
                     Card(VStack().WS().Children(
-                        TextBlock("Repro: side-by-side diff of long prose lines, with line wrapping enabled (the tss-codediff-wrap class in tss-samples.css). diff2html positions the line-number cells absolutely and assumes every row is exactly one text line tall, so once lines wrap, the gutter numbers and their red/green backgrounds drift out of alignment with the content rows."),
+                        TextBlock("A line scrolls sideways in its pane by default. Wrap() breaks it inside the pane instead, which suits prose and narrow screens."),
                         wrapToggle.MT(8),
                         longProseDiff
-                    )).SetTitle("Bug repro: wrapped long lines misalign the gutter (side-by-side)")))
+                    )).SetTitle("Wrapped lines")))
                .FlatSection(VStack().Children(
                     Card(VStack().WS().Children(
-                        TextBlock("Repro: several CodeDiff instances on the same page, two of them rendering the same diff text (side-by-side) plus one line-by-line view. diff2html derives element ids from the file names, so multiple views of the same files create duplicate DOM ids - check whether the gutters of these instances stay aligned with their content rows (no wrap class applied here)."),
+                        TextBlock("Several diffs share a page, two of them over the same files."),
                         SampleSubTitle("Instance A (side-by-side)"),
                         multiA,
                         SampleSubTitle("Instance B (same diff, side-by-side)"),
                         multiB,
                         SampleSubTitle("Instance C (same diff, line-by-line)"),
                         multiC
-                    )).SetTitle("Bug repro: multiple diff views on the same page")))
+                    )).SetTitle("Several diffs on one page")))
                .FlatSection(VStack().Children(
                     Card(VStack().WS().Children(
-                        TextBlock("Regression check: line-by-line diff inside a fixed-height scrollable container (320px, overflow-y auto). diff2html's line-number cells are absolutely positioned, so without a positioned ancestor inside the scroller they would stay frozen (and escape the clip) while the content scrolls. Tesserae fixes this by making the CodeDiff root position:relative (tss.codediff.css) - scroll inside the box below and the gutter must move with its rows."),
+                        TextBlock("Inside a container of fixed height the line numbers scroll with their lines."),
                         Raw(scrollHost)
-                    )).SetTitle("Line-by-line diff inside a scroll container")))
+                    )).SetTitle("In a scroll container")))
                .SeeAlso(typeof(MarkdownBlockSample), typeof(AnnotatedTextEditorSample), typeof(ToolCallSample), typeof(SandboxSample));
         }
 

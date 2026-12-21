@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -35,8 +36,8 @@ namespace Tesserae
             _indicators = Div(Att("tss-carousel-indicators"));
             _observable = new SettableObservable<int>(0);
 
-            _prevButton = UI.Button(Att("tss-carousel-nav", type: "button", ariaLabel: "Previous"), I(UIcons.AngleLeft));
-            _nextButton = UI.Button(Att("tss-carousel-nav", type: "button", ariaLabel: "Next"), I(UIcons.AngleRight));
+            _prevButton = UI.Button(Att("tss-carousel-nav", type: "button", ariaLabel: "Previous".t()), I(UIcons.AngleLeft));
+            _nextButton = UI.Button(Att("tss-carousel-nav", type: "button", ariaLabel: "Next".t()), I(UIcons.AngleRight));
 
             _prevButton.addEventListener("click", _ => Previous());
             _nextButton.addEventListener("click", _ => Next());
@@ -44,7 +45,9 @@ namespace Tesserae
             _controls.appendChild(_prevButton);
             _controls.appendChild(_nextButton);
 
-            InnerElement = Div(Att("tss-carousel"), _viewport, _controls, _indicators);
+            InnerElement = Div(Att("tss-carousel", role: "group"), _viewport, _controls, _indicators);
+            InnerElement.setAttribute("aria-roledescription", "carousel");
+            InnerElement.addEventListener("keydown", OnKeyDown);
 
             AddSlides(slides);
             SetIndex(0, false);
@@ -74,9 +77,11 @@ namespace Tesserae
                 return this;
             }
 
-            var slide = Div(Att("tss-carousel-slide"), content.Render());
+            var slide = Div(Att("tss-carousel-slide", role: "group"), content.Render());
+            slide.setAttribute("aria-roledescription", "slide");
             _slides.Add(slide);
             _track.appendChild(slide);
+            UpdateSlides();
             UpdateIndicators();
             UpdateControls();
             return this;
@@ -180,27 +185,77 @@ namespace Tesserae
         {
             var offset = _currentIndex * 100;
             _track.style.transform = $"translateX(-{offset}%)";
+            UpdateSlides();
+        }
+
+        // A slide out of view is still in the document, so without this Tab walks through controls nobody can see.
+        private void UpdateSlides()
+        {
+            for (var i = 0; i < _slides.Count; i++)
+            {
+                _slides[i].setAttribute("aria-label", $"{i + 1} / {_slides.Count}");
+
+                if (i == _currentIndex) _slides[i].removeAttribute("inert");
+                else                    _slides[i].setAttribute("inert", "");
+            }
+        }
+
+        // Only from the carousel's own buttons: an arrow key inside a slide belongs to what the slide holds.
+        private void OnKeyDown(Event e)
+        {
+            var ev     = e.As<KeyboardEvent>();
+            var target = ev.target.As<HTMLElement>();
+
+            if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+            if (!_controls.contains(target) && !_indicators.contains(target)) return;
+
+            switch (ev.key)
+            {
+                case "ArrowLeft":  Previous();                  break;
+                case "ArrowRight": Next();                      break;
+                case "Home":       SetIndex(0);                 break;
+                case "End":        SetIndex(_slides.Count - 1); break;
+                default:           return;
+            }
+
+            StopEvent(ev);
+
+            if (_indicators.contains(target)) _indicators.children[(uint)_currentIndex].As<HTMLElement>().focus();
         }
 
         private void UpdateControls()
         {
+            var focused = document.activeElement;
+
             _prevButton.disabled = _currentIndex == 0;
             _nextButton.disabled = _currentIndex >= _slides.Count - 1;
+
+            // A disabled button drops the focus to the page: the arrow that still works takes it instead
+            if (focused == _prevButton && _prevButton.disabled && !_nextButton.disabled) _nextButton.focus();
+            if (focused == _nextButton && _nextButton.disabled && !_prevButton.disabled) _prevButton.focus();
+
             _prevButton.UpdateClassIf(_prevButton.disabled, "tss-disabled");
             _nextButton.UpdateClassIf(_nextButton.disabled, "tss-disabled");
         }
 
         private void UpdateIndicators()
         {
-            ClearChildren(_indicators);
+            // Slides are only ever added, so the dots are too: rebuilding them would drop the focus of the one pressed
+            while (_indicators.children.length < _slides.Count)
+            {
+                var index = (int)_indicators.children.length;
+                var added = UI.Button(Att("tss-carousel-indicator", type: "button", ariaLabel: $"Go to slide {index + 1}"));
+                added.addEventListener("click", _ => SetIndex(index));
+                _indicators.appendChild(added);
+            }
 
             for (var i = 0; i < _slides.Count; i++)
             {
-                var dot = UI.Button(Att("tss-carousel-indicator", type: "button", ariaLabel: $"Go to slide {i + 1}"));
+                var dot = _indicators.children[(uint)i].As<HTMLElement>();
                 dot.UpdateClassIf(i == _currentIndex, "tss-active");
-                var index = i;
-                dot.addEventListener("click", _ => SetIndex(index));
-                _indicators.appendChild(dot);
+
+                if (i == _currentIndex) dot.setAttribute("aria-current", "true");
+                else                    dot.removeAttribute("aria-current");
             }
         }
 

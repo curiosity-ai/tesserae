@@ -4,6 +4,7 @@ using System.Linq;
 using Transpose;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -322,10 +323,13 @@ namespace Tesserae
             var footerTop = Div(Att("tss-plan-footer-top"), _summaryEl, _countEl);
 
             _progressBarEl = Div(Att("tss-plan-progress-bar"));
-            _progressEl = Div(Att("tss-plan-progress"), _progressBarEl);
+            _progressEl = Div(Att("tss-plan-progress", role: "progressbar", ariaLabel: "Progress".t()), _progressBarEl);
+            _progressEl.setAttribute("aria-valuemin", "0");
+            _progressEl.setAttribute("aria-valuemax", "100");
             _pctEl = Div(Att("tss-plan-pct"));
 
-            _startStopButton = Button().SetIcon(UIcons.SquareSmall);
+            _startStopButton = Button();
+            Stop();
             var ssEl = _startStopButton.Render();
             ssEl.classList.remove("tss-btn");
             ssEl.classList.remove("tss-btn-default");
@@ -465,7 +469,7 @@ namespace Tesserae
         /// </summary>
         public Plan Start()
         {
-            _startStopButton.SetIcon(UIcons.Play);
+            ShowStartStop(running: false);
             return this;
         }
 
@@ -474,8 +478,14 @@ namespace Tesserae
         /// </summary>
         public Plan Stop()
         {
-            _startStopButton.SetIcon(UIcons.SquareSmall);
+            ShowStartStop(running: true);
             return this;
+        }
+
+        private void ShowStartStop(bool running)
+        {
+            _startStopButton.SetIcon(running ? UIcons.SquareSmall : UIcons.Play);
+            _startStopButton.Render().setAttribute("aria-label", running ? "Stop".t() : "Start".t());
         }
 
         /// <summary>
@@ -514,6 +524,9 @@ namespace Tesserae
         {
             _onSubstepClick = onClick;
             _innerElement.UpdateClassIf(onClick is object, "tss-plan-clickable-substeps");
+
+            foreach (var task in _tasksByKey.Values) task.SubstepsClickable(onClick is object);
+
             return this;
         }
 
@@ -556,7 +569,7 @@ namespace Tesserae
             }
 
             // Start/stop icon reflects the running state.
-            _startStopButton.SetIcon(model.Status == PlanStatus.Running ? UIcons.SquareSmall : UIcons.Play);
+            ShowStartStop(running: model.Status == PlanStatus.Running);
 
             // Footer message + summary
             _footerMessage = model.FooterMessage;
@@ -593,6 +606,7 @@ namespace Tesserae
             if (percent > 100f) percent = 100f;
             _progressEl.classList.remove("is-indeterminate");
             _progressBarEl.style.width = percent + "%";
+            _progressEl.setAttribute("aria-valuenow", Math.Round(percent).ToString());
             _pctEl.innerText = Math.Round(percent) + "%";
             _pctEl.style.display = "";
         }
@@ -600,6 +614,7 @@ namespace Tesserae
         private void SetIndeterminate()
         {
             _progressEl.classList.add("is-indeterminate");
+            _progressEl.removeAttribute("aria-valuenow");
             _pctEl.style.display = "none";
         }
 
@@ -668,6 +683,7 @@ namespace Tesserae
                 {
                     task = new Task(key, stepModel.Title ?? string.Empty, stepModel.Status);
                     task.SubstepClicked = substep => _onSubstepClick?.Invoke(key, substep);
+                    task.SubstepsClickable(_onSubstepClick is object);
                     task.UpdateFromModel(stepModel);
                     _tasksByKey[key] = task;
                 }
@@ -727,6 +743,29 @@ namespace Tesserae
             /// <summary>Raised with a substep's key when it is clicked; set by the owning <see cref="Plan"/>.</summary>
             internal Action<string> SubstepClicked { get; set; }
 
+            private bool _substepsClickable;
+
+            internal void SubstepsClickable(bool value)
+            {
+                _substepsClickable = value;
+
+                foreach (var el in _substepsByKey.Values) UpdateSubstepRole(el);
+            }
+
+            private void UpdateSubstepRole(HTMLElement el)
+            {
+                if (_substepsClickable)
+                {
+                    el.setAttribute("role",     "button");
+                    el.setAttribute("tabindex", "0");
+                }
+                else
+                {
+                    el.removeAttribute("role");
+                    el.removeAttribute("tabindex");
+                }
+            }
+
             /// <summary>
             /// Gets or sets the title of the component.
             /// </summary>
@@ -765,7 +804,7 @@ namespace Tesserae
                 // Rail / status node (a UIcons glyph, or the spinner while
                 // running - see PlanVisuals.CreateStatusIcon).
                 _statusIcon = PlanVisuals.CreateStatusIcon(status);
-                _iconSlot = Div(Att("tss-plan-step-icon"), _statusIcon);
+                _iconSlot = Div(Att("tss-plan-step-icon", role: "img", ariaLabel: PlanVisuals.StatusText(status)), _statusIcon);
                 var rail = Div(Att("tss-plan-step-rail"), _iconSlot);
 
                 // Title row (text + expand/collapse chevron).
@@ -774,6 +813,8 @@ namespace Tesserae
 
                 _toggleEl = Button(Att("tss-plan-step-toggle"), Icon(UIcons.AngleDown).Render());
                 _toggleEl.style.display = "none";
+                _toggleEl.setAttribute("aria-label",    "Show steps".t());
+                _toggleEl.setAttribute("aria-expanded", "false");
                 _toggleEl.onclick = e => { ToggleExpanded(); };
 
                 var titleRow = Div(Att("tss-plan-step-title"), _textEl, _toggleEl);
@@ -869,6 +910,7 @@ namespace Tesserae
                 if (status != _status)
                 {
                     _statusIcon = PlanVisuals.SetStatusIcon(_statusIcon, status);
+                    _iconSlot.setAttribute("aria-label", PlanVisuals.StatusText(status));
                 }
                 _status = status;
                 PlanVisuals.RemoveStepStatusClasses(_root);
@@ -885,6 +927,7 @@ namespace Tesserae
                 _expanded = expanded;
                 _root.UpdateClassIf(expanded, "is-expanded");
                 _substeps.UpdateClassIf(!expanded, "is-collapsed");
+                _toggleEl.setAttribute("aria-expanded", expanded ? "true" : "false");
             }
 
             private void ReconcileSubsteps(IList<PlanSubstepModel> substeps)
@@ -909,6 +952,8 @@ namespace Tesserae
                         el = BuildSubstepEl(sub);
                         var clicked = key;
                         el.onclick = _ => SubstepClicked?.Invoke(clicked);
+                        ToolCallActions.OnActivationKey(el, () => { if (_substepsClickable) SubstepClicked?.Invoke(clicked); });
+                        UpdateSubstepRole(el);
                         _substepsByKey[key] = el;
                     }
                 }
@@ -933,7 +978,7 @@ namespace Tesserae
 
             private static HTMLElement BuildSubstepEl(PlanSubstepModel sub)
             {
-                var iconWrap = Div(Att("tss-plan-substep-icon"));
+                var iconWrap = Div(Att("tss-plan-substep-icon", role: "img"));
                 var titleEl = Div(Att("tss-plan-substep-title"));
                 var msgEl = Div(Att("tss-plan-substep-message"));
                 var body = Div(Att("tss-plan-substep-body"), titleEl, msgEl);
@@ -959,6 +1004,7 @@ namespace Tesserae
                     root.classList.add(PlanVisuals.StepStatusClass(sub.Status));
                     PlanVisuals.ClearChildren(iconWrap);
                     iconWrap.appendChild(PlanVisuals.CreateStatusIcon(sub.Status));
+                    iconWrap.setAttribute("aria-label", PlanVisuals.StatusText(sub.Status));
                     root.dataset["pstatus"] = statusName;
                 }
 

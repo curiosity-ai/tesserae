@@ -1,5 +1,6 @@
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -41,6 +42,7 @@ namespace Tesserae
         {
             _image    = new HTMLImageElement();
             _image.className = "tss-avatar-image";
+            _image.alt       = string.Empty; // Decorative beside a name, which is where an avatar usually sits; see Alt
 
             _image.onerror += (e) =>
             {
@@ -49,7 +51,7 @@ namespace Tesserae
             };
 
             _initials = Span(Att("tss-avatar-initials", text: initials ?? string.Empty));
-            _presence = Span(Att("tss-avatar-presence"));
+            _presence = Span(Att("tss-avatar-presence", role: "img"));
 
             InnerElement = Div(Att("tss-avatar"), _image, _initials, _presence);
 
@@ -102,6 +104,28 @@ namespace Tesserae
         {
             _image.src = url ?? string.Empty;
             UpdateImageState();
+            return this;
+        }
+
+        /// <summary>
+        /// Names the person the picture shows, for an avatar that stands alone (a stack of participants, an account
+        /// button). Leave it out next to the name itself, which would then be read twice.
+        /// </summary>
+        public Avatar Alt(string name)
+        {
+            _image.alt = name ?? string.Empty;
+
+            if (string.IsNullOrEmpty(name))
+            {
+                _initials.removeAttribute("role");
+                _initials.removeAttribute("aria-label");
+            }
+            else
+            {
+                _initials.setAttribute("role",       "img");
+                _initials.setAttribute("aria-label", name);
+            }
+
             return this;
         }
 
@@ -200,10 +224,12 @@ namespace Tesserae
             if (presence == AvatarPresence.None)
             {
                 _presence.style.display = "none";
+                _presence.removeAttribute("aria-label");
             }
             else
             {
                 _presence.style.display = "block";
+                _presence.setAttribute("aria-label", PresenceName(presence)); // The dot says it in colour alone
 
                 switch (presence)
                 {
@@ -274,6 +300,17 @@ namespace Tesserae
             }
 
             return System.Math.Abs(hash) % 360;
+        }
+
+        private static string PresenceName(AvatarPresence presence)
+        {
+            switch (presence)
+            {
+                case AvatarPresence.Online: return "Online".t();
+                case AvatarPresence.Away:   return "Away".t();
+                case AvatarPresence.Busy:   return "Busy".t();
+                default:                    return "Offline".t();
+            }
         }
 
         private void UpdateImageState()

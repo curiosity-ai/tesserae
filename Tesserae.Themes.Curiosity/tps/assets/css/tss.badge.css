@@ -74,6 +74,11 @@ body.tss-theme-curiosity :where(.tss-token-info) {
     background: var(--tss-link-color);
 }
 
+/* The dark link tone is a light blue, so its label is ink: paper on it is 2.3:1. */
+body.tss-theme-curiosity.tss-dark-mode .tss-token-info:not(.tss-token-outline) {
+    color: var(--tss-cur-ink);
+}
+
 body.tss-theme-curiosity .tss-token-outline.tss-token-primary {
     color: var(--tss-link-color);
     border-color: var(--tss-primary-border-color);

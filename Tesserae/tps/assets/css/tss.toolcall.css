@@ -292,9 +292,21 @@
     background: var(--tss-default-background-hover-color);
 }
 
-.tss-toolsused-header:focus-visible {
+/* The text is the button (see ToolCall), but the ring goes round what the reader sees as one: the chip. */
+.tss-toolcall-header:has(> .tss-toolcall-text:focus-visible),
+.tss-toolsused-header:has(> .tss-toolsused-text:focus-visible) {
     outline: 2px solid var(--tss-primary-background-color);
     outline-offset: 1px;
+}
+
+/* Rows of a list are flush with its clipped edge, so their ring goes inside. */
+.tss-toolsused-inline-list > .tss-toolcall > .tss-toolcall-header:has(> .tss-toolcall-text:focus-visible) {
+    outline-offset: -2px;
+}
+
+.tss-toolcall-header > .tss-toolcall-text:focus-visible,
+.tss-toolsused-header > .tss-toolsused-text:focus-visible {
+    outline: none;
 }
 
 .tss-toolsused-text > span{
@@ -317,8 +329,11 @@
 
 .tss-toolsused-text {
     flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-weight: var(--tss-font-weight-medium, 500);
-    text-wrap: nowrap;
+    white-space: nowrap;
 }
 
 .tss-toolsused-progress {
@@ -510,6 +525,12 @@
 
 .tss-toolsused-list-row:hover {
     background: var(--tss-default-background-hover-color);
+}
+
+.tss-toolsused-list-row:focus-visible,
+.tss-toolsused-back:focus-visible {
+    outline: 2px solid var(--tss-primary-background-color);
+    outline-offset: -2px;
 }
 
 .tss-toolsused-list-icon {

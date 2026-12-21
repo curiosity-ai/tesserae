@@ -102,8 +102,7 @@ namespace Tesserae
 
             el.classList.add("tss-chatarea-scrollbtn");
             el.setAttribute("aria-label", "Scroll to latest");
-            el.setAttribute("tabindex", "-1");
-            el.setAttribute("inert", "");
+            el.setAttribute("inert", ""); // Hidden until the reader scrolls away; then a stop like any other button
 
             return el;
         }

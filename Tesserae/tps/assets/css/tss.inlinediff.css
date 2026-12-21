@@ -9,7 +9,7 @@
     --tss-inlinediff-del-tint:   color-mix(in srgb, var(--tss-inlinediff-del) 14%, transparent);
     --tss-inlinediff-add-mark:   color-mix(in srgb, var(--tss-inlinediff-add) 34%, transparent);
     --tss-inlinediff-del-mark:   color-mix(in srgb, var(--tss-inlinediff-del) 34%, transparent);
-    --tss-inlinediff-gutter:     color-mix(in srgb, var(--tss-default-foreground-color) 45%, transparent);
+    --tss-inlinediff-gutter:     color-mix(in srgb, var(--tss-default-foreground-color) 65%, transparent);
 
     display: flex;
     flex-direction: column;
@@ -119,6 +119,15 @@
     font-size: 12px;
     line-height: 1.5;
     overflow-x: auto;
+}
+
+.tss-inlinediff-body:focus-visible {
+    outline: 2px solid var(--tss-primary-background-color);
+    outline-offset: -2px;
+}
+
+.tss-inlinediff-row:focus {
+    outline: none; /* Focused from code only, to keep the reader's place when "Show more" goes away */
 }
 
 .tss-inlinediff-row {
