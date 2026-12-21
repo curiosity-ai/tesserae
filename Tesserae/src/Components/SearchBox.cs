@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Transpose.Core;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -499,6 +500,7 @@ namespace Tesserae
             if (visible)
             {
                 _progress.setAttribute("role", "progressbar");
+                _progress.setAttribute("aria-label", "Loading".t());
 
                 if (indeterminate)
                 {
