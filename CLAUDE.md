@@ -78,7 +78,9 @@ same change:
 The root `SKILL.md` `name` must be `tesserae` and its `description` must state what
 it does and when to use it (no `<`/`>`). Keep `SKILL.md` a focused overview and
 push detail into `references/`. The same applies to the matching pages in the
-`documentation` repo under `tesserae/` — update them alongside the references.
+`documentation` repo under `tesserae/` — update them after the change is released to
+NuGet, in a documentation PR that bumps the pinned Tesserae version (its `CLAUDE.md` has
+the steps); the docs compile against the released package, so they cannot go first.
 
 ## Icon fonts
 
