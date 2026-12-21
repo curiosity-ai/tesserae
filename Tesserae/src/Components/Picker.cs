@@ -27,6 +27,7 @@ namespace Tesserae
         private          double _hideSugestionsTimeout;
 
         private HTMLElement _textBoxElement;
+        private int         _current = -1; // The suggestion the arrows are on
 
         /// <summary>
         /// Initializes a new instance of this class.
@@ -171,6 +172,15 @@ namespace Tesserae
 
             _textBoxElement = _textBox.Render();
 
+            // The text box is the combobox and keeps the focus; the arrows move a mark through the suggestions.
+            var input = _textBox.InnerElement;
+            input.setAttribute("role",              "combobox");
+            input.setAttribute("aria-autocomplete", "list");
+            input.setAttribute("aria-expanded",     "false");
+            input.setAttribute("autocomplete",      "off");
+            input.addEventListener("keydown", e => OnTextBoxKeyDown((KeyboardEvent)e));
+            AccessibleName.SetDefault(input, "Pick an item");
+
             pickerContainer.appendChild(_textBoxElement);
 
             if (_renderSelectionsInline)
@@ -190,6 +200,70 @@ namespace Tesserae
             _debounce = window.setTimeout(_ => ShowSuggestions(), _debounceTimeout);
         }
 
+        private void OnTextBoxKeyDown(KeyboardEvent e)
+        {
+            if (e.ctrlKey || e.altKey || e.metaKey) return;
+
+            if (!_suggestionsLayer.IsVisible)
+            {
+                if (e.key != "ArrowDown") return;
+
+                StopEvent(e);
+                ShowSuggestions();
+                return;
+            }
+
+            var rows = _suggestionsLayer.SuggestionsContent.getElementsByClassName("tss-picker-suggestion");
+
+            switch (e.key)
+            {
+                case "ArrowDown": SetCurrent(_current + 1 >= rows.length ? 0 : _current + 1); break;
+                case "ArrowUp":   SetCurrent(_current <= 0 ? (int)rows.length - 1 : _current - 1); break;
+
+                case "Enter":
+                    if (_current < 0 || _current >= rows.length) return;
+                    rows[(uint)_current].As<HTMLElement>().click();
+                    break;
+
+                case "Escape": HideSuggestions(); break;
+
+                default: return;
+            }
+
+            StopEvent(e);
+        }
+
+        private void SetCurrent(int index)
+        {
+            var rows = _suggestionsLayer.SuggestionsContent.getElementsByClassName("tss-picker-suggestion");
+
+            _current = index;
+            _textBox.InnerElement.removeAttribute("aria-activedescendant");
+
+            for (uint i = 0; i < rows.length; i++)
+            {
+                var row       = rows[i].As<HTMLElement>();
+                var isCurrent = i == index;
+
+                row.UpdateClassIf(isCurrent, "tss-picker-suggestion-current");
+                row.setAttribute("aria-selected", isCurrent ? "true" : "false");
+
+                if (isCurrent)
+                {
+                    _textBox.InnerElement.setAttribute("aria-activedescendant", AccessibleName.IdOf(row));
+                    row.scrollIntoView(new ScrollIntoViewOptions { block = ScrollLogicalPosition.nearest });
+                }
+            }
+        }
+
+        private void HideSuggestions()
+        {
+            _current = -1;
+            _textBox.InnerElement.setAttribute("aria-expanded", "false");
+            _textBox.InnerElement.removeAttribute("aria-activedescendant");
+            _suggestionsLayer.Hide();
+        }
+
         private void ShowSuggestions()
         {
             ClearSuggestions();
@@ -197,7 +271,7 @@ namespace Tesserae
             if (SuggestionsTolerance > 0 &&
                 (string.IsNullOrWhiteSpace(_textBox.Text) || (_textBox.Text.Length < SuggestionsTolerance)))
             {
-                _suggestionsLayer.Hide();
+                HideSuggestions();
                 return;
             }
 
@@ -212,7 +286,7 @@ namespace Tesserae
                 _ =>
                 {
                     ClearSuggestions();
-                    _suggestionsLayer.Hide();
+                    HideSuggestions();
                 },
                 150
             );
@@ -246,14 +320,14 @@ namespace Tesserae
 
             if (!suggestions.Any())
             {
-                _suggestionsLayer.Hide();
+                HideSuggestions();
                 return;
             }
 
             foreach (var suggestion in suggestions)
             {
                 // TODO: Add to a component cache.
-                var suggestionContainerElement = Div(Att("tss-picker-suggestion"), suggestion.Render().Render());
+                var suggestionContainerElement = Div(Att("tss-picker-suggestion", role: "option"), suggestion.Render().Render());
 
                 suggestionContainerElement.onclick += e =>
                 {
@@ -269,11 +343,15 @@ namespace Tesserae
                 _suggestionsLayer.Show();
             }
 
+            _textBox.InnerElement.setAttribute("aria-expanded", "true");
+            _textBox.InnerElement.setAttribute("aria-controls", AccessibleName.IdOf(_suggestionsLayer.SuggestionsContent.As<HTMLElement>()));
+
             PositionSuggestions();
         }
 
         private void ClearSuggestions()
         {
+            _current = -1;
             var suggestions = _suggestionsLayer.SuggestionsContent.getElementsByClassName("tss-picker-suggestion");
 
             while (suggestions.length > 0)
@@ -299,6 +377,7 @@ namespace Tesserae
                 }).Render();
 
             removeButton.classList.add("tss-picker-remove");
+            removeButton.setAttribute("aria-label", $"Remove {selectedItem.Name}");
 
             selectionContainerElement.appendChild(selectionComponent.Render());
             selectionContainerElement.appendChild(removeButton);
@@ -317,7 +396,7 @@ namespace Tesserae
             _hideSugestionsTimeout = window.setTimeout(_ =>
             {
                 ClearSuggestions();
-                _suggestionsLayer.Hide();
+                HideSuggestions();
             }, 150);
         }
 
@@ -387,7 +466,7 @@ namespace Tesserae
             /// </summary>
             public Suggestions(string suggestionsTitleText)
             {
-                _suggestions = Div(Att("tss-picker-suggestions"));
+                _suggestions = Div(Att("tss-picker-suggestions", role: "listbox", ariaLabel: "Suggestions"));
 
                 if (!string.IsNullOrWhiteSpace(suggestionsTitleText))
                 {

@@ -459,17 +459,34 @@ namespace Tesserae
         /// </remarks>
         private static void NameAfterTooltipIfNameless(HTMLElement element)
         {
+            var text = TooltipTextOf(element);
+
             //A name this method gave keeps following the tooltip - a toggle's "Expand" becomes "Collapse" - while a
             //name somebody set on purpose is never touched.
             var ours = element.hasAttribute(TOOLTIP_NAME_ATTRIBUTE);
+
+            //An input's component renders a container, and a name on that is a name on nothing: it goes to the control
+            //inside, unless a placeholder or a label already says what that is.
+            var control = ours ? null : AccessibleName.OnlyControlIn(element);
+
+            if (control != null)
+            {
+                //A dropdown's text is its value, so it is not what names it.
+                var isCombobox = control.getAttribute("role") == "combobox" && control.tagName == "DIV";
+
+                if (control.hasAttribute("placeholder") || (!isCombobox && !string.IsNullOrWhiteSpace(element.textContent))) return;
+
+                element = control;
+                ours    = element.hasAttribute(TOOLTIP_NAME_ATTRIBUTE);
+                if (!ours && (element.hasAttribute("aria-label") || element.hasAttribute("aria-labelledby"))) return;
+                if (isCombobox) ours = true;
+            }
 
             if (!ours)
             {
                 if (element.hasAttribute("aria-label") || element.hasAttribute("aria-labelledby")) return;
                 if (!string.IsNullOrWhiteSpace(element.textContent)) return;
             }
-
-            var text = TooltipTextOf(element);
 
             if (string.IsNullOrWhiteSpace(text)) return;
 

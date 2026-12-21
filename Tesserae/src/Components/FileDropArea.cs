@@ -28,7 +28,7 @@ namespace Tesserae
         /// </summary>
         public FileDropArea()
         {
-            _fileInput = FileInput(Att("tss-file-input"));
+            _fileInput = FileInput(Att("tss-file-input", ariaLabel: "Choose files"));
 
             _container = CreateDefaultDropArea();
 
@@ -40,7 +40,7 @@ namespace Tesserae
         /// </summary>
         public FileDropArea(IComponent component)
         {
-            _fileInput = FileInput(Att("tss-file-input"));
+            _fileInput = FileInput(Att("tss-file-input", ariaLabel: "Choose files"));
 
             _container = CreateWrappedDropArea(component);
 

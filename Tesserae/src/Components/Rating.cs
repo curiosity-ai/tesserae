@@ -33,7 +33,7 @@ namespace Tesserae
             _color      = "var(--tss-rating-color, #f5c518)";
             _observable = new SettableObservable<int>(0);
 
-            InnerElement = Div(Att("tss-rating", role: "radiogroup", ariaLabel: "Rating"));
+            InnerElement = Div(Att("tss-rating", role: "radiogroup"));
             _stars       = new HTMLElement[_maxStars];
 
             for (int i = 0; i < _maxStars; i++)
@@ -42,7 +42,6 @@ namespace Tesserae
                 var star  = Span(Att("tss-rating-star"));
                 star.setAttribute("role",       "radio");
                 star.setAttribute("aria-label", $"{index} star{(index == 1 ? "" : "s")}");
-                star.setAttribute("tabindex",   "0");
                 star.innerHTML = "★";
 
                 star.addEventListener("click",      _ => SetStarValue(index));
@@ -53,11 +52,22 @@ namespace Tesserae
                 {
                     var kb = e.As<KeyboardEvent>();
 
-                    if (kb.key == "Enter" || kb.key == " ")
+                    if (_readOnly || kb.ctrlKey || kb.altKey || kb.metaKey) return;
+
+                    switch (kb.key)
                     {
-                        SetStarValue(index);
-                        e.preventDefault();
+                        case "Enter":
+                        case " ":          SetStarValue(index); break;
+                        case "ArrowRight":
+                        case "ArrowUp":    MoveTo(_value + 1);  break;
+                        case "ArrowLeft":
+                        case "ArrowDown":  MoveTo(_value - 1);  break;
+                        case "Home":       MoveTo(1);           break;
+                        case "End":        MoveTo(_maxStars);   break;
+                        default:           return;
                     }
+
+                    e.preventDefault();
                 });
 
                 _stars[i] = star;
@@ -78,7 +88,6 @@ namespace Tesserae
                 if (_value != clamped)
                 {
                     _value = clamped;
-                    InnerElement.setAttribute("aria-valuenow", _value.ToString());
                     UpdateStars();
                     _observable.Value = _value;
                     ValueChanged?.Invoke(_value);
@@ -105,13 +114,16 @@ namespace Tesserae
                 _readOnly = value;
                 InnerElement.UpdateClassIf(_readOnly, "tss-rating-readonly");
 
+                // Nothing to choose from, so it is a picture of a value rather than a group of radio buttons.
+                InnerElement.setAttribute("role", _readOnly ? "img" : "radiogroup");
+
                 foreach (var star in _stars)
                 {
-                    if (_readOnly)
-                        star.setAttribute("tabindex", "-1");
-                    else
-                        star.setAttribute("tabindex", "0");
+                    if (_readOnly) star.setAttribute("aria-hidden", "true");
+                    else star.removeAttribute("aria-hidden");
                 }
+
+                UpdateStars();
             }
         }
 
@@ -155,6 +167,13 @@ namespace Tesserae
             Value = (Value == index) ? 0 : index;
         }
 
+        // The arrows stay between the first and the last star: no stars at all is Space on the current one.
+        private void MoveTo(int index)
+        {
+            Value = Math.Max(1, Math.Min(index, _maxStars));
+            _stars[_value - 1].focus();
+        }
+
         private void SetHover(int index)
         {
             if (_readOnly) return;
@@ -173,13 +192,21 @@ namespace Tesserae
         {
             var active = _hoverValue > 0 ? _hoverValue : _value;
 
+            AccessibleName.SetDefault(InnerElement, _readOnly ? $"{_value} of {_maxStars} stars" : "Rating");
+
             for (int i = 0; i < _stars.Length; i++)
             {
                 var filled = i < active;
                 _stars[i].UpdateClassIf(filled,                             "tss-rating-star-filled");
                 _stars[i].UpdateClassIf(!filled,                            "tss-rating-star-empty");
                 _stars[i].UpdateClassIf(_hoverValue > 0 && i < _hoverValue, "tss-rating-star-hover");
-                _stars[i].setAttribute("aria-checked", filled ? "true" : "false");
+                
+                // A radio group: only the chosen star is checked, and it is the group's one Tab stop.
+                _stars[i].setAttribute("aria-checked", i + 1 == _value ? "true" : "false");
+
+                if (_readOnly) _stars[i].removeAttribute("tabindex");
+                else _stars[i].tabIndex = i + 1 == Math.Max(1, _value) ? 0 : -1;
+
 
                 if (filled)
                     _stars[i].style.color = _color;

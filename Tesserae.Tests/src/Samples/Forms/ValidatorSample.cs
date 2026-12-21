@@ -17,7 +17,7 @@ namespace Tesserae.Tests.Samples
             // Note: The "Required()" calls on these components only marks them visually as being required - if they must have values then that must be accounted for in their Validation(..) logic
             var textBoxThatMustBeNonEmpty        = TextBox("").Required();
             var textBoxThatMustBePositiveInteger = TextBox("").Required();
-            textBoxThatMustBeNonEmpty.Validation(tb => tb.Text.Length == 0 ? "must enter a value" : textBoxThatMustBeNonEmpty.Text == textBoxThatMustBePositiveInteger.Text ? "duplicated  values" : null, validator);
+            textBoxThatMustBeNonEmpty.Validation(tb => tb.Text.Length == 0 ? "must enter a value" : textBoxThatMustBeNonEmpty.Text == textBoxThatMustBePositiveInteger.Text ? "duplicated values" : null, validator);
             textBoxThatMustBePositiveInteger.Validation(tb => Validation.NonZeroPositiveInteger(tb) ?? (textBoxThatMustBeNonEmpty.Text == textBoxThatMustBePositiveInteger.Text ? "duplicated values" : null), validator);
 
 
@@ -35,16 +35,16 @@ namespace Tesserae.Tests.Samples
                     Stack().Children(
                         Card(VStack().WS().Children(
                         TextBlock("Basic TextBox").Medium(),
-                        Stack().Width(40.percent()).Padding(8.px()).Children(
+                        Stack().WS().MaxWidth(480.px()).Padding(8.px()).Children(
                             Label("Non-empty").SetContent(textBoxThatMustBeNonEmpty),
                             Label("Integer > 0 (must not match the value above)").SetContent(textBoxThatMustBePositiveInteger),
                             Label("Pre-filled Integer > 0 (initially valid)").SetContent(TextBox("123").Required().Validation(Validation.NonZeroPositiveInteger, validator)),
-                            Label("Pre-filled Integer > 0 (initially i  nvalid)").SetContent(TextBox("xyz").Required().Validation(Validation.NonZeroPositiveInteger, validator)),
+                            Label("Pre-filled Integer > 0 (initially invalid)").SetContent(TextBox("xyz").Required().Validation(Validation.NonZeroPositiveInteger, validator)),
                             Label("Not empty with forced instant validation").SetContent(TextBox("").Required().Validation(tb => string.IsNullOrWhiteSpace(tb.Text) ? "Can't be empty" : null, validator, forceInitialValidation: true)),
                             Label("Please select something").SetContent(dropdown)
                         ),
                         TextBlock("Results Summary").Medium(),
-                        Stack().Width(40.percent()).Padding(8.px()).Children(
+                        Stack().WS().MaxWidth(480.px()).Padding(8.px()).Children(
                             Label("Validity (this only checks fields that User has interacted with so far)").Inline().SetContent(looksValidSoFar),
                             Label("Test revalidation (will fail if repeated)").SetContent(Button("Validate").OnClick((s, b) => validator.Revalidate()))
                         )

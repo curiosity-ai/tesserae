@@ -29,6 +29,8 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - `.WithNormalizer(Func<string,string>)` — transform/reject values (default `Trim`).
 - `.OnTagAdded(h)` / `.OnTagRemoved(h)` / `.OnChange(h)` — change callbacks.
 
+Keyboard: Enter or a delimiter adds the typed tag, Backspace in the empty entry removes the last one.
+
 ## Example
 
 ```csharp

@@ -22,6 +22,9 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - `.IsEditingMode` — get/set edit mode.
 - `.AsObservable()` — current text as `IObservable<string>`.
 
+Keyboard: the text is a Tab stop; Enter or Space edits it, Enter saves (a label) and Escape cancels. Leaving
+the box without a change closes it and does not call `.OnSave`.
+
 ## Example
 
 ```csharp

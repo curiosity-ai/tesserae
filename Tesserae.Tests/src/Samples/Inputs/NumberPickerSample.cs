@@ -40,7 +40,7 @@ namespace Tesserae.Tests.Samples
                         Label("Required field").SetContent(NumberPicker().Required())
                     ),
                     SampleSubTitle("Event Handling"),
-                    NumberPicker().OnChange((s, e) => Toast().Information($"Value changed to: {s.Value}"))
+                    Label("Quantity").SetContent(NumberPicker().OnChange((s, e) => Toast().Information($"Value changed to: {s.Value}")))
                 )).SetTitle("Usage")))
                .SeeAlso(typeof(SliderSample), typeof(StepsSliderSample), typeof(TextBoxSample), typeof(RatingSample));
         }

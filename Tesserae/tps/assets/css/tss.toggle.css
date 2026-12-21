@@ -92,8 +92,11 @@
         transition: transform ease-in-out 0.25s;
     }
 
-    .tss-toggle-container.tss-disabled {
+    .tss-toggle-container.tss-disabled,
+    .tss-toggle-container.tss-disabled .tss-toggle-text,
+    .tss-toggle-container.tss-disabled .tss-toggle-text > .tss-fontcolor-default {
         color: var(--tss-disabled-foreground-color);
+        cursor: default;
     }
 
         .tss-toggle-container.tss-disabled .tss-toggle-mark {

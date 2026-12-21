@@ -10,8 +10,8 @@ namespace Tesserae
     public class Toggle : ComponentBase<Toggle, HTMLInputElement>, IBindableComponent<bool>, IRoundedStyle, ITextFormating
     {
         private readonly HTMLElement              _checkElement;
-        private readonly HTMLElement              _onOffSpan;
-        private readonly HTMLElement              _textSpan;
+        private readonly HTMLLabelElement         _onOffSpan;
+        private readonly HTMLLabelElement         _textSpan;
         private readonly HTMLElement              _container;
         private readonly IComponent               _offText;
         private readonly IComponent               _onText;
@@ -29,8 +29,14 @@ namespace Tesserae
             InnerElement  = CheckBox(Att("tss-checkbox"));
             InnerElement.setAttribute("role", "switch");
             _checkElement = Div(Att("tss-toggle-mark"));
-            _onOffSpan    = Div(Att("tss-toggle-text"), _offText.Render());
-            _textSpan     = Div(Att("tss-toggle-text"));
+            _onOffSpan    = UI.Label(Att("tss-toggle-text"), _offText.Render());
+            _textSpan     = UI.Label(Att("tss-toggle-text"));
+
+            // The text beside the switch names it, until a Label with a name of its own takes over (AccessibleName.Label).
+            _onOffSpan.setAttribute(AccessibleName.OWN_LABEL_ATTRIBUTE, "");
+            _textSpan.setAttribute(AccessibleName.OWN_LABEL_ATTRIBUTE, "");
+            _onOffSpan.htmlFor = AccessibleName.IdOf(InnerElement);
+
             _container    = Div(Att("tss-toggle-container tss-default-component-margin tss-fontcolor-default tss-fontsize-small tss-fontweight-regular"), InnerElement, _checkElement, _onOffSpan, _textSpan);
 
             _textSpan.style.display = "none";
@@ -39,7 +45,16 @@ namespace Tesserae
 
             _container.onclick += (e) =>
             {
+                if ((HTMLElement)e.target == InnerElement)
+                {
+                    // Space, or a click on the label this toggle is in: the browser is already switching the input, and
+                    // its change event does the rest. Cancelling this one switched it straight back.
+                    e.stopPropagation();
+                    return;
+                }
+
                 StopEvent(e);
+                if (!IsEnabled) return;
                 IsChecked = !IsChecked;
                 OnToggleChanged();
                 RaiseOnChange(ev: null);
@@ -65,6 +80,12 @@ namespace Tesserae
 
                 _onOffSpan.style.display = hasOwnText ? "none" : "";
                 _textSpan.style.display  = hasOwnText ? ""     : "none";
+
+                if (!string.IsNullOrEmpty(_onOffSpan.htmlFor) || !string.IsNullOrEmpty(_textSpan.htmlFor))
+                {
+                    _onOffSpan.htmlFor = hasOwnText ? "" : InnerElement.id;
+                    _textSpan.htmlFor  = hasOwnText ? InnerElement.id : "";
+                }
             }
         }
 
@@ -84,6 +105,8 @@ namespace Tesserae
                 {
                     _container.classList.add("tss-disabled");
                 }
+
+                InnerElement.disabled = !value;
             }
         }
 

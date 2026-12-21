@@ -268,6 +268,10 @@ namespace Tesserae
             var remove = Span(Att("tss-tagsinput-chip-remove", text: "×"));
             var chip   = Div(Att("tss-tagsinput-chip"), label, remove);
 
+            // Out of the tab order: Backspace is how the keyboard removes a tag, and a stop per tag would bury the field.
+            remove.setAttribute("role",       "button");
+            remove.setAttribute("aria-label", $"Remove {value}");
+
             remove.addEventListener("click", (e) =>
             {
                 e.stopPropagation();

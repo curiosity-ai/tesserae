@@ -46,6 +46,35 @@ namespace Tesserae
             AttachKeys();
 
             _labelView.addEventListener("click", BeginEditing);
+
+            // The text is what is clicked to edit it, so it is a button for the keyboard too.
+            _labelView.tabIndex = 0;
+            _labelView.setAttribute("role", "button");
+
+            // On the key coming up, like a button's Space: Enter coming up in the box is what saves, so starting any
+            // earlier would save at once.
+            var isKeyDown = false;
+
+            _labelView.addEventListener("keydown", e =>
+            {
+                var key = ((KeyboardEvent)e).key;
+
+                if (key != "Enter" && key != " ") return;
+
+                StopEvent(e);
+                isKeyDown = true;
+            });
+
+            _labelView.addEventListener("keyup", e =>
+            {
+                if (!isKeyDown) return;
+
+                isKeyDown = false;
+                StopEvent(e);
+                BeginEditing();
+            });
+
+            AccessibleName.SetDefault(InnerElement, "Edit text");
             _cancelEditIcon.addEventListener("click", CancelEditing);
 
             OnKeyUp((_, e) =>
@@ -159,9 +188,13 @@ namespace Tesserae
 
         private void CancelEditing()
         {
+            var hadFocus = document.activeElement == InnerElement;
+
             _isCanceling  = true;
             IsEditingMode = false;
             InnerElement.blur();
+
+            if (hadFocus) _labelView.focus();
         }
 
         private void BeginSaveEditing() => window.setTimeout(SaveEditing, 150); // We need to do this on a timeout, because clicking on the Cancel would trigger this method first, with no opportunity to cancel
@@ -170,7 +203,12 @@ namespace Tesserae
         {
             if (_isCanceling) return;
 
+            // Already saved: Enter saves, and the blur that follows when the box goes away asks again.
+            if (!IsEditingMode) return;
+
             var newValue = InnerElement.value;
+
+            var hadFocus = document.activeElement == InnerElement;
 
             if (newValue != _labelText.textContent)
             {
@@ -185,6 +223,14 @@ namespace Tesserae
                     InnerElement.focus();
                 }
             }
+            else
+            {
+                // Nothing to save, so nothing to ask: the box used to stay open until something in it changed.
+                IsEditingMode = false;
+            }
+
+            // Whoever saved with the keyboard stays where they were, rather than on the body.
+            if (hadFocus && !IsEditingMode) _labelView.focus();
         }
 
         /// <summary>
