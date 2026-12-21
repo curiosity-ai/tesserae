@@ -241,7 +241,7 @@ flowchart LR
                     TextBlock(Tesserae.Markdown.ConvertMarkdownSanitized(sourcesSample, sources)).Small().Secondary()));
 
             var live   = MarkdownBlock(startingMarkdown);
-            var editor = TextArea(startingMarkdown).WS().H(220).OnInput((ta, _) => live.Text = ta.Text);
+            var editor = TextArea(startingMarkdown).AriaLabel("Markdown source").WS().H(220).OnInput((ta, _) => live.Text = ta.Text);
 
             _content = SectionStack().Secondary()
                .SampleTitle(typeof(MarkdownBlockSample), UIcons.Paragraph, "A component that renders Markdown as sanitized HTML")
