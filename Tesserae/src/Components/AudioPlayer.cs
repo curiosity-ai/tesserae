@@ -1,6 +1,7 @@
 using System;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -53,7 +54,10 @@ namespace Tesserae
             _time.textContent = "00:00 / 00:00";
 
             _controlsRow = Div(Att("tss-audioplayer-controls"), _playButton.Render(), _time);
-            _wave = Div(Att("tss-audioplayer-wave"));
+            _wave = Div(Att("tss-audioplayer-wave", role: "slider", ariaLabel: "Seek".t()));
+            _wave.setAttribute("tabindex",      "0");
+            _wave.setAttribute("aria-valuemin", "0");
+            _wave.addEventListener("keydown", OnSeekKey);
 
             InnerElement = Div(Att("tss-audioplayer"), _audio, _controlsRow, _wave);
             PropagateStylesToWrapper = true;
@@ -84,6 +88,13 @@ namespace Tesserae
 
             _audio.appendChild(_source);
             _audio.load();
+
+            // A file that could not be drawn says nothing about the next one
+            if (_failed)
+            {
+                _failed = false;
+                if (_waveform) UseWaveformControls();
+            }
 
             if (_wavesurfer is object)
             {
@@ -358,6 +369,54 @@ namespace Tesserae
             _playButton.Tooltip(playing ? "Pause" : "Play");
         }
 
-        private void ShowTime() => _time.textContent = MediaElements.FormatTime(_audio.currentTime) + " / " + MediaElements.FormatTime(_audio.duration);
+        private void ShowTime()
+        {
+            var at     = MediaElements.FormatTime(_audio.currentTime);
+            var length = MediaElements.FormatTime(_audio.duration);
+
+            _time.textContent = at + " / " + length;
+
+            _wave.setAttribute("aria-valuemax",  HasLength ? Math.Round(_audio.duration).ToString() : "0");
+            _wave.setAttribute("aria-valuenow",  Math.Round(_audio.currentTime).ToString());
+            _wave.setAttribute("aria-valuetext", at + " / " + length);
+        }
+
+        // Not known before the metadata is in (NaN), and never for a live stream (Infinity)
+        private bool HasLength => !double.IsNaN(_audio.duration) && !double.IsInfinity(_audio.duration);
+
+        // The waveform is a pointer's way of seeking; these are the keys a native player's bar answers to.
+        private void OnSeekKey(Event e)
+        {
+            var ev = e.As<KeyboardEvent>();
+
+            if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+
+            if (ev.key == " " || ev.key == "Enter")
+            {
+                UI.StopEvent(ev);
+                PlayOrPause();
+                return;
+            }
+
+            if (!HasLength) return;
+
+            double to;
+
+            switch (ev.key)
+            {
+                case "ArrowLeft":
+                case "ArrowDown":  to = _audio.currentTime - 5;  break;
+                case "ArrowRight":
+                case "ArrowUp":    to = _audio.currentTime + 5;  break;
+                case "PageDown":   to = _audio.currentTime - 30; break;
+                case "PageUp":     to = _audio.currentTime + 30; break;
+                case "Home":       to = 0;                       break;
+                case "End":        to = _audio.duration;         break;
+                default:           return;
+            }
+
+            UI.StopEvent(ev);
+            _audio.currentTime = Math.Max(0, Math.Min(to, _audio.duration));
+        }
     }
 }
