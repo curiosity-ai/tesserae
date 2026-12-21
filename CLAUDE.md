@@ -606,7 +606,16 @@ mutation and recalculate style. In code that runs per pointer move or per item i
   rail tooltips and set them again on every close, and a group's arrow set a new tooltip on every toggle. A
   tooltip on a kept element is set once: `Tooltip(...)` re-arms itself when the element leaves the page, and
   called again before the first hover it replaces the waiting handler rather than queueing one more. A tooltip
-  whose text follows a state is a `TextBlock` passed to `Tooltip(IComponent)` once, with its text changed in place.
+  whose text follows a state needs nothing special: `Tooltip(string)` called again with the same options changes
+  the text of the tooltip in place (a `TextBlock` passed to `Tooltip(IComponent)` once does the same for a rich
+  one), so CronEditor's toggle, the dictation button and the Scheduler's labels get it with no code of their own.
+  `SidebarCommand` and `SidebarBadge` set their tooltip once and ask again on a render only for a generator
+  (`Tooltip(Func<IComponent>)`), which is what a generator is for.
+- **Write the text and the classes of a row only when they differ**: `UI.SetText(el, text)` beside
+  `UI.SetAttribute` / `UI.SetStyle`, and `UpdateClassIf` over a set of state classes rather than removing all of
+  them and adding one (`PlanVisuals.SetOneClassOf`). ConversationList refreshed every group's expanded state and
+  every row's text on each change (165 writes to finish two agents, 153 of them no-ops); Plan removed five status
+  classes from every step on each update.
 
 `Tesserae.Bench/playwright/dom-writes.js` is the gate: it fails on a no-op write or a window/document
 listener left behind. Add a scenario when you make a component interactive.

@@ -149,7 +149,7 @@ namespace Tesserae
                     InnerElement.removeChild(_iconSpan);
                     _iconSpan = null;
 
-                    InnerElement.classList.remove("tss-btn-only-icon");
+                    InnerElement.UpdateClassIf(false, "tss-btn-only-icon");
 
                     return;
                 }
@@ -1028,7 +1028,7 @@ namespace Tesserae
         {
             ClearChildren(InnerElement);
             InnerElement.appendChild(content.Render());
-            InnerElement.classList.remove("tss-btn-only-icon");
+            InnerElement.UpdateClassIf(false, "tss-btn-only-icon");
             return this;
         }
         /// <summary>

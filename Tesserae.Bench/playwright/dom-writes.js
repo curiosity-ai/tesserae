@@ -165,6 +165,32 @@ const SCENARIOS = [
             }
         },
     },
+    {
+        name: 'ConversationList: start an agent, finish the running agents',
+        route: 'ConversationListSample',
+        run: async p => {
+            for (const name of ['Start an agent', 'Finish running agents', 'Start an agent']) {
+                await p.getByRole('button', { name, exact: true }).click(); await pause(400);
+            }
+        },
+    },
+    {
+        name: 'Plan: set the status a few times',
+        route: 'PlanSample',
+        run: async p => {
+            for (const name of ['Running', 'Completed', 'Running', 'Failed']) {
+                await p.getByRole('button', { name, exact: true }).click(); await pause(300);
+            }
+        },
+    },
+    {
+        name: 'CronEditor: turn the schedule off and on',
+        route: 'CronEditorSample',
+        run: async p => {
+            const toggle = p.locator('.tss-cron-desc .tss-btn').first();
+            for (let i = 0; i < 3; i++) { await toggle.hover(); await pause(400); await toggle.click(); await pause(300); }
+        },
+    },
 ];
 
 (async () => {

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Transpose;
@@ -217,6 +217,18 @@ namespace Tesserae
             if (running > 0) parts.Add(running + " running");
             if (failed > 0)  parts.Add(failed + " failed");
             return string.Join(" · ", parts);
+        }
+
+        /// <summary>Leaves exactly the <c>is-*</c> class of <paramref name="status"/> on an element, writing only the classes that change.</summary>
+        public static void SetStepStatusClass(HTMLElement el, PlanStatus status)
+        {
+            SetOneClassOf(el, StepStatusClass(status), "is-pending", "is-running", "is-completed", "is-failed", "is-canceled");
+        }
+
+        /// <summary>Leaves <paramref name="target"/> as the only one of <paramref name="classes"/> on an element, writing only the classes that change.</summary>
+        public static void SetOneClassOf(HTMLElement el, string target, params string[] classes)
+        {
+            foreach (var cls in classes) el.UpdateClassIf(cls == target, cls);
         }
 
         /// <summary>Removes every <c>is-*</c> status class from an element.</summary>
@@ -590,7 +602,7 @@ namespace Tesserae
         {
             if (float.IsNaN(percent) || percent < 0f) percent = 0f;
             if (percent > 100f) percent = 100f;
-            _progressEl.classList.remove("is-indeterminate");
+            _progressEl.UpdateClassIf(false, "is-indeterminate");
             _progressBarEl.style.width = percent + "%";
             _pctEl.innerText = Math.Round(percent) + "%";
             _pctEl.style.display = "";
@@ -598,7 +610,7 @@ namespace Tesserae
 
         private void SetIndeterminate()
         {
-            _progressEl.classList.add("is-indeterminate");
+            _progressEl.UpdateClassIf(true, "is-indeterminate");
             _pctEl.style.display = "none";
         }
 
@@ -629,11 +641,7 @@ namespace Tesserae
 
         private void ApplyCardStatusClass(PlanStatus status)
         {
-            _innerElement.classList.remove("tss-plan-pending");
-            _innerElement.classList.remove("tss-plan-running");
-            _innerElement.classList.remove("tss-plan-completed");
-            _innerElement.classList.remove("tss-plan-failed");
-            _innerElement.SwapClasses(new[] { "tss-plan-canceled" }, PlanVisuals.StatusClass(status));
+            PlanVisuals.SetOneClassOf(_innerElement, PlanVisuals.StatusClass(status), "tss-plan-pending", "tss-plan-running", "tss-plan-completed", "tss-plan-failed", "tss-plan-canceled");
         }
 
         private void ApplyBadge(PlanStatus status)
@@ -825,13 +833,13 @@ namespace Tesserae
                 if (model.Progress.HasValue)
                 {
                     var p = PlanVisuals.ClampProgress(model.Progress.Value);
-                    _progressEl.classList.remove("is-indeterminate");
+                    _progressEl.UpdateClassIf(false, "is-indeterminate");
                     _progressBar.style.width = (p * 100f) + "%";
                     _progressEl.style.display = "";
                 }
                 else if (model.Status == PlanStatus.Running)
                 {
-                    _progressEl.classList.add("is-indeterminate");
+                    _progressEl.UpdateClassIf(true, "is-indeterminate");
                     _progressEl.style.display = "";
                 }
                 else
@@ -869,8 +877,7 @@ namespace Tesserae
                     _statusIcon = PlanVisuals.SetStatusIcon(_statusIcon, status);
                 }
                 _status = status;
-                PlanVisuals.RemoveStepStatusClasses(_root);
-                _root.classList.add(PlanVisuals.StepStatusClass(status));
+                PlanVisuals.SetStepStatusClass(_root, status);
             }
 
             private void ToggleExpanded()
@@ -953,8 +960,7 @@ namespace Tesserae
                 var statusName = sub.Status.ToString();
                 if (root.dataset["pstatus"].As<string>() != statusName)
                 {
-                    PlanVisuals.RemoveStepStatusClasses(root);
-                    root.classList.add(PlanVisuals.StepStatusClass(sub.Status));
+                    PlanVisuals.SetStepStatusClass(root, sub.Status);
                     PlanVisuals.ClearChildren(iconWrap);
                     iconWrap.appendChild(PlanVisuals.CreateStatusIcon(sub.Status));
                     root.dataset["pstatus"] = statusName;
