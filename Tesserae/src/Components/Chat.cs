@@ -91,15 +91,30 @@ namespace Tesserae
                 Scrolled?.Invoke(this, e);
             });
 
-            // Content can grow after the first messages land (a block that draws itself when it is mounted, an
-            // image that loads). Until the start position is locked, place it again, so the transcript does not
-            // open part way up because it was measured a frame too early.
-            new ResizeObserver((entries, obs) =>
+            // A message can grow after it lands (a block that draws itself when it is mounted, an image that
+            // loads). Until the start position is locked, place it again, so the transcript does not open part
+            // way up because it was measured a frame too early. The stack is sized to the viewport and does not
+            // grow itself, so its items are watched, each from the moment the stack receives it.
+            var growth = new ResizeObserver((entries, obs) =>
             {
                 if (_hasPositioned || _messages.Value.Count == 0) return;
                 ApplyStartPosition();
                 ArmPositionLock();
-            }).observe(_contentElement);
+            });
+            new MutationObserver((records, obs) =>
+            {
+                foreach (var record in records)
+                {
+                    foreach (var node in record.addedNodes)
+                    {
+                        if (Transpose.Script.Write<bool>("{0}.nodeType === 1", node)) growth.observe(node.As<HTMLElement>());
+                    }
+                    foreach (var node in record.removedNodes)
+                    {
+                        if (Transpose.Script.Write<bool>("{0}.nodeType === 1", node)) growth.unobserve(node.As<HTMLElement>());
+                    }
+                }
+            }).observe(_contentElement, new MutationObserverInit { childList = true });
 
             DelegatedEvents.On(_scrollContainer, "focusin", (e) => ReceivedFocus?.Invoke(this, e));
             DelegatedEvents.On(_scrollContainer, "focusout", (e) => LostFocus?.Invoke(this, e));
