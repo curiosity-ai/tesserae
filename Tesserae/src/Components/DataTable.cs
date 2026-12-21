@@ -39,10 +39,10 @@ namespace Tesserae
         /// </summary>
         public DataTable()
         {
-            _header = Div(Att("tss-datatable-header"));
-            _body   = Div(Att("tss-datatable-body"));
+            _header = Div(Att("tss-datatable-header", role: "row"));
+            _body   = Div(Att("tss-datatable-body", role: "rowgroup"));
 
-            InnerElement = Div(Att("tss-datatable"), _header, _body);
+            InnerElement = Div(Att("tss-datatable", role: "table"), _header, _body);
         }
 
         /// <summary>
@@ -56,7 +56,7 @@ namespace Tesserae
             _widths.Add(width is object ? width.ToString() : "minmax(0, 1fr)");
             _aligns.Add(align);
 
-            var cell = Div(Att("tss-datatable-cell tss-datatable-heading", text: title ?? string.Empty));
+            var cell = Div(Att("tss-datatable-cell tss-datatable-heading", role: "columnheader", text: title ?? string.Empty));
             ApplyAlign(cell, align);
             _header.appendChild(cell);
 
@@ -76,7 +76,7 @@ namespace Tesserae
         /// <param name="accent">Any CSS color, or a theme variable; null leaves the edge bare.</param>
         public DataTable Row(string accent, params IComponent[] cells)
         {
-            var row = Div(Att("tss-datatable-row"));
+            var row = Div(Att("tss-datatable-row", role: "row"));
 
             if (!string.IsNullOrEmpty(accent))
             {
@@ -86,7 +86,7 @@ namespace Tesserae
 
             for (int i = 0; i < cells.Length; i++)
             {
-                var cell = Div(Att("tss-datatable-cell"));
+                var cell = Div(Att("tss-datatable-cell", role: "cell"));
                 ApplyAlign(cell, i < _aligns.Count ? _aligns[i] : DataTableAlign.Start);
 
                 if (cells[i] is object)
