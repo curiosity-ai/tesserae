@@ -73,12 +73,13 @@ writing a component, a `Raw(...)` element or a block of CSS, **look**:
 | a very long list | `VirtualizedList`, `InfiniteScrollingList` |
 | a list of cards in a grid | `ItemsList(items, columns...)` |
 | drag-to-reorder | `SortableStack` |
-| a tree / folder view | `new Tree()`, `FileExplorerList` |
+| a tree / folder view | `Tree()`, `FileExplorerList` |
 | tabs, a segmented switch | `Pivot`, `SegmentedPivot`, `CardPivot` |
 | a page header with breadcrumbs and actions | `Hub(...)` / `HubHeader(...)`, `Breadcrumb` |
 | a toolbar, an overflow "..." menu | `CommandBar`, `OverflowSet`, `ContextMenu`, `Menu` |
 | a modal, a side sheet, a confirm box | `Modal`, `Panel`, `Drawer`, `Dialog` |
 | a popover, a hover hint | `Popover`, `.Tooltip(...)` |
+| "5 minutes ago" | `RelativeTime` |
 | a status pill, a count, a tag | `Badge`, `InlineLabel`, `TagsInput` |
 | a big number with a trend | `Metric`, `TrendBadge`, `Sparkline` |
 | a chart | `references/charts.md`, `FlintChart`, `BarList`, `TreeMap`, `ActivityCalendar` |

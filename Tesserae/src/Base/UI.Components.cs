@@ -386,6 +386,11 @@ namespace Tesserae
         public static InlineLabel InlineLabel(System.Func<InlineLabel, System.Threading.Tasks.Task> load) => new InlineLabel(load);
 
         /// <summary>
+        /// Creates a <see cref="Tesserae.RelativeTime"/>: "3 minutes ago", kept current, with the full date in its tooltip.
+        /// </summary>
+        public static RelativeTime RelativeTime(DateTimeOffset time) => new RelativeTime(time);
+
+        /// <summary>
         /// Creates a <see cref="Tesserae.CommandBar"/> component.
         /// </summary>
         public static CommandBar CommandBar(params IComponent[] items) => new CommandBar(items);

@@ -1,0 +1,8 @@
+/* RelativeTime: text like any other, on one line. */
+.tss-relativetime {
+    white-space: nowrap;
+}
+
+.tss-relativetime-secondary {
+    color: var(--tss-secondary-foreground-color);
+}
