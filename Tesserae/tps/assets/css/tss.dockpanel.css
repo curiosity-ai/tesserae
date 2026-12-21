@@ -145,7 +145,7 @@
         box-shadow: 0 0 0 1px var(--tss-dockpanel-accent);
     }
 
-.tss-dockpanel-document-body:focus {
+.tss-dockpanel-document-body:focus:not([data-tss-scroll-stop]) {
     outline: none;
 }
 
