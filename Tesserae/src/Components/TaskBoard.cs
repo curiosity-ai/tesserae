@@ -938,7 +938,7 @@ namespace Tesserae
         internal TaskBoardColumn Column { get; set; }
 
         /// <summary>What the card is called when it is focused or moved: the label the application gave it, or the text on it.</summary>
-        internal string Name => HasOwnLabel ? _container.getAttribute("aria-label") : Shorten(_layout.Render().innerText);
+        internal string Name => HasOwnLabel ? _container.getAttribute("aria-label") : Shorten(_layout.Render().innerText).TrimEnd('.');
 
         private bool HasOwnLabel => _container.hasAttribute("aria-label") && _container.getAttribute("aria-label") != _textLabel;
 
