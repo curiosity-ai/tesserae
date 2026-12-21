@@ -729,8 +729,8 @@ namespace Tesserae
 
         private static void Mark(HTMLElement item, string marker)
         {
-            item.setAttribute(marker,    "");
-            item.setAttribute(AnyMarker, "");
+            if (!item.hasAttribute(marker))    item.setAttribute(marker,    "");
+            if (!item.hasAttribute(AnyMarker)) item.setAttribute(AnyMarker, "");
         }
 
         internal static void CopyStylesDefinedWithExtension(HTMLElement from, HTMLElement to)

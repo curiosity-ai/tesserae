@@ -112,8 +112,7 @@ namespace Tesserae
             }
             set
             {
-                InnerElement.classList.remove(TextAlign.ToString());
-                InnerElement.classList.add(value.ToString());
+                InnerElement.SwapClasses(new[] { TextAlign.ToString() }, value.ToString());
             }
         }
 

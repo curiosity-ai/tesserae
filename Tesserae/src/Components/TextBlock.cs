@@ -221,8 +221,7 @@ namespace Tesserae
             set
             {
                 var el = GetTarget();
-                el.classList.remove(Size.ToString());
-                el.classList.add(value.ToString());
+                el.SwapClasses(new[] { Size.ToString() }, value.ToString());
             }
         }
 
@@ -233,8 +232,7 @@ namespace Tesserae
             set
             {
                 var el = GetTarget();
-                el.classList.remove(Weight.ToString());
-                el.classList.add(value.ToString());
+                el.SwapClasses(new[] { Weight.ToString() }, value.ToString());
             }
         }
 
@@ -248,8 +246,7 @@ namespace Tesserae
             set
             {
                 var el = GetTarget();
-                el.classList.remove(TextAlign.ToString());
-                el.classList.add(value.ToString());
+                el.SwapClasses(new[] { TextAlign.ToString() }, value.ToString());
             }
         }
 

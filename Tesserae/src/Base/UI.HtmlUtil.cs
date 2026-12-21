@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Transpose;
 using static Transpose.Core.dom;
@@ -174,13 +174,46 @@ namespace Tesserae
         /// </summary>
         public static HTMLElement UpdateClassIf(this HTMLElement htmlElement, bool value, string cssClass)
         {
-            if (value)
+            // classList.add of a class already there, and remove of one that is not, still write the
+            // attribute: the browser records a mutation and recalculates style. Write on a change only.
+            if (htmlElement.classList.contains(cssClass) != value)
             {
-                htmlElement.classList.add(cssClass);
+                if (value) htmlElement.classList.add(cssClass);
+                else htmlElement.classList.remove(cssClass);
             }
-            else
+
+            return htmlElement;
+        }
+
+        /// <summary>
+        /// Sets one inline style property (CSS name, e.g. <c>display</c>) only when its value differs: an
+        /// assignment of the same value still rewrites the style attribute. An empty value removes it.
+        /// </summary>
+        internal static void SetStyle(HTMLElement element, string property, string value)
+        {
+            if (element.style.getPropertyValue(property) == (value ?? "")) return;
+
+            if (string.IsNullOrEmpty(value)) element.style.removeProperty(property);
+            else element.style.setProperty(property, value);
+        }
+
+        /// <summary>
+        /// Takes <paramref name="remove"/> off and puts <paramref name="add"/> on, writing only the classes
+        /// that change: the same end state as <c>classList.remove(...)</c> then <c>classList.add(...)</c>,
+        /// without the two writes when a setter is given the value it already has.
+        /// </summary>
+        internal static T SwapClasses<T>(this T htmlElement, string[] remove, params string[] add) where T : Element
+        {
+            var list = htmlElement.classList;
+
+            foreach (var cssClass in remove)
             {
-                htmlElement.classList.remove(cssClass);
+                if (Array.IndexOf(add, cssClass) < 0 && list.contains(cssClass)) list.remove(cssClass);
+            }
+
+            foreach (var cssClass in add)
+            {
+                if (!list.contains(cssClass)) list.add(cssClass);
             }
 
             return htmlElement;
@@ -191,14 +224,7 @@ namespace Tesserae
         /// </summary>
         public static HTMLElement UpdateClassIfNot(this HTMLElement htmlElement, bool value, string cssClass)
         {
-            if (!value)
-            {
-                htmlElement.classList.add(cssClass);
-            }
-            else
-            {
-                htmlElement.classList.remove(cssClass);
-            }
+            UpdateClassIf(htmlElement, !value, cssClass);
 
             if (cssClass == "tss-disabled" && !Script.Write<bool>("(typeof {0}.disabled === 'undefined')", htmlElement))
             {

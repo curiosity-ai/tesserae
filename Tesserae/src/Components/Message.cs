@@ -148,8 +148,7 @@ namespace Tesserae
         /// </summary>
         public Message Variant(MessageVariant variant)
         {
-            InnerElement.classList.remove("tss-message-default", "tss-message-info", "tss-message-success", "tss-message-warning", "tss-message-error");
-            InnerElement.classList.add($"tss-message-{variant.ToString().ToLower()}");
+            InnerElement.SwapClasses(new[] { "tss-message-default", "tss-message-info", "tss-message-success", "tss-message-warning", "tss-message-error" }, $"tss-message-{variant.ToString().ToLower()}");
             return this;
         }
 

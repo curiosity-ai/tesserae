@@ -136,8 +136,7 @@ namespace Tesserae
         public IconToggle<T> Compact()
         {
             var element = _stack.Render();
-            element.classList.remove("tss-icon-toggle-large");
-            element.classList.add("tss-icon-toggle-compact");
+            element.SwapClasses(new[] { "tss-icon-toggle-large" }, "tss-icon-toggle-compact");
 
             return this;
         }
@@ -148,8 +147,7 @@ namespace Tesserae
         public IconToggle<T> Large()
         {
             var element = _stack.Render();
-            element.classList.remove("tss-icon-toggle-compact");
-            element.classList.add("tss-icon-toggle-large");
+            element.SwapClasses(new[] { "tss-icon-toggle-compact" }, "tss-icon-toggle-large");
 
             return this;
         }

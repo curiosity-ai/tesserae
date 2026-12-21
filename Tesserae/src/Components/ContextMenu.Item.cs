@@ -94,8 +94,7 @@ namespace Tesserae
                 }
                 set
                 {
-                    InnerElement.classList.remove(Type.ToString());
-                    InnerElement.classList.add(value.ToString());
+                    InnerElement.SwapClasses(new[] { Type.ToString() }, value.ToString());
 
                     if (value == ItemType.Item && !_isSeparator) InnerElement.tabIndex = 0;
                     else InnerElement.tabIndex                                         = -1;

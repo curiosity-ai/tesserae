@@ -439,8 +439,7 @@ namespace Tesserae
 
                 if (depth == 0)
                 {
-                    entry.Sheet.classList.remove("tss-modalstack-peek");
-                    entry.Sheet.classList.add("tss-modalstack-sheet", "tss-modalstack-front");
+                    entry.Sheet.SwapClasses(new[] { "tss-modalstack-peek" }, "tss-modalstack-sheet", "tss-modalstack-front");
                     entry.Sheet.style.transform = "";
                     entry.Sheet.style.zIndex    = "40";
                     entry.Sheet.style.removeProperty("--tss-modalstack-peek-fade");
@@ -456,8 +455,7 @@ namespace Tesserae
                 }
                 else
                 {
-                    entry.Sheet.classList.remove("tss-modalstack-front");
-                    entry.Sheet.classList.add("tss-modalstack-sheet", "tss-modalstack-peek");
+                    entry.Sheet.SwapClasses(new[] { "tss-modalstack-front" }, "tss-modalstack-sheet", "tss-modalstack-peek");
                     entry.Sheet.style.transform = $"translateY(-{PeekOffset * depth}px) scale({1 - (PeekScale * depth)})";
                     entry.Sheet.style.zIndex    = $"{30 - depth}";
 

@@ -66,8 +66,7 @@ namespace Tesserae
         {
             _size = size;
 
-            InnerElement.classList.remove("tss-avatar-xs", "tss-avatar-sm", "tss-avatar-md", "tss-avatar-lg", "tss-avatar-xl");
-            InnerElement.classList.add(ClassFor(size));
+            InnerElement.SwapClasses(new[] { "tss-avatar-xs", "tss-avatar-sm", "tss-avatar-md", "tss-avatar-lg", "tss-avatar-xl" }, ClassFor(size));
 
             LayOutSprite();
 

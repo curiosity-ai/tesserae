@@ -119,8 +119,7 @@ namespace Tesserae
             get => ITextFormatingExtensions.FromClassList(_label, TextSize.Small);
             set
             {
-                _label.classList.remove(Size.ToString());
-                _label.classList.add(value.ToString());
+                _label.SwapClasses(new[] { Size.ToString() }, value.ToString());
             }
         }
 
@@ -130,8 +129,7 @@ namespace Tesserae
             get => ITextFormatingExtensions.FromClassList(_label, TextWeight.Regular);
             set
             {
-                _label.classList.remove(Weight.ToString());
-                _label.classList.add(value.ToString());
+                _label.SwapClasses(new[] { Weight.ToString() }, value.ToString());
             }
         }
 
@@ -141,8 +139,7 @@ namespace Tesserae
             get => ITextFormatingExtensions.FromClassList(_label, TextAlign.Left);
             set
             {
-                _label.classList.remove(TextAlign.ToString());
-                _label.classList.add(value.ToString());
+                _label.SwapClasses(new[] { TextAlign.ToString() }, value.ToString());
             }
         }
 

@@ -322,8 +322,7 @@ namespace Tesserae
             get => ITextFormatingExtensions.FromClassList(InnerElement, TextSize.Small);
             set
             {
-                InnerElement.classList.remove(Size.ToString());
-                InnerElement.classList.add(value.ToString());
+                InnerElement.SwapClasses(new[] { Size.ToString() }, value.ToString());
             }
         }
 
@@ -335,8 +334,7 @@ namespace Tesserae
             get => ITextFormatingExtensions.FromClassList(InnerElement, TextWeight.Regular);
             set
             {
-                InnerElement.classList.remove(Weight.ToString());
-                InnerElement.classList.add(value.ToString());
+                InnerElement.SwapClasses(new[] { Weight.ToString() }, value.ToString());
             }
         }
 
@@ -348,8 +346,7 @@ namespace Tesserae
             get => ITextFormatingExtensions.FromClassList(InnerElement, TextAlign.Center);
             set
             {
-                InnerElement.classList.remove(TextAlign.ToString());
-                InnerElement.classList.add(value.ToString());
+                InnerElement.SwapClasses(new[] { TextAlign.ToString() }, value.ToString());
             }
         }
 
@@ -807,8 +804,7 @@ namespace Tesserae
         {
             InnerElement.classList.add("tss-ai");
             InnerElement.UpdateClassIf(strongEffect, "tss-ai-strong");
-            InnerElement.classList.remove("tss-ai-subtle", "tss-btn-primary", "tss-btn-success", "tss-btn-danger", "tss-btn-warning");
-            InnerElement.classList.add("tss-btn-default");
+            InnerElement.SwapClasses(new[] { "tss-ai-subtle", "tss-btn-primary", "tss-btn-success", "tss-btn-danger", "tss-btn-warning" }, "tss-btn-default");
 
             if (withSparklesIcon && _iconSpan is null) SetIcon(UIcons.Sparkles);
 

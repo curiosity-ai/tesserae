@@ -846,8 +846,7 @@ namespace Tesserae
         /// </summary>
         public ChatMessage LeftAligned()
         {
-            _innerElement.classList.remove("tss-chat-right");
-            _innerElement.classList.add("tss-chat-left");
+            _innerElement.SwapClasses(new[] { "tss-chat-right" }, "tss-chat-left");
             return this;
         }
 
@@ -856,8 +855,7 @@ namespace Tesserae
         /// </summary>
         public ChatMessage RightAligned()
         {
-            _innerElement.classList.remove("tss-chat-left");
-            _innerElement.classList.add("tss-chat-right");
+            _innerElement.SwapClasses(new[] { "tss-chat-left" }, "tss-chat-right");
             return this;
         }
 
@@ -866,8 +864,7 @@ namespace Tesserae
         /// </summary>
         public ChatMessage FullWidth()
         {
-            _innerElement.classList.remove("tss-chat-maxwidth");
-            _innerElement.classList.add("tss-chat-fullwidth");
+            _innerElement.SwapClasses(new[] { "tss-chat-maxwidth" }, "tss-chat-fullwidth");
             return this;
         }
 
@@ -876,8 +873,7 @@ namespace Tesserae
         /// </summary>
         public ChatMessage MaxWidth()
         {
-            _innerElement.classList.remove("tss-chat-fullwidth");
-            _innerElement.classList.add("tss-chat-maxwidth");
+            _innerElement.SwapClasses(new[] { "tss-chat-fullwidth" }, "tss-chat-maxwidth");
             return this;
         }
 

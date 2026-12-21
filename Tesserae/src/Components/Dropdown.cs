@@ -741,8 +741,7 @@ namespace Tesserae
         /// </summary>
         public Dropdown SetArrowIcon(UIcons icon, TextSize size = TextSize.Tiny, UIconsWeight weight = UIconsWeight.Regular)
         {
-            InnerElement.classList.remove("tss-dropdown-noarrow");
-            InnerElement.classList.add("tss-dropdown-custom-icon");
+            InnerElement.SwapClasses(new[] { "tss-dropdown-noarrow" }, "tss-dropdown-custom-icon");
             _iconContainer.className  = $"tss-dropdown-icon {Tesserae.Icon.Transform(icon, weight)} {size}";
 
             return this;
@@ -1683,8 +1682,7 @@ namespace Tesserae
                 // Not a row: the box carries no role or aria-selected, is out of the tab order, and is styled
                 // as the box's own single clipped line.
                 _selectedElement.classList.remove("tss-dropdown-item");
-                _selectedElement.classList.remove("tss-selected");
-                _selectedElement.classList.add("tss-dropdown-item-on-box");
+                _selectedElement.SwapClasses(new[] { "tss-selected" }, "tss-dropdown-item-on-box");
                 _selectedElement.removeAttribute("role");
                 _selectedElement.removeAttribute("aria-selected");
                 _selectedElement.tabIndex = -1;
@@ -1776,8 +1774,7 @@ namespace Tesserae
                 }
                 set
                 {
-                    InnerElement.classList.remove(Type.ToString());
-                    InnerElement.classList.add(value.ToString());
+                    InnerElement.SwapClasses(new[] { Type.ToString() }, value.ToString());
 
                     if (value == ItemType.Item) InnerElement.tabIndex = 0;
                     else InnerElement.tabIndex                        = -1;

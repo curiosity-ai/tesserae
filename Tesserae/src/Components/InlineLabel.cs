@@ -41,6 +41,10 @@ namespace Tesserae
         private readonly HTMLElement _text;
 
         private Action<InlineLabel> _clickHandler;
+        private bool                _pressHooked;
+        private string              _shownText;
+        private bool                _shownSplit;
+        private bool                _textShownOnce;
 
         /// <summary>
         /// Initializes a new instance of this class showing the given text, with no mark before it.
@@ -58,32 +62,6 @@ namespace Tesserae
             AttachClick();
 
             OverflowTooltip.EnsureListening();
-
-            InnerElement.addEventListener("click", e =>
-            {
-                if (_clickHandler is null) return;
-
-                //A label that is also a link leaves Ctrl/Cmd-click and Shift-click to the browser, so it
-                //opens where it points in a new tab or window instead of running the handler.
-                if (IsModifiedLinkClick(InnerElement, e.As<MouseEvent>())) return;
-
-                StopEvent(e);
-
-                _clickHandler(this);
-            });
-
-            InnerElement.addEventListener("keydown", e =>
-            {
-                if (_clickHandler is null) return;
-
-                var keyboardEvent = e.As<KeyboardEvent>();
-
-                if (keyboardEvent.key != "Enter" && keyboardEvent.key != " ") return;
-
-                StopEvent(keyboardEvent);
-
-                _clickHandler(this);
-            });
         }
 
         /// <summary>
@@ -134,7 +112,7 @@ namespace Tesserae
 
         private void ShowSkeleton()
         {
-            InnerElement.classList.add("tss-inlinelabel-loading");
+            InnerElement.UpdateClassIf(true, "tss-inlinelabel-loading");
 
             if (InnerElement.querySelector(".tss-inlinelabel-skeleton") is null)
             {
@@ -185,14 +163,26 @@ namespace Tesserae
 
             var isEmpty = string.IsNullOrEmpty(text);
 
+            //The same text drawn the same way: the element already shows it.
+            if (_textShownOnce && _shownText == text && _shownSplit == splitAtSeparator)
+            {
+                UpdateEmptyClass();
+                return this;
+            }
+
+            _textShownOnce = true;
+            _shownText     = text;
+            _shownSplit    = splitAtSeparator;
+
             ClearChildren(_text);
-            _text.classList.remove("tss-inlinelabel-text-split");
+
+            var split = false;
 
             if (!isEmpty)
             {
                 if (splitAtSeparator && TrySplitAtSeparator(text, out var head, out var tail))
                 {
-                    _text.classList.add("tss-inlinelabel-text-split");
+                    split = true;
 
                     _text.appendChild(Span(Att("tss-inlinelabel-text-head", text: head)));
                     _text.appendChild(I(UIcons.AngleSmallRight, UIconsWeight.Regular, "tss-inlinelabel-text-separator"));
@@ -204,7 +194,8 @@ namespace Tesserae
                 }
             }
 
-            _text.style.display = isEmpty ? "none" : "";
+            _text.UpdateClassIf(split, "tss-inlinelabel-text-split");
+            SetStyle(_text, "display", isEmpty ? "none" : "");
 
             UpdateEmptyClass();
 
@@ -353,9 +344,9 @@ namespace Tesserae
         {
             ClearChildren(_mark);
 
-            _mark.className        = "tss-inlinelabel-mark";
-            _mark.style.background = string.Empty;
-            _mark.style.display    = "none";
+            if (_mark.className != "tss-inlinelabel-mark") _mark.className = "tss-inlinelabel-mark";
+            SetStyle(_mark, "background", string.Empty);
+            SetStyle(_mark, "display",    "none");
 
             UpdateEmptyClass();
 
@@ -397,6 +388,8 @@ namespace Tesserae
         {
             _clickHandler = onClick;
 
+            if (onClick is object) HookPressListeners();
+
             return UpdateInteractive();
         }
 
@@ -415,9 +408,9 @@ namespace Tesserae
         {
             ClearChildren(_mark);
 
-            _mark.className        = "tss-inlinelabel-mark " + markClass;
-            _mark.style.background = string.Empty;
-            _mark.style.display    = "";
+            if (_mark.className != "tss-inlinelabel-mark " + markClass) _mark.className = "tss-inlinelabel-mark " + markClass;
+            SetStyle(_mark, "background", string.Empty);
+            SetStyle(_mark, "display",    "");
 
             if (content is object) _mark.appendChild(content);
 
@@ -434,7 +427,7 @@ namespace Tesserae
             }
             finally
             {
-                InnerElement.classList.remove("tss-inlinelabel-loading");
+                InnerElement.UpdateClassIf(false, "tss-inlinelabel-loading");
 
                 foreach (var skeleton in InnerElement.querySelectorAll(".tss-inlinelabel-skeleton"))
                 {
@@ -481,6 +474,40 @@ namespace Tesserae
             InnerElement.remove();
         }
 
+        // Added the first time a handler is set, not for every label: most labels are never pressed. They
+        // stay direct listeners, because they stop the event to keep it from the row the label sits in.
+        private void HookPressListeners()
+        {
+            if (_pressHooked) return;
+            _pressHooked = true;
+
+            InnerElement.addEventListener("click", e =>
+            {
+                if (_clickHandler is null) return;
+
+                //A label that is also a link leaves Ctrl/Cmd-click and Shift-click to the browser, so it
+                //opens where it points in a new tab or window instead of running the handler.
+                if (IsModifiedLinkClick(InnerElement, e.As<MouseEvent>())) return;
+
+                StopEvent(e);
+
+                _clickHandler(this);
+            });
+
+            InnerElement.addEventListener("keydown", e =>
+            {
+                if (_clickHandler is null) return;
+
+                var keyboardEvent = e.As<KeyboardEvent>();
+
+                if (keyboardEvent.key != "Enter" && keyboardEvent.key != " ") return;
+
+                StopEvent(keyboardEvent);
+
+                _clickHandler(this);
+            });
+        }
+
         private InlineLabel UpdateInteractive(bool force = false)
         {
             var isInteractive = force || _clickHandler is object || InnerElement.hasAttribute("href");
@@ -489,9 +516,9 @@ namespace Tesserae
 
             if (isInteractive)
             {
-                InnerElement.setAttribute("tabindex", "0");
+                if (InnerElement.getAttribute("tabindex") != "0") InnerElement.setAttribute("tabindex", "0");
             }
-            else
+            else if (InnerElement.hasAttribute("tabindex"))
             {
                 InnerElement.removeAttribute("tabindex");
             }
