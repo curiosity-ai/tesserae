@@ -196,6 +196,7 @@ namespace Tesserae
             for (var i = _tags.Count - 1; i >= 0; i--) RemoveAt(i, raiseEvents: false);
             foreach (var v in snapshot) TryAdd(v, raiseEvents: false);
             RefreshObservable();
+            _field?.RaiseBound();
         }
 
         /// <summary>Removes the first occurrence of the given tag, if present.</summary>

@@ -52,8 +52,12 @@ namespace Tesserae
         return ret;
     })(window.history.pushState);
 
-    window.history.replaceState = ( f => function replaceState(){
-        var ret = f.apply(this, arguments);
+    window.history.replaceState = ( f => function replaceState(state, title, url){
+        //An entry keeps its place in the history when its state is replaced (see StampHistoryEntry)
+        let place = this.state && this.state.tssPlace;
+        if (place !== undefined && (state === null || state === undefined)) state = { tssPlace: place };
+        else if (place !== undefined && Object.getPrototypeOf(state) === Object.prototype && state.tssPlace === undefined) state = Object.assign({ tssPlace: place }, state);
+        var ret = f.call(this, state, title, url);
         window.dispatchEvent(new Event('replacestate'));
         return ret;
     })(window.history.replaceState);
@@ -67,6 +71,39 @@ namespace Tesserae
                 window.addEventListener("locationchange", (Action<Event>)(e => LocationChanged(allowCallbackEvenIfLocationUnchanged: false, trigger: e["trigger"].As<string>()))); // By default we'll ignore any events where the hash value hasn't actually changed
             }
             _initialized = true;
+
+            // After a reload the entry still has its place, and the count goes on from there
+            if (Layers.CloseOnNavigation) StampHistoryEntry();
+        }
+
+        // Where the entry on screen is in the history. An entry is marked with its place the first time it is seen, so
+        // one that has a mark was come back to (Back, Forward), and one that has none is new (a link, Navigate). The
+        // browser raises the same popstate for all of them.
+        private static int _historyPlace;
+
+        // The page asked for the entry it is on, after Back closed a layer rather than leave it.
+        private static bool _returning;
+
+        /// <summary>
+        /// Marks the entry on screen, and answers how far it is from the one that was there before: negative after
+        /// Back, positive after Forward, 0 for a new entry or the same one.
+        /// </summary>
+        private static int StampHistoryEntry()
+        {
+            var place = Script.Write<int?>("(window.history.state && typeof window.history.state.tssPlace === 'number') ? window.history.state.tssPlace : null");
+
+            if (place is object)
+            {
+                var moved = place.Value - _historyPlace;
+                _historyPlace = place.Value;
+                return moved;
+            }
+
+            _historyPlace++;
+
+            Script.Write("window.history.replaceState(Object.assign(new Object(), (window.history.state && Object.getPrototypeOf(window.history.state) === Object.prototype) ? window.history.state : null, Object.fromEntries([['tssPlace', {0}]])), '')", _historyPlace);
+
+            return 0;
         }
 
         private static          bool                                       _initialized                          = false;
@@ -451,6 +488,14 @@ namespace Tesserae
 
         private static void LocationChanged(bool allowCallbackEvenIfLocationUnchanged, string trigger)
         {
+            var moved = Layers.CloseOnNavigation ? StampHistoryEntry() : 0;
+
+            if (_returning)
+            {
+                _returning = false;
+                return;
+            }
+
             var currentPathFromHash = (window.location.hash ?? "");
 
             if (_transformRoute is object)
@@ -464,6 +509,17 @@ namespace Tesserae
                 {
                     return;
                 }
+            }
+
+            var openLayers = Layers.CloseOnNavigation ? Layers.Blocking() : new HTMLElement[0];
+
+            // Back closes what is open over the page, and returns to the entry it left, whose page is still on screen.
+            // What is not saved is for the guard to ask about, on the way that leads there below.
+            if (moved < 0 && openLayers.Length > 0 && !UnsavedChangesGuard.HasUnsaved && Layers.TryClose(openLayers[0]))
+            {
+                _returning = true;
+                window.history.go(-moved);
+                return;
             }
 
             //The call to AlreadyThere above expects the hash to be still in the URL, so we only remove it here
@@ -505,6 +561,13 @@ namespace Tesserae
 
                     if (r.Activate(toState.Parameters))
                     {
+                        // Those of the page that was left, not what the new one opened as it was shown. The same page
+                        // with other parameters is not left.
+                        if (oldState is object && oldState.Path != toState.Path)
+                        {
+                            foreach (var layer in openLayers) Layers.TryClose(layer);
+                        }
+
                         Navigated?.Invoke(toState, oldState);
                         _lastState = oldState;
                     }

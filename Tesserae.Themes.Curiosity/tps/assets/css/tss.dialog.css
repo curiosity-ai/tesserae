@@ -7,5 +7,5 @@
    ========================================================================== */
 
 body.tss-theme-curiosity .tss-dialog {
-    border-radius: 0;
+    border-radius: var(--tss-border-radius-lg);
 }

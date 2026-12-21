@@ -158,7 +158,11 @@ namespace Tesserae
         /// Programmatically selects an item as part of a two-way binding.
         /// Values that don't match any item are ignored.
         /// </summary>
-        public void SetBoundValue(T value) => TrySelect(value);
+        public void SetBoundValue(T value)
+        {
+            TrySelect(value);
+            _field?.RaiseBound();
+        }
 
         /// <summary>
         /// Calls the handler whenever the selection changes, but not for the initial selection,

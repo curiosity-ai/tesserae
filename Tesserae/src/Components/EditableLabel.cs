@@ -334,6 +334,10 @@ namespace Tesserae
         /// <summary>
         /// Programmatically updates the label text as part of a two-way binding.
         /// </summary>
-        public void SetBoundValue(string value) => ShowText(value);
+        public void SetBoundValue(string value)
+        {
+            ShowText(value);
+            _field?.RaiseBound();
+        }
     }
 }

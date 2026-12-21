@@ -226,6 +226,7 @@ namespace Tesserae
         {
             InnerElement.@checked = value;
             OnToggleChanged();
+            _field?.RaiseBound();
         }
 
         /// <summary>Gets or sets the text size.</summary>

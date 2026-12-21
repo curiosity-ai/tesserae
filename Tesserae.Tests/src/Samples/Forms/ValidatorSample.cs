@@ -77,7 +77,7 @@ namespace Tesserae.Tests.Samples
             var trip      = DateRangePicker().Validation(r => r.From is null || r.To is null ? "Choose both dates" : null, validator);
             var file      = FileSelector().Validation(f => f.SelectedFile is null ? "Choose a file" : null, validator);
             var title     = EditableLabel("Untitled").Validation(l => l.Text == "Untitled" ? "Give it a name" : null, validator);
-            var view      = IconToggle(IconToggleItem(UIcons.List, "List", "list"), IconToggleItem(UIcons.Apps, "Grid", "grid")).Validation(v => v.SelectedItem == "list" ? "Choose the grid" : null, validator);
+            var view      = IconToggle(IconToggleItem(UIcons.List, "List", "list"), IconToggleItem(UIcons.Apps, "Grid", "grid")).Validation(v => v.Selected == "list" ? "Choose the grid" : null, validator);
             var schedule  = CronEditor().Validation(c => c.Value.enabled ? null : "Turn the schedule on", validator);
 
             void Disable(bool value)

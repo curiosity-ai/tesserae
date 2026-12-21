@@ -80,3 +80,48 @@
     width: 3px;
     background: var(--tss-datatable-accent);
 }
+
+/* Narrower than its columns need: every row is a small list, the first cell its title, the others a line each
+   after their heading, and the actions (a last column with no heading) at the end. */
+.tss-datatable-stacked > .tss-datatable-header {
+    display: none;
+}
+
+.tss-datatable-stacked > .tss-datatable-body {
+    min-width: 0;
+}
+
+.tss-datatable-stacked > .tss-datatable-body > .tss-datatable-row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+}
+
+.tss-datatable-stacked > .tss-datatable-body > .tss-datatable-row:first-child {
+    border-top: none;
+}
+
+.tss-datatable-stacked .tss-datatable-cell {
+    justify-content: flex-start;
+    gap: 12px;
+}
+
+.tss-datatable-stacked .tss-datatable-cell-empty {
+    display: none;
+}
+
+.tss-datatable-stacked .tss-datatable-cell[data-heading]::before {
+    content: attr(data-heading);
+    flex: 0 0 96px;
+    font-size: var(--tss-font-size-xsmall);
+    color: var(--tss-secondary-foreground-color);
+}
+
+.tss-datatable-stacked .tss-datatable-cell[data-heading] > * {
+    min-width: 0;
+}
+
+.tss-datatable-stacked .tss-datatable-cell:last-child:not([data-heading]):not(:first-child) {
+    justify-content: flex-end;
+}

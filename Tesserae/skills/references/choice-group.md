@@ -22,7 +22,8 @@ ChoiceGroup:
 - `.Horizontal()` / `.Vertical()` — layout (default vertical).
 - `.Required()` — mark the group required.
 - `.SelectedOption` — the currently selected `Choice`.
-- `.AsObservable()` — `IObservable<Choice>` of the selection.
+- `.AsObservable()` — `IObservable<Choice>` of the selection. It notifies a moment after the change, also for one made in code, so save from `.OnChange` and not from here.
+- `.OnChange((group, e) => …)` — the user picked another option; not raised by a bound observable writing its value.
 
 Choice:
 

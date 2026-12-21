@@ -194,6 +194,7 @@ namespace Tesserae
         {
             InnerElement.@checked = value;
             _observable.Value     = value;
+            _field?.RaiseBound();
         }
     }
 }

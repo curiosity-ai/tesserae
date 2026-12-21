@@ -639,6 +639,7 @@ namespace Tesserae
             _binding = true;
             SetRange(value.from, value.to);
             _binding = false;
+            _field?.RaiseBound();
         }
 
         private bool _binding;

@@ -243,6 +243,7 @@ namespace Tesserae
             }
             finally { _syncing = false; }
             _observable.Value = value;
+            _field?.RaiseBound();
         }
     }
 }

@@ -206,6 +206,7 @@ namespace Tesserae
             InnerElement.setAttribute("aria-valuenow", value.ToString());
             if (_fakeDiv is object) UpdateFakeProgress();
             _observable.Value = value;
+            _field?.RaiseBound();
         }
 
         /// <summary>

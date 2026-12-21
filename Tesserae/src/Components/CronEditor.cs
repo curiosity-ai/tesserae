@@ -154,7 +154,11 @@ namespace Tesserae
         /// <summary>
         /// Programmatically updates the cron expression and enabled state as part of a two-way binding.
         /// </summary>
-        public void SetBoundValue((string cron, bool enabled) value) => SetValue(value);
+        public void SetBoundValue((string cron, bool enabled) value)
+        {
+            SetValue(value);
+            _field?.RaiseBound();
+        }
 
         /// <summary>
         /// Gets or sets a value indicating whether the component is interactive (enabled).

@@ -186,7 +186,11 @@ namespace Tesserae
         /// <summary>
         /// Programmatically updates the rating as part of a two-way binding.
         /// </summary>
-        public void SetBoundValue(int value) => SetStars(value);
+        public void SetBoundValue(int value)
+        {
+            SetStars(value);
+            _field?.RaiseBound();
+        }
 
         /// <summary>Gets or sets whether the rating is read-only.</summary>
         public bool IsReadOnly

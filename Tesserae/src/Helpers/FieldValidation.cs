@@ -65,6 +65,12 @@ namespace Tesserae
         /// <summary>The user, or the application through a setter, changed the value. A binding writing it does not count, as for a text box.</summary>
         public void RaiseChanged() => _changed?.Invoke();
 
+        /// <summary>A binding wrote the value. That does not start a validation, but a message that is showing is about the value before it.</summary>
+        public void RaiseBound()
+        {
+            if (IsInvalid) _changed?.Invoke();
+        }
+
         /// <summary>Puts the message back after the component emptied its root.</summary>
         public void Restore()
         {

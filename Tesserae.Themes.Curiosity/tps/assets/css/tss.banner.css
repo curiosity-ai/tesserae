@@ -17,7 +17,7 @@ body.tss-theme-curiosity .tss-banner {
     --tss-banner-border-color: var(--tss-default-border-color);
     --tss-cur-banner-bar: var(--tss-dark-border-color);
 
-    border-radius: 0;
+    border-radius: var(--tss-border-radius-md);
     box-shadow: inset 3px 0 0 var(--tss-cur-banner-bar);
 }
 
@@ -78,7 +78,7 @@ body.tss-theme-curiosity .tss-banner-badge-pill.tss-badge {
 
 /* Dismiss: square, answers the pointer with stone like every ghost control. */
 body.tss-theme-curiosity .tss-btn.tss-banner-dismiss-button {
-    border-radius: 0;
+    border-radius: var(--tss-border-radius-md);
     color: var(--tss-secondary-foreground-color);
     opacity: 1;
 }
@@ -96,5 +96,5 @@ body.tss-theme-curiosity .tss-btn.tss-banner-dismiss-button:active {
 /* Inside a toast: no frame of its own, the leading bar stays. */
 body.tss-theme-curiosity .tss-toast-container > .tss-banner {
     border: none;
-    border-radius: 0;
+    border-radius: var(--tss-border-radius-md);
 }

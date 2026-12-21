@@ -268,6 +268,7 @@ namespace Tesserae
             if (value == null) return;
             ShowState(value);
             _observable.Value = SnapshotState();
+            _field?.RaiseBound();
         }
 
         /// <summary>
