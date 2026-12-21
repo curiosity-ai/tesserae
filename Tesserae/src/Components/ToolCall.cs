@@ -245,8 +245,10 @@ namespace Tesserae
             _text           = text ?? string.Empty;
             _contentFactory = contentFactory;
 
+            OverflowTooltip.EnsureListening(); //A long command ends in an ellipsis: resting on it shows the rest
+
             _iconContainer = Div(Att("tss-toolcall-icon"), I(icon));
-            _textContainer = Div(Att("tss-toolcall-text", text: _text));
+            _textContainer = Div(Att("tss-toolcall-text " + OverflowTooltip.OptInClass, text: _text));
             _chevron       = I(UIcons.AngleDown, cssClass: "tss-toolcall-chevron");
 
             // The text is the button, not the whole header: the call is then named by what it says, and the
@@ -659,8 +661,10 @@ namespace Tesserae
         {
             _tools = new List<ToolCall>();
 
+            OverflowTooltip.EnsureListening();
+
             _summaryIcon    = Div(Att("tss-toolsused-icon"), I(_summaryIconKind));
-            _summaryText    = Div(Att("tss-toolsused-text", role: "button"));
+            _summaryText    = Div(Att("tss-toolsused-text " + OverflowTooltip.OptInClass, role: "button"));
             _summaryChevron = I(UIcons.AngleRight, cssClass: "tss-toolsused-chevron");
 
             // The summary text is the button, so the group is named by what it says ("Ran 4 commands") and its
@@ -1031,7 +1035,7 @@ namespace Tesserae
             if (_modal != null) return;
 
             _titleEl          = Div(Att("tss-toolsused-modal-title"));
-            _detailTitle      = Div(Att("tss-toolsused-modal-detail-title"));
+            _detailTitle      = Div(Att("tss-toolsused-modal-detail-title " + OverflowTooltip.OptInClass));
             _detailIconHolder = Div(Att("tss-toolsused-modal-detail-icon"));
             _detailIconHolder.style.display = "none";
 
@@ -1069,7 +1073,7 @@ namespace Tesserae
                 var tool = _tools[i];
 
                 var iconEl  = Div(Att("tss-toolsused-list-icon"), I(tool.Icon));
-                var labelEl = Div(Att("tss-toolsused-list-text", text: tool.Text));
+                var labelEl = Div(Att("tss-toolsused-list-text " + OverflowTooltip.OptInClass, text: tool.Text));
                 var chevron = I(UIcons.AngleRight, cssClass: "tss-toolsused-list-chevron");
                 var row     = Div(Att("tss-toolsused-list-row", role: "button"), iconEl, labelEl, chevron);
 
