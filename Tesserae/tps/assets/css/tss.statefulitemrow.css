@@ -159,13 +159,19 @@
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
+    min-width: 0;
+}
+
+/* What stands at the end of the row: the trailing content, and the menu button in the same cell. */
+.tss-statefulitemrow-end {
+    display: grid;
+    align-items: center;
     flex: 0 1 auto;
     min-width: 0;
 }
 
-.tss-statefulitemrow-interactive:focus-visible {
-    outline: 2px solid var(--tss-primary-background-color);
-    outline-offset: -2px;
+.tss-statefulitemrow-end > * {
+    grid-area: 1 / 1;
 }
 
 /* Read and unread -------------------------------------------------------------------------------- */
@@ -189,21 +195,17 @@
 
 /* Menu ------------------------------------------------------------------------------------------- */
 
-.tss-statefulitemrow-hasmenu {
-    position: relative;
-}
-
-/* Over the trailing content rather than beside it: the row keeps its width, and says one thing at a time. */
+/* Over the trailing content rather than beside it: the row keeps its width, and says one thing at a time. A cell shared with
+   the trailing content, not a corner of the row: it follows that content under the text on a narrow row, and a row with no
+   trailing content keeps its place free, so it never lies on the title. The margin keeps it from making a one-line row taller. */
 .tss-statefulitemrow-menu {
-    position: absolute;
-    right: 14px;
-    top: 50%;
-    transform: translateY(-50%);
+    justify-self: end;
     display: flex;
     align-items: center;
     justify-content: center;
     width: 28px;
     height: 28px;
+    margin: -4px 0;
     padding: 0;
     border: 0;
     border-radius: var(--tss-border-radius-sm);
@@ -236,10 +238,13 @@
 
 /* No hover to reveal it with: the menu stands beside the trailing content. */
 @media (hover: none) {
+    .tss-statefulitemrow-end {
+        display: flex;
+        gap: 8px;
+    }
+
     .tss-statefulitemrow-menu {
-        position: static;
         flex: none;
-        transform: none;
         opacity: 1;
     }
 }

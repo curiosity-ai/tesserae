@@ -57,6 +57,7 @@ namespace Tesserae
         private readonly HTMLElement _subtitle;
         private readonly HTMLElement _content;
         private readonly HTMLElement _trailingContainer;
+        private readonly HTMLElement _end;
 
         private RowTone _tone = RowTone.None;
         private bool    _isPressable;
@@ -78,13 +79,16 @@ namespace Tesserae
             _content           = Div(Att("tss-statefulitemrow-content"), _title, _subtitle);
             _trailingContainer = Div(Att("tss-statefulitemrow-trailing"));
 
+            _end               = Div(Att("tss-statefulitemrow-end"), _trailingContainer);
+
             // The text and the trailing controls share a box of their own, so that controls that no longer fit beside the text
             // go under it and not under the leading visual.
-            InnerElement = Div(Att("tss-statefulitemrow"), _leadingContainer, Div(Att("tss-statefulitemrow-main"), _content, _trailingContainer));
+            InnerElement = Div(Att("tss-statefulitemrow"), _leadingContainer, Div(Att("tss-statefulitemrow-main"), _content, _end));
 
             SetLeading(leading);
             SetTitle((string)null);
             SetSubtitle((string)null);
+            UpdateEnd();
 
             AttachClick();
             AttachContextMenu();
@@ -191,8 +195,7 @@ namespace Tesserae
                 }
             }
 
-            _trailingContainer.style.display = _trailingContainer.childElementCount == 0 ? "none" : "";
-
+            UpdateEnd();
             UpdateRole();
 
             return this;
@@ -328,6 +331,7 @@ namespace Tesserae
             {
                 _menuButton?.remove();
                 _menuButton = null;
+                UpdateEnd();
                 UpdateRole();
                 return this;
             }
@@ -347,7 +351,8 @@ namespace Tesserae
                 ContextMenu().Items(entries).ShowFor(_menuButton);
             });
 
-            InnerElement.appendChild(_menuButton);
+            _end.appendChild(_menuButton);
+            UpdateEnd();
             UpdateRole();
 
             return this;
@@ -362,6 +367,14 @@ namespace Tesserae
             base.OnClick(onClick, clearPrevious);
 
             return Interactive();
+        }
+
+        private void UpdateEnd()
+        {
+            var isEmpty = _trailingContainer.childElementCount == 0;
+
+            _trailingContainer.style.display = isEmpty ? "none" : "";
+            _end.style.display               = isEmpty && _menuButton is null ? "none" : "";
         }
 
         // A button may hold no controls, so a row with some at its end is a group named after its title.
