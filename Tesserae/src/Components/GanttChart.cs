@@ -493,7 +493,7 @@ namespace Tesserae
 
                 foreach (var bar in row.Bars)
                 {
-                    track.appendChild(RenderBar(bar, Position(bar.Start), Position(bar.End)));
+                    track.appendChild(RenderBar(bar, Position(bar.Start), Position(bar.End), label));
                 }
 
                 _grid.appendChild(label);
@@ -533,7 +533,7 @@ namespace Tesserae
             }
         }
 
-        private HTMLElement RenderBar(GanttBar gantt, double left, double right)
+        private HTMLElement RenderBar(GanttBar gantt, double left, double right, HTMLElement rowLabel)
         {
             var bar = Div(Att("tss-gantt-bar tss-gantt-bar-" + gantt.PresetColor.ToString().ToLower()));
             bar.style.left  = Percent(left);
@@ -546,6 +546,18 @@ namespace Tesserae
             {
                 bar.classList.add("tss-gantt-bar-clickable");
                 bar.addEventListener("click", _ => _onBarClick(gantt));
+
+                // A bar is a coloured box: it is named after its row and, when it has one, its own text
+                bar.setAttribute("role",       "button");
+                bar.setAttribute("tabindex",   "0");
+                bar.setAttribute("aria-label", string.IsNullOrEmpty(gantt.Label) ? rowLabel.textContent : rowLabel.textContent + ": " + gantt.Label);
+                bar.addEventListener("keydown", e =>
+                {
+                    var key = e.As<KeyboardEvent>().key;
+                    if (key != "Enter" && key != " ") return;
+                    StopEvent(e);
+                    _onBarClick(gantt);
+                });
             }
 
             if (gantt.TooltipContent is object) Raw(bar).Tooltip(gantt.TooltipContent, followCursor: true);
