@@ -45,6 +45,15 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Changes the line of text, for a state that says something else after a search than before it.
+        /// </summary>
+        public EmptyState SetText(string text)
+        {
+            Text = text;
+            return this;
+        }
+
+        /// <summary>
         /// Sets the icon.
         /// </summary>
         public EmptyState Icon(UIcons icon)
@@ -53,6 +62,11 @@ namespace Tesserae
             _icon.appendChild(I(icon));
             return this;
         }
+
+        /// <summary>
+        /// Sets the icon. The same as <see cref="Icon"/>, under the name most components use.
+        /// </summary>
+        public EmptyState SetIcon(UIcons icon) => Icon(icon);
 
         /// <summary>
         /// Sets the one thing to do about it, as a primary button.

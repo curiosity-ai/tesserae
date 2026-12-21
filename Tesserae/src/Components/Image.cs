@@ -60,6 +60,15 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Changes the address the image is loaded from.
+        /// </summary>
+        public Image SetSource(string source)
+        {
+            Source = source;
+            return this;
+        }
+
+        /// <summary>
         /// Gets or sets the text that stands for the image where it is not seen: a screen reader, a failed load. Empty
         /// by default, which marks the image as decorative.
         /// </summary>

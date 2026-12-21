@@ -686,6 +686,11 @@ namespace Tesserae
             }
 
             /// <summary>
+            /// Runs <paramref name="onSelect"/> when this link is selected. The same as <see cref="OnSelected"/>.
+            /// </summary>
+            public NavLink OnSelect(ComponentEventHandler<NavLink> onSelect) => OnSelected(onSelect);
+
+            /// <summary>
             /// Registers a callback invoked when the expanded event fires.
             /// </summary>
             public NavLink OnExpanded(ComponentEventHandler<NavLink> onExpanded)

@@ -299,6 +299,20 @@ namespace Tesserae
             set => _emptyState.innerText = value ?? string.Empty;
         }
 
+        /// <summary>Sets the text shown in the search box while it is empty.</summary>
+        public CommandPalette SetPlaceholder(string placeholder)
+        {
+            Placeholder = placeholder;
+            return this;
+        }
+
+        /// <summary>Sets what is said when there is nothing to show (see <see cref="EmptyText"/>).</summary>
+        public CommandPalette SetEmptyText(string text)
+        {
+            EmptyText = text;
+            return this;
+        }
+
         /// <summary>
         /// Whether the palette is saying that a search is running - the search box's magnifier turns into a
         /// spinner, the rows that answered the query before this one come down, and there is no "No results"

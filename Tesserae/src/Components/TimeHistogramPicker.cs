@@ -256,6 +256,12 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Runs <paramref name="onChange"/> with the start and end of the chosen range and the number of items in it. The same as
+        /// <see cref="OnRangeChanged"/>.
+        /// </summary>
+        public TimeHistogramPicker OnChange(Action<DateTime, DateTime, int> onChange) => OnRangeChanged(onChange);
+
+        /// <summary>
         /// Returns the component configured with the given custom time render.
         /// </summary>
         public TimeHistogramPicker WithCustomTimeRender(Func<DateTime, string> renderTime)

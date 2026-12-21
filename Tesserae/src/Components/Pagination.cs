@@ -264,6 +264,11 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Runs <paramref name="onChange"/> when the current page changes. The same as <see cref="OnPageChange"/>.
+        /// </summary>
+        public Pagination OnChange(Action<Pagination> onChange) => OnPageChange(onChange);
+
+        /// <summary>
         /// Configures the component to next.
         /// </summary>
         public Pagination Next()

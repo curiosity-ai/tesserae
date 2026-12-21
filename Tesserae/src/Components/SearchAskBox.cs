@@ -326,6 +326,13 @@ namespace Tesserae
             }
         }
 
+        /// <summary>Puts <paramref name="text"/> in the box, without searching or asking.</summary>
+        public SearchAskBox SetText(string text)
+        {
+            Text = text;
+            return this;
+        }
+
         /// <summary>
         /// Gets or sets a value indicating whether the component is interactive (enabled).
         /// </summary>

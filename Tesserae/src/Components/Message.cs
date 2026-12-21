@@ -69,6 +69,9 @@ namespace Tesserae
             return this;
         }
 
+        /// <summary>Sets the icon. The same as <see cref="Icon(UIcons, string, TextSize)"/>, under the name most components use.</summary>
+        public Message SetIcon(UIcons icon, string color = null, TextSize size = TextSize.Large) => Icon(icon, color, size);
+
         /// <summary>
         /// Gets or sets the title of the component.
         /// </summary>
@@ -106,6 +109,18 @@ namespace Tesserae
             _textContainer.appendChild(text.Render());
             return this;
         }
+
+        /// <summary>Sets the title. The same as <see cref="Title(string)"/>, under the name <see cref="Banner"/> and most components use.</summary>
+        public Message SetTitle(string title) => Title(title);
+
+        /// <summary>Sets the title as a component. The same as <see cref="Title(IComponent)"/>.</summary>
+        public Message SetTitle(IComponent title) => Title(title);
+
+        /// <summary>Sets the text under the title. The same as <see cref="Text(string)"/>, under the name <see cref="Banner"/> and most components use.</summary>
+        public Message SetText(string text) => Text(text);
+
+        /// <summary>Sets what stands under the title as a component. The same as <see cref="Text(IComponent)"/>.</summary>
+        public Message SetText(IComponent text) => Text(text);
 
         /// <summary>
         /// Configures the component to note.

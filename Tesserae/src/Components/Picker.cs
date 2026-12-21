@@ -164,6 +164,11 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Runs <paramref name="onSelect"/> with the item that was picked. The same as <see cref="OnItemSelected"/>.
+        /// </summary>
+        public Picker<TPickerItem> OnSelect(ComponentEventHandler<Picker<TPickerItem>, ItemPickedEvent> onSelect) => OnItemSelected(onSelect);
+
+        /// <summary>
         /// Renders the component's root HTML element.
         /// </summary>
         public HTMLElement Render() => _container;
