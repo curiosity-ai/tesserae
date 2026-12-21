@@ -14,7 +14,7 @@
 
 /* An empty date input is wider than a filled one, so picking a date moved everything after it. */
 .tss-daterange-picker .tss-textbox {
-    min-width: calc(8em + 48px);
+    min-width: calc(8em + 56px);
 }
 
 .tss-daterange-separator {
