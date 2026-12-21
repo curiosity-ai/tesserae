@@ -12,3 +12,13 @@ body.tss-theme-kristall .tippy-box[data-theme~='tss-popover'] > .tippy-arrow {
 body.tss-theme-kristall .tss-popover {
     color: rgb(var(--tss-default-foreground-color-root));
 }
+
+/* A card in a popover floats over the page's text, which its usual thin fill lets through: it takes the menu's
+   thick material. */
+body.tss-theme-kristall .tss-popover > .tss-card-container > .tss-card {
+    border-radius: var(--tss-kr-r-pop);
+    background: var(--tss-kr-popover);
+    -webkit-backdrop-filter: var(--tss-kr-blur);
+    backdrop-filter: var(--tss-kr-blur);
+    box-shadow: var(--tss-kr-rim), var(--tss-kr-shadow-pop);
+}

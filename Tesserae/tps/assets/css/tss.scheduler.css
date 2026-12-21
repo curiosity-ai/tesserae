@@ -21,7 +21,7 @@
     --tss-scheduler-offhours-color: rgba(var(--tss-default-foreground-color-root), 0.03);
     --tss-scheduler-work-color: var(--tss-default-background-color);
     --tss-scheduler-today-color: var(--tss-primary-background-color);
-    --tss-scheduler-today-text-color: var(--tss-scheduler-today-color);
+    --tss-scheduler-today-text-color: color-mix(in srgb, var(--tss-scheduler-today-color) 60%, var(--tss-default-foreground-color));
     --tss-scheduler-now-color: var(--tss-danger-background-color);
     --tss-scheduler-selection-color: var(--tss-default-foreground-color);
     --tss-scheduler-item-tint: 18%;
