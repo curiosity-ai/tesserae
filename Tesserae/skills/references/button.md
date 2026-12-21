@@ -61,7 +61,8 @@ is the check itself, for a custom component that dispatches its own clicks.
 ## Key configuration
 
 Tone: `.Primary()`, `.Success()`, `.Warning()`, `.Danger()` (default is neutral). `IsPrimary` / `IsSuccess` / `IsWarning` / `IsDanger` read and set the same tones; they are mutually exclusive.
-Style: `.Compact()`, `.NoBorder()`, `.NoBackground()`, `.Link()` (reads as text rather than as a
+Style: `.Outlined()` (a visible edge on a neutral button, which has none at rest: the secondary action beside a
+`.Primary()` one; a filled tone ignores it), `.Compact()`, `.NoBorder()`, `.NoBackground()`, `.Link()` (reads as text rather than as a
 box, and composes with a tone), `.LinkOnHover()`, `.Color(background, textColor, borderColor, iconColor)`.
 
 Content:

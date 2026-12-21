@@ -46,6 +46,12 @@ a {
     font-weight: 500;
 }
 
+/* The 16/20 split above is for a button with an icon, which reads as wider than it is. A label on its own is
+   centred: the same width in total, so no button changes size. */
+.tss-btn:where(:not(:has(> i, > img, > svg, > .tss-btn-with-image))) {
+    padding: 0px 18px;
+}
+
     .tss-btn.tss-text-ellipsis,
     .tss-btn.tss-text-nowrap,
     .tss-btn.tss-text-breakspaces {
@@ -647,6 +653,17 @@ a {
         .tss-btn.tss-btn-success:not(.tss-disabled):active .tss-fontcolor-default {
             color: var(--tss-success-foreground-active-color);
         }
+
+/* Outlined(): the secondary action beside a primary one. Every theme restates the default button's
+   edge, at rest and under the pointer, behind a body prefix and several classes: :not(#_) matches everything and
+   outweighs them, so asking for an outline gets one. A theme sets its colour with --tss-btn-outline-color. */
+.tss-btn.tss-btn-outlined.tss-btn-default:not(.tss-disabled):not(#_) {
+    border: 1px solid var(--tss-btn-outline-color, var(--tss-dark-border-color));
+}
+
+.tss-btn.tss-btn-outlined.tss-disabled:not(#_) {
+    border: 1px solid var(--tss-default-border-color);
+}
 
 .tss-btn.tss-btn-noborder {
     border-color: transparent;
