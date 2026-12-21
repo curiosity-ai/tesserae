@@ -42,8 +42,48 @@ namespace Tesserae.Tests.Samples
                             return TextBlock("Loaded after four seconds");
                         }).H(48).WS()
                     )).SetTitle("Default loading message")))
-               .SeeAlso(typeof(DeferWithProgressSample), typeof(BindingSample), typeof(SkeletonSample), typeof(SpinnerSample));
+               .FlatSection(Stack().Children(
+                    Card(VStack().WS().Children(
+                        BuildInPlaceExample()
+                    )).SetTitle("Updating in place")))
+               .SeeAlso(typeof(DeferWithProgressSample), typeof(DeltaComponentSample), typeof(BindingSample), typeof(SkeletonSample), typeof(SpinnerSample));
             SetChildren(stack, 5);
+        }
+
+        //Both panels follow the same observable and take the same time to load. Scroll either list and add a
+        //row: the plain one shows its loading message, drops back to the top and mounts a new list; the one in
+        //place keeps its list, its scroll position and the text typed in its filter, and only gains the new row.
+        private static IComponent BuildInPlaceExample()
+        {
+            var rows = new SettableObservable<int>(12);
+
+            return VStack().WS().Children(
+                HStack().WS().AlignItemsCenter().Children(
+                    Button("Add row").Primary().Id("defer-in-place-add").OnClick(() => rows.Value++),
+                    TextBlock(rows, n => $"{n} rows").Secondary().ML(12)),
+                HStack().WS().MT(16).Children(
+                    VStack().W(50.percent()).PR(8).Children(
+                        TextBlock("Defer").SemiBold().MB(8),
+                        Defer(rows, async n => await RowsAsync(n, "defer-plain-list"), loadMessage: Skeleton().H(240)).Id("defer-plain").H(280).WS()),
+                    VStack().W(50.percent()).PL(8).Children(
+                        TextBlock("Defer(...).InPlace()").SemiBold().MB(8),
+                        Defer(rows, async n => await RowsAsync(n, "defer-in-place-list"), loadMessage: Skeleton().H(240)).InPlace(animated: true).Id("defer-in-place").H(280).WS())));
+        }
+
+        private static async Task<IComponent> RowsAsync(int count, string id)
+        {
+            await Task.Delay(1_200);
+
+            var list = VStack().WS().H(240).ScrollY().Id(id);
+
+            for (int i = 1; i <= count; i++)
+            {
+                list.Add(HStack().WS().AlignItemsCenter().PT(6).PB(6).Children(
+                    Icon(UIcons.Document).MR(8),
+                    TextBlock($"Row {i}")));
+            }
+
+            return VStack().WS().Children(TextBox().SetPlaceholder("Type here, then add a row").WS().MB(8), list);
         }
 
         private void SetChildren(SectionStack stack, int count)

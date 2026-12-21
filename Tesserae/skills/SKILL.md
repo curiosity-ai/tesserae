@@ -187,7 +187,8 @@ references. Open the reference for whatever you are working with. The full set:
   collection components read from.
   Text that changes is bound, not deferred: `TextBlock(obs, v => $"…{v}")` updates
   the one element in place; `DeferSync(obs, v => TextBlock(...))` rebuilds it and
-  flickers (`references/text-block.md`).
+  flickers (`references/text-block.md`). A `Defer` / `DeferSync` that has to rebuild
+  can update in place instead with `.InPlace()` (`references/defer.md`).
 - `references/no-slop-ui.md` — design and review rules: reuse the component that
   exists, let the theme own the look, draw every state, avoid the generic AI look.
 - `references/layout-stability.md` — keep messages, loading states and refreshed
