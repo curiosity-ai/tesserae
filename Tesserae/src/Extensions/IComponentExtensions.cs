@@ -501,8 +501,26 @@ namespace Tesserae
 
             NameAfterTooltipIfNameless(rendered);
 
-            return component.Tooltip(
-                UI.TextBlock(text).Style(s => s.whiteSpace = "pre-line"),
+            //Called again with the same options while its tooltip is still the one in place (a toggle's
+            //"Expand"/"Collapse"): change the text where it is. A new tooltip would put one more handler on the
+            //element and, once it was hovered, rebuild the tippy, for what is only a different string.
+            var options = $"{animation}|{placement}|{delayShow}|{delayHide}|{followCursor}|{maxWidth}|{arrow}|{theme}";
+
+            if (rendered[STRING_TOOLTIP_PROPERTY] is object
+             && rendered["tooltipMarker"] is object
+             && rendered["tooltipMarker"] == rendered[STRING_TOOLTIP_MARKER_PROPERTY]
+             && rendered[STRING_TOOLTIP_OPTIONS_PROPERTY].As<string>() == options
+             && rendered[STRING_TOOLTIP_PARENT_PROPERTY] == (parent is null ? null : parent.As<object>()))
+            {
+                var current = rendered[STRING_TOOLTIP_PROPERTY].As<TextBlock>();
+                if (current.Render().textContent != text) current.Text = text;
+                return component;
+            }
+
+            var textBlock = UI.TextBlock(text).Style(s => s.whiteSpace = "pre-line");
+
+            component.Tooltip(
+                textBlock,
                 animation: animation,
                 placement: placement,
                 delayShow: delayShow,
@@ -513,7 +531,20 @@ namespace Tesserae
                 parent: parent,
                 theme: theme
             );
+
+            rendered[STRING_TOOLTIP_PROPERTY]         = textBlock;
+            rendered[STRING_TOOLTIP_MARKER_PROPERTY]  = rendered["tooltipMarker"];
+            rendered[STRING_TOOLTIP_OPTIONS_PROPERTY] = options;
+            rendered[STRING_TOOLTIP_PARENT_PROPERTY]  = parent is null ? null : parent.As<object>();
+
+            return component;
         }
+
+        //What the last Tooltip(string) built, so a call that only changes the text can reuse it
+        private const string STRING_TOOLTIP_PROPERTY         = "tssTooltipTextBlock";
+        private const string STRING_TOOLTIP_MARKER_PROPERTY  = "tssTooltipTextMarker";
+        private const string STRING_TOOLTIP_OPTIONS_PROPERTY = "tssTooltipTextOptions";
+        private const string STRING_TOOLTIP_PARENT_PROPERTY  = "tssTooltipTextParent";
 
         /// <summary>Removes the tooltip from the component.</summary>
         public static T RemoveTooltip<T>(this T component) where T : IComponent

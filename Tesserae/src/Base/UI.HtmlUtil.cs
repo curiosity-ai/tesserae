@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Transpose;
 using static Transpose.Core.dom;
@@ -192,6 +192,13 @@ namespace Tesserae
         internal static void SetAttribute(HTMLElement element, string name, string value)
         {
             if (element.getAttribute(name) != value) element.setAttribute(name, value);
+        }
+
+        /// <summary>Sets an element's text only when it differs: assigning the same <c>textContent</c> still replaces its text node.</summary>
+        internal static void SetText(HTMLElement element, string text)
+        {
+            text = text ?? "";
+            if (element.textContent != text) element.textContent = text;
         }
 
         /// <summary>

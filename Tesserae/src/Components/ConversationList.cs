@@ -1,4 +1,4 @@
-using Transpose;
+﻿using Transpose;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -609,16 +609,17 @@ namespace Tesserae
             var hasChildren = HasChildren(row.Item);
             var expanded    = hasChildren && (_expanded.Contains(row.Item.Id) || ForcedOpenBySearch(row.Item));
 
-            row.Group.classList.toggle("tss-convlist-group-open", expanded);
-            row.ChildrenHost.style.display = expanded ? "" : "none";
+            //Runs for every row on every refresh: write only what changed
+            row.Group.UpdateClassIf(expanded, "tss-convlist-group-open");
+            UI.SetStyle(row.ChildrenHost, "display", expanded ? "" : "none");
 
-            if (hasChildren) row.Element.setAttribute("aria-expanded", expanded ? "true" : "false");
-            else             row.Element.removeAttribute("aria-expanded");
+            if (hasChildren)                                    UI.SetAttribute(row.Element, "aria-expanded", expanded ? "true" : "false");
+            else if (row.Element.hasAttribute("aria-expanded")) row.Element.removeAttribute("aria-expanded");
 
             var label = expanded ? "Collapse agents".t() : "Expand agents".t();
-            row.Toggle.setAttribute("aria-label", label);
-            row.Toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
-            row.Count.setAttribute("aria-label", label);
+            UI.SetAttribute(row.Toggle, "aria-label",    label);
+            UI.SetAttribute(row.Toggle, "aria-expanded", expanded ? "true" : "false");
+            UI.SetAttribute(row.Count,  "aria-label",    label);
         }
 
         /// <summary>Marks the conversation (or the child of one) with this id as the one open, scrolling it into view when it is off screen. A child opens its conversation.</summary>
@@ -803,7 +804,7 @@ namespace Tesserae
             }
             else
             {
-                _filterSummaryText.textContent = string.Join(" · ", parts);
+                UI.SetText(_filterSummaryText, string.Join(" · ", parts));
                 _filterSummary.style.display   = "";
                 _filterButton.Class("tss-convlist-header-button-active");
             }
@@ -1005,8 +1006,8 @@ namespace Tesserae
             //What opens a conversation can be the search itself, so a search that moved on re-decides every row.
             foreach (var row in _rows.Values) ApplyExpanded(row);
 
-            _pinnedSection.style.display = pinned.Length > 0 ? "" : "none";
-            _pinnedCount.textContent     = pinned.Length.ToString();
+            UI.SetStyle(_pinnedSection, "display", pinned.Length > 0 ? "" : "none");
+            UI.SetText(_pinnedCount, pinned.Length.ToString());
 
             string recentLabel = null;
 
@@ -1014,8 +1015,8 @@ namespace Tesserae
             else if (_stateFilter is object)    recentLabel = StateFor(_stateFilter)?.Label ?? _stateFilter;
             else if (pinned.Length > 0)         recentLabel = "Recent".t();
 
-            _recentHeader.textContent   = recentLabel ?? "";
-            _recentHeader.style.display = recentLabel is object && rest.Length > 0 ? "" : "none";
+            UI.SetText(_recentHeader, recentLabel ?? "");
+            UI.SetStyle(_recentHeader, "display", recentLabel is object && rest.Length > 0 ? "" : "none");
 
             UpdateStatus(visible.Length, searching, searchedOnServer);
             UpdateSensor();
@@ -1228,10 +1229,10 @@ namespace Tesserae
             row.Signature = item.Signature();
 
             row.Element.dataset["convId"] = item.Id;
-            row.Title.textContent         = item.Title ?? "";
+            UI.SetText(row.Title, item.Title ?? "");
             row.Element.title             = item.Title ?? "";
 
-            row.Subtitle.textContent    = item.Subtitle ?? "";
+            UI.SetText(row.Subtitle, item.Subtitle ?? "");
             row.Subtitle.style.display  = string.IsNullOrEmpty(item.Subtitle) ? "none" : "";
 
             ClearChildren(row.IconHost);
@@ -1263,9 +1264,9 @@ namespace Tesserae
             var state = StateFor(item.State);
             var tone  = state?.Tone ?? ConversationStateTone.Idle;
 
-            row.Dot.className = "tss-convlist-dot tss-convlist-dot-" + tone.ToString().ToLowerInvariant();
-            row.Dot.setAttribute("aria-label", state?.Label ?? "");
-            row.Dot.title = state?.Label ?? "";
+            UI.SetAttribute(row.Dot, "class", "tss-convlist-dot tss-convlist-dot-" + tone.ToString().ToLowerInvariant());
+            UI.SetAttribute(row.Dot, "aria-label", state?.Label ?? "");
+            UI.SetAttribute(row.Dot, "title", state?.Label ?? "");
 
             row.Element.classList.toggle("tss-convlist-row-has-menu", _itemMenu is object);
             row.Group.classList.toggle("tss-convlist-group-has-children", HasChildren(item));
@@ -1330,10 +1331,11 @@ namespace Tesserae
                 else if (tone == ConversationStateTone.Danger) failed++;
             }
 
-            row.CountText.textContent = keep.Count.ToString();
-            row.Count.style.display   = keep.Count > 0 ? "" : "none";
-            row.Count.className       = "tss-convlist-count" + (running > 0 ? " tss-convlist-count-running" : failed > 0 ? " tss-convlist-count-failed" : "");
-            row.Count.title           = running > 0 ? string.Format("{0} running".t(), running) : keep.Count.ToString();
+            var countText = keep.Count.ToString();
+            UI.SetText(row.CountText, countText);
+            UI.SetStyle(row.Count, "display", keep.Count > 0 ? "" : "none");
+            UI.SetAttribute(row.Count, "class", "tss-convlist-count" + (running > 0 ? " tss-convlist-count-running" : failed > 0 ? " tss-convlist-count-failed" : ""));
+            UI.SetAttribute(row.Count, "title", running > 0 ? string.Format("{0} running".t(), running) : countText);
 
             ApplyExpanded(row);
         }
@@ -1391,15 +1393,15 @@ namespace Tesserae
             row.Element.dataset["convChildId"] = child.Id;
             row.Element.title                  = child.Title ?? "";
 
-            row.Title.textContent       = child.Title ?? "";
-            row.Meta.textContent        = child.Meta ?? "";
+            UI.SetText(row.Title, child.Title ?? "");
+            UI.SetText(row.Meta, child.Meta ?? "");
             row.Meta.style.display      = string.IsNullOrEmpty(child.Meta) ? "none" : "";
 
             ClearChildren(row.Status);
 
-            row.Status.className = "tss-convlist-child-status tss-convlist-child-status-" + child.Tone.ToString().ToLowerInvariant();
-            row.Status.title     = child.StateLabel ?? "";
-            row.Status.setAttribute("aria-label", child.StateLabel ?? "");
+            UI.SetAttribute(row.Status, "class", "tss-convlist-child-status tss-convlist-child-status-" + child.Tone.ToString().ToLowerInvariant());
+            UI.SetAttribute(row.Status, "title", child.StateLabel ?? "");
+            UI.SetAttribute(row.Status, "aria-label", child.StateLabel ?? "");
 
             switch (child.Tone)
             {
@@ -1428,7 +1430,7 @@ namespace Tesserae
                 row.IconHost.style.display = "none";
             }
 
-            row.Time.textContent = Relative(child.Time);
+            UI.SetText(row.Time, Relative(child.Time));
             row.Time.title       = child.Time.LocalDateTime.ToString("yyyy-MM-dd HH:mm");
 
             ApplyChildSelected(row);
@@ -1453,12 +1455,12 @@ namespace Tesserae
 
         private void UpdateTime(Row row)
         {
-            row.Time.textContent = Relative(row.Item.Time);
+            UI.SetText(row.Time, Relative(row.Item.Time));
             row.Time.title       = row.Item.Time.LocalDateTime.ToString("yyyy-MM-dd HH:mm");
 
             foreach (var child in row.Children.Values)
             {
-                child.Time.textContent = Relative(child.Child.Time);
+                UI.SetText(child.Time, Relative(child.Child.Time));
                 child.Time.title       = child.Child.Time.LocalDateTime.ToString("yyyy-MM-dd HH:mm");
             }
         }
