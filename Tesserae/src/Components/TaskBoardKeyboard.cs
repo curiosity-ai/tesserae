@@ -181,7 +181,7 @@ namespace Tesserae
         {
             if (card.IsLocked)
             {
-                LiveAnnouncer.Say(t($"{card.Name} is locked"));
+                LiveAnnouncer.Say(t($"Locked: {card.Name}"));
                 return;
             }
 
