@@ -103,7 +103,7 @@ namespace Tesserae
             return this;
         }
 
-        /// <summary>Registers a callback for when all notifications are cleared.</summary>
+        /// <summary>Runs the callback when the user presses "Clear all". The button is only shown once there is a callback.</summary>
         public NotificationCenter OnClearAll(Action onClearAll)
         {
             _onClearAll += onClearAll;

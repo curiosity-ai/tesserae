@@ -31,7 +31,7 @@ namespace Tesserae
             internal bool                             CurrentlyMouseovered = false;
 
             /// <summary>
-            /// Returns a value indicating whether the component has the given sub menu.
+            /// Whether pointing at or choosing the item opens a further menu.
             /// </summary>
             public bool HasSubMenu => _subMenu != null;
 
@@ -158,7 +158,7 @@ namespace Tesserae
             }
 
             /// <summary>
-            /// Configures the component to header.
+            /// Shows the item as a heading for the ones below it. It cannot be chosen.
             /// </summary>
             public Item Header()
             {
@@ -167,7 +167,7 @@ namespace Tesserae
             }
 
             /// <summary>
-            /// Configures the component to divider.
+            /// Shows the item as a line between groups. It cannot be chosen.
             /// </summary>
             public Item Divider()
             {
@@ -275,7 +275,7 @@ namespace Tesserae
             }
 
             /// <summary>
-            /// Hides the submenus.
+            /// Closes the menu this item opened, if any.
             /// </summary>
             public void HideSubmenus()
             {

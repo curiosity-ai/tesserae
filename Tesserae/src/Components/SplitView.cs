@@ -197,7 +197,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Splits the view in the middle.
+        /// Shares the width equally between the two panes, undoing <c>LeftIsSmaller</c>, <c>RightIsSmaller</c> and any drag of
+        /// the splitter.
         /// </summary>
         /// <returns>The current instance.</returns>
         public SplitView SplitInMiddle()

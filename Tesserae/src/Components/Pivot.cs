@@ -116,7 +116,7 @@ namespace Tesserae
         public bool PropagateStylesToWrapper => true;
 
         /// <summary>
-        /// Configures the component to justified.
+        /// Spreads the tabs over the full width, with the spare room between them.
         /// </summary>
         public Pivot Justified()
         {
@@ -125,7 +125,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to centered.
+        /// Centres the tabs on the strip. By default they start at the left.
         /// </summary>
         public Pivot Centered()
         {
@@ -135,7 +135,7 @@ namespace Tesserae
 
 
         /// <summary>
-        /// Hides the if single.
+        /// Hides the tab strip while there is only one tab, and shows it again when there are more.
         /// </summary>
         public Pivot HideIfSingle()
         {
@@ -324,7 +324,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Refreshes the pivot sizes.
+        /// Measures the strip again: the scroll arrows and the line under the selected tab. Call it after the space for the tabs
+        /// changed.
         /// </summary>
         public void RefreshPivotSizes()
         {
@@ -562,7 +563,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Removes the given tab from the component.
+        /// Removes a tab. If it was the open one, its neighbour is opened instead.
         /// </summary>
         public void RemoveTab(string id)
         {
@@ -658,7 +659,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Registers a callback invoked when the before navigate event fires.
+        /// Runs the callback before the tab changes. Cancel the event to stay on the current tab.
         /// </summary>
         public Pivot OnBeforeNavigate(PivotEventHandler<PivotBeforeNavigateEvent> onBeforeNavigate)
         {
@@ -667,7 +668,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Registers a callback invoked when the navigate event fires.
+        /// Runs the callback after the tab has changed, by the user or from code.
         /// </summary>
         public Pivot OnNavigate(PivotEventHandler<PivotNavigateEvent> onNavigate)
         {
@@ -676,7 +677,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to select.
+        /// Opens the tab with this id; an unknown id is ignored. <paramref name="refresh"/> opens it again when it is already
+        /// open.
         /// </summary>
         public Pivot Select(string id, bool refresh = false)
         {
@@ -999,11 +1001,11 @@ namespace Tesserae
                 TargetPivot  = targetPivot;
             }
             /// <summary>
-            /// Gets or sets the current pivot.
+            /// The id of the tab open when the event is raised: before navigating the one being left, after it already the new one.
             /// </summary>
             public string CurrentPivot { get; }
             /// <summary>
-            /// Gets or sets the target pivot.
+            /// The id of the tab being opened.
             /// </summary>
             public string TargetPivot { get; }
         }

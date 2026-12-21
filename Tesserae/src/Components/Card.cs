@@ -311,7 +311,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to border.
+        /// Draws a border in any CSS colour, 1px wide unless <paramref name="size"/> says otherwise.
         /// </summary>
         public Card Border(string color, UnitSize size = null)
         {

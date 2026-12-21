@@ -312,7 +312,7 @@ namespace Tesserae
         /// </summary>
         public bool    IsExpanded      => _isExpanded;
         /// <summary>
-        /// Returns a value indicating whether the component has the given content.
+        /// Whether there are details to show when the row is expanded.
         /// </summary>
         public bool    HasContent      => _contentFactory != null;
 
@@ -331,7 +331,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the content of the component.
+        /// Sets the details shown when the row is expanded. They are built the first time it opens.
         /// </summary>
         public ToolCall SetContent(Func<IComponent> contentFactory)
         {
@@ -347,7 +347,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the content of the component.
+        /// Sets the details shown when the row is expanded. Null removes them, and the row can no longer be expanded.
         /// </summary>
         public ToolCall SetContent(IComponent content)
         {
@@ -365,7 +365,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the icon of the component.
+        /// Sets the icon at the start of the row. While the call is running or has failed, its status is shown there instead.
         /// </summary>
         public ToolCall SetIcon(UIcons icon)
         {
@@ -566,7 +566,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the not expandable on the component.
+        /// Stops the row being expanded, closing it if it is open, even when it has details.
         /// </summary>
         public ToolCall NotExpandable()
         {
@@ -576,7 +576,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Expands the component.
+        /// Opens the details, or closes them with false. Without details nothing opens.
         /// </summary>
         public ToolCall Expanded(bool value = true)
         {
@@ -819,7 +819,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the summary of the component.
+        /// Sets the summary line. Empty or null goes back to counting: "Used 3 tools".
         /// </summary>
         public ToolsUsed SetSummary(string label)
         {
@@ -840,7 +840,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the title of the component.
+        /// Sets the heading of the modal that lists the tools. The default is "Tools used".
         /// </summary>
         public ToolsUsed SetTitle(string title)
         {

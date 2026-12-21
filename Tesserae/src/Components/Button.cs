@@ -1042,7 +1042,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Keeps the icon invisible until the pointer is over the button. Its space stays reserved, so the label does not move.
+        /// Keeps the icon invisible until the pointer is over the button or the keyboard focus is on it. Its space stays
+        /// reserved, so the label does not move.
         /// </summary>
         public Button IconOnHover()
         {

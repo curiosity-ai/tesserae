@@ -103,7 +103,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the icon of the component.
+        /// Shows an icon at the start of the card. Null hides its place.
         /// </summary>
         public ResourceCard SetIcon(IComponent icon)
         {
@@ -168,7 +168,7 @@ namespace Tesserae
         public ResourceCard SetSubtitle(string subtitle) => SetSubtitle(TextBlock(subtitle).SemiBold().Small());
 
         /// <summary>
-        /// Sets the tags of the component.
+        /// Replaces the tags, shown in a row that wraps. Without any their place is hidden.
         /// </summary>
         public ResourceCard SetTags(params IComponent[] tags)
         {
@@ -237,7 +237,7 @@ namespace Tesserae
         public ResourceCard SetDate(string date) => SetDate(TextBlock(date).Small().Foreground(Theme.Secondary.Foreground));
 
         /// <summary>
-        /// Sets the footer of the component.
+        /// Shows a component at the left of the footer. Null removes it, and hides the footer if it holds no commands either.
         /// </summary>
         public ResourceCard SetFooter(IComponent footer)
         {
@@ -296,7 +296,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to border.
+        /// Draws a border in any CSS colour, 1px wide unless <paramref name="size"/> says otherwise.
         /// </summary>
         public ResourceCard Border(string color, UnitSize size = null)
         {
