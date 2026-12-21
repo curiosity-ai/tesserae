@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Threading.Tasks;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
@@ -20,6 +21,8 @@ namespace Tesserae
 
         // The answers the current showing takes: from the keyboard, and when it is dismissed without one of its buttons
         private Action _onEnter;
+        private Button _enterButton;
+        private bool   _submitOnEnter;
         private Action _onEscape;
         private Action _onDismissed;
         private string _scopeBeforeShow;
@@ -97,7 +100,9 @@ namespace Tesserae
         /// </summary>
         public Dialog Commands(params IComponent[] content)
         {
-            _modal.SetFooter(HStack().AlignItemsCenter().WS().HorizontalReverse().Children(content));
+            // First given is the one at the right end. The order is turned around here rather than by a reversed row, so
+            // Tab walks the buttons the way they read.
+            _modal.SetFooter(ButtonRow(content.Reverse().ToArray()));
             return this;
         }
 
@@ -107,6 +112,15 @@ namespace Tesserae
         public Dialog Dark()
         {
             IsDark = true;
+            return this;
+        }
+
+        /// <summary>
+        /// Dims the page with the light veil, whatever the theme's default is.
+        /// </summary>
+        public Dialog Light()
+        {
+            _modal.Light();
             return this;
         }
 
@@ -128,11 +142,22 @@ namespace Tesserae
             return this;
         }
 
-        // The primary button comes first, on the left, and the way out last - in the DOM as on screen, so Tab walks the
-        // row the way it reads.
-        private static Stack GetButtonsStack()
+        /// <summary>
+        /// Lets Enter in a single-line field press the dialog's primary button, for a dialog that is one short form. Off
+        /// by default, where Enter stays with the field. A text area keeps Enter for its new line, a list or suggestion
+        /// that is open takes it for its choice, and a disabled primary button is never pressed. The dialog opens with the
+        /// focus in its first field.
+        /// </summary>
+        public Dialog SubmitOnEnter(bool value = true)
         {
-            return Stack().NoDefaultMargin().Horizontal().JustifyContent(ItemJustify.Evenly).WS();
+            _submitOnEnter = value;
+            return this;
+        }
+
+        // The one row every dialog has: its buttons at the right end, in the DOM as on screen
+        private static Stack ButtonRow(IComponent[] buttons)
+        {
+            return HStack().AlignItemsCenter().WS().JustifyContent(ItemJustify.End).Children(buttons);
         }
 
         /// <summary>
@@ -193,7 +218,9 @@ namespace Tesserae
             _onEscape    = () => Answer(escape);
             _onDismissed = escape;
 
-            _modal.SetFooter(GetButtonsStack().Children(buttons)).Show();
+            _enterButton = buttons[0]; //The primary one
+
+            _modal.SetFooter(ButtonRow(buttons)).Show();
         }
 
         private void Answer(Action onClick)
@@ -299,10 +326,24 @@ namespace Tesserae
             _scopeBeforeShow = Hotkeys.GetScope();
             Hotkeys.SetScope(_scope);
 
+            if (_submitOnEnter) FocusFirstField();
+
             // After the event that opened the dialog is done with: a dialog shown from a keydown handler would
             // otherwise be answered by that same Enter once it bubbles up to the document.
             window.clearTimeout(_listenTimeout);
             _listenTimeout = window.setTimeout(_ => document.addEventListener("keydown", _onKeyDown), 0);
+        }
+
+        // A dialog that is one short form is opened to be typed into
+        private void FocusFirstField()
+        {
+            foreach (var input in _modal.StylingContainer.querySelectorAll("input:not([disabled]):not([readonly])"))
+            {
+                if (!IsSingleLineField(input.As<HTMLElement>())) continue;
+
+                input.As<HTMLElement>().focus();
+                return;
+            }
         }
 
         private void OnHidden()
@@ -314,8 +355,9 @@ namespace Tesserae
             // Back to the scope of whatever is underneath - another dialog, or the application's own
             if (!string.IsNullOrEmpty(_scopeBeforeShow)) Hotkeys.SetScope(_scopeBeforeShow);
 
-            _onEnter  = null;
-            _onEscape = null;
+            _onEnter     = null;
+            _onEscape    = null;
+            _enterButton = null;
 
             var dismissed = _onDismissed;
             _onDismissed = null;
@@ -332,13 +374,61 @@ namespace Tesserae
             // Something opened over the dialog (a menu, a dropdown, another dialog) has the keyboard
             if (Layers.IsCovered(_modal.StylingContainer.closest(".tss-layer").As<HTMLElement>())) return;
 
+            var target = e.target.As<HTMLElement>();
+
+            if (e.key == "Enter" && _submitOnEnter && IsSingleLineField(target))
+            {
+                SubmitFrom(target, e);
+                return;
+            }
+
             var answer = e.key == "Escape" ? _onEscape
-                : e.key == "Enter" && !KeepsEnter(e.target.As<HTMLElement>()) ? _onEnter : null;
+                : e.key == "Enter" && !KeepsEnter(target) && (_enterButton is null || _enterButton.IsEnabled) ? _onEnter : null;
 
             if (answer is null) return;
 
             StopEvent(e);
             answer();
+        }
+
+        private void SubmitFrom(HTMLElement field, KeyboardEvent e)
+        {
+            // Commands(...) are the caller's own buttons, so the primary one is looked up where it is drawn
+            var submit = _modal.StylingContainer.querySelector(".tss-modal-footer .tss-btn-primary:not(.tss-disabled):not([disabled])").As<HTMLElement>();
+
+            if (submit is null) return;
+
+            StopEvent(e);
+
+            field.blur(); //A field reports its change as it is left, and the form has to see it before it is submitted
+            submit.click();
+
+            // Kept open, because something in it is not right yet: the user goes on typing where they were
+            if (_modal.IsVisible && field.isConnected && (document.activeElement is null || document.activeElement == document.body)) field.focus();
+        }
+
+        private bool IsSingleLineField(HTMLElement target)
+        {
+            if (target is null || !_modal.StylingContainer.contains(target) || target.tagName != "INPUT") return false;
+
+            // A field with its list open answers Enter with the list's choice
+            if (target.closest("[aria-expanded='true']") is object) return false;
+
+            switch (target.As<HTMLInputElement>().type)
+            {
+                case "checkbox":
+                case "radio":
+                case "range":
+                case "file":
+                case "color":
+                case "button":
+                case "submit":
+                case "reset":
+                case "image":
+                    return false;
+                default:
+                    return true;
+            }
         }
 
         // What Enter already means something on: pressing it with Cancel focused is Cancel, never the primary button.
