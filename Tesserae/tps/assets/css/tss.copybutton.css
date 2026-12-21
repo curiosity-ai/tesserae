@@ -1,9 +1,12 @@
 /* CopyButton and CopyField */
-.tss-btn.tss-copybutton.tss-copybutton-copied i {
+
+/* The answer of every copy button in the toolkit (CopyFeedback), whatever its shape. The class is repeated to outweigh a
+   theme's own icon colour. */
+.tss-copy-copied.tss-copy-copied.tss-copy-copied i {
     color: var(--tss-success-background-color);
 }
 
-.tss-btn.tss-copybutton.tss-copybutton-failed i {
+.tss-copy-failed.tss-copy-failed.tss-copy-failed i {
     color: var(--tss-danger-background-color);
 }
 

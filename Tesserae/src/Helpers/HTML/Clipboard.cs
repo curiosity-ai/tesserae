@@ -108,6 +108,21 @@ namespace Tesserae
         /// </summary>
         public static void CopyHtml(string html, string plainText, bool showMessage = true, string customMessage = null)
         {
+            if (!CopyHtmlNow(html, plainText))
+            {
+                Copy(plainText, showMessage, customMessage);
+            }
+            else if (showMessage)
+            {
+                Toast().Success("", customMessage ?? "📋 Copied");
+            }
+        }
+
+        /// <summary><see cref="CopyHtml"/> for a control that shows the outcome itself, as <see cref="TryCopyAsync"/> is for text.</summary>
+        internal static Task<bool> TryCopyHtmlAsync(string html, string plainText) => CopyHtmlNow(html, plainText) ? Task.FromResult(true) : TryCopyAsync(plainText);
+
+        private static bool CopyHtmlNow(string html, string plainText)
+        {
             //A copy event is the one way to put two flavours on the clipboard that every browser supports and
             //that needs no permission: execCommand raises it synchronously and the handler fills clipboardData.
             //navigator.clipboard.write with a ClipboardItem does the same, but not in every browser still in use.
@@ -134,14 +149,7 @@ namespace Tesserae
                 document.removeEventListener("copy", onCopy);
             }
 
-            if (!copied)
-            {
-                Copy(plainText, showMessage, customMessage);
-            }
-            else if (showMessage)
-            {
-                Toast().Success("", customMessage ?? "📋 Copied");
-            }
+            return copied;
         }
     }
 }
