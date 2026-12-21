@@ -166,7 +166,7 @@ i.tss-card-title-icon {
 
 .tss-card-action:focus-visible {
     outline: 2px solid var(--tss-primary-background-color);
-    outline-offset: -2px; /* Inside, where the next card of a tight grid does not cover it */
+    outline-offset: -2px !important; /* Inside, whatever a theme gives its rings: the next card of a tight grid would cover it */
 }
 
 .tss-resourcecard-clickable {
