@@ -194,6 +194,18 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Lets the number of columns follow the width of the list: as many equal columns as fit without one getting narrower
+        /// than <paramref name="width"/>. The columns the list was given are the most there will be; a list given one column or
+        /// none has no maximum.
+        /// </summary>
+        public SearchableList<T> MinColumnWidth(UnitSize width)
+        {
+            _list.MinColumnWidth(width);
+            _defered.Refresh();
+            return this;
+        }
+
+        /// <summary>
         /// Returns the component configured with the given no results message.
         /// </summary>
         public SearchableList<T> WithNoResultsMessage(Func<IComponent> emptyListMessageGenerator)

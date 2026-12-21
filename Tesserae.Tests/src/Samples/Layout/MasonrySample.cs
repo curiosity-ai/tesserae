@@ -25,8 +25,8 @@ namespace Tesserae.Tests.Samples
                     TextBlock("Use Masonry for visually-driven content like image galleries or dashboard widgets with varying heights. Ensure that the number of columns is appropriate for the screen size. Provide a consistent gap between items to maintain a clean appearance. Avoid using Masonry for content that needs to be read in a specific sequential order, as the placement can be non-linear."))).SetTitle("Best Practices")))
                .FlatSection(VStack().S().Children(
                     Card(VStack().WS().Children(
-                    SampleSubTitle("Basic Masonry Grid (4 Columns)"),
-                    Masonry(4).S().Children(GetCards(50).ToArray()).ScrollY()
+                    SampleSubTitle("Up to four columns, none narrower than 140px"),
+                    Masonry(4).MinColumnWidth(140.px()).S().Children(GetCards(50).ToArray()).ScrollY()
                 )).SetTitle("Usage")), grow: true)
                .SeeAlso(typeof(GridSample), typeof(StackSample), typeof(CardSample), typeof(CarouselSample));
         }

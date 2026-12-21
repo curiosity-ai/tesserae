@@ -73,7 +73,9 @@ namespace Tesserae
             _content           = Div(Att("tss-statefulitemrow-content"), _title, _subtitle);
             _trailingContainer = Div(Att("tss-statefulitemrow-trailing"));
 
-            InnerElement = Div(Att("tss-statefulitemrow"), _leadingContainer, _content, _trailingContainer);
+            // The text and the trailing controls share a box of their own, so that controls that no longer fit beside the text
+            // go under it and not under the leading visual.
+            InnerElement = Div(Att("tss-statefulitemrow"), _leadingContainer, Div(Att("tss-statefulitemrow-main"), _content, _trailingContainer));
 
             SetLeading(leading);
             SetTitle((string)null);

@@ -39,7 +39,7 @@ namespace Tesserae.Tests.Samples
                            .WithNoResultsMessage(() => SampleEmpty("No matching items found"))
                            .Height(400.px()).MB(32),
                         SampleSubTitle("Searchable Grid with Commands"),
-                        SearchableList(GetItems(24), 25.percent(), 25.percent(), 25.percent(), 25.percent())
+                        SearchableList(GetItems(24), 25.percent(), 25.percent(), 25.percent(), 25.percent()).MinColumnWidth(140.px())
                            .BeforeSearchBox(Button("Filter").SetIcon(UIcons.Filter))
                            .AfterSearchBox(Button("Add Item").Primary().SetIcon(UIcons.Plus))
                            .Height(400.px()),

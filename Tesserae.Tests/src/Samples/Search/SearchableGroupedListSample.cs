@@ -38,7 +38,7 @@ namespace Tesserae.Tests.Samples
                        .WithNoResultsMessage(() => SampleEmpty("No matching records"))
                        .Height(400.px()).MB(32),
                     SampleSubTitle("Grouped Grid Layout"),
-                    SearchableGroupedList(GetItems(40), s => Label(s).Primary().Bold(), 33.percent(), 33.percent(), 34.percent())
+                    SearchableGroupedList(GetItems(40), s => Label(s).Primary().Bold(), 33.percent(), 33.percent(), 34.percent()).MinColumnWidth(140.px())
                        .Height(500.px()),
                     SampleSubTitle("Virtualized Grouped List (10000 items)"),
                     SearchableGroupedList(GetItems(10000), s => HorizontalSeparator(TextBlock(s).Primary().SemiBold()).Left())
