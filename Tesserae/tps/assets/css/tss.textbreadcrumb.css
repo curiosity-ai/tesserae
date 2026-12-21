@@ -1,6 +1,8 @@
 ﻿
 .tss-textbreadcrumb-container {
     display: inline-flex;
+    max-width: 100%;
+    align-items: baseline; /* the first level has no separator to set its line */
     overflow: hidden;
     color: var(--tss-default-foreground-color);
 }
@@ -65,77 +67,35 @@
         height: calc(16px + var(--tss-font-size-tiny));
     }
 
-.tss-css-breadcrumb-wrap:hover:before {
-    transform: scaleX(1);
-}
-
+/* A level with the separator before it. The levels that do not fit collapse behind a "more" button (ItemOverflow.cs), so
+   only what is left when even that is not enough - a very long name - is cut short. */
 .tss-textbreadcrumb-wrap {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    flex: 0 auto;
-    flex-shrink: 1000;
-    display: inline-block;
-    position: relative;
-    transition: transform ease-in-out 0.3s;
+    flex: 0 1 auto;
     line-height: inherit;
     height: inherit;
     font-size: inherit;
 }
 
-.tss-textbreadcrumb-wrap:hover {
-    flex: 1 0 auto;
-    opacity: 1;
-    transition: none;
-    opacity: 1;
-    transition: transform ease-in-out 0.4s;
-}
-
-.tss-textbreadcrumb-wrap:hover .sep i {
-    transform: translateX(8px);
-    transition: transform ease-in-out 0.3s;
-}
-
-.tss-textbreadcrumb-wrap:hover ~ .single-tss-textbreadcrumb-wrap {
-    transition: transform ease-in-out 0.4s;
-}
-
-.tss-textbreadcrumb-wrap:first-child {
-    flex: 0 0 auto;
-    flex-shrink: 0.5;
-    opacity: 1;
-}
-
-.tss-textbreadcrumb-wrap:first-child:after {
-    left: 0;
-}
-
-.tss-textbreadcrumb-wrap:first-child .sep {
+.tss-textbreadcrumb-wrap.tss-textbreadcrumb-collapse {
     display: none;
 }
 
-.tss-textbreadcrumb-wrap:last-child {
-    flex: 1 0 auto !important;
+.tss-textbreadcrumb-wrap.tss-textbreadcrumb-wrap-more {
+    flex-shrink: 0;
 }
 
-.tss-textbreadcrumb-wrap:last-child:hover {
-    flex: 1 0 auto !important;
-}
-
-.tss-textbreadcrumb-wrap:last-child:hover:after {
-    display: none;
-}
-
-.tss-textbreadcrumb-wrap:hover:after {
-    opacity: 1;
-    transition: opacity ease-in-out 0.1s, transform ease-in-out 0.2s;
+.tss-textbreadcrumb-wrap > .tss-overflow-more {
+    margin: 0;
+    vertical-align: middle;
 }
 
 .tss-textbreadcrumb {
     flex: 0 1 auto;
     -webkit-user-select: none;
     user-select: none;
-    cursor: pointer;
     padding: 0px;
     line-height: inherit;
     height: inherit;
@@ -145,7 +105,17 @@
     border-radius: 8px;
 }
 
-    .tss-textbreadcrumb:hover {
+    /* Only a level that goes somewhere answers the pointer: the current one has no handler. */
+    .tss-textbreadcrumb[role] {
+        cursor: pointer;
+    }
+
+    .tss-textbreadcrumb[role]:focus-visible {
+        outline: 2px solid var(--tss-default-foreground-color);
+        outline-offset: -2px;
+    }
+
+    .tss-textbreadcrumb[role]:hover {
         color: var(--tss-default-foreground-hover-color);
         background-color: var(--tss-default-background-hover-color);
         border: 8px solid var(--tss-default-background-hover-color);

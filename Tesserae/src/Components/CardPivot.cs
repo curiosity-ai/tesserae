@@ -48,6 +48,7 @@ namespace Tesserae
         {
             _renderedTabs    = Div(Att("tss-cardpivot-titlebar", role: "tablist"));
             _renderedContent = Div(Att("tss-cardpivot-content",  role: "tabpanel"));
+            KeyboardNavigation.AttachRoving(_renderedTabs, "tab");
 
             StylingContainer = Div(Att("tss-cardpivot"), _renderedTabs, _renderedContent);
         }
@@ -76,6 +77,8 @@ namespace Tesserae
             _orderedTabs.Add(tab);
 
             var titleContainer = Div(Att("tss-cardpivot-tab"));
+            KeyboardNavigation.ActAsButton(titleContainer, role: "tab");
+            KeyboardNavigation.MarkSelected(titleContainer, false);
 
             titleContainer.onclick = (e) =>
             {
@@ -92,10 +95,6 @@ namespace Tesserae
             if (_currentSelectedID is null && _initiallySelectedID == tab.Id)
             {
                 Select(tab.Id);
-            }
-            else if (_currentSelectedID is object)
-            {
-                Select(_currentSelectedID, refresh: true);
             }
 
             return this;
@@ -123,10 +122,13 @@ namespace Tesserae
                         if (kvp.Key.Id == id)
                         {
                             kvp.Value.classList.add("tss-cardpivot-selected");
+                            KeyboardNavigation.MarkSelected(kvp.Value, true);
+                            KeyboardNavigation.LinkPanel(kvp.Value, _renderedContent);
                         }
                         else
                         {
                             kvp.Value.classList.remove("tss-cardpivot-selected");
+                            KeyboardNavigation.MarkSelected(kvp.Value, false);
                         }
                     }
 

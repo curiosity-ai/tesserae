@@ -43,11 +43,6 @@
     }
 
 
-.tss-overflowset-opencolapsed {
-    pointer-events:auto;
-    cursor:pointer;
-    padding-left:8px;
-}
 
 .tss-overflowset.tss-small {
     font-size: 10px;

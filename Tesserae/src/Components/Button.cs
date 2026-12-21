@@ -855,6 +855,17 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Draws an edge around a default button, for the secondary action beside a <see cref="Primary"/> one: at rest a default
+        /// button is its label alone, which is right in a toolbar and too quiet for an action in a form or a dialog.
+        /// It says nothing about tone, so a filled button is unaffected.
+        /// </summary>
+        public Button Outlined(bool value = true)
+        {
+            InnerElement.UpdateClassIf(value, "tss-btn-outlined");
+            return this;
+        }
+
+        /// <summary>
         /// Removes / disables the border on the component.
         /// </summary>
         public Button NoBorder()

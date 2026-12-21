@@ -37,7 +37,8 @@ namespace Tesserae.Tests.Samples
                            .OnClickAction((s,  e) => Toast().Warning("Warning icon clicked")),
                         ActionButton("Danger Action", displayIcon: UIcons.TriangleWarning).Danger()
                            .OnClickDisplay((s, e) => Toast().Error("Danger area clicked"))
-                           .OnClickAction((s,  e) => Toast().Error("Warning icon clicked"))
+                           .OnClickAction((s,  e) => Toast().Error("Warning icon clicked")),
+                        ActionButton("Disabled Action", displayIcon: UIcons.Lock).Primary().Disabled()
                     ),
                     SampleSubTitle("Complex Content"),
                     VStack().Children(

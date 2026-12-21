@@ -27,6 +27,8 @@ Stepper:
 - `.OnStepChange(s => ...)` — callback when the active step changes; `s` is the
   `Stepper` (read `s.CurrentStepIndex`, `s.CurrentStep.Title`).
 
+Each step is a Tab stop; Enter or Space goes to it.
+
 `StepperStep` has `Title`, `Description`, `Content`.
 
 ## Example

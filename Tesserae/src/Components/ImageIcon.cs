@@ -84,6 +84,8 @@ namespace Tesserae
                 ? Att("tss-image", src: source)
                 : Att("tss-image", src: source, styles: s => s.backgroundColor = backgroundColor));
 
+            _img.alt = ""; // Decorative, like every icon: it sits beside the text that names the row
+
         }
         /// <summary>
         /// Renders the component's root HTML element.

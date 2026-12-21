@@ -479,6 +479,18 @@ namespace Tesserae
 
         private const string TOOLTIP_NAME_ATTRIBUTE = "data-tss-tooltip-name";
 
+        /// <summary>
+        /// Gives an icon-only control a stand-in accessible name, which the first tooltip added to it replaces: the component
+        /// can only say what the control generally does, the tooltip says what it does here.
+        /// </summary>
+        internal static void NameUntilTooltip(HTMLElement element, string name)
+        {
+            if (element.hasAttribute("aria-label")) return;
+
+            element.setAttribute("aria-label", name);
+            element.setAttribute(TOOLTIP_NAME_ATTRIBUTE, "");
+        }
+
         /// <summary>Adds a tooltip showing <paramref name="text"/> to the component.</summary>
         /// <remarks>
         /// The string is shown as text, never parsed as HTML: a tooltip is usually a label, a name or a file name, which

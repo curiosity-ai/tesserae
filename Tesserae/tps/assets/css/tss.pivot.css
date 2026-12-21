@@ -140,8 +140,8 @@
 }
 
 /* The close glyph draws exactly what it always did. The box around it is there only to
-   centre the unsaved-changes marker over the glyph (below) and to give the keyboard
-   somewhere to land — it paints nothing of its own. */
+   centre the unsaved-changes marker over the glyph (below) and to give the pointer
+   something to land on — it paints nothing of its own. */
 .tss-pivot-tab-close {
     position: relative;
     display: inline-flex;
@@ -151,11 +151,6 @@
 
 .tss-pivot-tab-close:hover {
     color: var(--tss-danger-background-color, red);
-}
-
-.tss-pivot-tab-close:focus-visible {
-    outline: 2px solid var(--tss-primary-background-color);
-    outline-offset: 2px;
 }
 
 /* Unsaved-changes marker, toggled by TabSaveIndicator.MarkDirty / MarkClean. On a
@@ -180,14 +175,12 @@
 }
 
 /* Pointing at the tab — which includes pointing at the marker — brings the glyph back,
-   so there is always something to close the tab with. Same on keyboard focus. */
-.tss-pivot-titlebar > .tss-pivot-tab:hover .tss-pivot-tab-close::before,
-.tss-pivot-tab-close:focus-visible::before {
+   so there is always something to close the tab with. */
+.tss-pivot-titlebar > .tss-pivot-tab:hover .tss-pivot-tab-close::before {
     visibility: visible;
 }
 
-.tss-pivot-titlebar > .tss-pivot-tab:hover .tss-pivot-tab-close::after,
-.tss-pivot-tab-close:focus-visible::after {
+.tss-pivot-titlebar > .tss-pivot-tab:hover .tss-pivot-tab-close::after {
     display: none;
 }
 

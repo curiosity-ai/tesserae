@@ -231,7 +231,7 @@ namespace Tesserae
         // the browser shows :focus-visible on it only when the user is driving it from the keyboard. A field
         // being typed in always matches :focus-visible, and a menu shown under it (suggestions) must not take
         // the caret away, so text entry never counts.
-        private static bool IsOpeningFromKeyboard()
+        internal static bool IsOpeningFromKeyboard()
         {
             var active = document.activeElement as HTMLElement;
 
@@ -629,6 +629,8 @@ namespace Tesserae
             return this;
         }
 
+        private readonly KeyboardNavigation.TypeAhead _typeAhead = new KeyboardNavigation.TypeAhead();
+
         private List<HTMLElement> FocusableRows() => _childContainer.children.Select(c => (HTMLElement)c).Where(c => c.tabIndex != -1).ToList();
 
         private HTMLElement FocusedRow()
@@ -751,7 +753,17 @@ namespace Tesserae
                     else Hide();
                     break;
                 default:
-                    return;
+                {
+                    if (KeyboardNavigation.IsTyping()) return;
+
+                    var rows  = FocusableRows();
+                    var found = _typeAhead.Find(rows.Select(r => r.textContent).ToList(), ev.key, rows.IndexOf(FocusedRow()));
+
+                    if (found < 0) return;
+
+                    rows[found].focus();
+                    break;
+                }
             }
 
             if (_contentHtml.classList.contains("tss-no-focus")) _contentHtml.classList.remove("tss-no-focus");

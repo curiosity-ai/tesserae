@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -62,9 +63,14 @@ namespace Tesserae
         /// </summary>
         public SegmentedPivot()
         {
-            _scrollLeftBtn  = Button().SetIcon(UIcons.AngleLeft).NoMinSize().HS().NoPadding().NoMargin().Class("tss-segmentedpivot-titlebar-scroll-left").OnClick(() => ScrollByAmount(-_scroller.clientWidth * ScrollButtonStep));
-            _scrollRightBtn = Button().SetIcon(UIcons.AngleRight).NoMinSize().HS().NoPadding().NoMargin().Class("tss-segmentedpivot-titlebar-scroll-right").OnClick(() => ScrollByAmount(_scroller.clientWidth * ScrollButtonStep));
-            _moreBtn        = Button().SetIcon(UIcons.MenuDots).NoMinSize().HS().NoPadding().NoMargin().Class("tss-segmentedpivot-titlebar-more").OnClick(() => ShowAllTabs());
+            _scrollLeftBtn  = Button().SetIcon(UIcons.AngleLeft).NoMinSize().HS().NoPadding().NoMargin().Class("tss-segmentedpivot-titlebar-scroll-left").AriaLabel("Scroll tabs left".t()).OnClick(() => ScrollByAmount(-_scroller.clientWidth * ScrollButtonStep));
+            _scrollRightBtn = Button().SetIcon(UIcons.AngleRight).NoMinSize().HS().NoPadding().NoMargin().Class("tss-segmentedpivot-titlebar-scroll-right").AriaLabel("Scroll tabs right".t()).OnClick(() => ScrollByAmount(_scroller.clientWidth * ScrollButtonStep));
+            _moreBtn        = Button().SetIcon(UIcons.MenuDots).NoMinSize().HS().NoPadding().NoMargin().Class("tss-segmentedpivot-titlebar-more").AriaLabel("All tabs".t()).OnClick(() => ShowAllTabs());
+
+            // As in Pivot: the arrows are for the pointer, the keyboard scrolls the strip by moving along the tabs.
+            _moreBtn.Render().setAttribute("aria-haspopup", "menu");
+            _scrollLeftBtn.Render().tabIndex  = -1;
+            _scrollRightBtn.Render().tabIndex = -1;
 
             _renderedTabs = Div(Att("tss-segmentedpivot-titlebar", role: "tablist"));
             _scroller     = Div(Att("tss-segmentedpivot-titlebar-scroller"), _renderedTabs);
@@ -79,6 +85,7 @@ namespace Tesserae
 
             StylingContainer = Div(Att("tss-segmentedpivot"), _titlebarWrapper, _renderedContent);
 
+            KeyboardNavigation.AttachRoving(_renderedTabs, "tab");
             AttachScrollerEvents();
         }
 
@@ -133,8 +140,8 @@ namespace Tesserae
             _orderedTabs.Add(tab);
 
             var titleContainer = Div(Att("tss-segmentedpivot-tab"));
-            titleContainer.tabIndex = 0;
             titleContainer.setAttribute("role", "tab");
+            KeyboardNavigation.MarkSelected(titleContainer, false);
 
             titleContainer.onkeydown = (e) =>
             {
@@ -169,10 +176,6 @@ namespace Tesserae
             {
                 Select(tab.Id);
             }
-            else if (_currentSelectedID is object)
-            {
-                Select(_currentSelectedID, refresh: true);
-            }
 
             UpdateScrollState();
 
@@ -203,13 +206,14 @@ namespace Tesserae
                         if (kvp.Key.Id == id)
                         {
                             kvp.Value.classList.add("tss-segmentedpivot-selected");
-                            kvp.Value.setAttribute("aria-selected", "true");
+                            KeyboardNavigation.MarkSelected(kvp.Value, true);
+                            KeyboardNavigation.LinkPanel(kvp.Value, _renderedContent);
                             selectedTitle = kvp.Value;
                         }
                         else
                         {
                             kvp.Value.classList.remove("tss-segmentedpivot-selected");
-                            kvp.Value.setAttribute("aria-selected", "false");
+                            KeyboardNavigation.MarkSelected(kvp.Value, false);
                         }
                     }
 
@@ -315,6 +319,7 @@ namespace Tesserae
                 var title = _renderedTitles[tab];
                 var clone = title.cloneNode(true).As<HTMLElement>();
                 clone.classList.remove("tss-segmentedpivot-selected");
+                KeyboardNavigation.StripTabSemantics(clone);
                 var id = tab.Id;
                 items[i] = ContextMenuItem(Raw(clone)).OnClick(() => Select(id));
             }

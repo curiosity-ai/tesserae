@@ -39,6 +39,12 @@
     border-bottom: 3px solid var(--tss-primary-background-color);
 }
 
+/* Inside the card: the strip clips what is drawn outside it. */
+.tss-cardpivot-tab:focus-visible {
+    outline: 2px solid var(--tss-default-foreground-color);
+    outline-offset: -2px;
+}
+
 .tss-cardpivot-content {
     flex-grow: 1;
     overflow: auto;

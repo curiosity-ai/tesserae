@@ -18,7 +18,9 @@ container is too narrow it collapses middle crumbs behind a "..." overflow menu.
 - `.Items(params IComponent[])` — adds the crumbs (auto-inserts chevron separators).
 - `Crumb(text).OnClick((s,e) => …)` — per-crumb click handler; omit on the last (current) crumb.
 - `.SetChevron(UIcons icon)` — replace the default separator icon (e.g. `UIcons.AngleDoubleRight`).
-- `.SetOverflowIndex(int)` — index after which crumbs may collapse into the overflow menu.
+- `.SetOverflowIndex(int)` — index after which crumbs may collapse into the overflow menu. When even that does not fit, the last crumb wins over the ones before the index.
+- `.MaximumItemsToDisplay` — the most crumbs to show, whatever the width.
+- The last crumb is announced as the current page, and the "more" button is a Tab stop.
 - `.Small()` — compact spacing.
 - `.MaxWidth(unitSize)` — constrain width to trigger collapsing.
 - `.Add(IComponent)` / `.Clear()` / `.Replace(new, old)` — mutate items.

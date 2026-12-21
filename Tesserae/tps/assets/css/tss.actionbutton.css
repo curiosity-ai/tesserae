@@ -2,7 +2,7 @@
 
 .tss-actionbutton-container {
     background-color: transparent;
-    min-height: 32px;
+    min-height: 36px; /* as .tss-btn, which it sits beside */
     display: flex;
     min-width: 100px;
     /* Only as wide as its two halves: a theme that borders the container would otherwise draw it across the whole column. */
@@ -19,7 +19,16 @@
     -webkit-app-region: none;
 }
 
-.tss-actionbutton-container:hover {
+/* Each half is a control of its own, so each shows the keyboard focus. */
+.tss-actionbutton-container > .tss-actionbutton-displaybutton:focus-visible,
+.tss-actionbutton-container > .tss-actionbutton-actionbtn:focus-visible {
+    outline: 2px solid var(--tss-default-foreground-color);
+    outline-offset: 2px;
+}
+
+.tss-actionbutton-container.tss-disabled {
+    opacity: 0.5;
+    pointer-events: none;
 }
 
 .tss-actionbutton-container > .tss-actionbutton-actionbtn {
@@ -53,16 +62,6 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-}
-
-.tss-actionbutton-container > {
-    border: none;
-    margin: 0px;
-    height: 103%;
-    text-align: left;
-    flex-grow: 1;
-    box-shadow: none;
-    justify-content: flex-start;
 }
 
 .tss-actionbutton-container > .tss-actionbutton-displaybutton:hover {
