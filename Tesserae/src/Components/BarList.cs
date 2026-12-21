@@ -26,8 +26,8 @@ namespace Tesserae
 
         private Func<double, string> _formatter = FormatCompact;
         private double               _max       = double.NaN;
-        //The first chart series, as in every other chart: a theme whose primary is a surface (RetroOS) drew bars that could not be seen.
-        private const string DefaultColor = "var(--tss-chart-series-1, var(--tss-primary-background-color))";
+        //The primary, so SetPrimary recolours it; a theme whose primary is a surface or too dark to see on the track sets --tss-meter-color.
+        private const string DefaultColor = "var(--tss-meter-color, var(--tss-primary-background-color))";
 
         private string               _color     = DefaultColor;
         private string               _thickness = "6px";

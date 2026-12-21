@@ -29,6 +29,7 @@ body.tss-theme-curiosity {
 }
 
 body.tss-theme-curiosity.tss-dark-mode {
+    --tss-meter-color: var(--tss-primary-border-color); /* BarList and TargetBar: the call blue is lost on an ink track */
     --tss-chart-series-1: #2F6BFF;
     --tss-chart-series-2: #F4F4F2;
     --tss-chart-series-3: #8A9099;

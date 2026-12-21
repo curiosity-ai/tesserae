@@ -12,6 +12,7 @@
    ========================================================================== */
 
 body.tss-theme-retroos {
+    --tss-meter-color: var(--tss-chart-series-1); /* the primary is the white of the page here */
     --tss-chart-series-1: rgb(var(--tss-default-foreground-color-root));
     --tss-chart-series-2: rgb(var(--tss-default-background-color-root));
     --tss-chart-series-3: var(--tss-retro-gray);

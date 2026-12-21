@@ -1,7 +1,7 @@
 /* TargetBar — a value measured against a target: a filled bar, a tick at the target, a caption under it. */
 
 .tss-targetbar {
-    --tss-targetbar-color: var(--tss-chart-series-1, var(--tss-primary-background-color));
+    --tss-targetbar-color: var(--tss-meter-color, var(--tss-primary-background-color));
     --tss-targetbar-thickness: 4px;
     display: flex;
     flex-direction: column;
