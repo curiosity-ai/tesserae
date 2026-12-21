@@ -473,11 +473,15 @@ namespace Tesserae
 
             if (string.IsNullOrWhiteSpace(text)) return;
 
-            element.setAttribute("aria-label", text.Trim());
-            element.setAttribute(TOOLTIP_NAME_ATTRIBUTE, "");
+            //Set again on every Tooltip call: write only a name that changed
+            UI.SetAttribute(element, "aria-label", text.Trim());
+            UI.SetAttribute(element, TOOLTIP_NAME_ATTRIBUTE, "");
         }
 
         private const string TOOLTIP_NAME_ATTRIBUTE = "data-tss-tooltip-name";
+
+        /// <summary>The handler a tooltip waits on for its first hover, so that setting the tooltip again replaces it.</summary>
+        private const string PENDING_TOOLTIP_PROPERTY = "tssTooltipAttach";
 
         /// <summary>Adds a tooltip showing <paramref name="text"/> to the component.</summary>
         /// <remarks>
@@ -524,6 +528,7 @@ namespace Tesserae
             var rendered = component.Render();
 
             rendered.onmouseenter = null;
+            rendered[PENDING_TOOLTIP_PROPERTY] = null;
 
             if (rendered.HasOwnProperty("tooltipMarker"))
             {
@@ -547,7 +552,13 @@ namespace Tesserae
 
             rendered["tooltipMarker"] = marker;
 
-            rendered.onmouseenter += AttachTooltip;
+            //A tooltip set again before anyone hovered replaces the one waiting, rather than queueing beside it:
+            //each waiting handler is one more function behind onmouseenter until the first hover.
+            if (rendered[PENDING_TOOLTIP_PROPERTY] != null) rendered.onmouseenter -= rendered[PENDING_TOOLTIP_PROPERTY].As<HTMLElement.onclickFn>();
+            HTMLElement.onclickFn attach = null;
+            attach = AttachTooltip;
+            rendered[PENDING_TOOLTIP_PROPERTY] = attach;
+            rendered.onmouseenter += attach;
 
             //A tooltip is a listener and, once shown, a tippy instance on this element - neither of
             //which can be moved. A component that replaces its element calls this again instead.
@@ -562,7 +573,7 @@ namespace Tesserae
                 //Nothing to add right now: attach nothing and stay armed, so the next hover asks again.
                 if (rendered["tooltipMarker"] == marker && IsRedundant()) return;
 
-                rendered.onmouseenter -= AttachTooltip;
+                rendered.onmouseenter -= attach;
 
                 if (rendered["tooltipMarker"] != marker) return;
 
@@ -618,7 +629,7 @@ namespace Tesserae
                         }
                     }
                     if (rendered["tooltipMarker"] != marker) return;
-                    rendered.onmouseenter += AttachTooltip; //Add mount again as needed
+                    rendered.onmouseenter += attach; //Add mount again as needed
                 });
             }
             return component;

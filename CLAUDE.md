@@ -592,13 +592,18 @@ mutation and recalculate style. In code that runs per pointer move or per item i
   for a variant change (never `remove` then `add`), and `classList.toggle(cls, force)`, which is a no-op
   when the class is already in that state. `Class(...)` / `RemoveClass(...)` already skip parts that are
   in place.
-- **Styles and attributes**: `UI.SetStyle(el, property, value)` compares before it writes; guard an
-  attribute or `textContent` the same way.
+- **Styles and attributes**: `UI.SetStyle(el, property, value)` and `UI.SetAttribute(el, name, value)`
+  compare before they write; guard `textContent` the same way.
 - **State that drives many elements**: keep it in signals and render the difference in one `Watch`
   (TimeHistogramPicker), or touch only the old and the new element (ColorPalette's selection), not a loop
   over every element.
 - **Listeners**: one delegated handler on the container instead of one per item; add an optional listener
   only when its feature is used (InlineLabel's click); read the layout once at the start of a drag.
+- **Build once, then keep**: an element that is shown again (a sidebar row in the open and the closed rail)
+  is built the first time and kept, with its state applied by one subscription made once, not per render.
+  `SidebarNav` used to build both forms anew, through a `DeferSync` with a spinner, on every open and close
+  of the rail, and applied its state twice per render. `Tooltip(...)` called again before the first hover
+  replaces the waiting handler rather than queueing one more.
 
 `Tesserae.Bench/playwright/dom-writes.js` is the gate: it fails on a no-op write or a window/document
 listener left behind. Add a scenario when you make a component interactive.

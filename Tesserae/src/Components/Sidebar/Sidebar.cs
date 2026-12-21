@@ -573,6 +573,17 @@ namespace Tesserae
                 return;
             }
 
+            //Only the rail opened or closed: the sections stay, and each row swaps to its other form in place
+            if (!force && !_isNavbar && !_isSortable && _headerSection is object && _renderedLayout is object && WithoutRailState(layout) == WithoutRailState(_renderedLayout))
+            {
+                _renderedLayout = layout;
+                CloseNavOverlays();
+                SwapSectionInPlace(_headerSection, header, closed, _renderedHeader);
+                SwapSectionInPlace(_middleSection, middle, closed, _renderedMiddle);
+                SwapSectionInPlace(_footerSection, footer, closed, _renderedFooter);
+                return;
+            }
+
             _renderedLayout = _isNavbar ? null : layout;
 
             CloseNavOverlays();
@@ -694,6 +705,13 @@ namespace Tesserae
             }
         }
 
+        private static string WithoutRailState(string layout) => layout.Substring(layout.IndexOf('|') < 0 ? layout.Length : layout.IndexOf('|'));
+
+        private static void SwapSectionInPlace(Stack section, IReadOnlyList<ISidebarItem> items, bool closed, List<RenderedItem> rendered)
+        {
+            UpdateChildrenInPlace(section.Render(), RenderItems(items, closed, rendered));
+        }
+
         private static IComponent[] RenderItems(IReadOnlyList<ISidebarItem> items, bool closed, List<RenderedItem> rendered)
         {
             rendered.Clear();
@@ -744,7 +762,7 @@ namespace Tesserae
 
         // Makes the container's children the given components, in order, touching only what differs: an element that is
         // already in the right place is never detached (which is what loses its scroll position and focus).
-        private static void UpdateChildrenInPlace(HTMLElement container, IComponent[] components)
+        internal static void UpdateChildrenInPlace(HTMLElement container, IComponent[] components)
         {
             var elements = components.Select(c => Stack.GetItem(c, true)).ToArray();
 
