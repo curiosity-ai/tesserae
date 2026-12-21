@@ -220,7 +220,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to chart.
+        /// Shows a chart under the number, typically a <see cref="Sparkline"/>, as wide as the tile unless it was given a size.
+        /// Null removes it.
         /// </summary>
         public Metric Chart(IComponent chart)
         {

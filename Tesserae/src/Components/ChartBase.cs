@@ -1312,10 +1312,10 @@ namespace Tesserae
         /// </summary>
         public T MaxXTicks(int count) { _maxXTicks = Math.Max(0, count); QueueRender(); return Self; }
 
-        /// <summary>Sets the X axis title.</summary>
+        /// <summary>Writes a title centred under the X axis, for example its unit. Null or empty removes it.</summary>
         public T XAxisTitle(string title) { _xAxisTitle = title; QueueRender(); return Self; }
 
-        /// <summary>Sets the Y axis title.</summary>
+        /// <summary>Writes a title along the Y axis, turned on its side, for example its unit. Null or empty removes it.</summary>
         public T YAxisTitle(string title) { _yAxisTitle = title; QueueRender(); return Self; }
 
         /// <summary>Shows or hides the horizontal gridlines.</summary>
