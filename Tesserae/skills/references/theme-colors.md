@@ -13,7 +13,8 @@ description: The static `Theme` class for switching light/dark mode and overridi
 - `Theme.Dark()` — switch to dark mode (toggles the `tss-dark-mode` body class).
 - `Theme.SetPrimary(Color light, Color dark)` — set primary color for both modes. It also drives the
   colors derived from it: `--tss-link-color` (links, `Badge().Info()`) and `--tss-highlight-color`
-  (marked search terms, see `omni-result.md`).
+  (marked search terms, see `omni-result.md`). In dark mode the link color is the primary lightened, where it has to be,
+  until it reads as text (4.5:1); `ThemeBuilder.Primary` does the same.
 - `Theme.SetBackground(Color light, Color dark)` — set background for both modes.
 - `Theme.SetHighlight(Color light, Color dark)` — set the highlight color (`--tss-highlight-color`)
   for both modes, so marked text stops following the primary color. What is set here wins over
