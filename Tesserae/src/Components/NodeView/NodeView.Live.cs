@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Transpose;
 using Transpose.Core;
 using static Transpose.Core.dom;
@@ -275,6 +276,18 @@ namespace Tesserae
         public NodeView ZoomToFit()
         {
             WhenReady(() => window.requestAnimationFrame(_ => Script.Write("{0}.commandHandler.executeCommand('ZOOM_TO_FIT_GRAPH')", _viewModel)));
+            return this;
+        }
+
+        /// <summary>Pans and zooms so these nodes are in view, e.g. the ones that just changed. Ids that are not in the graph are left out.</summary>
+        public NodeView ZoomToNodes(params string[] nodeIds)
+        {
+            WhenReady(() => window.requestAnimationFrame(_ =>
+            {
+                var nodes = nodeIds.Select(id => FindNode(id)).Where(n => n is object).ToArray();
+
+                if (nodes.Length > 0) Script.Write("{0}.commandHandler.executeCommand('ZOOM_TO_FIT_NODES', false, {1})", _viewModel, nodes);
+            }));
             return this;
         }
 
