@@ -84,6 +84,10 @@ namespace Tesserae
         // The page asked for the entry it is on, after Back closed a layer rather than leave it.
         private static bool _returning;
 
+        // What Back is to close. It is closed only once the entry it was opened on is back: what runs as it closes may
+        // rewrite the URL (a page that keeps its state there), and must not rewrite the entry Back had moved to.
+        private static Func<bool, bool> _closeOnReturn;
+
         /// <summary>
         /// Marks the entry on screen, and answers how far it is from the one that was there before: negative after
         /// Back, positive after Forward, 0 for a new entry or the same one.
@@ -130,10 +134,15 @@ namespace Tesserae
 
             if (!AllowedToNavigateTo(toState)) return false;
 
+            var openLayers = LayerRoutes.Snapshot();
+
             _lastState    = _currentState;
             _currentState = toState;
+            _entryBase    = null;
 
             window.history.pushState(null, "", path);
+
+            LayerRoutes.UrlChanged(openLayers);
             return true;
         }
 
@@ -154,10 +163,15 @@ namespace Tesserae
 
             if (!AllowedToNavigateTo(toState)) return false;
 
+            var openLayers = LayerRoutes.Snapshot();
+
             _lastState    = _currentState;
             _currentState = toState;
+            _entryBase    = null;
 
             window.history.replaceState(null, "", path);
+
+            LayerRoutes.UrlChanged(openLayers);
             return true;
         }
 
@@ -266,6 +280,10 @@ namespace Tesserae
             _currentState = new State(parameters, _currentState.RouteName, _currentState.Path, beforeHash + hash + queryString);
             _lastState    = stateBefore;
 
+            var openLayers = LayerRoutes.Snapshot();
+
+            _entryBase = null;
+
             if (pushToHistory)
             {
                 window.history.pushState(null, "", _currentState.FullPath);
@@ -274,6 +292,198 @@ namespace Tesserae
             {
                 window.history.replaceState(null, "", _currentState.FullPath);
             }
+
+            LayerRoutes.UrlChanged(openLayers);
+        }
+
+        /// <summary>
+        /// Registers something shown over the page - a <see cref="Modal"/>, <see cref="Panel"/>,
+        /// <see cref="Drawer"/>, <see cref="Dialog"/> or any other layer - under the name of a query parameter.
+        /// From then on the URL and the layer are the same thing: <see cref="OpenLayer"/> or a link carrying
+        /// <c>?key=value</c> opens it, Back closes it without re-rendering the page under it, Forward and a
+        /// refresh open it again, closing it by hand takes the parameter out, and navigating to another page
+        /// closes it.
+        /// </summary>
+        /// <param name="key">The query parameter; one per layer across the application. Registering it again replaces it.</param>
+        /// <param name="create">
+        /// Given the parameter's value, returns the layer to show, not yet shown - or null when there is nothing to
+        /// show for that value, which takes the parameter out of the URL.
+        /// </param>
+        public static void RegisterLayer(string key, Func<string, IRoutableLayer> create)
+        {
+            LayerRoutes.Register(key, value => Task.FromResult(create(value)));
+        }
+
+        /// <summary>
+        /// <see cref="RegisterLayer(string, Func{string, IRoutableLayer})"/> for a layer that has to load
+        /// something before it can be shown. When the URL has moved on by the time it is ready, it is not shown.
+        /// </summary>
+        public static void RegisterLayerAsync(string key, Func<string, Task<IRoutableLayer>> create)
+        {
+            LayerRoutes.Register(key, create);
+        }
+
+        /// <summary>
+        /// Opens a layer registered with <see cref="RegisterLayer"/> over the current page, adding a history
+        /// entry for it. Opening the next one under the same name takes the place of the one that is open.
+        /// </summary>
+        public static void OpenLayer(string key, string value = "")
+        {
+            NameLayer(key, value);
+            LayerRoutes.Open(key, value);
+        }
+
+        // The entry a layer added to the history remembers the URL it was added over. Once the layer is closed by
+        // hand that entry says the same as the one below it, and Back would seem to do nothing: it is skipped on
+        // the way back, and used again by the next layer opened from it. Kept in history.state so it survives a
+        // refresh, and here because leaving an entry replaces history.state before anyone is told.
+        private static string _entryBase;
+
+        internal static bool CanNameLayers => _currentState is object;
+
+        internal static bool TryGetLayerValue(string key, out string value)
+        {
+            value = null;
+            return _currentState is object && QueryOf(_currentState.FullPath).TryGetValue(key, out value);
+        }
+
+        /// <summary>
+        /// Puts a layer's name in the URL, unless it is what put the layer on screen.
+        /// </summary>
+        internal static void NameLayer(string key, string value)
+        {
+            if (_currentState is null || !IsSettled()) return;
+
+            var alreadyNamed = TryGetLayerValue(key, out var current);
+
+            if (alreadyNamed && current == value) return;
+
+            var fullPath = WithQuery(_currentState.FullPath, key, value);
+
+            // The next thing under the same name is not somewhere new to come back from, and neither is an entry
+            // the last layer left behind
+            if (alreadyNamed || EntryIsLeftover())
+            {
+                WriteLayerEntry(fullPath, key, value, _entryBase, push: false);
+            }
+            else
+            {
+                WriteLayerEntry(fullPath, key, value, window.location.href, push: true);
+            }
+        }
+
+        /// <summary>
+        /// Takes a layer's name out of the URL, unless its going is what closed the layer.
+        /// </summary>
+        internal static void UnnameLayer(string key)
+        {
+            if (!IsSettled() || !TryGetLayerValue(key, out _)) return;
+
+            WriteLayerEntry(WithQuery(_currentState.FullPath, key, null), key, null, _entryBase, push: false);
+        }
+
+        private static void WriteLayerEntry(string fullPath, string key, string value, string entryBase, bool push)
+        {
+            var parameters = _currentState.Parameters?.Clone() ?? new Parameters();
+
+            if (value is null) parameters.Remove(key);
+            else parameters.With(key, value);
+
+            _currentState = new State(parameters, _currentState.RouteName, _currentState.Path, fullPath);
+            _entryBase    = entryBase;
+
+            // Beside the entry's place in the history (see StampHistoryEntry), which replaceState keeps on its own
+            var state = entryBase is null ? null : Script.Write<object>("Object.fromEntries([['tssLayerOver', {0}]])", entryBase);
+
+            // An empty URL would leave the fragment where it is
+            if (fullPath.Length == 0) fullPath = window.location.pathname + window.location.search;
+
+            if (push) window.history.pushState(state, "", fullPath);
+            else window.history.replaceState(state, "", fullPath);
+        }
+
+        private static bool EntryIsLeftover() => _entryBase is object && SameUrl(_entryBase, window.location.href);
+
+        private static void ReadEntryBase()
+        {
+            _entryBase = Script.Write<string>("(window.history.state && typeof window.history.state.tssLayerOver === 'string') ? window.history.state.tssLayerOver : null");
+        }
+
+        // Whether the browser is where the router thinks it is. In between, the URL is somebody else's.
+        private static bool IsSettled() => _currentState is object && SameUrl(HashOf(_currentState.FullPath), window.location.hash);
+
+        private static string HashOf(string fullPath)
+        {
+            var hashIndex = (fullPath ?? "").IndexOf('#');
+
+            return hashIndex < 0 ? "" : fullPath.Substring(hashIndex);
+        }
+
+        private static Dictionary<string, string> QueryOf(string fullPath)
+        {
+            var query      = new Dictionary<string, string>();
+            var hash       = HashOf(fullPath);
+            var queryStart = hash.IndexOf('?');
+
+            if (queryStart >= 0) ParseQueryInto(hash.Substring(queryStart + 1), query);
+
+            return query;
+        }
+
+        // Edits the query in the URL rather than writing out the state's parameters, which also hold what the
+        // route captured from its path
+        private static string WithQuery(string fullPath, string key, string value)
+        {
+            fullPath = fullPath ?? "";
+
+            var query = QueryOf(fullPath);
+
+            if (value is null) query.Remove(key);
+            else query[key] = value;
+
+            var hashIndex  = fullPath.IndexOf('#');
+            var beforeHash = hashIndex >= 0 ? fullPath.Substring(0, hashIndex) : fullPath;
+            var hash       = HashOf(fullPath).Split(new[] { '?' }, count: 2)[0];
+
+            if (hash.Length == 0) hash = "#";
+
+            var result = hash + new Parameters(query).ToQueryString();
+
+            return beforeHash + (result == "#" ? "" : result);
+        }
+
+        private static bool SamePath(State a, State b) => a is null || b is null || SameUrl((a.Path ?? "").Trim('/'), (b.Path ?? "").Trim('/'));
+
+        // The browser escapes what it is given, so the same place can be written two ways
+        private static bool SameUrl(string a, string b) => a == b || Unescape(a) == Unescape(b);
+
+        private static string Unescape(string url)
+        {
+            try
+            {
+                return Script.DecodeURIComponent(url);
+            }
+            catch
+            {
+                return url;
+            }
+        }
+
+        /// <summary>
+        /// Whether two states show the same page, with nothing between them but which layers are open over it.
+        /// </summary>
+        private static bool OnlyLayersDiffer(State from, State to)
+        {
+            if (from is null || !SamePath(from, to)) return false;
+
+            var before = QueryOf(from.FullPath);
+            var after  = QueryOf(to.FullPath);
+
+            var changed = before.Keys.Concat(after.Keys).Distinct()
+               .Where(k => !before.TryGetValue(k, out var was) || !after.TryGetValue(k, out var now) || was != now)
+               .ToArray();
+
+            return changed.Length > 0 && changed.All(LayerRoutes.IsLayerKey);
         }
 
         public static void ReplaceQueryParameters(Func<Parameters, Parameters> updateFn, bool pushToHistory = false)
@@ -486,13 +696,46 @@ namespace Tesserae
             return _paths.Values.Contains(hashRoute);
         }
 
+        /// <summary>
+        /// Back closes what is open over the page, and returns to the entry it left, whose page is still on screen. What is
+        /// not saved is for the guard to ask about, on the way that leads there.
+        /// </summary>
+        private static bool CloseTopmostInstead(int moved, Func<bool, bool>[] blocking)
+        {
+            if (moved >= 0 || blocking.Length == 0 || UnsavedChangesGuard.HasUnsaved || !blocking[0](false)) return false;
+
+            _returning     = true;
+            _closeOnReturn = blocking[0];
+            window.history.go(-moved);
+            return true;
+        }
+
         private static void LocationChanged(bool allowCallbackEvenIfLocationUnchanged, string trigger)
         {
             var moved = Layers.CloseOnNavigation ? StampHistoryEntry() : 0;
 
+            var cameFromLeftover = _entryBase is object && _currentState is object && SameUrl(HashOf(_entryBase), HashOf(_currentState.FullPath));
+
+            ReadEntryBase();
+
             if (_returning)
             {
                 _returning = false;
+
+                var close = _closeOnReturn;
+                _closeOnReturn = null;
+
+                if (close is object) close(true);
+                return;
+            }
+
+            var blocking = Layers.CloseOnNavigation ? Layers.Blocking() : new Func<bool, bool>[0];
+
+            if (cameFromLeftover && trigger == "popstate" && !EntryIsLeftover() && _currentState is object && SameUrl(HashOf(_currentState.FullPath), window.location.hash))
+            {
+                // Back from what a closed layer left behind, onto the page it was opened over: nothing the user
+                // can see has happened, so go where they meant to
+                if (!CloseTopmostInstead(moved, blocking)) window.history.back();
                 return;
             }
 
@@ -511,16 +754,7 @@ namespace Tesserae
                 }
             }
 
-            var openLayers = Layers.CloseOnNavigation ? Layers.Blocking() : new HTMLElement[0];
-
-            // Back closes what is open over the page, and returns to the entry it left, whose page is still on screen.
-            // What is not saved is for the guard to ask about, on the way that leads there below.
-            if (moved < 0 && openLayers.Length > 0 && !UnsavedChangesGuard.HasUnsaved && Layers.TryClose(openLayers[0]))
-            {
-                _returning = true;
-                window.history.go(-moved);
-                return;
-            }
+            if (CloseTopmostInstead(moved, blocking)) return;
 
             //The call to AlreadyThere above expects the hash to be still in the URL, so we only remove it here
             currentPathFromHash = currentPathFromHash.TrimStart('#');
@@ -551,6 +785,16 @@ namespace Tesserae
                     routeName: r.Name
                 );
 
+                var openLayers = LayerRoutes.Snapshot();
+
+                if (!allowCallbackEvenIfLocationUnchanged && OnlyLayersDiffer(_currentState, toState))
+                {
+                    // The page is the one already showing, so neither the guard nor the route has anything to say
+                    _currentState = toState;
+                    LayerRoutes.UrlChanged(openLayers);
+                    return;
+                }
+
                 var isBack = (_lastState is object && _lastState.Path == toState.Path);
 
                 if ((_beforeNavigate is null) || _beforeNavigate(toState, _currentState, isBack: isBack))
@@ -565,11 +809,13 @@ namespace Tesserae
                         // with other parameters is not left.
                         if (oldState is object && oldState.Path != toState.Path)
                         {
-                            foreach (var layer in openLayers) Layers.TryClose(layer);
+                            foreach (var close in blocking) close(true);
                         }
 
                         Navigated?.Invoke(toState, oldState);
                         _lastState = oldState;
+
+                        LayerRoutes.UrlChanged(openLayers);
                     }
                     else
                     {

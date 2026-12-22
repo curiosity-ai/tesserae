@@ -182,7 +182,7 @@ references. Open the reference for whatever you are working with. The full set:
   `references/theme-colors.md`, `references/custom-themes.md` (switchable theme
   packages via `ICustomTheme`, e.g. Tesserae.Themes.Curiosity), `references/iconography.md`,
   `references/accessibility.md`, `references/project-setup.md`,
-  `references/routing.md`.
+  `references/routing.md` (routes, guards, and modals/panels that are part of the URL).
 - `references/observables.md` — the reactive state containers `Defer` and the
   collection components read from.
   Text that changes is bound, not deferred: `TextBlock(obs, v => $"…{v}")` updates

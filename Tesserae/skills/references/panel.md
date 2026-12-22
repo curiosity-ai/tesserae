@@ -23,6 +23,8 @@ scope with `using static Tesserae.UI;`.
 - `.Blocking()` / `.NonBlocking()` — block or allow page interaction.
 - `.HideCloseButton()`. `.Dark()` / `.Light()` — the veil over the page, see `modal.md`.
 - `.Show()` / `.Hide(Action onHidden = null)` / `.OnHide(...)`.
+- `.RouteAs(key)` — part of the URL: Back closes it, a refresh or a link reopens it; `Router.RegisterLayer(key, value => ...)` for one built from a value. See `routing.md`.
+- `.KeepOnNavigation()` — stay open on Back and on a link to another page, in an app that set `Layers.CloseOnNavigation` (see `layer.md`).
 
 ## Keyboard and focus
 

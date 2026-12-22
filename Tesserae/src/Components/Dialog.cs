@@ -11,7 +11,7 @@ namespace Tesserae
     /// A modal dialog with a title, body and configurable action buttons (OK / Cancel / custom).
     /// </summary>
     [Transpose.Name("tss.Dialog")]
-    public sealed class Dialog
+    public sealed class Dialog : IRoutableLayer
     {
         private static readonly Random RNG = new Random();
 
@@ -239,6 +239,20 @@ namespace Tesserae
         /// Hides the component.
         /// </summary>
         public void Hide(Action onHidden = null) => _modal.Hide(onHidden);
+
+        /// <summary>
+        /// Names this dialog in the URL - see <see cref="Layer{T}.RouteAs"/>.
+        /// </summary>
+        public Dialog RouteAs(string key)
+        {
+            _modal.RouteAs(key);
+            return this;
+        }
+
+        bool IRoutableLayer.IsShown                               => ((IRoutableLayer)_modal).IsShown;
+        void IRoutableLayer.AssignRoute(string key, string value) => ((IRoutableLayer)_modal).AssignRoute(key, value);
+        void IRoutableLayer.OpenFromRoute()                       => ((IRoutableLayer)_modal).OpenFromRoute();
+        void IRoutableLayer.CloseFromRoute()                      => ((IRoutableLayer)_modal).CloseFromRoute();
 
         /// <summary>
         /// Makes the surface draggable.

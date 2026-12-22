@@ -22,6 +22,11 @@ host to confine layers to a sub-tree. Bring factories into scope with
 - `.IsVisible` — get/set visibility.
 - `.Host` — assign a `LayerHost` to control where content projects.
 
+- `.RouteAs(key)` — part of the URL: Back closes it, a refresh or a link reopens it — see `routing.md`.
+
+A layer that shows itself some other way than through the base class overrides `IsOnScreen` and calls
+`NotifyShown()` / `NotifyHidden()`, which is how the router learns of it.
+
 ## Stacking
 
 `Layers` hands out the z-indices. A custom overlay appended to the body yourself takes one with
@@ -69,7 +74,7 @@ that declares "the body never scrolls" keeps that declaration.
 open `Modal`, `Dialog`, `Panel` or `Drawer` and stay on the page, and a link to another route close all of them. It is
 off by default. A surface the user cannot dismiss and a non-blocking one stay open, as does one that called
 `.KeepOnNavigation()`; an editor `UnsavedChangesGuard` tracks is asked about first. Leave it off where an open modal is
-itself a route.
+a route of its own; one named with `.RouteAs(key)` follows the URL either way.
 
 ## Related
 

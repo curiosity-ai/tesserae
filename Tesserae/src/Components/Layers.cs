@@ -39,7 +39,7 @@ namespace Tesserae
         // gets that back rather than having it cleared.
         private static string _bodyOverflowBeforeLock;
 
-        // Set on the element of every layer: closes it for a navigation, or answers false when it is to stay.
+        // Set on the element of every layer: answers false when it is to stay open, and closes it when passed true.
         private const string CloseProperty = "tssCloseLayer";
 
         /// <summary>
@@ -50,35 +50,41 @@ namespace Tesserae
         /// <para>
         /// With it on, Back closes the topmost <see cref="Modal"/>, <see cref="Dialog"/>, <see cref="Panel"/> or
         /// <see cref="Drawer"/> and stays on the page, as people expect on a phone; following a link to another route
-        /// closes all that were open. A surface the user cannot dismiss, a non-blocking one, and one that said
+        /// closes all that were open. A <see cref="ModalStack"/> goes back one sheet at a time. A surface the user cannot dismiss, a non-blocking one, and one that said
         /// <see cref="Layer{T}.KeepOnNavigation"/> stay open, and an editor <see cref="UnsavedChangesGuard"/>
         /// tracks is asked about first. Leave it off where an open modal is itself a route.
         /// </para>
         /// </summary>
         public static bool CloseOnNavigation { get; set; }
 
-        internal static void SetClose(HTMLElement element, Func<bool> close)
+        internal static void SetClose(HTMLElement element, Func<bool, bool> close)
         {
             if (element is object) element[CloseProperty] = close;
         }
 
-        /// <summary>The blocking layers on screen, the topmost first.</summary>
-        internal static HTMLElement[] Blocking()
+        /// <summary>
+        /// What is open and blocks the page, the topmost first, each as what closes it: passed true it closes, passed
+        /// false it only answers whether it would. False when it is already closed, or is one that stays open.
+        /// </summary>
+        internal static Func<bool, bool>[] Blocking()
         {
             var open = new List<HTMLElement>();
 
             foreach (HTMLElement element in document.querySelectorAll(PageScrollLockSelector))
             {
-                if (element[CloseProperty] is object) open.Add(element);
+                if (element[CloseProperty] is object || ModalStack.IsRoot(element)) open.Add(element);
             }
 
-            return open.OrderByDescending(e => int.TryParse(e.style.zIndex, out var z) ? z : 0).ToArray();
+            // The deck is one element with several sheets, and Back closes one at a time
+            return open.OrderByDescending(e => int.TryParse(e.style.zIndex, out var z) ? z : 0)
+                       .SelectMany(e => ModalStack.IsRoot(e) ? ModalStack.Closers() : new[] { CloserOf(e) })
+                       .ToArray();
         }
 
-        /// <summary>
-        /// Closes one of <see cref="Blocking"/>. False when it is already closed, or is one that stays open.
-        /// </summary>
-        internal static bool TryClose(HTMLElement element) => element.classList.contains(PageScrollLockClass) && element[CloseProperty].As<Func<bool>>()();
+        private static Func<bool, bool> CloserOf(HTMLElement element)
+        {
+            return close => element.classList.contains(PageScrollLockClass) && element[CloseProperty].As<Func<bool, bool>>()(close);
+        }
 
         /// <summary>
         /// Returns the z-index that puts a new layer above every open one, and lifts pinned elements above it. Assign the result

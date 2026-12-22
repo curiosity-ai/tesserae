@@ -37,6 +37,8 @@ still works: `Hide()` pops it, and its show/hide handlers run as they would have
 - **Escape** closes the sheet in front — unless a menu, dropdown or dialog is
   open above it, which answers Escape itself.
 - **Clicking the backdrop** dismisses the whole chain.
+- With `Layers.CloseOnNavigation` on (see `layer.md`), the browser's Back closes the sheet in front, and a link to another
+  route the whole chain.
 - A breadcrumb of the chain is drawn above the deck when more than one sheet is
   open; its steps go back to that sheet.
 

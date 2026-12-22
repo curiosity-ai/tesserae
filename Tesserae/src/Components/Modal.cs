@@ -376,6 +376,9 @@ namespace Tesserae
         /// </summary>
         protected override bool LocksPageScroll => !IsNonBlocking;
 
+        // On screen in any of three ways: as the dialog, in a drawer on a phone, or as a sheet of the ModalStack
+        protected override bool IsOnScreen => IsVisible || _shownInDrawer || ModalStack.IsStacked(this);
+
         // A dialog has no close button of its own and answers "cancel" when it is hidden.
         protected override bool IsDismissible => CanLightDismiss || WillShowCloseButton || _modal.classList.contains("tss-dialog");
 
@@ -628,7 +631,7 @@ namespace Tesserae
 
             _drawer.CanLightDismiss  = dismissible;
             _drawer.CanDragToDismiss = dismissible;
-            _drawer.KeepOnNavigation(KeepsOnNavigation || !IsDismissible);
+            _drawer.KeepOnNavigation(IsRouted || KeepsOnNavigation || !IsDismissible); //The modal answers for both
 
             _modal.classList.remove("tss-modal-animate");
             _modal.classList.add("tss-modal-in-drawer");
@@ -695,6 +698,7 @@ namespace Tesserae
         public void RaiseOnHide()
         {
             Hidden?.Invoke(this);
+            NotifyHidden();
         }
 
         /// <summary>
@@ -702,6 +706,7 @@ namespace Tesserae
         /// </summary>
         public void RaiseOnShow()
         {
+            NotifyShown();
             Shown?.Invoke(this);
         }
 

@@ -185,6 +185,9 @@ namespace Tesserae
         /// </summary>
         protected override bool LocksPageScroll => true;
 
+        // Still in the document while it slides out, but gone as far as anyone is concerned
+        protected override bool IsOnScreen => IsVisible && !_hiding;
+
         protected override HTMLElement BuildRenderedContent()
         {
             var trap = new FocusTrap(_contentHtml);
@@ -363,6 +366,7 @@ namespace Tesserae
             _contentHtml.classList.remove("tss-drawer-open");
             _drawer.style.transform = "";
 
+            NotifyHidden();
             Hidden?.Invoke(this);
             _observable.Value = false;
 

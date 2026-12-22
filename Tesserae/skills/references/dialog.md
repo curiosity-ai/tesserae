@@ -26,6 +26,7 @@ into scope with `using static Tesserae.UI;`.
   its first field. For a dialog that is one short form.
 - `.Draggable()` — drag handle. `.Dark()` / `.Light()` — the veil over the page, see `modal.md`.
 - `.Height(UnitSize)` / `.MinHeight(UnitSize)` — sizing.
+- `.RouteAs(key)` — part of the URL: Back closes it, a refresh or a link reopens it; `Router.RegisterLayer(key, value => ...)` for one built from a value. See `routing.md`.
 
 ## Keyboard and focus
 

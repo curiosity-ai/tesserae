@@ -311,6 +311,34 @@ namespace Tesserae
             }
         }
 
+        internal static bool IsRoot(HTMLElement element) => _root is object && element == _root;
+
+        /// <summary>
+        /// The sheets for <see cref="Layers.CloseOnNavigation"/>, the one in front first. Whether the modal has a close
+        /// button is not asked: Escape and the backdrop close any sheet.
+        /// </summary>
+        internal static Func<bool, bool>[] Closers()
+        {
+            var closers = new Func<bool, bool>[_entries.Count];
+
+            for (int i = 0; i < closers.Length; i++)
+            {
+                closers[i] = CloserOf(_entries[_entries.Count - 1 - i].Modal);
+            }
+
+            return closers;
+        }
+
+        private static Func<bool, bool> CloserOf(Modal modal)
+        {
+            return close =>
+            {
+                if (!IsStacked(modal) || modal.StaysOnNavigation) return false;
+                if (close) modal.Hide();
+                return true;
+            };
+        }
+
         private static ModalStackEntry Find(string key)
         {
             var index = IndexOf(key);

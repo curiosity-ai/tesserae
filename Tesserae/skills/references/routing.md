@@ -51,10 +51,39 @@ segment so it survives refresh and can be shared as a deep link:
 - `Push`/`Replace` re-derive the current `Parameters` from the path you pass,
   so `GetQueryParameters()` stays in sync even without a route re-match.
 
+## Layers in the URL
+
+A `Modal`, `Panel`, `Drawer`, `Dialog` or any other layer can be part of the URL: it is open exactly while
+the query segment names it. Back closes it **without re-rendering the page under it**, Forward, a refresh and
+a shared link open it, closing it by hand takes the parameter out, and going to another page closes it.
+
+- `Router.RegisterLayer(key, value => layer)` — for a layer built from a value (a record, a preview). Return it
+  **not yet shown**, or `null` when there is nothing to show for that value.
+- `Router.RegisterLayerAsync(key, async value => layer)` — the same when it has to load first; dropped if the
+  user has moved on meanwhile.
+- `Router.OpenLayer(key, value)` — opens it with a history entry. A link to `#/orders?order=42` does the same.
+  Opening the next value under the same key replaces the one that is open, in the same history entry.
+- `layer.RouteAs(key)` — for a layer built once: it registers itself, and `Show()` / `Hide()` keep the URL in step.
+
+```csharp
+Router.RegisterLayer("order", id => OrderPanel(id));
+Button("Order 42").OnClick(() => Router.OpenLayer("order", "42"));   // #/orders?order=42
+
+var filters = Panel("Filters").RouteAs("filters").Content(FilterForm());
+Button("Filters").OnClick(() => filters.Show());                     // #/orders?filters=
+```
+
+A key names one layer across the application; registering it again replaces it. Register it with the page's
+other setup, so a refresh finds it. A change of layers alone asks neither `OnBeforeNavigate` nor the route
+handler, and raises no `OnNavigated`.
+
+A layer that is no place of its own (a "New space" form) only has to go when the page does:
+`Layers.CloseOnNavigation = true` once at startup (see `layer.md`).
+
 Guards / events: `Router.OnBeforeNavigate(...)` (return `false` to cancel),
 `Router.OnNavigated(...)`, `Router.OnNotMatched(...)`.
 
-`OnBeforeNavigate` sees every navigation the router performs: `Router.Navigate`,
+`OnBeforeNavigate` sees every navigation the router performs to another page: `Router.Navigate`,
 `ForceMatchCurrent`, a hash change from a link or the address bar (and so the
 browser's back/forward buttons), and `Push`/`Replace` — those two skip route
 matching but still ask the guard, and report the refusal by returning `false` so
@@ -108,5 +137,6 @@ private static void Show(IComponent page) { Content.Clear(); Content.Add(page); 
 ## Related
 
 - Core Concepts (observables, Defer) — `core-concepts.md`
+- Layer, Modal, Panel, Drawer, Dialog — `layer.md`, `modal.md`, `panel.md`, `drawer.md`, `dialog.md`
 - UnsavedChangesGuard (blocks navigation while an editor is dirty, via `OnBeforeNavigate`) — `unsaved-changes-guard.md`
 - Full docs & API: `/tesserae/get-started/routing`
