@@ -272,22 +272,22 @@ namespace Tesserae
             return this;
         }
 
-        /// <summary>Pans and zooms so the whole graph is in view. Nothing else moves the view.</summary>
+        /// <summary>Pans and zooms so the whole graph is in view. Nothing else moves the view. Does nothing while the view is off the page.</summary>
         public NodeView ZoomToFit()
         {
-            WhenReady(() => window.requestAnimationFrame(_ => Script.Write("{0}.commandHandler.executeCommand('ZOOM_TO_FIT_GRAPH')", _viewModel)));
+            WhenNextDrawn(() => Script.Write("{0}.commandHandler.executeCommand('ZOOM_TO_FIT_GRAPH')", _viewModel));
             return this;
         }
 
-        /// <summary>Pans and zooms so these nodes are in view, e.g. the ones that just changed. Ids that are not in the graph are left out.</summary>
+        /// <summary>Pans and zooms so these nodes are in view, e.g. the ones that just changed. Ids that are not in the graph are left out. Does nothing while the view is off the page.</summary>
         public NodeView ZoomToNodes(params string[] nodeIds)
         {
-            WhenReady(() => window.requestAnimationFrame(_ =>
+            WhenNextDrawn(() =>
             {
                 var nodes = nodeIds.Select(id => FindNode(id)).Where(n => n is object).ToArray();
 
                 if (nodes.Length > 0) Script.Write("{0}.commandHandler.executeCommand('ZOOM_TO_FIT_NODES', false, {1})", _viewModel, nodes);
-            }));
+            });
             return this;
         }
 
@@ -353,6 +353,12 @@ namespace Tesserae
         }
 
         private static string AccentClass(NodeAccent accent) => ACCENT_PREFIX + accent.ToString().ToLower();
+
+        /// <summary>Runs on the next frame, unless the view has left the page by then: Baklava measures the editor it finds in the document, and throws when there is none.</summary>
+        private void WhenNextDrawn(Action action)
+        {
+            WhenReady(() => window.requestAnimationFrame(_ => { if (_owner.isConnected) action(); }));
+        }
 
         private void WhenReady(Action action)
         {
