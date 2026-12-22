@@ -196,10 +196,6 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Renders the component.
-        /// </summary>
-        /// <returns>The rendered HTML element.</returns>
-        /// <summary>
         /// Names a dialog surface for assistive technology, as it is shown: from its title when it has one, otherwise
         /// from its content when that is short enough to be a name. A name the application gave it stays.
         /// </summary>
@@ -246,6 +242,10 @@ namespace Tesserae
         /// <param name="overlay">The element that dims the page.</param>
         protected static void KeepFocusOnPress(HTMLElement overlay) => overlay.addEventListener("mousedown", e => e.preventDefault());
 
+        /// <summary>
+        /// Renders the component.
+        /// </summary>
+        /// <returns>The rendered HTML element.</returns>
         public override HTMLElement Render() => InnerElement;
 
         /// <summary>
