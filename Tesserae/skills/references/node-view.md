@@ -38,7 +38,7 @@ For a graph the program builds and changes while it is on screen - a box per run
 - `.OnNodeClick((view, id) => …)` — a press and release on a node without dragging it (ports and menus excluded).
 - `.GetNodeBounds(id)` — `NodeBounds { X, Y, Width, Height, Right, Bottom }` in graph coordinates, or null.
 - `.FindFreePosition(x, y, width, height, gap = 24)` — `(x, y)` if a box that size fits there, else the first free place straight below; use it to place a new node beside the ones on screen.
-- `.ZoomToFit()` — the only call that moves the view.
+- `.ZoomToFit()` (the whole graph) and `.ZoomToNodes(ids…)` (only these nodes, e.g. the ones still working) — the only calls that move the view.
 
 Keep a node's size steady while its content changes (reserve room, e.g. `.MinHeight(...)` on a list that holds the latest N rows), so nodes placed under it never overlap it.
 
