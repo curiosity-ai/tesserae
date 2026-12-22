@@ -209,10 +209,13 @@ namespace Tesserae
         /// </summary>
         protected virtual bool IsDismissible => true;
 
+        // A layer in the URL goes when the URL stops naming it
+        internal bool StaysOnNavigation => IsRouted || KeepsOnNavigation;
+
         // Whether it may is asked at the time: a dialog is made dismissible after it was shown as easily as before.
         private bool CloseForNavigation(bool close)
         {
-            if (IsRouted || !IsDismissible || KeepsOnNavigation) return false; //A layer in the URL goes when the URL stops naming it
+            if (StaysOnNavigation || !IsDismissible) return false;
 
             if (close) Hide();
             return true;

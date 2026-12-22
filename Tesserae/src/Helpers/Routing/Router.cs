@@ -86,7 +86,7 @@ namespace Tesserae
 
         // What Back is to close. It is closed only once the entry it was opened on is back: what runs as it closes may
         // rewrite the URL (a page that keeps its state there), and must not rewrite the entry Back had moved to.
-        private static HTMLElement _closeOnReturn;
+        private static Func<bool, bool> _closeOnReturn;
 
         /// <summary>
         /// Marks the entry on screen, and answers how far it is from the one that was there before: negative after
@@ -700,9 +700,9 @@ namespace Tesserae
         /// Back closes what is open over the page, and returns to the entry it left, whose page is still on screen. What is
         /// not saved is for the guard to ask about, on the way that leads there.
         /// </summary>
-        private static bool CloseTopmostInstead(int moved, HTMLElement[] blocking)
+        private static bool CloseTopmostInstead(int moved, Func<bool, bool>[] blocking)
         {
-            if (moved >= 0 || blocking.Length == 0 || UnsavedChangesGuard.HasUnsaved || !Layers.CanClose(blocking[0])) return false;
+            if (moved >= 0 || blocking.Length == 0 || UnsavedChangesGuard.HasUnsaved || !blocking[0](false)) return false;
 
             _returning     = true;
             _closeOnReturn = blocking[0];
@@ -722,14 +722,14 @@ namespace Tesserae
             {
                 _returning = false;
 
-                var layer = _closeOnReturn;
+                var close = _closeOnReturn;
                 _closeOnReturn = null;
 
-                if (layer is object) Layers.TryClose(layer);
+                if (close is object) close(true);
                 return;
             }
 
-            var blocking = Layers.CloseOnNavigation ? Layers.Blocking() : new HTMLElement[0];
+            var blocking = Layers.CloseOnNavigation ? Layers.Blocking() : new Func<bool, bool>[0];
 
             if (cameFromLeftover && trigger == "popstate" && !EntryIsLeftover() && _currentState is object && SameUrl(HashOf(_currentState.FullPath), window.location.hash))
             {
@@ -809,7 +809,7 @@ namespace Tesserae
                         // with other parameters is not left.
                         if (oldState is object && oldState.Path != toState.Path)
                         {
-                            foreach (var layer in blocking) Layers.TryClose(layer);
+                            foreach (var close in blocking) close(true);
                         }
 
                         Navigated?.Invoke(toState, oldState);
