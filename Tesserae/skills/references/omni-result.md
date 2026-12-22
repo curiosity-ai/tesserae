@@ -198,7 +198,8 @@ ellipsizes it where it is a line of text, and a `TextBlock` takes the footer's s
   plain handler; it can still place a menu with `.ShowMenu(ContextMenu)`, which uses the pointer
   position when the row was right-clicked and the button when it was pressed.
 - `OmniResultCommandsMode`: `RightClickOnly` (no button drawn), `ButtonOnHover`, `ButtonAlwaysVisible`.
-  `.CommandsMode(mode)` changes it later without touching the handler.
+  `.CommandsMode(mode)` changes it later without touching the handler. What shows on hover is always there on a
+  touch screen, which has no hover.
 - `.InlineCommands(params IComponent[])` / `.InlineCommands(OmniResultCommandsVisibility visibility, params IComponent[])`
   — one or two buttons before the `[...]`, `OnHover` (default) or `AlwaysVisible`. The space is
   reserved either way.
