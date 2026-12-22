@@ -20,10 +20,14 @@ markup is built from components and passed to the second overload.
 Set `interactive: true` (component overload only) to let users select/click inside the tooltip.
 `.RemoveTooltip()` takes one away again.
 
+On a touch screen a tooltip only opens when it is `interactive`: a finger cannot hover, and a tap would leave the hint
+over what the control opened. Never put something a user needs only in a plain tooltip.
+
 `Tippy.ShowFor(IComponent component, IComponent tooltipContent, out Action hide, …)` — show a tooltip programmatically; `hide` is an out-action to dismiss it.
 It returns `false` and shows nothing when the host is not in the page or is hidden (`display: none` on it or an
 ancestor, such as a closed dock pane); `onHiddenCallback` has then already run. A shown popover closes, and runs
-`onHiddenCallback`, when its host is removed or hidden.
+`onHiddenCallback`, when its host is removed or hidden. Under a mouse it closes `delayHide` ms after the pointer leaves
+(unless `manualTrigger: true`); on touch it stays until a tap outside it.
 
 ## Example
 
