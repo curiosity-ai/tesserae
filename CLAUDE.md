@@ -617,8 +617,23 @@ mutation and recalculate style. In code that runs per pointer move or per item i
   every row's text on each change (165 writes to finish two agents, 153 of them no-ops); Plan removed five status
   classes from every step on each update.
 
-`Tesserae.Bench/playwright/dom-writes.js` is the gate: it fails on a no-op write or a window/document
-listener left behind. Add a scenario when you make a component interactive.
+`Tesserae.Bench/playwright/dom-writes.js` is the gate: it fails on a no-op write, a window/document
+listener left behind, or a sample that keeps DOM nodes or listeners after it is opened and left five times
+(`LEAK_SAMPLES`; `--only-leaks` runs that part alone). Add a scenario when you make a component interactive.
+
+### Nothing global holds a component after it leaves the page
+
+A global that keeps a reference to a component keeps the component, its elements and the page around it.
+The leak gate above found four, all of this kind:
+
+- **A `window` listener for a keyboard shortcut** goes through `WindowListenerWhileMounted`, which adds it
+  while one of the component's elements is on the page and removes it when none is (SearchBox, OmniBox,
+  SidebarButton, Pivot). Do not add a bare `window.addEventListener` from a component.
+- **Sortable.js keeps every instance in a global list** until it is destroyed. The `Sortable` wrapper
+  destroys it when its element leaves the page and makes it again on a re-mount, so a component (or a
+  consumer) that calls `new Sortable(...)` gets that for free.
+- **A timer** started for a component stops when the component leaves the page (`DomObserver.WhenRemoved`),
+  not at its next tick: until then it holds the component (ConversationList's clock).
 
 ### Scrollbars are CSS only
 

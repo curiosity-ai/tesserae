@@ -26,6 +26,7 @@ namespace Tesserae
 
         private string[]                       _shortcutKeys;
         private Action<Event>                  _globalShortcutHandler;
+        private WindowListenerWhileMounted     _shortcutListener;
         private Action                         _onShortcut;
 
         protected event SearchEventHandler Searched;
@@ -640,7 +641,8 @@ namespace Tesserae
         {
             if (_globalShortcutHandler is object)
             {
-                window.removeEventListener("keydown", _globalShortcutHandler);
+                _shortcutListener.Dispose();
+                _shortcutListener = null;
                 _globalShortcutHandler = null;
             }
 
@@ -684,7 +686,8 @@ namespace Tesserae
                 InnerElement.select();
             };
 
-            window.addEventListener("keydown", _globalShortcutHandler);
+            //Listened for only while the box is on the page, so the window does not hold it after it is gone.
+            _shortcutListener = new WindowListenerWhileMounted("keydown", _globalShortcutHandler, () => _container);
             return this;
         }
 

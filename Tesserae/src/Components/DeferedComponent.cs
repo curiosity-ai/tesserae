@@ -159,14 +159,15 @@ namespace Tesserae
             window.setTimeout(
                 _ =>
                 {
-                    if (_defaultLoadingMessageIfAny is object)
-                    {
-                        _defaultLoadingMessageIfAny.Text = "Loading...".t();
-                        Container.classList.add("tss-defer-with-loading-msg");
-                    }
-
+                    // A timer of a refresh that has already finished, or been replaced, changes nothing.
                     if (currentID == id)
                     {
+                        if (_defaultLoadingMessageIfAny is object)
+                        {
+                            _defaultLoadingMessageIfAny.Text = "Loading...".t();
+                            Container.UpdateClassIf(true, "tss-defer-with-loading-msg");
+                        }
+
                         ClearChildren(Container);
                         Container.appendChild(_loadMessage.Render());
                     }
@@ -181,10 +182,7 @@ namespace Tesserae
                     {
                         id++;
 
-                        if (_defaultLoadingMessageIfAny is object)
-                        {
-                            Container.classList.remove("tss-defer-with-loading-msg");
-                        }
+                        Container.UpdateClassIf(false, "tss-defer-with-loading-msg");
 
                         ClearChildren(Container);
 

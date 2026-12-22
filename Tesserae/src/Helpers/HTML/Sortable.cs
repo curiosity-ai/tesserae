@@ -6,27 +6,64 @@ using static Transpose.Core.dom;
 
 namespace Tesserae
 {
+    /// <summary>
+    /// A Sortable.js instance bound to an element. Sortable.js keeps every instance in a global list until it is
+    /// destroyed, and that list holds the element, so an instance nobody destroys keeps its whole page alive.
+    /// The instance is therefore destroyed when its element leaves the page, and made again with the same options
+    /// (and the <see cref="Disabled"/> and <see cref="SetGroup"/> state set since) when it is mounted again.
+    /// </summary>
     [Transpose.Name("tss.Sortable")]
     public class Sortable
     {
         private          HTMLElement     _element;
         private          object          _sortable;
         private readonly SortableOptions _options;
+        private          bool?           _disabled;
+        private          object          _group;
 
         public Sortable(HTMLElement element, SortableOptions options)
         {
             _element = element;
             _options = options;
+            Create();
+            DomObserver.WhenMounted(_element, WatchRemoval);
+        }
 
+        private void Create()
+        {
             _sortable = _options is object
                 ? Script.Write<object>("new Sortable({0}, {1})", _element, _options)
                 : Script.Write<object>("new Sortable({0})",      _element);
+
+            if (_disabled.HasValue) Script.Write("{0}.option('disabled', {1})", _sortable, _disabled.Value);
+            if (_group is object) Script.Write("{0}.option('group', {1})", _sortable, _group);
+        }
+
+        private void WatchRemoval() => DomObserver.WhenRemoved(_element, Removed);
+
+        private void Removed()
+        {
+            if (_sortable is object)
+            {
+                Script.Write("{0}.destroy()", _sortable);
+                _sortable = null;
+            }
+
+            DomObserver.WhenMounted(_element, () =>
+            {
+                if (_sortable is null) Create();
+                WatchRemoval();
+            });
         }
 
         public bool Disabled
         {
-            get => Script.Write<bool>("{0}.option('disabled')", _sortable);
-            set => Script.Write("{0}.option('disabled', {1})", _sortable, value);
+            get => _sortable is object ? Script.Write<bool>("{0}.option('disabled')", _sortable) : (_disabled ?? (_options is object && _options.disabled));
+            set
+            {
+                _disabled = value;
+                if (_sortable is object) Script.Write("{0}.option('disabled', {1})", _sortable, value);
+            }
         }
 
         /// <summary>
@@ -36,7 +73,8 @@ namespace Tesserae
         /// </summary>
         public void SetGroup(string name, bool pull, bool put)
         {
-            Script.Write("{0}.option('group', { name: {1}, pull: {2}, put: {3} })", _sortable, name, pull, put);
+            _group = Script.Write<object>("{ name: {0}, pull: {1}, put: {2} }", name, pull, put);
+            if (_sortable is object) Script.Write("{0}.option('group', {1})", _sortable, _group);
         }
     }
 

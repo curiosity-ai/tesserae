@@ -34,6 +34,7 @@ namespace Tesserae
         private          ResizeObserver           _badgeObserver;
         private          string[]                 _shortcutKeys;
         private          Action<Event>            _globalShortcutHandler;
+        private          WindowListenerWhileMounted _shortcutListener;
 
         private event Action<HTMLElement> _onRendered;
 
@@ -460,7 +461,8 @@ namespace Tesserae
         {
             if (_globalShortcutHandler is object)
             {
-                window.removeEventListener("keydown", _globalShortcutHandler);
+                _shortcutListener.Dispose();
+                _shortcutListener = null;
                 _globalShortcutHandler = null;
             }
 
@@ -487,7 +489,9 @@ namespace Tesserae
                 button.Render().click();
             };
 
-            window.addEventListener("keydown", _globalShortcutHandler);
+            //Listened for only while a form of the button is on the page: a listener on window would otherwise
+            //hold the button, and the page around it, after it is gone.
+            _shortcutListener = new WindowListenerWhileMounted("keydown", _globalShortcutHandler, () => _open.Render(), () => _closed.Render());
 
             return this;
         }

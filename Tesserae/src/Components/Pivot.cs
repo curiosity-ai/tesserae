@@ -305,7 +305,8 @@ namespace Tesserae
                 NavigateBy(ke.key == "ArrowLeft" ? -1 : 1);
             };
 
-            window.addEventListener("keydown", _tabSwitchHandler);
+            //Listened for only while the pivot is on the page, so the window does not hold it after it is gone.
+            new WindowListenerWhileMounted("keydown", _tabSwitchHandler, () => StylingContainer);
             return this;
         }
 

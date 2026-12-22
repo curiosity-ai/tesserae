@@ -5,13 +5,16 @@
 //     an inline style property or textContent set to what is already there. The browser records such
 //     a write and recalculates style all the same, and a component that does it on every pointer move
 //     does it hundreds of times a second (TimeHistogramPicker did 827 of them in one drag);
-//   - more listeners are left on window and document after the interaction than before it.
+//   - more listeners are left on window and document after the interaction than before it;
+//   - a sample leaks: opened and left again five times, the page keeps more DOM nodes or listeners
+//     after each visit (measured after a forced garbage collection, against the page after the first
+//     visit, so caches filled once do not count).
 //
 // A no-op is caught where it is made, by comparing the new value with the current one at the call,
 // so a write and a change back in the same task are not mistaken for one. Writes made from inside the
 // vendored bundle (tss-dep.js: Tippy, Popper) are left out: that code is not ours to change here.
 //
-// Usage: node dom-writes.js [--url http://127.0.0.1:5098/index.html] [--theme default] [--verbose]
+// Usage: node dom-writes.js [--url http://127.0.0.1:5098/index.html] [--theme default] [--verbose] [--no-leaks]
 
 const { chromium } = require('playwright');
 
@@ -23,6 +26,8 @@ function arg(name, def) {
 const URL     = arg('url', 'http://127.0.0.1:5098/index.html');
 const THEMES  = arg('theme', 'default,curiosity').split(',');
 const VERBOSE = process.argv.includes('--verbose');
+const LEAKS   = !process.argv.includes('--no-leaks');
+const ONLY_LEAKS = process.argv.includes('--only-leaks');
 const pause   = ms => new Promise(r => setTimeout(r, ms));
 
 // Runs in the page before any of its scripts.
@@ -193,12 +198,58 @@ const SCENARIOS = [
     },
 ];
 
+// Samples that are opened and left again to look for leaks. A sample with state that only grows
+// (a log, an undo history) does not belong here.
+const LEAK_SAMPLES = [
+    'ButtonSample', 'DetailsListSample', 'ItemsListSample', 'TreeSample', 'PivotSample', 'SidebarSample',
+    'SearchableListSample', 'SearchableGroupedListSample', 'ConversationListSample', 'PlanSample',
+    'TimeHistogramPickerSample', 'ChatSample', 'TaskBoardSample',
+];
+const LEAK_VISITS = 5;
+// What a visit may keep: a little room for engine caches that settle late, nothing like a page.
+const LEAK_NODES_PER_VISIT = 10, LEAK_LISTENERS_PER_VISIT = 1;
+
+async function leakCheck(browser, theme) {
+    let failed = false;
+    for (const sample of LEAK_SAMPLES) {
+        const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+        await page.addInitScript(t => localStorage.setItem('tss-sample-theme', t), theme);
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Performance.enable');
+        const measure = async () => {
+            // Let timers of the last visit (a list's delayed "Loading..." message) run out first: they end on their own.
+            await pause(2500);
+            await cdp.send('HeapProfiler.collectGarbage'); await pause(200); await cdp.send('HeapProfiler.collectGarbage');
+            const m = (await cdp.send('Performance.getMetrics')).metrics;
+            const get = n => m.find(x => x.name === n).value;
+            return { nodes: get('Nodes'), listeners: get('JSEventListeners') };
+        };
+        const go = async route => { await page.evaluate(h => location.hash = h, '#/view/' + route); await pause(1300); };
+        const errors = [];
+        page.on('pageerror', e => errors.push(e.message));
+
+        await page.goto(URL.replace(/#.*$/, '') + '#/view/BadgeSample');
+        await pause(3000);
+        await go(sample); await go('BadgeSample');
+        const before = await measure();
+        for (let i = 0; i < LEAK_VISITS; i++) { await go(sample); await go('BadgeSample'); }
+        const after = await measure();
+        await page.close();
+
+        const nodes = (after.nodes - before.nodes) / LEAK_VISITS, listeners = (after.listeners - before.listeners) / LEAK_VISITS;
+        const ok = nodes <= LEAK_NODES_PER_VISIT && listeners <= LEAK_LISTENERS_PER_VISIT && errors.length === 0;
+        failed = failed || !ok;
+        console.log(`${ok ? 'PASS' : 'FAIL'} [${theme}] leak ${sample}: ${nodes} nodes, ${listeners} listeners kept per visit${errors.length ? ', errors: ' + errors.join(' | ') : ''}`);
+    }
+    return failed;
+}
+
 (async () => {
     const browser = await chromium.launch();
     let failed = false;
 
     for (const theme of THEMES) {
-        for (const s of SCENARIOS) {
+        for (const s of ONLY_LEAKS ? [] : SCENARIOS) {
             const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
             await page.addInitScript(t => localStorage.setItem('tss-sample-theme', t), theme);
             await page.addInitScript(probe);
@@ -224,6 +275,9 @@ const SCENARIOS = [
             }
         }
     }
+
+    // Leaks do not depend on the theme's styles, so the first theme is enough.
+    if (LEAKS) failed = (await leakCheck(browser, THEMES[0])) || failed;
 
     await browser.close();
     process.exit(failed ? 1 : 0);

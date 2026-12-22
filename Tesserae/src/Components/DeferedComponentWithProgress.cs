@@ -158,7 +158,7 @@ namespace Tesserae
                         {
                             ClearChildren(Container);
                             Container.appendChild(renderedMessage);
-                            Container.classList.add("tss-defer-with-loading-msg");
+                            Container.UpdateClassIf(true, "tss-defer-with-loading-msg");
                         }
                     }
                 },
@@ -176,7 +176,7 @@ namespace Tesserae
                         ClearChildren(Container);
                         Container.appendChild(newMessage.Render());
                         _currentLoadMessage = newMessage;
-                        Container.classList.add("tss-defer-with-loading-msg");
+                        Container.UpdateClassIf(true, "tss-defer-with-loading-msg");
                     }
                 }
             };
@@ -188,7 +188,7 @@ namespace Tesserae
                     {
                         id++;
 
-                        Container.classList.remove("tss-defer-with-loading-msg");
+                        Container.UpdateClassIf(false, "tss-defer-with-loading-msg");
 
                         ClearChildren(Container);
 

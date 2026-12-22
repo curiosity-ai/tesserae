@@ -1531,16 +1531,16 @@ namespace Tesserae
 
             _clockTimer = window.setInterval(_ =>
             {
-                if (!_root.IsMounted())
-                {
-                    window.clearInterval(_clockTimer);
-                    _clockTimer = 0;
-                    DomObserver.WhenMounted(_root, () => StartClock());
-                    return;
-                }
-
                 foreach (var row in _rows.Values) UpdateTime(row);
             }, 60_000);
+
+            //Stopped as soon as the list leaves the page, not at the next tick: until then the timer holds the whole list.
+            DomObserver.WhenRemoved(_root, () =>
+            {
+                window.clearInterval(_clockTimer);
+                _clockTimer = 0;
+                DomObserver.WhenMounted(_root, () => StartClock());
+            });
         }
 
         private static IEnumerable<ConversationListItem> Distinct(IEnumerable<ConversationListItem> items)
