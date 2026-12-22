@@ -170,7 +170,10 @@ namespace Tesserae
 
             placement = CheckDeadZone(placement, appendTo);
 
-            var trigger = manualTrigger ? "manual" : "mouseenter focus";
+            //A finger does not stay over what it tapped: the browser's stand-in mouse events would close the popover
+            //again right after the tap that opened it. There it closes on a tap outside, like a menu.
+            var onTouch = !manualTrigger && IsTouch;
+            var trigger = manualTrigger || onTouch ? "manual" : "mouseenter focus";
             // Stack the Tippy popper into the application z-index lane so it always sits above any
             // currently-visible Layer (and so any Layer opened from inside it ends up above the
             // popper in turn — Layers.CurrentZIndex() now reads [data-tippy-root] back). Fall back
@@ -188,6 +191,8 @@ namespace Tesserae
                                         element, renderedTooltip, placement.ToString(), animation.ToString(), appendTo.As<object>(), maxWidth, onHiddenInternal, delayShow, delayHide, arrow, theme, hideOnClick, onHide, onClickOutside ?? _doNothing, interactiveBorder, trigger, zIndex);
             }
 
+            if (onTouch) Transpose.Script.Write("{0}._tippy._tssClosesWithOthers = true;", element);
+
             Transpose.Script.Write("{0}._tippy.show();", element);
 
             // 2020-10-05 DWR: Sometimes a tooltip will be attached to an element that is removed from the DOM and then the tooltip is left hanging, orphaned. 
@@ -200,6 +205,9 @@ namespace Tesserae
 
             return true;
         }
+
+        /// <summary>Whether a finger is what the user points with: the last input was a touch, or the device has nothing that can hover.</summary>
+        internal static bool IsTouch => Transpose.Script.Write<bool>("!!(tippy.currentInput && tippy.currentInput.isTouch) || window.matchMedia('(hover: none)').matches");
 
         // A connected element can still have no box: display:none on it or on an ancestor (a parked DockPanel
         // pane, a collapsed section). Its rect is then 0,0,0,0, and Popper places the popover in the page's
@@ -301,7 +309,10 @@ namespace Tesserae
 
             placement = CheckDeadZone(placement, hostElement);
 
-            var trigger = manualTrigger ? "manual" : "mouseenter focus";
+            //A finger does not stay over what it tapped: the browser's stand-in mouse events would close the popover
+            //again right after the tap that opened it. There it closes on a tap outside, like a menu.
+            var onTouch = !manualTrigger && IsTouch;
+            var trigger = manualTrigger || onTouch ? "manual" : "mouseenter focus";
             // Stack the Tippy popper into the application z-index lane so it always sits above any
             // currently-visible Layer (and so any Layer opened from inside it ends up above the
             // popper in turn — Layers.CurrentZIndex() now reads [data-tippy-root] back). Fall back
@@ -318,6 +329,8 @@ namespace Tesserae
                 Transpose.Script.Write("tippy({0}, { content: {1}, interactive: true, interactiveBorder: {14}, trigger: {15}, zIndex: {16}, placement: {2}, animation: {3},  appendTo: {4}, maxWidth: {5}, onHidden: {6}, delay: [{7},{8}], arrow: {9}, theme: {10}, hideOnClick : {11}, onHide: {12}, onClickOutside: {13} });",
                                 hostElement, tooltip, placement.ToString(), animation.ToString(), appendTo.As<object>(), maxWidth, onHiddenInternal, delayShow, delayHide, arrow, theme, hideOnClick, onHide, onClickOutside ?? _doNothing, interactiveBorder, trigger, zIndex);
             }
+
+            if (onTouch) Transpose.Script.Write("{0}._tippy._tssClosesWithOthers = true;", hostElement);
 
             Transpose.Script.Write("{0}._tippy.show();", hostElement);
 
@@ -354,7 +367,7 @@ namespace Tesserae
                 document.querySelectorAll('[data-tippy-root]').forEach(function(root) {
                     var inst = root._tippy;
                     if (!inst || !inst.props) return;
-                    if (inst.props.trigger === 'manual') return;
+                    if (inst.props.trigger === 'manual' && !inst._tssClosesWithOthers) return;
                     inst.hide();
                 });
             ");

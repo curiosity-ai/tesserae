@@ -129,6 +129,8 @@ A `Tooltip(string)` on an element with no text and no `aria-label` also becomes 
 so an icon-only button is named after what its tooltip says; an element without a role becomes an image with
 that name while it is empty (see `accessibility.md`).
 
+On a touch screen only an `interactive: true` tooltip opens (on tap); a plain one is for a pointer that can hover.
+
 `IComponentExtensions.TooltipTextOf(element)` returns the plain text of a `Tooltip(string)`
 set on an element - the tooltip itself is only built on the first hover, which a touch
 layout never has, so this is how one finds out what an icon-only control is for.

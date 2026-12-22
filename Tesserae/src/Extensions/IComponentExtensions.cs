@@ -602,7 +602,9 @@ namespace Tesserae
 
             //Asked on every hover and every show, not only the first: a label that fits in a wide window
             //can be cut short in a narrow one, and the other way round.
-            bool IsRedundant() => component is InlineLabel label && label.IsTooltipRedundant(tooltip.Render().textContent);
+            //A finger cannot hover, so a tap on a button would leave its hint standing over whatever the button opened. A
+            //tooltip with something to use in it is still opened by the tap.
+            bool IsRedundant() => (!interactive && Tippy.IsTouch) || component is InlineLabel label && label.IsTooltipRedundant(tooltip.Render().textContent);
 
             void AttachTooltip(MouseEvent e)
             {

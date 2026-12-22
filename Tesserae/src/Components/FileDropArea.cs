@@ -221,7 +221,7 @@ namespace Tesserae
             var dropArea = Div(Att("tss-filedroparea"));
             dropArea.appendChild(_fileInput);
 
-            _raw = Raw(Div(Att("tss-filedroparea-message"), I(Att($"{UIcons.Upload.ToCssClass()} tss-filedroparea-icon")), TextBlock("Drop files here or click to upload").SemiBold().Render()));
+            _raw = Raw(Div(Att("tss-filedroparea-message"), I(Att($"{UIcons.Upload.ToCssClass()} tss-filedroparea-icon")), TextBlock(Transpose.Script.Write<bool>("window.matchMedia('(hover: none)').matches") ? "Choose files" : "Drop files here or click to upload").SemiBold().Render()));
 
             dropArea.appendChild(_raw.Render());
             dropArea.onclick = (e) => { _fileInput.click(); };
