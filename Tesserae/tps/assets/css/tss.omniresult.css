@@ -753,6 +753,28 @@
     color: var(--tss-default-foreground-color);
 }
 
+/* Nothing hovers on a touch screen, so what waits for a hover is there from the start */
+@media (hover: none) {
+    .tss-omniresult-commands > .tss-omniresult-menu-button,
+    .tss-omniresult-inline-commands {
+        opacity: 1;
+    }
+}
+
+/* A finger needs about 44px. The button keeps its size, so the row does too, and what it answers to grows around
+   it: up to the gap towards the command beside it, and over the row's own padding on the other side. */
+@media (pointer: coarse) {
+    .tss-omniresult-menu-button {
+        position: relative;
+    }
+
+    .tss-omniresult-menu-button::after {
+        content: "";
+        position: absolute;
+        inset: -9px -12px -9px -4px;
+    }
+}
+
 /* Narrow ------------------------------------------------------------------------------------------ */
 
 /* Too narrow for everything on one line (see OmniResultWidth), the row keeps what says which result it is: the
