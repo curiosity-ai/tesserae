@@ -19,6 +19,8 @@ Bring factories into scope with `using static Tesserae.UI;`.
 
 - `columns` (params `UnitSize[]`) — 2+ widths → grid layout; otherwise a wrapping stack.
 - `.Items` — the backing `ObservableList<IComponent>`; `.Add(...)` / `.Clear()` / `.ReplaceAll(...)` to mutate live.
+  A change adds, removes and moves only the items that changed: an item that stays keeps its element, so
+  focus, scroll and state inside it survive.
 - `.WithEmptyMessage(Func<IComponent>)` — placeholder rendered when the list is empty.
 - `.Height(unitSize)` — fixes height; the container scrolls past it.
 

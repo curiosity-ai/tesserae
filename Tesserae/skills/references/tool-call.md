@@ -25,7 +25,7 @@ Both carry an 8px bottom margin, so when you stack a pill above the answer text 
 - `.NotExpandable()` — hide the chevron, lock collapsed.
 - `.OnToggle(tc => ...)` — fires on expand/collapse.
 - `.SetContent(...)` / `.SetText(...)` / `.SetIcon(...)` — update fields.
-- `.SetProgress(string)` / `.SetProgress(IObservable<string>)` / `.ClearProgress()` — a live progress
+- `.SetProgress(string)` / `.SetProgress(IReadable<string>)` / `.SetProgress(IObservable<string>)` / `.ClearProgress()` — a live progress
   line on the header row while the call runs (see `live-progress.md`). Updates rewrite the text of
   the line already on screen, so a stream of updates never re-renders the call, and expanding it
   still opens the content full width underneath. While it shows, the chip keeps the widest width it
@@ -58,7 +58,7 @@ the line on screen keeps the last text it was given.
 
 - `.Add(ToolCall)` / `.AddRange(...)` / `.Add(icon, text, factory)` — add tools.
 - `.SetSummary(label)` / `.SetTitle(title)` / `.SetIcon(icon)` — customise.
-- `.SetProgress(string)` / `.SetProgress(IObservable<string>)` / `.ClearProgress()` / `Progress` —
+- `.SetProgress(string)` / `.SetProgress(IReadable<string>)` / `.SetProgress(IObservable<string>)` / `.ClearProgress()` / `Progress` —
   same live progress line, on the summary pill.
 - `.AddAction(UIcons icon, string tooltip, Action)` (also `Action<ToolsUsed>`) / `.ClearActions()` —
   the same icon button, beside the summary pill, for an action that belongs to the group rather than

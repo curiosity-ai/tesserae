@@ -4,6 +4,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 
 namespace Tesserae
 {
@@ -14,17 +16,21 @@ namespace Tesserae
     public class SearchableGroupedList<T> : IComponent, ISpecialCaseStyling where T : ISearchableGroupedItem
     {
         private readonly Func<string, IComponent> _groupedItemHeaderGenerator;
-        private readonly IDefer                   _defered;
+        private readonly IComponent                  _body;
         private readonly Stack                    _searchBoxContainer;
         private readonly List<IComponent>         _searchBoxContainerComponents;
         private readonly Stack                    _stack;
         private readonly SearchBox                _searchBox;
         private readonly ItemsList                _list;
-        private          IComparer<string>        _groupComparer;
+        private readonly Dictionary<string, IComponent> _headers = new Dictionary<string, IComponent>();
+        private readonly State<IComparer<string>> _groupComparer = new State<IComparer<string>>(StringComparer.OrdinalIgnoreCase);
         private          Pagination               _pagination;
         private          string                   _lastSearchTerm = "";
 
-        private UnitSize          _virtualizedItemHeight;
+        private readonly State<string>   _query         = new State<string>("");
+        private readonly State<int>      _page          = new State<int>(1);
+        private readonly State<UnitSize> _virtualHeight = new State<UnitSize>(null);
+        private UnitSize          _virtualizedItemHeight => _virtualHeight.Peek();
         private double            _virtualizedTimeout = 0;
         private double            _virtualizedViewportMinTop = 0;
         private double            _virtualizedViewportMaxTop = 0;
@@ -40,9 +46,13 @@ namespace Tesserae
         /// </summary>
         public bool                       PropagateStylesToWrapper => true;
         /// <summary>
-        /// Adds the given items to the component.
+        /// Kept for compatibility. A change to it filters the list again; the items searched are the ones the
+        /// component was created with.
         /// </summary>
-        public ObservableList<IComponent> Items                      { get; }
+        public ObservableList<IComponent> Items                      { get; } = new ObservableList<IComponent>();
+
+        // The items being searched. Items above is kept for compatibility: a change to it filters again, as it always did.
+        private readonly ObservableList<T> _source;
 
         /// <summary>
         /// Initializes a new instance of this class.
@@ -61,48 +71,45 @@ namespace Tesserae
             _searchBox                  = new SearchBox().Underlined().SetPlaceholder("Type to search").SearchAsYouType().Width(100.px()).Grow();
             _list                       = ItemsList(new IComponent[0], columns);
 
-            _groupComparer = StringComparer.OrdinalIgnoreCase;
+            _source = originalItems ?? new ObservableList<T>();
 
-            Items = new ObservableList<IComponent>();
+            // The filter writes into _list.Items, which updates the list in place. It runs again when one of
+            // its inputs changes: the query, the page, the virtual item height, or the items.
+            var body = Div(Att(), _list.S().Render());
+            _body = Raw(body).WS().Grow();
+            // _source.Tracked() reads the list as a signal and is a new array on every run, so any change of the list filters again.
+            _body.RestartOnMount().Bind(() => (_query.Value, _page.Value, _virtualHeight.Value, _source.Tracked(), Items.Tracked(), _groupComparer.Value), (_, __) => Filter(columns));
 
-            _defered =
-                DeferSync(
-                        Items,
-                        item =>
-                        {
-                            var searchTerms   = (_searchBox.Text ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-                            var filteredItems = originalItems.OfType<T>().Where(i => searchTerms.Length == 0 || searchTerms.All(st => i.IsMatch(st))).ToArray();
 
-                            if (_searchBox.Text != _lastSearchTerm)
-                            {
-                                _lastSearchTerm = _searchBox.Text ?? "";
-                                if (_pagination is object)
-                                {
-                                    _pagination.SetPage(1, false);
-                                }
-                            }
-
-                            if (_pagination is object)
-                            {
-                                _pagination.SetTotalItems(filteredItems.Length);
-                                filteredItems = filteredItems.Skip((_pagination.CurrentPage - 1) * _pagination.PageSize).Take(_pagination.PageSize).ToArray();
-                            }
-
-                            AddGroupedItems(filteredItems, _list.Items, isGrid: (columns is object && columns.Length > 1));
-                            window.setTimeout((_) => RecomputeVisibleVirtualItems(), 1);
-                            return _list.S();
-                        }
-                    )
-                   .WS()
-                   .Grow();
-
-            originalItems.Observe(_ => _defered.Refresh());
-
-            _searchBox.OnSearch((_, __) => _defered.Refresh());
+            _searchBox.OnSearch((_, __) => _query.Value = _searchBox.Text ?? "");
 
             _searchBoxContainer           = Stack().Horizontal().Class("tss-searchable-grouped-list-search").WS().Children(_searchBox).AlignItems(ItemAlign.Center);
             _searchBoxContainerComponents = new List<IComponent> { _searchBox };
-            _stack                        = Stack().Class("tss-searchable-grouped-list").Children(_searchBoxContainer, _defered.Scroll()).WS().MaxHeight(100.percent());
+            _stack                        = Stack().Class("tss-searchable-grouped-list").Children(_searchBoxContainer, _body.Scroll()).WS().MaxHeight(100.percent());
+        }
+
+        private void Filter(UnitSize[] columns)
+        {
+            var searchTerms   = (_searchBox.Text ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            var filteredItems = _source.OfType<T>().Where(i => searchTerms.Length == 0 || searchTerms.All(st => i.IsMatch(st))).ToArray();
+
+            if (_searchBox.Text != _lastSearchTerm)
+            {
+                _lastSearchTerm = _searchBox.Text ?? "";
+                if (_pagination is object)
+                {
+                    _pagination.SetPage(1, false);
+                }
+            }
+
+            if (_pagination is object)
+            {
+                _pagination.SetTotalItems(filteredItems.Length);
+                filteredItems = filteredItems.Skip((_pagination.CurrentPage - 1) * _pagination.PageSize).Take(_pagination.PageSize).ToArray();
+            }
+
+            AddGroupedItems(filteredItems, _list.Items, isGrid: (columns is object && columns.Length > 1));
+            window.setTimeout((_) => RecomputeVisibleVirtualItems(), 1);
         }
 
         /// <summary>
@@ -111,7 +118,6 @@ namespace Tesserae
         public SearchableGroupedList<T> WithNoResultsMessage(Func<IComponent> emptyListMessageGenerator)
         {
             _list.WithEmptyMessage(emptyListMessageGenerator ?? throw new ArgumentNullException(nameof(emptyListMessageGenerator)));
-            _defered.Refresh();
             return this;
         }
 
@@ -120,8 +126,7 @@ namespace Tesserae
         /// </summary>
         public SearchableGroupedList<T> WithGroupOrdering(IComparer<string> groupComparer)
         {
-            _groupComparer = groupComparer;
-            _defered.Refresh();
+            _groupComparer.Value = groupComparer;
             return this;
         }
 
@@ -226,9 +231,8 @@ namespace Tesserae
         /// </summary>
         public SearchableGroupedList<T> Virtualize(UnitSize itemHeight)
         {
-            _virtualizedItemHeight = itemHeight;
-            _defered.Refresh();
-            var container = _defered.Render();
+            _virtualHeight.Value = itemHeight;
+            var container = _body.Render();
             container.parentElement.addEventListener("scroll", (e) => RecomputeVisibleVirtualItems());
             container.parentElement.addEventListener("resize", (e) => RecomputeVisibleVirtualItems());
             RecomputeVisibleVirtualItems();
@@ -239,7 +243,7 @@ namespace Tesserae
         {
             window.clearTimeout(_virtualizedTimeout);
 
-            var container = _defered.Render();
+            var container = _body.Render();
             double scrollTop = container.parentElement.scrollTop;
             if (scrollTop < _virtualizedViewportMinTop || scrollTop > _virtualizedViewportMaxTop)
             {
@@ -254,7 +258,7 @@ namespace Tesserae
         private void RecomputeVisibleVirtualItemsInner() 
         { 
             if (_virtualizedItemHeight is null || _virtualItems.Count == 0) return;
-            var container = _defered.Render();
+            var container = _body.Render();
             double scrollTop = container.parentElement.scrollTop;
             double containerHeight = container.parentElement.clientHeight;
             if (containerHeight == 0) return;
@@ -302,16 +306,16 @@ namespace Tesserae
         public SearchableGroupedList<T> WithPagination(int pageSize)
         {
             _pagination = new Pagination(0, pageSize, 1).AsListFooter().WS();
-            _pagination.OnPageChange(p => _defered.Refresh());
-            _stack.Children(_searchBoxContainer, _defered.Scroll(), _pagination);
+            _pagination.OnPageChange(p => _page.Value = p.CurrentPage);
+            _stack.Children(_searchBoxContainer, _body.Scroll(), _pagination);
             return this;
         }
 
 
-        private void AddGroupedItems(IEnumerable<T> items, ObservableList<IComponent> observableList, bool isGrid)
+        private void AddGroupedItems(IEnumerable<T> items, ObservableList<IComponent> target, bool isGrid)
         {
             _virtualItems.Clear();
-            observableList.Clear();
+            var observableList = new List<IComponent>();
 
             if (items is object)
             {
@@ -319,13 +323,15 @@ namespace Tesserae
 
                 if (items.Any())
                 {
-                    foreach (var groupedItems in items.GroupBy(item => item.Group).OrderBy(g => g.Key, _groupComparer))
+                    foreach (var groupedItems in items.GroupBy(item => item.Group).OrderBy(g => g.Key, _groupComparer.Peek()))
                     {
-                        var header = new GroupedItemsHeader(groupedItems.Key, _groupedItemHeaderGenerator);
-
-                        if (isGrid)
+                        // One header per group, kept across filter runs: the list is keyed by element, so a new
+                        // header would be a new row on every key press.
+                        if (!_headers.TryGetValue(groupedItems.Key ?? "", out var header))
                         {
-                            header.GridColumn(1, -1);
+                            header = new GroupedItemsHeader(groupedItems.Key, _groupedItemHeaderGenerator);
+                            if (isGrid) header.GridColumn(1, -1);
+                            _headers[groupedItems.Key ?? ""] = header;
                         }
 
                         observableList.Add(header);
@@ -346,6 +352,8 @@ namespace Tesserae
                     }
                 }
             }
+
+            target.ReplaceAll(observableList);
         }
 
         private class GroupedItemsHeader : IComponent

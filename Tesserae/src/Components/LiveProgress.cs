@@ -1,6 +1,8 @@
 using System;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using Tesserae.Signals;
+using Transpose.Signals;
 
 namespace Tesserae
 {
@@ -27,6 +29,7 @@ namespace Tesserae
         private          bool              _tooltipAttached;
         private          bool              _cleanupRegistered;
         private          IDisposable       _subscription;
+        private          int               _streamToken;
         private          MutationObserver  _textObserver;
 
         /// <summary>
@@ -88,8 +91,7 @@ namespace Tesserae
         /// </summary>
         public LiveProgress Stream(IObservable<string> source)
         {
-            _subscription?.Dispose();
-            _subscription = null;
+            StopStreaming();
 
             if (source is null) return this;
 
@@ -101,10 +103,30 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Stops following the observable passed to <see cref="Stream"/>, keeping the text it last wrote.
+        /// Streams the progress from the given reactive value (a <c>State</c>, a <c>Computed</c>): every change is
+        /// written into the line. The binding stops when the component leaves the page and starts again when it
+        /// comes back, and a second call replaces the source this component follows.
+        /// </summary>
+        public LiveProgress Stream(IReadable<string> source)
+        {
+            StopStreaming();
+
+            if (source is null) return this;
+
+            var token = _streamToken;
+            this.RestartOnMount().Bind(source, (lp, v) => { if (token == _streamToken) lp.SetText(v); });
+
+            RegisterCleanup();
+
+            return this;
+        }
+
+        /// <summary>
+        /// Stops following the source passed to <see cref="Stream"/>, keeping the text it last wrote.
         /// </summary>
         public LiveProgress StopStreaming()
         {
+            _streamToken++;
             _subscription?.Dispose();
             _subscription = null;
             return this;
@@ -182,7 +204,9 @@ namespace Tesserae
             this.WhenRemoved(() =>
             {
                 DestroyTooltip();
-                StopStreaming();
+                //An observable's subscription ends here, as it always did; a reactive value's binding pauses on its own.
+                _subscription?.Dispose();
+                _subscription = null;
             });
         }
 

@@ -7,8 +7,9 @@ description: Fine-grained reactive state for Tesserae from Transpose.Signals (St
 
 Reactive values from the **Transpose.Signals** package, bound to components. A binding writes
 into the element it was made for, so a change updates that element and nothing is rebuilt: focus,
-caret and scroll stay where they are. It sits beside `IObservable` / `SettableObservable` / `Defer`
-(see `observables.md`), which keep their behaviour; the two meet only through the adapters below.
+caret and scroll stay where they are. **Use it for all new code.** `IObservable` / `SettableObservable` /
+`Defer` (see `observables.md`) are legacy: they keep their behaviour, and the two meet through the
+adapters below. To move an existing screen, see `migrating-to-signals.md`.
 
 ```csharp
 using Tesserae;
@@ -29,6 +30,20 @@ namespace `Tesserae.Signals`: write `Transpose.Signals.Signals.Untrack(...)` the
 | `new LinkedState<T>(() => ...)` | A writable derived value: follows its source like a `Computed`, can be written like a `State`, and a write holds until a value the source reads changes. `.Reset()`, `.IsOverridden`. |
 | `new AsyncState<T>(async ct => ...)` | A loaded value. Reloads when what the loader read before its first `await` changes, keeps the last value while it reloads (`.IsLoading`), cancels stale loads, `.Refetch()`. |
 | `new StateList<T>(items)` | A list whose reads are tracked: `Add`, `Insert`, `Remove`, `Move`, `Sort`, `ReplaceAll`, `Clear`. |
+
+What is tracked, so you do not have to guess:
+
+- **`StateList<T>`**: every read tracks the whole list: `Count`, `list[i]`, `IndexOf`, `Contains`, `ToArray()`
+  and `foreach`. A `Computed` that counts the done items reruns on any change of the list.
+- **`AsyncState<T>`**: `.Value` and `.IsLoading` are both reactive. A spinner bound to `IsLoading` needs nothing else.
+- **Stale loads are dropped for you.** When a new load starts, the previous one's token is cancelled and its
+  result is ignored, even if it arrives later. A "newest wins" detail pane needs no request counter:
+
+```csharp
+var selectedId = new State<int>(0);
+var details = new AsyncState<Details>(async ct => await Api.LoadDetails(selectedId.Value, ct)); // read before the await: tracked
+TextBlock(() => details.IsLoading ? "Loading..." : details.Value?.Title)
+```
 | `IReadable<T>` | `State`, `Computed`, `LinkedState` or `AsyncState`, for a parameter that takes any of them. |
 
 Writes are batched: several writes in one event cause one update, in a microtask, before the
@@ -84,6 +99,13 @@ own scope: its bindings stop when its key leaves. Two items with one key are an 
 nearest `Errored`). Also takes `Func<IReadOnlyList<T>>` or `IReadable<IReadOnlyList<T>>` (for
 example an `AsyncState`). The stack holds only the list.
 
+A list that scrolls inside a fixed height is the stack with a size and `.ScrollY()`. The rows that stay keep
+their elements, so adding, removing or reordering does not move the scroll position:
+
+```csharp
+ForEach(tasks, t => t.Id, t => TaskRow(t)).H(400).ScrollY()
+```
+
 A row stays while its key stays **and its item is equal** to the one before. An item that is a new,
 unequal object under the same key gets a new row, so a list built from scratch on every run (a
 `Func` that creates its items) needs items with value equality: a `record`, or the same objects.
@@ -126,6 +148,16 @@ ForEach(rows, r => r.Id, r => TextBlock(r.Name)
   of them. `selector.IsSelected(r.Id)` depends on that row's key only, so a click reruns two rows.
 - The answer is always current. The two rows are notified in the next flush.
 - Create the selector where the list is built, so it stops with that owner.
+- Style the selected row with a class of your own and `UpdateClassIf` (it writes only on a change), and give
+  the class a theme token so it follows light, dark and custom themes:
+
+```csharp
+.Bind(() => selector.IsSelected(r.Id), (t, on) => t.Render().UpdateClassIf(on, "my-row-selected"))
+```
+
+```css
+.my-row-selected { background: color-mix(in srgb, var(--tss-highlight-color) 15%, transparent); }
+```
 
 ## Lists by position: `ForIndex`
 
@@ -227,7 +259,17 @@ Say what you want instead:
 - A component created inside a `ForEach` row, a boundary or a `Scope` also stops when that owner
   is disposed, `KeepAlive` or not.
 - `component.Scoped(c => { ... })` runs code as part of the component's lifetime: watches,
-  `AsyncState`s and `Transpose.Signals.Signals.OnCleanup(...)` created there stop with it.
+  `AsyncState`s and `Transpose.Signals.Signals.OnCleanup(...)` created there stop with it, which is when
+  the element leaves the page (or, with `.RestartOnMount()`, at each removal, and the code runs again on
+  the next mount). Use it for a timer that must stop when the user leaves the screen:
+
+```csharp
+panel.RestartOnMount().Scoped(_ =>
+{
+    var timer = window.setInterval(__ => tick.Value++, 1000);
+    Transpose.Signals.Signals.OnCleanup(() => window.clearInterval(timer));
+});
+```
 - `component.HasRunningBindings()` says whether its bindings run (for tests and diagnostics).
 
 A component that is bound and never mounted lives as long as the values it reads.
@@ -309,5 +351,5 @@ nothing for it: a value has no server copy to serialize or resume.
 
 ## Related
 
-`observables.md` (the observable model) · `text-block.md` · `defer.md` · `delta-component.md` ·
+`observables.md` (the legacy observable model) · `migrating-to-signals.md` · `text-block.md` · `defer.md` · `delta-component.md` ·
 `layout-stability.md` · `skeleton.md` · `pivot.md`

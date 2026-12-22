@@ -29,7 +29,7 @@ namespace Tesserae
             }
             set
             {
-                _debouncer = new DebouncerWithMaxDelay(() => ValueChanged?.Invoke(Value), delayInMs: value);
+                _debouncer = new DebouncerWithMaxDelay(Notify, delayInMs: value);
             }
         }
         /// <summary>Initializes a new instance of the ObservableList class.</summary>
@@ -49,7 +49,27 @@ namespace Tesserae
                     HookValue(i);
             }
 
-            _debouncer = new DebouncerWithMaxDelay(() => ValueChanged?.Invoke(_list), delayInMs: 1);
+            _debouncer = new DebouncerWithMaxDelay(Notify, delayInMs: 1);
+        }
+
+        // Made the first time a signal computation reads the list, so a list nobody tracks costs nothing more.
+        private Transpose.Signals.State<int> _version;
+
+        private void Notify()
+        {
+            if (_version is object) _version.Value = _version.Peek() + 1;
+            ValueChanged?.Invoke(_list);
+        }
+
+        /// <summary>
+        /// The items, read as a signal: a computation, watch or binding that calls this runs again when the list
+        /// reports a change (on its own debounced schedule, like <see cref="Observe"/>). Returns a copy.
+        /// </summary>
+        internal IReadOnlyList<T> Tracked()
+        {
+            if (_version is null) _version = new Transpose.Signals.State<int>(0, name: "ObservableList.Version");
+            var _ = _version.Value;
+            return _list.ToArray();
         }
 
         /// <summary>Registers a callback for changes, and executes it immediately with the current value.</summary>

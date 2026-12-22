@@ -183,17 +183,19 @@ references. Open the reference for whatever you are working with. The full set:
   packages via `ICustomTheme`, e.g. Tesserae.Themes.Curiosity), `references/iconography.md`,
   `references/accessibility.md`, `references/project-setup.md`,
   `references/routing.md`.
-- `references/observables.md` — the reactive state containers `Defer` and the
-  collection components read from.
+- `references/signals.md` — **the default for state that changes on screen**: fine-grained
+  reactive state (`Tesserae.Signals`, from the Transpose.Signals package): `State`, `Computed`,
+  `LinkedState`, `AsyncState`, `StateList`, `Selector`, `Projection` bound with `Bind`, `ForEach`,
+  `ForIndex`, `Loading`, `Errored` and `Lazy`, which update one element in place and stop with the
+  component. Write new code with it.
+- `references/migrating-to-signals.md` — move a screen from observables, `Defer` and
+  `DeltaComponent` to signals, one screen at a time, with a mapping table.
+- `references/observables.md` — **legacy, kept working**: the observable state containers
+  `Defer` and the collection components read from. Existing code keeps its behaviour; new code
+  uses signals. The two meet through `ToSignal()` / `ToObservable()`.
   Text that changes is bound, not deferred: `TextBlock(obs, v => $"…{v}")` updates
   the one element in place; `DeferSync(obs, v => TextBlock(...))` rebuilds it and
   flickers (`references/text-block.md`).
-- `references/signals.md` — fine-grained reactive state (`Tesserae.Signals`, from the
-  Transpose.Signals package): `State`, `Computed`, `LinkedState`, `AsyncState`, `StateList`,
-  `Selector`, `Projection` bound with `Bind`, `ForEach`, `ForIndex`, `Loading`, `Errored` and
-  `Lazy`, which update one element in place and stop
-  with the component. Lives beside the observables; the two meet only through
-  `ToSignal()` / `ToObservable()`.
 - `references/no-slop-ui.md` — design and review rules: reuse the component that
   exists, let the theme own the look, draw every state, avoid the generic AI look.
 - `references/layout-stability.md` — keep messages, loading states and refreshed
@@ -278,7 +280,7 @@ audio-player · avatar · carousel · image · pages-stack · pixel-avatar · sa
 color-palette · custom-themes · emoji · gradients · icon · theme-builder · uicons
 
 **Utilities & Behaviors** — helpers that render little or nothing on their own
-defer · defer-with-progress · delta-component · gestures · signals · visibility-sensor · yjs
+defer · defer-with-progress · delta-component · gestures · migrating-to-signals · signals · visibility-sensor · yjs
 
 To find the reference for a component, lowercase-kebab its name and open
 `references/<that>.md` (e.g. `DetailsList` → `references/details-list.md`). If you

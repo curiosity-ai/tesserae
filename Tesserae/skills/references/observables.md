@@ -5,6 +5,12 @@ description: Lightweight reactive state containers (single values, constants, li
 
 # Observables
 
+> **Legacy, kept working.** New code uses signals (`signals.md`): a binding updates one element in place
+> and stops with its component, where `Defer` rebuilds its region. Existing observable code keeps its
+> behaviour, and the list components that take an `ObservableList` (`ItemsList`, `SearchableList`,
+> `SearchableGroupedList`) already update only the rows that changed. To move a screen over, see
+> `migrating-to-signals.md`.
+
 Not a visual component — a family of state containers that raise change notifications.
 Components and `Defer`/`ObservableStack`/`ItemsList` subscribe to them and re-render when
 values change.

@@ -360,6 +360,15 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Streams the progress from the given reactive value (a <c>State</c>, a <c>Computed</c>).
+        /// </summary>
+        public ToolCall SetProgress(Transpose.Signals.IReadable<string> progress)
+        {
+            EnsureProgress().Stream(progress);
+            return this;
+        }
+
+        /// <summary>
         /// Clears the progress shown on the header, leaving the call as a plain chip again.
         /// </summary>
         public ToolCall ClearProgress()
@@ -864,6 +873,15 @@ namespace Tesserae
         /// Streams the progress shown on the summary from the given observable.
         /// </summary>
         public ToolsUsed SetProgress(IObservable<string> progress)
+        {
+            EnsureProgress().Stream(progress);
+            return this;
+        }
+
+        /// <summary>
+        /// Streams the progress from the given reactive value (a <c>State</c>, a <c>Computed</c>).
+        /// </summary>
+        public ToolsUsed SetProgress(Transpose.Signals.IReadable<string> progress)
         {
             EnsureProgress().Stream(progress);
             return this;
