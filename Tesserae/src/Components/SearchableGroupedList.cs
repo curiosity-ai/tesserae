@@ -51,6 +51,26 @@ namespace Tesserae
         /// </summary>
         public ObservableList<IComponent> Items                      { get; } = new ObservableList<IComponent>();
 
+        private readonly State<Func<IReadOnlyList<T>>> _signalItems = new State<Func<IReadOnlyList<T>>>(null, name: "SearchableGroupedList.SignalItems");
+        private IReadOnlyList<T> _signalSnapshot;
+
+        internal SearchableGroupedList<T> From(Func<IReadOnlyList<T>> items)
+        {
+            _signalItems.Value = items ?? throw new ArgumentNullException(nameof(items));
+            return this;
+        }
+
+        // Read by the filter's binding. A new array on every run, so any change of what it reads filters again.
+        private IReadOnlyList<T> TrackSignalItems()
+        {
+            var items = _signalItems.Value;
+            return _signalSnapshot = items is null ? null : (items() ?? new T[0]).ToArray();
+        }
+
+        // A row built while filtering must not belong to the filter's watch: the next key press would stop its bindings.
+        // A root scope has no owner, so the row's bindings end with the row's own element.
+        private static IComponent RenderRow(T item) => Scope.Root("SearchableGroupedList.Row").Run(() => item.Render());
+
         // The items being searched. Items above is kept for compatibility: a change to it filters again, as it always did.
         private readonly ObservableList<T> _source;
 
@@ -79,7 +99,7 @@ namespace Tesserae
             var body = Div(Att(), _list.S().Render());
             _body = Raw(body).WS().Grow();
             // _source.Tracked() reads the list as a signal and is a new array on every run, so any change of the list filters again.
-            _body.RestartOnMount().Bind(() => (_query.Value, _page.Value, _virtualHeight.Value, _source.Tracked(), Items.Tracked(), _groupComparer.Value), (_, __) => Filter(columns));
+            _body.RestartOnMount().Bind(() => (_query.Value, _page.Value, _virtualHeight.Value, TrackSignalItems() ?? _source.Tracked(), Items.Tracked(), _groupComparer.Value), (_, __) => Filter(columns));
 
 
             _searchBox.OnSearch((_, __) => _query.Value = _searchBox.Text ?? "");
@@ -107,7 +127,7 @@ namespace Tesserae
         private void Filter(UnitSize[] columns)
         {
             var searchTerms   = (_searchBox.Text ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-            var filteredItems = _source.OfType<T>().Where(i => searchTerms.Length == 0 || searchTerms.All(st => i.IsMatch(st))).ToArray();
+            var filteredItems = (_signalSnapshot ?? _source.Value).Where(i => searchTerms.Length == 0 || searchTerms.All(st => i.IsMatch(st))).ToArray();
 
             if (_searchBox.Text != _lastSearchTerm)
             {
@@ -347,7 +367,7 @@ namespace Tesserae
                         // header would be a new row on every key press.
                         if (!_headers.TryGetValue(groupedItems.Key ?? "", out var header))
                         {
-                            header = new GroupedItemsHeader(groupedItems.Key, _groupedItemHeaderGenerator);
+                            header = Scope.Root("SearchableGroupedList.Header").Run(() => new GroupedItemsHeader(groupedItems.Key, _groupedItemHeaderGenerator));
                             if (isGrid) header.GridColumn(1, -1);
                             _headers[groupedItems.Key ?? ""] = header;
                         }
@@ -358,14 +378,14 @@ namespace Tesserae
                         {
                             foreach (var groupedItem in groupedItems)
                             {
-                                var lazy = new LazyVirtualItem(groupedItem.Render(), _virtualizedItemHeight);
+                                var lazy = new LazyVirtualItem(RenderRow(groupedItem), _virtualizedItemHeight);
                                 _virtualItems.Add(lazy);
                                 observableList.Add(lazy);
                             }
                         }
                         else
                         {
-                            observableList.AddRange(groupedItems.Select(t => t.Render()));
+                            observableList.AddRange(groupedItems.Select(RenderRow));
                         }
                     }
                 }

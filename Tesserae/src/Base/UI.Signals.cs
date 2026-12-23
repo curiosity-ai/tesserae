@@ -134,6 +134,30 @@ namespace Tesserae
             => SignalBoundary.CreateErrored(content, error);
 
         /// <summary>
+        /// Shows the component <paramref name="build"/> makes for the current value of <paramref name="key"/>, and
+        /// builds it again only when the key changes. Only <paramref name="key"/> is tracked: a value read inside
+        /// <paramref name="build"/> does not build it again (bind that value inside the content instead). The previous
+        /// content's bindings stop when it is replaced. <paramref name="build"/> may return <c>null</c> for nothing.
+        /// </summary>
+        /// <example><code>Switch(() => mode.Value, m => m == ViewMode.Grid ? GridView() : TableView())</code></example>
+        public static Switch<TKey> Switch<TKey>(Func<TKey> key, Func<TKey, IComponent> build, IEqualityComparer<TKey> comparer = null,
+            [CallerArgumentExpression("key")] string expression = null)
+            => new Switch<TKey>(key, build, comparer, "Switch(" + expression + ")");
+
+        /// <summary>
+        /// Shows <paramref name="content"/> while <paramref name="when"/> is true and <paramref name="fallback"/>
+        /// (by default nothing) while it is false. Only the condition is tracked, so the content is built again only
+        /// when the condition flips.
+        /// </summary>
+        /// <example><code>Show(() => user.Value != null, () => Profile(user), () => Button("Sign in"))</code></example>
+        public static Switch<bool> Show(Func<bool> when, Func<IComponent> content, Func<IComponent> fallback = null,
+            [CallerArgumentExpression("when")] string expression = null)
+        {
+            if (content is null) throw new ArgumentNullException(nameof(content));
+            return new Switch<bool>(when, on => on ? content() : fallback?.Invoke(), null, "Show(" + expression + ")");
+        }
+
+        /// <summary>
         /// Creates a <see cref="Tesserae.TextBlock"/> whose text follows <paramref name="text"/>: the text is
         /// written into the same element every time a reactive value it reads changes.
         /// </summary>

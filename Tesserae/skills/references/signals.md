@@ -1,6 +1,6 @@
 ---
 name: signals
-description: Fine-grained reactive state for Tesserae from Transpose.Signals (State, Computed, LinkedState, AsyncState, StateList, Selector, Projection) bound to components with Bind, ForEach, ForIndex, Loading, Errored and Lazy, so a change updates one element in place. Use for state that changes on screen in a Tesserae (C#/Transpose) app.
+description: Fine-grained reactive state for Tesserae from Transpose.Signals (State, Computed, LinkedState, AsyncState, StateList, Selector, Projection) bound to components with Bind, ForEach, ForIndex, Show, Switch, Loading, Errored and Lazy, so a change updates one element in place. Use for state that changes on screen in a Tesserae (C#/Transpose) app.
 ---
 
 # Signals (`Tesserae.Signals`)
@@ -159,6 +159,13 @@ ForEach(rows, r => r.Id, r => TextBlock(r.Name)
 .my-row-selected { background: color-mix(in srgb, var(--tss-highlight-color) 15%, transparent); }
 ```
 
+## Searchable lists: `SearchableList(stateList)`
+
+`SearchableList` and `SearchableGroupedList` take a `StateList<T>` or an `IReadable<IReadOnlyList<T>>` (an `AsyncState`, a
+`Computed`, the result of `Signals.MapKeyed`) beside an `ObservableList<T>`. The item's `Render()` is
+called again on every filter. A row that keeps its component and has bindings leaves the page when it is filtered out, so
+call `.RestartOnMount()` on the component that is bound; without it the row comes back with a warning and stale values.
+
 ## Lists by position: `ForIndex`
 
 ```csharp
@@ -202,6 +209,33 @@ again when what it read changes, and starts from the values of its previous run 
 `draft.Remove(key)`, `draft.Keys`). `status[id]` depends on that key only, so a row reruns only when
 its own value changes. A `Selector` is the one-key-true case of a projection; use `Selector` for a
 single selection and `Projection` for any other per-key value.
+
+## Structure changes: `Show` and `Switch`
+
+`Bind` updates an element in place. When a value decides **which** components are on screen, use
+`Switch` or `Show`. Only the key (or condition) is tracked. The content is built without tracking,
+so it is built again only when the key changes, and the previous content's bindings stop with it.
+
+```csharp
+var mode = new State<ViewMode>(ViewMode.Grid);
+
+Switch(() => mode.Value, m => m == ViewMode.Grid ? GridView() : ListView())
+
+Show(() => user.Value != null, () => Profile(user), () => Button("Sign in"))
+```
+
+- `Switch(key, build, comparer)` compares keys with `comparer` (default: `Equals`). `build` may
+  return `null` for nothing.
+- `Show(when, content, fallback)` is a `Switch` over a `bool`. With no fallback it shows nothing
+  while the condition is false.
+- A value read inside `build` does not build it again. Bind that value inside the content.
+- A switch that leaves the page and comes back as the same object (a dropdown item drawn in the
+  list and in the closed box) builds its content again on the next mount.
+- To start over on purpose (a Reload button), make the round a key:
+  `Switch(() => round.Value, _ => Content())` and `round.Value++`.
+- A text, a colour or a count is a `Bind` or `TextBlock(() => ...)`, not a `Switch`: a rebuild loses
+  focus, caret and scroll inside the region.
+
 
 ## Async: `Loading` and `Errored`
 

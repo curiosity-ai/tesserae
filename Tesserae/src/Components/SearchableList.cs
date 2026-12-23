@@ -52,6 +52,26 @@ namespace Tesserae
         /// </summary>
         public  ObservableList<T>      Items                      { get; }
 
+        private readonly State<Func<IReadOnlyList<T>>> _signalItems = new State<Func<IReadOnlyList<T>>>(null, name: "SearchableList.SignalItems");
+        private IReadOnlyList<T> _signalSnapshot;
+
+        internal SearchableList<T> From(Func<IReadOnlyList<T>> items)
+        {
+            _signalItems.Value = items ?? throw new ArgumentNullException(nameof(items));
+            return this;
+        }
+
+        // Read by the filter's binding. A new array on every run, so any change of what it reads filters again.
+        private IReadOnlyList<T> TrackSignalItems()
+        {
+            var items = _signalItems.Value;
+            return _signalSnapshot = items is null ? null : (items() ?? new T[0]).ToArray();
+        }
+
+        // A row built while filtering must not belong to the filter's watch: the next key press would stop its bindings.
+        // A root scope has no owner, so the row's bindings end with the row's own element.
+        private static IComponent RenderRow(T item) => Scope.Root("SearchableList.Row").Run(() => item.Render());
+
         /// <summary>
         /// Shows the not matching items.
         /// </summary>
@@ -77,7 +97,7 @@ namespace Tesserae
             var body = Div(Att(), _list.S().Render());
             _body = Raw(body).WS().Grow();
             // Items.Tracked() reads the list as a signal and is a new array on every run, so any change of the list filters again.
-            _body.RestartOnMount().Bind(() => (_query.Value, _page.Value, _virtualHeight.Value, Items.Tracked()), (_, __) => Filter(columns));
+            _body.RestartOnMount().Bind(() => (_query.Value, _page.Value, _virtualHeight.Value, TrackSignalItems() ?? Items.Tracked()), (_, __) => Filter(columns));
 
 
             _searchBox.OnSearch((_, __) => _query.Value = _searchBox.Text ?? "");
@@ -121,32 +141,32 @@ namespace Tesserae
 
             _virtualItems.Clear();
 
-            foreach (var i in Items)
+            foreach (var i in _signalSnapshot ?? Items.Value)
             {
                 if (searchTerms.Length == 0 || searchTerms.All(st => i.IsMatch(st)))
                 {
                     if (_virtualizedItemHeight is object)
                     {
-                        var lazy = new LazyVirtualItem(i.Render().MarkNoMatch(false), _virtualizedItemHeight);
+                        var lazy = new LazyVirtualItem(RenderRow(i).MarkNoMatch(false), _virtualizedItemHeight);
                         _virtualItems.Add(lazy);
                         includeItems.Add(lazy);
                     }
                     else
                     {
-                        includeItems.Add(i.Render().MarkNoMatch(false));
+                        includeItems.Add(RenderRow(i).MarkNoMatch(false));
                     }
                 }
                 else if (ShowNotMatchingItems)
                 {
                     if (_virtualizedItemHeight is object)
                     {
-                        var lazy = new LazyVirtualItem(i.Render().MarkNoMatch(true), _virtualizedItemHeight);
+                        var lazy = new LazyVirtualItem(RenderRow(i).MarkNoMatch(true), _virtualizedItemHeight);
                         _virtualItems.Add(lazy);
                         excludeItems.Add(lazy);
                     }
                     else
                     {
-                        excludeItems.Add(i.Render().MarkNoMatch(true));
+                        excludeItems.Add(RenderRow(i).MarkNoMatch(true));
                     }
                 }
             }
@@ -176,7 +196,7 @@ namespace Tesserae
                     {
                         foreach(var bi in t.Result)
                         {
-                            includeItemsBackground.Add(bi.Render().MarkNoMatch(false));
+                            includeItemsBackground.Add(RenderRow(bi).MarkNoMatch(false));
                         }
 
                         var filteredItemsWithBackground = includeItems.Concat(includeItemsBackground)
@@ -327,7 +347,7 @@ namespace Tesserae
 
         private void UpdateSearchBoxVisibility()
         {
-            if (Items.Count >= _minimumItemsToShowBox || _backgroundSearcher is object || !string.IsNullOrEmpty(_searchBox.Text) || _searchBox.IsShowingProgress)
+            if ((_signalSnapshot?.Count ?? Items.Count) >= _minimumItemsToShowBox || _backgroundSearcher is object || !string.IsNullOrEmpty(_searchBox.Text) || _searchBox.IsShowingProgress)
             {
                 _searchBox.Show();
             }
