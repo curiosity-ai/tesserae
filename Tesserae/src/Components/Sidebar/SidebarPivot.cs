@@ -140,12 +140,11 @@ namespace Tesserae
 
         private void AttachEvents(HTMLElement el, string id)
         {
-            // Delegated: the title holds the caller's component, whose handlers must run first.
-            DelegatedEvents.On(el, "keydown", e =>
+            ElementEvents.On(el, "keydown", e =>
             {
                 if (e.As<KeyboardEvent>().key == " ") StopEvent(e);
             });
-            DelegatedEvents.On(el, "keyup", e =>
+            ElementEvents.On(el, "keyup", e =>
             {
                 var key = e.As<KeyboardEvent>().key;
                 if (key == "Enter" || key == " ")
@@ -154,7 +153,7 @@ namespace Tesserae
                     Select(id);
                 }
             });
-            DelegatedEvents.On(el, "click", e =>
+            ElementEvents.On(el, "click", e =>
             {
                 StopEvent(e);
                 Select(id);

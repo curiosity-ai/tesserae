@@ -364,7 +364,7 @@ namespace Tesserae
             if (_hasClickListener || !_wantsClick || _clicked is null) return;
             _hasClickListener = true;
 
-            DelegatedEvents.On(InnerElement, "click", e =>
+            ElementEvents.On(InnerElement, "click", e =>
             {
                 var mouseEvent = e.As<MouseEvent>();
 
@@ -383,78 +383,77 @@ namespace Tesserae
         {
             if (_hasMouseOverListener || !_wantsClick || _mouseOver is null) return;
             _hasMouseOverListener = true;
-            DelegatedEvents.On(InnerElement, "mouseover", e => RaiseOnMouseOver(e.As<MouseEvent>()));
+            ElementEvents.On(InnerElement, "mouseover", e => RaiseOnMouseOver(e.As<MouseEvent>()));
         }
 
         private void EnsureMouseOutListener()
         {
             if (_hasMouseOutListener || !_wantsClick || _mouseOut is null) return;
             _hasMouseOutListener = true;
-            DelegatedEvents.On(InnerElement, "mouseout", e => RaiseOnMouseOut(e.As<MouseEvent>()));
+            ElementEvents.On(InnerElement, "mouseout", e => RaiseOnMouseOut(e.As<MouseEvent>()));
         }
 
         private void EnsureContextMenuListener()
         {
             if (_hasContextMenuListener || !_wantsContextMenu || _contextMenu is null) return;
             _hasContextMenuListener = true;
-            DelegatedEvents.On(InnerElement, "contextmenu", e => RaiseOnContextMenu(e.As<MouseEvent>()));
+            ElementEvents.On(InnerElement, "contextmenu", e => RaiseOnContextMenu(e.As<MouseEvent>()));
         }
 
         private void EnsureChangeListener()
         {
             if (_hasChangeListener || !_wantsChange || _changed is null) return;
             _hasChangeListener = true;
-            DelegatedEvents.On(InnerElement, "change", s => RaiseOnChange(s));
+            ElementEvents.On(InnerElement, "change", s => RaiseOnChange(s));
         }
 
         private void EnsureInputListener()
         {
             if (_hasInputListener || !_wantsInput || _inputUpdated is null) return;
             _hasInputListener = true;
-            DelegatedEvents.On(InnerElement, "input", ev => RaiseOnInput(ev));
+            ElementEvents.On(InnerElement, "input", ev => RaiseOnInput(ev));
         }
 
         private void EnsureFocusListener()
         {
             if (_hasFocusListener || !_wantsFocus || _receivedFocus is null) return;
             _hasFocusListener = true;
-            // focus does not bubble: the delegated focusin that started on the element is its focus.
-            DelegatedEvents.On(InnerElement, "focusin", e => { if (DelegatedEvents.StartedOn(e, InnerElement)) RaiseOnFocus(e); });
+            ElementEvents.On(InnerElement, "focus", e => RaiseOnFocus(e));
         }
 
         private void EnsureBlurListener()
         {
             if (_hasBlurListener || !_wantsBlur || _lostFocus is null) return;
             _hasBlurListener = true;
-            DelegatedEvents.On(InnerElement, "focusout", e => { if (DelegatedEvents.StartedOn(e, InnerElement)) RaiseOnBlur(e); });
+            ElementEvents.On(InnerElement, "blur", e => RaiseOnBlur(e));
         }
 
         private void EnsureKeyDownListener()
         {
             if (_hasKeyDownListener || !_wantsKeys || _keyDown is null) return;
             _hasKeyDownListener = true;
-            DelegatedEvents.On(InnerElement, "keydown", ev => RaiseOnKeyDown(ev.As<KeyboardEvent>()));
+            ElementEvents.On(InnerElement, "keydown", ev => RaiseOnKeyDown(ev.As<KeyboardEvent>()));
         }
 
         private void EnsureKeyUpListener()
         {
             if (_hasKeyUpListener || !_wantsKeys || _keyUp is null) return;
             _hasKeyUpListener = true;
-            DelegatedEvents.On(InnerElement, "keyup", ev => RaiseOnKeyUp(ev.As<KeyboardEvent>()));
+            ElementEvents.On(InnerElement, "keyup", ev => RaiseOnKeyUp(ev.As<KeyboardEvent>()));
         }
 
         private void EnsureKeyPressListener()
         {
             if (_hasKeyPressListener || !_wantsKeys || _keyPress is null) return;
             _hasKeyPressListener = true;
-            DelegatedEvents.On(InnerElement, "keypress", ev => RaiseOnKeyPress(ev.As<KeyboardEvent>()));
+            ElementEvents.On(InnerElement, "keypress", ev => RaiseOnKeyPress(ev.As<KeyboardEvent>()));
         }
 
         private void EnsurePasteListener()
         {
             if (_hasPasteListener || !_wantsKeys || _pasted is null) return;
             _hasPasteListener = true;
-            DelegatedEvents.On(InnerElement, "paste", ev => RaiseOnPaste(ev.As<ClipboardEvent>()));
+            ElementEvents.On(InnerElement, "paste", ev => RaiseOnPaste(ev.As<ClipboardEvent>()));
         }
 
         /// <summary>

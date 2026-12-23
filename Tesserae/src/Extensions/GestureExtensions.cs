@@ -118,9 +118,9 @@ namespace Tesserae
             _element         = component.Render();
             _state.Component = component;
 
-            DelegatedEvents.On(_element, "pointerdown", e => OnPointerDown(e));
+            ElementEvents.On(_element, "pointerdown", e => OnPointerDown(e));
             _element.addEventListener("pointermove",   e => OnPointerMove(e));
-            DelegatedEvents.On(_element, "pointerup", e => OnPointerUp(e));
+            ElementEvents.On(_element, "pointerup", e => OnPointerUp(e));
             _element.addEventListener("pointercancel", e => OnPointerUp(e));
         }
 

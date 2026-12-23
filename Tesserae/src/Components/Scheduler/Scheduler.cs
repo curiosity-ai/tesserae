@@ -202,15 +202,14 @@ namespace Tesserae
 
             _title.setAttribute("aria-live", "polite");
 
-            DelegatedEvents.On(_body, "pointerdown", e => OnPointerDown(e));
-            // Delegated: appointments are drawn by the caller's template, whose handlers must run first.
-            DelegatedEvents.On(_body, "click", e => OnClick(e));
-            DelegatedEvents.On(_body, "dblclick", e => OnDoubleClick(e));
-            DelegatedEvents.On(_body, "contextmenu", e => OnContextMenuEvent(e));
+            ElementEvents.On(_body, "pointerdown", e => OnPointerDown(e));
+            ElementEvents.On(_body, "click", e => OnClick(e));
+            ElementEvents.On(_body, "dblclick", e => OnDoubleClick(e));
+            ElementEvents.On(_body, "contextmenu", e => OnContextMenuEvent(e));
             _body.addEventListener("dragover",    e => OnExternalDragOver(e));
             _body.addEventListener("dragleave",   e => OnExternalDragLeave(e));
             _body.addEventListener("drop",        e => OnExternalDrop(e));
-            DelegatedEvents.On(InnerElement, "keydown", e => OnKeyDown(e.As<KeyboardEvent>()));
+            ElementEvents.On(InnerElement, "keydown", e => OnKeyDown(e.As<KeyboardEvent>()));
 
             BuildViewButtons();
             ApplyCssVariables();

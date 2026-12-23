@@ -212,8 +212,8 @@ namespace Tesserae
             _listContainer.appendChild(_listItemsContainer);
 
             // One listener for every row, present and future: rows come and go with sorting and paging.
-            DelegatedEvents.On(_listItemsContainer, "keydown", e => OnRowKeyDown(e.As<KeyboardEvent>()));
-            DelegatedEvents.On(_listItemsContainer, "focusin", e => OnRowFocusIn(e));
+            ElementEvents.On(_listItemsContainer, "keydown", e => OnRowKeyDown(e.As<KeyboardEvent>()));
+            ElementEvents.On(_listItemsContainer, "focusin", e => OnRowFocusIn(e));
 
             if (_columns.All(detailsListColumn => detailsListColumn.Width.Unit == Unit.Pixels))
             {
@@ -395,8 +395,7 @@ namespace Tesserae
             {
                 var detailsListItemNumberCopy = detailsListItemNumber;
 
-                // Delegated like the cells' components, so a button in a cell that stops its click does not select the row.
-                DelegatedEvents.On(detailsListItemContainer, "click", _ => detailsListItem.OnListItemClick(detailsListItemNumberCopy));
+                ElementEvents.On(detailsListItemContainer, "click", _ => detailsListItem.OnListItemClick(detailsListItemNumberCopy));
 
                 detailsListItemContainer.classList.add("tss-cursor-pointer");
             }

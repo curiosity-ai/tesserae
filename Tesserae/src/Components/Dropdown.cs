@@ -106,9 +106,7 @@ namespace Tesserae
                 }
             });
 
-            // Delegated, like the components the box can show (a live selected item), so one that stops its click
-            // does not open the popup.
-            DelegatedEvents.On(InnerElement, "click", e =>
+            ElementEvents.On(InnerElement, "click", e =>
             {
                 StopEvent(e);
 
@@ -116,7 +114,7 @@ namespace Tesserae
                     Show();
             });
 
-            DelegatedEvents.On(_container, "click", e =>
+            ElementEvents.On(_container, "click", e =>
             {
                 StopEvent(e);
 
@@ -374,9 +372,9 @@ namespace Tesserae
                 }
                 _contentHtml = Div(Att("tss-dropdown-layer"), _popupDiv);
 
-                DelegatedEvents.On(_contentHtml, "click", _onWindowClickAction);
-                DelegatedEvents.On(_contentHtml, "dblclick", _onWindowClickAction);
-                DelegatedEvents.On(_contentHtml, "contextmenu", _onWindowClickAction);
+                ElementEvents.On(_contentHtml, "click", _onWindowClickAction);
+                ElementEvents.On(_contentHtml, "dblclick", _onWindowClickAction);
+                ElementEvents.On(_contentHtml, "contextmenu", _onWindowClickAction);
                 // OnWindowClick doesn't preventDefault, so mark the wheel listener
                 // passive to avoid blocking scroll and silence the browser warning.
                 _contentHtml.addEventListener("wheel",       _onWindowClickAction, new AddEventListenerOptions { passive = true });
@@ -1666,7 +1664,7 @@ namespace Tesserae
                     _selectedContentFactory = () => selectedContent;
                 }
 
-                DelegatedEvents.On(InnerElement, "click", OnItemClick); // delegated like the item's own content
+                ElementEvents.On(InnerElement, "click", OnItemClick);
             }
 
             // The pre-factory behaviour, kept so code written against it keeps working: the box shows a copy
@@ -1735,7 +1733,7 @@ namespace Tesserae
                     _selectedContentFactory = selectedContent;
                 }
 
-                DelegatedEvents.On(InnerElement, "click", OnItemClick); // delegated like the item's own content
+                ElementEvents.On(InnerElement, "click", OnItemClick);
             }
 
             // What a null content falls back to, so a broken option renders empty instead of taking the page

@@ -492,42 +492,15 @@ already carries is waited on rather than fetched twice — forgets a failed load
 remembering it as done, and falls back between the `.js` and `.min.js` spellings of the same file,
 which is what lets a library published once work in a site built either way.
 
-### Component events are delegated
+### Component events are listeners on the element
 
-`ComponentBase`'s `OnClick`, `OnInput`, `OnChange`, `OnKeyDown`/`Up`/`Press`, `OnContextMenu`,
-`OnMouseOver`/`Out`, `OnPaste`, `OnFocus` and `OnBlur` go through `DelegatedEvents.On`
-([DelegatedEvents.cs](Tesserae/src/Helpers/DelegatedEvents.cs)), as SolidJS does it: one bubble listener
-per type on the document (all registered at the first call, so they come before the document keydown
-listeners popups add while open), the handlers in a non-enumerable `$$tss<type>` array on the element, and
-a walk along `composedPath()` (the path fixed at dispatch, so a handler that removes an element does not cut it short) that honours `stopPropagation`,
-`stopImmediatePropagation` and `disabled`, with `currentTarget` set to the node whose handler runs.
-`focus`/`blur` do not bubble, so `OnFocus`/`OnBlur` are a delegated `focusin`/`focusout` that
-`DelegatedEvents.StartedOn` limits to the element itself. A Button page went from 620 element listeners
-to 14, a Tree from 660 to 75.
-
-The delegated types are click, dblclick, mousedown, mouseup, pointerdown, pointerup, mouseover, mouseout,
-contextmenu, focusin, focusout, change, input, keydown, keyup, keypress and paste. **Not delegated, on
-purpose:** `mousemove`/`pointermove` (a walk on every move of the pointer), touch events (Chrome makes a
-document touch listener passive, so `preventDefault` stops working), `pointercancel`/`pointerleave`, and
-every listener on `window`/`document` (drag code that follows the pointer outside the element).
-
-The rule this brings: **a delegated handler runs after every direct listener on the way, a parent's
-included.** So a direct listener on an element that holds components (a header holding a caller's
-`IComponent`, a tab title, a scheduler body drawing a template) must go through `DelegatedEvents.On`
-too, or it runs first: if it calls `StopEvent` the child's handler never runs (Tree's commands did not),
-and if the child stops the event the parent acts anyway (Card's header). Tree, Nav, Pivot, SidebarPivot,
-Card, Dropdown, Toast, DetailsList, CronEditor, OmniBox, Scheduler and SidebarStatusCard were converted
-for that reason. A direct listener on a leaf (a plain `<button>` with text) or a capture listener is
-fine. An event dispatched without `bubbles: true`, or on a detached element, runs no delegated handler.
-
-The other direction matters as much: **a listener that stops an event to keep it from a parent stays
-direct.** A direct child that stops the event keeps it from the document, so it still blocks a delegated
-parent; a delegated child that stops it runs after a direct parent, too late. So `ToolCall`'s and the chat
-remove button's `pointerdown`, the DockPanel drag handles and the TimeHistogramPicker thumbs stay direct.
-So do capture listeners (NodeView's, which must run before Baklava's own). A listener that is added
-and removed again uses `DelegatedEvents.Off` with the same delegate (Modal's overlay and draggable
-header, the Dropdown layer). Unlike `addEventListener`, `On` does not ignore a handler that is already
-there, so a setter that adds one checks its current state first (`Modal.CanLightDismiss`).
+`ComponentBase`'s events (`OnClick`, `OnInput`, `OnKeyDown`, ...) and the components' own ones go through `ElementEvents.On`
+([ElementEvents.cs](Tesserae/src/Helpers/ElementEvents.cs)), which is `addEventListener` on the element. **Do not turn it into
+delegation** (one listener on the document, as SolidJS does it). It was tried: a delegated handler runs after every direct
+listener on the way up, so an application that stops a click on a container (a row its buttons must not select, a cell with a
+menu) silenced every Tesserae component inside it, with no error. In the Curiosity front-end that killed the share dialog's
+role menu, the remove button of a picker's chips and the arrow of a table row, and applications have hundreds of such
+containers this repo never sees. `ComponentBase` attaches a listener only once a handler is set, which keeps the count low.
 
 ### Blocking the page behind an overlay
 
@@ -602,7 +575,7 @@ mutation and recalculate style. In code that runs per pointer move or per item i
 - **State that drives many elements**: keep it in signals and render the difference in one `Watch`
   (TimeHistogramPicker), or touch only the old and the new element (ColorPalette's selection), not a loop
   over every element.
-- **Listeners**: one delegated handler on the container instead of one per item; add an optional listener
+- **Listeners**: one handler on the container instead of one per item of the component's own markup; add an optional listener
   only when its feature is used (InlineLabel's click); read the layout once at the start of a drag.
 - **Build once, then keep**: an element that is shown again (a sidebar row in the open and the closed rail)
   is built the first time and kept, with its state applied by one subscription made once, not per render.

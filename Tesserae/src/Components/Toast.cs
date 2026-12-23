@@ -22,7 +22,7 @@ namespace Tesserae
         private Position _pos { get; set; } = DefaultPosition;
         private bool     _banner = false;
         private bool     _showHideButton;
-        private bool     _dismissClickDelegated;
+        private bool     _dismissClickAttached;
 
         private bool _dismissOnClick = true;
         private bool _overwrite      = false;
@@ -475,7 +475,7 @@ namespace Tesserae
                 ResetTimeout();
             };
 
-            DelegateDismissClick();
+            AttachDismissClick();
 
             foreach (var kv in OpenToasts)
             {
@@ -497,13 +497,11 @@ namespace Tesserae
             ResetTimeout();
         }
 
-        // Delegated, so a button inside the toast that stops its click still keeps the toast open: a direct
-        // listener here would run before the button's delegated handler.
-        private void DelegateDismissClick()
+        private void AttachDismissClick()
         {
-            if (_dismissClickDelegated) return;
-            _dismissClickDelegated = true;
-            DelegatedEvents.On(_toastContainer, "click", _ =>
+            if (_dismissClickAttached) return;
+            _dismissClickAttached = true;
+            ElementEvents.On(_toastContainer, "click", _ =>
             {
                 if (!_dismissOnClick) return;
                 ClearTimeout();
@@ -528,7 +526,7 @@ namespace Tesserae
                     ClearTimeout();
                 };
 
-                DelegateDismissClick();
+                AttachDismissClick();
 
                 _toastContainer.onmouseleave = (e) =>
                 {
