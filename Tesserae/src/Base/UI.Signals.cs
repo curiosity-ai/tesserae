@@ -138,6 +138,8 @@ namespace Tesserae
         /// written into the same element every time a reactive value it reads changes.
         /// </summary>
         /// <example><code>TextBlock(() => $"{count.Value} items")</code></example>
+        // Named, so the overloads that existed before keep their numbered JS names: packages compiled against an older Tesserae call those.
+        [Transpose.Name("TextBlock$signal")]
         public static TextBlock TextBlock(Func<string> text, bool selectable = false, TextSize textSize = TextSize.Small, TextWeight textWeight = TextWeight.Regular,
             [CallerArgumentExpression("text")] string expression = null)
             => new TextBlock(string.Empty, false, selectable, textSize, textWeight).Bind(text, (tb, v) => tb.Text = v ?? string.Empty, expression);
@@ -147,6 +149,7 @@ namespace Tesserae
         /// <see cref="State{T}"/>, <see cref="Computed{T}"/> or <see cref="AsyncState{T}"/>), formatted by
         /// <paramref name="format"/> or by <c>ToString()</c>.
         /// </summary>
+        [Transpose.Name("TextBlock$readable")]
         public static TextBlock TextBlock<T>(IReadable<T> source, Func<T, string> format = null, bool selectable = false, TextSize textSize = TextSize.Small, TextWeight textWeight = TextWeight.Regular,
             [CallerArgumentExpression("source")] string expression = null)
         {
