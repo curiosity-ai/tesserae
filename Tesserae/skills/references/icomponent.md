@@ -126,7 +126,10 @@ displayed, not interpreted. For bold text, a link or several styled lines, build
 to `Tooltip(IComponent)`.
 
 A `Tooltip(string)` on an element with no text and no `aria-label` also becomes its `aria-label`,
-so an icon-only button is named after what its tooltip says (see `accessibility.md`).
+so an icon-only button is named after what its tooltip says; an element without a role becomes an image with
+that name while it is empty (see `accessibility.md`).
+
+On a touch screen only an `interactive: true` tooltip opens (on tap); a plain one is for a pointer that can hover.
 
 Calling `Tooltip(string)` again with the same options changes the text of the tooltip already in place
 (and the `aria-label` it gave), so a toggle can call it on every change:
@@ -190,6 +193,7 @@ On validatable inputs: `.Validation(c => error-or-null)`, `.Error("msg")`,
   `wrap-a-javascript-library` for the teardown-and-re-arm recipe a component that
   owns a live instance needs.
 - `.ScrollIntoView()`.
+- `.DrawAttention()` — brings the component into view and draws a line around it that fades. For what a link or a search pointed at, not for decoration; nothing moves and the focus stays.
 - `.Do(Action<T>)` — run an arbitrary action on the component inside a chain.
 - `.Var(out T var)` — capture the component into a variable mid-chain.
 - `.ToToggle()` — wrap a `Button` as a `ToggleButton`.

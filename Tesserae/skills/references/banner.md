@@ -24,7 +24,7 @@ Also `new Banner(...)`. Bring factories into scope with `using static Tesserae.U
 ## Tones
 
 `.Secondary()` (default), `.Primary()`, `.Success()`, `.Warning()`, `.Danger()` —
-or `.Style(BannerStyle)`. Every colour the strip draws is derived from that one
+or `.Style(BannerStyle)` / `.Tone(ComponentTone)`. Every colour the strip draws is derived from that one
 accent: the wash behind it, its border, the tile, the badge and the text. Each
 tone also brings a default icon (`Info`, `CheckCircle`, `TriangleWarning`,
 `CircleXmark`), which any `SetIcon` call replaces.

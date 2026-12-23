@@ -39,9 +39,9 @@ namespace Tesserae
             _subtitleContainer = Div(Att("tss-default-component-no-margin tss-resourcecard-subtitle"));
             _tagsContainer = Div(Att("tss-default-component-no-margin tss-resourcecard-tags"));
 
-            var subtitleRow = HStack().Class("tss-resourcecard-subtitle-row").AlignItems(ItemAlign.Center).NoWrap().PT(8).W(10).Grow().Children(
+            var subtitleRow = HStack().Class("tss-resourcecard-subtitle-row").AlignItems(ItemAlign.Center).NoWrap().PT(8).WS().Children(
                 Raw(_subtitleContainer),
-                Raw(_tagsContainer).WS().PL(8)
+                Raw(_tagsContainer).Grow().MinWidth(0.px()).PL(8)
             );
 
             var headerContainer = VStack().Class("tss-resourcecard-header").WS().Children(titleRow, subtitleRow);
@@ -49,7 +49,8 @@ namespace Tesserae
             _descriptionContainer = Div(Att("tss-default-component-no-margin tss-resourcecard-description"));
             _dateContainer = Div(Att("tss-default-component-no-margin tss-resourcecard-date"));
 
-            var bodyContainer = VStack().Class("tss-resourcecard-body").PT(16).PB(16).WS().Children(
+            // Takes the leftover height, so the footers of cards in one row of a grid sit on one line
+            var bodyContainer = VStack().Class("tss-resourcecard-body").PT(16).PB(16).WS().Grow().Children(
                 Raw(_descriptionContainer),
                 Raw(_dateContainer).WS().PT(16)
             );
@@ -84,7 +85,25 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the icon of the component.
+        /// Registers a callback invoked when the card is clicked, or pressed with Enter or Space: a clickable card is a Tab
+        /// stop named by its title. The buttons in its footer keep their own keys.
+        /// </summary>
+        public override ResourceCard OnClick(ComponentEventHandler<ResourceCard, MouseEvent> onClick, bool clearPrevious = true)
+        {
+            InnerElement.classList.add("tss-resourcecard-clickable");
+            _card.EnsureAction();
+            NameAction();
+
+            return base.OnClick(onClick, clearPrevious);
+        }
+
+        private void NameAction()
+        {
+            if (!string.IsNullOrWhiteSpace(_titleContainer.textContent)) _card.NameActionAfter(_titleContainer);
+        }
+
+        /// <summary>
+        /// Shows an icon at the start of the card. Null hides its place.
         /// </summary>
         public ResourceCard SetIcon(IComponent icon)
         {
@@ -116,6 +135,7 @@ namespace Tesserae
             {
                 _titleContainer.style.display = "none";
             }
+            NameAction();
             return this;
         }
 
@@ -148,14 +168,14 @@ namespace Tesserae
         public ResourceCard SetSubtitle(string subtitle) => SetSubtitle(TextBlock(subtitle).SemiBold().Small());
 
         /// <summary>
-        /// Sets the tags of the component.
+        /// Replaces the tags, shown in a row that wraps. Without any their place is hidden.
         /// </summary>
         public ResourceCard SetTags(params IComponent[] tags)
         {
             ClearChildren(_tagsContainer);
             if (tags != null && tags.Length > 0)
             {
-                var hstack = HStack().AlignItems(ItemAlign.Center).Gap(4.px());
+                var hstack = HStack().AlignItems(ItemAlign.Center).Gap(4.px()).Wrap();
                 foreach (var tag in tags)
                 {
                     hstack.Add(tag);
@@ -217,7 +237,7 @@ namespace Tesserae
         public ResourceCard SetDate(string date) => SetDate(TextBlock(date).Small().Foreground(Theme.Secondary.Foreground));
 
         /// <summary>
-        /// Sets the footer of the component.
+        /// Shows a component at the left of the footer. Null removes it, and hides the footer if it holds no commands either.
         /// </summary>
         public ResourceCard SetFooter(IComponent footer)
         {
@@ -276,7 +296,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to border.
+        /// Draws a border in any CSS colour, 1px wide unless <paramref name="size"/> says otherwise.
         /// </summary>
         public ResourceCard Border(string color, UnitSize size = null)
         {

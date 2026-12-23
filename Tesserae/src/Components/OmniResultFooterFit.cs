@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -105,6 +106,7 @@ namespace Tesserae
 
             _more = Span(Att("tss-omniresult-footer-more", role: "button"), I(UIcons.MenuDots, UIconsWeight.Regular, "tss-omniresult-footer-more-glyph"));
             _more.setAttribute("tabindex", "0");
+            _more.setAttribute("aria-label", "More".t());
 
             _popup = Div(Att("tss-omniresult-footer tss-omniresult-footer-popup"));
 
@@ -373,7 +375,7 @@ namespace Tesserae
             var hasMore = _overflowed.Count > 0;
 
             _more.UpdateClassIf(hasMore, "tss-omniresult-footer-more-visible");
-            var moreLabel = _overflowed.Count + " more";
+            var moreLabel = _overflowed.Count + " " + "more".t();
             if (_more.getAttribute("aria-label") != moreLabel) _more.setAttribute("aria-label", moreLabel);
 
             if (!hasMore && _tippy is object && _popupOpen) Transpose.Script.Write("{0}.hide();", _tippy);

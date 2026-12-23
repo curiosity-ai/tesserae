@@ -25,12 +25,13 @@ namespace Tesserae
         {
             private readonly HTMLElement              _innerComponent;
             private readonly bool                     _isSeparator;
+            private readonly bool                     _isLink;
             internal         ContextMenu              _subMenu;
             private event ComponentEventHandler<Item> PossiblyOpenSubMenu;
             internal bool                             CurrentlyMouseovered = false;
 
             /// <summary>
-            /// Returns a value indicating whether the component has the given sub menu.
+            /// Whether pointing at or choosing the item opens a further menu.
             /// </summary>
             public bool HasSubMenu => _subMenu != null;
 
@@ -75,6 +76,22 @@ namespace Tesserae
                 // A div is not focusable on its own, and the arrow keys walk the rows by tab index - without
                 // this a menu made of component rows had nothing to focus and the walk threw.
                 InnerElement.tabIndex = 0;
+
+                AttachClick();
+                InnerElement.addEventListener("mouseenter", OnItemMouseEnter);
+                InnerElement.addEventListener("mouseleave", OnItemMouseLeave);
+            }
+
+            // A row that is itself the link, showing content that holds no control. A plain click runs the handler instead
+            // of following the link; a modified or middle click is the browser's.
+            internal Item(HTMLAnchorElement link, HTMLElement content)
+            {
+                _isLink      = true;
+                InnerElement = link;
+                link.classList.add("tss-contextmenu-item");
+                link.setAttribute("role", "menuitem");
+                link.appendChild(content);
+                link.tabIndex = 0;
 
                 AttachClick();
                 InnerElement.addEventListener("mouseenter", OnItemMouseEnter);
@@ -132,6 +149,15 @@ namespace Tesserae
             }
 
             /// <summary>
+            /// Changes the text of the item. It replaces what the item shows, an icon included.
+            /// </summary>
+            public Item SetText(string text)
+            {
+                Text = text;
+                return this;
+            }
+
+            /// <summary>
             /// Renders the component's root HTML element.
             /// </summary>
             public override HTMLElement Render()
@@ -140,7 +166,7 @@ namespace Tesserae
             }
 
             /// <summary>
-            /// Configures the component to header.
+            /// Shows the item as a heading for the ones below it. It cannot be chosen.
             /// </summary>
             public Item Header()
             {
@@ -149,7 +175,7 @@ namespace Tesserae
             }
 
             /// <summary>
-            /// Configures the component to divider.
+            /// Shows the item as a line between groups. It cannot be chosen.
             /// </summary>
             public Item Divider()
             {
@@ -244,6 +270,12 @@ namespace Tesserae
             // a text row is a button and is clicked natively.
             internal bool ActivateFromKeyboard()
             {
+                if (_isLink)
+                {
+                    InnerElement.click(); // a link answers Enter by itself, but not Space
+                    return true;
+                }
+
                 if (_innerComponent is null || _isSeparator) return false;
 
                 _innerComponent.click();
@@ -251,7 +283,7 @@ namespace Tesserae
             }
 
             /// <summary>
-            /// Hides the submenus.
+            /// Closes the menu this item opened, if any.
             /// </summary>
             public void HideSubmenus()
             {

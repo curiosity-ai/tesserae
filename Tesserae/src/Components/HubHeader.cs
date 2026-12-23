@@ -180,6 +180,9 @@ namespace Tesserae
             _current.setAttribute("aria-current", "page");
 
             _trail.appendChild(crumb);
+
+            // Two hubs on one page are two landmarks, told apart by the name each trail starts with
+            if (isRoot) _trail.setAttribute("aria-labelledby", AccessibleName.IdOf(_trail) + " " + AccessibleName.IdOf(content));
         }
 
         private static HTMLElement TextCrumb(TextBlock text, string href, Action onClick)

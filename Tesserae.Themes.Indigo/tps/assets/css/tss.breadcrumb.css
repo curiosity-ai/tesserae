@@ -1,0 +1,48 @@
+/* ==========================================================================
+   Indigo theme - Breadcrumb
+   --------------------------------------------------------------------------
+   The simple breadcrumb: text-sm font-medium gray-500 links that turn
+   gray-700 under the pointer (dark: gray-400 to white), the current page last
+   in gray-700, separated by gray-400 chevrons. No fills, no button chrome.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-breadcrumb:not(#_) .tss-btn.tss-btn-default {
+    background: transparent;
+    box-shadow: none;
+    color: var(--tss-ig-muted);
+    font-weight: 500;
+    padding-left: 4px;
+    padding-right: 4px;
+}
+
+body.tss-theme-indigo .tss-breadcrumb:not(#_) .tss-btn.tss-btn-default:not(.tss-disabled):hover,
+body.tss-theme-indigo .tss-breadcrumb:not(#_) .tss-btn.tss-btn-default:last-of-type {
+    background: transparent;
+    color: #374151; /* gray-700 */
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-breadcrumb:not(#_) .tss-btn.tss-btn-default:not(.tss-disabled):hover,
+body.tss-theme-indigo.tss-dark-mode .tss-breadcrumb:not(#_) .tss-btn.tss-btn-default:last-of-type {
+    color: #ffffff;
+}
+
+body.tss-theme-indigo .tss-breadcrumb-chevron {
+    color: var(--tss-ig-placeholder);
+    padding-left: 8px;
+    padding-right: 8px;
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-breadcrumb-chevron {
+    color: #6b7280; /* gray-500 */
+}
+
+body.tss-theme-indigo .tss-breadcrumb.tss-small .tss-btn,
+body.tss-theme-indigo .tss-breadcrumb.tss-small {
+    font-size: var(--tss-font-size-xsmall);
+}
+
+body.tss-theme-indigo .tss-breadcrumb.tss-small > .tss-breadcrumb-chevron {
+    font-size: var(--tss-font-size-xsmall);
+    padding-left: 4px;
+    padding-right: 4px;
+}

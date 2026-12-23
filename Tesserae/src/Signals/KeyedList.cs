@@ -16,7 +16,7 @@ namespace Tesserae.Signals
         internal static Stack Fill<T, TKey>(Stack stack, Func<IReadOnlyList<T>> items, Func<T, TKey> key, Func<T, IComponent> render, string name)
         {
             if (render is null) throw new ArgumentNullException(nameof(render));
-            Mount(stack, stack.InnerElement, items, key, item => Stack.GetItem(render(item), forceAdd: true), name);
+            Mount(stack, () => stack.InnerElement, items, key, item => Stack.GetItem(render(item), forceAdd: true), name);
             return stack;
         }
 
@@ -25,7 +25,7 @@ namespace Tesserae.Signals
         /// <paramref name="owner"/>. <paramref name="render"/> runs once per key, in a scope of its own that is disposed
         /// when the key leaves the list; an element whose key stays is kept and, where it has to, moved.
         /// </summary>
-        internal static void Mount<T, TKey>(IComponent owner, HTMLElement container, Func<IReadOnlyList<T>> items, Func<T, TKey> key,
+        internal static void Mount<T, TKey>(IComponent owner, Func<HTMLElement> container, Func<IReadOnlyList<T>> items, Func<T, TKey> key,
             Func<T, HTMLElement> render, string name)
         {
             if (items is null) throw new ArgumentNullException(nameof(items));
@@ -38,7 +38,7 @@ namespace Tesserae.Signals
                 new Watch(() =>
                 {
                     var elements = rows.Value;
-                    Sig.Untrack(() => Reconcile(container, elements));
+                    Sig.Untrack(() => Reconcile(container(), elements));
                 }, name + ".Reconcile");
             });
         }

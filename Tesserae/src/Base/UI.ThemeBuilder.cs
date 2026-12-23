@@ -96,7 +96,7 @@ namespace Tesserae
                     Set("primary-background-active-color", light, dark);
                     Set("primary-border-color",            light, dark);
                     Set("primary-shadow-color",            light, dark);
-                    Set("link-color",                      light, dark);
+                    Set("link-color",                      light, LinkOnDark(dark));
                     Set("highlight-color",                 light, dark);
                     return this;
                 }

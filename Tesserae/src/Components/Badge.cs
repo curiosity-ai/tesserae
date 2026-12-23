@@ -1,6 +1,7 @@
 using System;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -44,7 +45,14 @@ namespace Tesserae
         /// </summary>
         public override T OnClick(ComponentEventHandler<T, MouseEvent> onClick, bool clearPrevious = true)
         {
-            InnerElement.classList.add("tss-token-clickable");
+            if (!InnerElement.classList.contains("tss-token-clickable"))
+            {
+                InnerElement.classList.add("tss-token-clickable");
+
+                //The label is the button, not the whole token: the remove button beside it is a button of its own.
+                KeyboardNavigation.ActAsButton(_content);
+            }
+
             return base.OnClick(onClick, clearPrevious);
         }
 
@@ -54,7 +62,20 @@ namespace Tesserae
         public string Text
         {
             get => _textSpan.innerText;
-            set => _textSpan.innerText = value ?? string.Empty;
+            set
+            {
+                _textSpan.innerText = value ?? string.Empty;
+                NameRemoveButton();
+            }
+        }
+
+        // Tokens come in rows, so each remove button says what it removes.
+        private void NameRemoveButton()
+        {
+            if (_removeButton is null) return;
+
+            var text = _textSpan.textContent;
+            _removeButton.setAttribute("aria-label", string.IsNullOrEmpty(text) ? "Remove".t() : "Remove".t() + " " + text);
         }
 
         /// <summary>
@@ -113,6 +134,26 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Gets or sets a value indicating whether the component is drawn quietly - see <see cref="Quiet"/>.
+        /// </summary>
+        public bool IsQuiet
+        {
+            get => InnerElement.classList.contains("tss-token-quiet");
+            set => InnerElement.UpdateClassIf(value, "tss-token-quiet");
+        }
+
+        /// <summary>
+        /// Draws the token as words rather than as a plate: no fill, no frame, the page's own lettering, and a small dot in
+        /// the tone's colour before it (none for a neutral one). For a status that stands beside what it is about, many
+        /// times on a page, where a filled badge each would shout over the content.
+        /// </summary>
+        public T Quiet(bool value = true)
+        {
+            IsQuiet = value;
+            return (T)this;
+        }
+
+        /// <summary>
         /// Sets the text of the component.
         /// </summary>
         public T SetText(string text)
@@ -129,6 +170,11 @@ namespace Tesserae
             Icon = icon;
             return (T)this;
         }
+
+        /// <summary>
+        /// Sets the icon of the component.
+        /// </summary>
+        public T SetIcon(UIcons icon, UIconsWeight weight = UIconsWeight.Regular) => SetIcon(Tesserae.Icon.Transform(icon, weight));
 
         /// <summary>
         /// Puts a small status dot before the text - the legend swatch of a filter pill, a state marker
@@ -169,7 +215,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to pill.
+        /// Rounds the ends into a full pill shape.
         /// </summary>
         public T Pill(bool value = true)
         {
@@ -178,7 +224,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to outline.
+        /// Draws a border in the tone's colour with no fill. Turns <see cref="Filled"/> off.
         /// </summary>
         public T Outline(bool value = true)
         {
@@ -191,7 +237,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to filled.
+        /// Fills the background with the secondary background colour. Turns <see cref="Outline"/> off.
         /// </summary>
         public T Filled(bool value = true)
         {
@@ -242,7 +288,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to tone.
+        /// Colours the token by meaning. It replaces the previous tone; the default is <see cref="BadgeTone.Neutral"/>.
         /// </summary>
         public T Tone(BadgeTone tone)
         {
@@ -273,7 +319,7 @@ namespace Tesserae
         /// </summary>
         public T Info()    => Tone(BadgeTone.Info);
         /// <summary>
-        /// Configures the component to neutral.
+        /// Goes back to the default grey, removing any tone set before.
         /// </summary>
         public T Neutral() => Tone(BadgeTone.Neutral);
         /// <summary>
@@ -302,7 +348,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to removable.
+        /// Shows or hides an x button at the end. The button only raises the remove callback: taking the token off the page is up
+        /// to you.
         /// </summary>
         public T Removable(bool value = true)
         {
@@ -327,7 +374,8 @@ namespace Tesserae
                 return;
             }
 
-            _removeButton = Button(Att("tss-token-remove", type: "button", ariaLabel: "Remove"), I(UIcons.CrossSmall));
+            _removeButton = Button(Att("tss-token-remove", type: "button"), I(UIcons.CrossSmall));
+            NameRemoveButton();
             _removeButton.addEventListener("click", ev =>
             {
                 StopEvent(ev);

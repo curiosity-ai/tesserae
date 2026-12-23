@@ -1,0 +1,9 @@
+<Project>
+  <!-- The Transpose SDK takes a project's C#, tps.json and references as build inputs, but not the
+       stylesheets, scripts and fonts tps.json embeds, so editing only a .css file and rebuilding was a
+       no-op: the old stylesheet was still served, with nothing to say so. _TransposeConfigFile is the
+       SDK's own input list for the compile target. -->
+  <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)/tps.json')">
+    <_TransposeConfigFile Include="$(MSBuildProjectDirectory)/tps/**/*" />
+  </ItemGroup>
+</Project>

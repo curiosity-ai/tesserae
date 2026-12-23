@@ -11,8 +11,14 @@ namespace Tesserae
     /// A multi-line text editor that supports inline annotations / highlights over user-entered prose.
     /// </summary>
     [Transpose.Name("tss.AnnotatedTextEditor")]
-    public class AnnotatedTextEditor : IComponent, IHasBackgroundColor, ITabIndex
+    public class AnnotatedTextEditor : IComponent, IHasBackgroundColor, ITabIndex, ICanValidate<AnnotatedTextEditor>, IAccessibility
     {
+        // A name set from outside goes on the text area, which is what gets the focus, and not on the element around it.
+        string IAccessibility.AriaRole        { set => _textarea.setAttribute("role",             value); }
+        string IAccessibility.AriaLabel       { set => _textarea.setAttribute("aria-label",       value); }
+        string IAccessibility.AriaLabelledBy  { set => _textarea.setAttribute("aria-labelledby",  value); }
+        string IAccessibility.AriaDescribedBy { set => _textarea.setAttribute("aria-describedby", value); }
+
         public class Entity
         {
             /// <summary>
@@ -142,6 +148,7 @@ namespace Tesserae
             _highlights          = Div(Att("tss-annotated-text-highlights"), _highlightsContent);
             _textarea            = TextArea(Att("tss-annotated-text-input", placeholder: placeholder ?? ""));
             _textarea.spellcheck = false;
+            AccessibleName.SetDefault(_textarea, string.IsNullOrWhiteSpace(placeholder) ? "Text" : placeholder);
 
             _container = Div(Att("tss-annotated-text-container"), _highlights, _textarea);
 
@@ -156,6 +163,7 @@ namespace Tesserae
                 _rawText = _textarea.value;
                 HideHoverTag();
                 TextChanged?.Invoke(this, _textarea.value);
+                _field?.RaiseChanged();
                 RenderHighlights();
                 TriggerAnnotate();
             });
@@ -200,13 +208,14 @@ namespace Tesserae
                 _textarea.value = NormalizeNewlines(value);
                 HideHoverTag();
                 TextChanged?.Invoke(this, _textarea.value);
+                _field?.RaiseChanged();
                 RenderHighlights();
                 TriggerAnnotate();
             }
         }
 
         /// <summary>
-        /// Gets or sets the entities.
+        /// The entities the last annotator run found, which are the ones highlighted now.
         /// </summary>
         public Entity[] Entities => _currentEntities;
 
@@ -290,7 +299,8 @@ namespace Tesserae
             return this;
         }
         /// <summary>
-        /// Configures the read only on the component.
+        /// Stops the user editing the text, which stays selectable and highlighted. Use <see cref="Disabled"/> to grey the editor
+        /// out.
         /// </summary>
         public AnnotatedTextEditor ReadOnly(bool value = true)
         {
@@ -363,8 +373,36 @@ namespace Tesserae
         /// </summary>
         public HTMLElement Render() => _container;
 
+        private FieldValidation _field;
+
+        private FieldValidation Field => _field ?? (_field = new FieldValidation(_container, new HTMLElement[] { _textarea }, inside: true));
+
         /// <summary>
-        /// Configures the trigger annotate on the component.
+        /// Gets or sets the validation error message displayed beneath the component.
+        /// </summary>
+        public string Error
+        {
+            get => Field.Error;
+            set => Field.Error = value;
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is currently in an invalid state.
+        /// </summary>
+        public bool IsInvalid
+        {
+            get => Field.IsInvalid;
+            set => Field.IsInvalid = value;
+        }
+
+        /// <summary>
+        /// Attaches a handler to the component's value-changed event. This is what validation listens to.
+        /// </summary>
+        public void Attach(ComponentEventHandler<AnnotatedTextEditor> handler) => Field.Attach(() => handler(this));
+
+        /// <summary>
+        /// Runs the annotator again on the current text after the debounce delay. Editing the text already does this; call it
+        /// when what the annotator depends on has changed.
         /// </summary>
         public void TriggerAnnotate()
         {

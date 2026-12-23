@@ -11,17 +11,12 @@
    ========================================================================== */
 
 body.tss-theme-weniger .tss-panel-container {
-    background-color: rgba(60, 54, 46, 0.26);
     backdrop-filter: blur(2px) saturate(0.85);
     -webkit-backdrop-filter: blur(2px) saturate(0.85);
 }
 
 body.tss-theme-weniger .tss-panel-container.tss-dark {
     background-color: rgba(30, 27, 24, 0.5);
-}
-
-body.tss-theme-weniger.tss-dark-mode .tss-panel-container {
-    background-color: rgba(0, 0, 0, 0.42);
 }
 
 body.tss-theme-weniger.tss-dark-mode .tss-panel-container.tss-dark {

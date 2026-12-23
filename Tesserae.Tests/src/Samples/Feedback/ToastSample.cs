@@ -34,6 +34,10 @@ namespace Tesserae.Tests.Samples
                         SampleSubTitle("A message with nothing to break at"),
                         HStack().Children(
                             Button().SetText("Long path").OnClick(() => Toast().Success("Endpoint updated", "POST to /api/endpoints/run/generation/supersmartassistant/generate-all-the-things/version1"))),
+                        SampleSubTitle("More than fit"),
+                        HStack().Children(
+                            Button().SetText("Nine at once").OnClick(() => { for (var i = 1; i <= 9; i++) Toast().Information($"File {i} of 9 uploaded"); }),
+                            Button().SetText("The same one three times").OnClick(() => { for (var i = 0; i < 3; i++) Toast().Warning("Connection lost", "Trying again."); })),
                         SampleSubTitle("Toasts top left"),
                         HStack().Children(
                             Button().SetText("Info").OnClick(() => Toast().TopLeft().Information("Info!")),

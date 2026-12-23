@@ -21,6 +21,7 @@ using Tesserae.Themes.Memphis;
 using Tesserae.Themes.Washi;
 using Tesserae.Themes.Graustufe;
 using Tesserae.Themes.Kristall;
+using Tesserae.Themes.Indigo;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 
@@ -45,6 +46,7 @@ namespace Tesserae.Tests
         private const string _washiThemeId     = "washi";
         private const string _graustufeThemeId = "graustufe";
         private const string _kristallThemeId = "kristall";
+        private const string _indigoThemeId = "indigo";
 
         // The custom theme a Theme nav entry stands for; null is the default look.
         private static ICustomTheme CustomThemeFor(string themeId)
@@ -65,6 +67,7 @@ namespace Tesserae.Tests
                 case _washiThemeId:     return WashiTheme.Instance;
                 case _graustufeThemeId: return GraustufeTheme.Instance;
                 case _kristallThemeId: return KristallTheme.Instance;
+                case _indigoThemeId: return IndigoTheme.Instance;
                 default:                 return null;
             }
         }
@@ -256,6 +259,7 @@ namespace Tesserae.Tests
             var washiThemeButton     = new SidebarButton("THEME_WASHI", UIcons.Stamp, "Washi Theme");
             var graustufeThemeButton = new SidebarButton("THEME_GRAUSTUFE", UIcons.BookAlt, "Graustufe Theme");
             var kristallThemeButton  = new SidebarButton("THEME_KRISTALL", UIcons.Gem, "Kristall Theme");
+            var indigoThemeButton = new SidebarButton("THEME_INDIGO", UIcons.Fill, "Indigo Theme");
 
             void MarkTheme(string themeId)
             {
@@ -274,6 +278,7 @@ namespace Tesserae.Tests
                 washiThemeButton.IsSelected     = themeId == _washiThemeId;
                 graustufeThemeButton.IsSelected = themeId == _graustufeThemeId;
                 kristallThemeButton.IsSelected = themeId == _kristallThemeId;
+                indigoThemeButton.IsSelected = themeId == _indigoThemeId;
             }
 
             void SelectTheme(string themeId)
@@ -298,6 +303,7 @@ namespace Tesserae.Tests
             washiThemeButton.OnClick(() => SelectTheme(_washiThemeId));
             graustufeThemeButton.OnClick(() => SelectTheme(_graustufeThemeId));
             kristallThemeButton.OnClick(() => SelectTheme(_kristallThemeId));
+            indigoThemeButton.OnClick(() => SelectTheme(_indigoThemeId));
 
             themeNav.OnClick(() => themeNav.Toggle());
             themeNav.Add(defaultThemeButton);
@@ -315,6 +321,7 @@ namespace Tesserae.Tests
             themeNav.Add(washiThemeButton);
             themeNav.Add(graustufeThemeButton);
             themeNav.Add(kristallThemeButton);
+            themeNav.Add(indigoThemeButton);
             MarkTheme(initialThemeId);
 
             sidebar.AddFooter(themeNav);
@@ -492,6 +499,7 @@ namespace Tesserae.Tests
                 sidebar.ShowContent();
             });
 
+            Layers.CloseOnNavigation = true; // Back closes an open modal, and following a link does not leave it over the next page
             Router.Initialize();
             Router.Refresh(onDone: Router.ForceMatchCurrent); // We need to forcibly match the route at first loading since we want the just-registered routes to be matched against the current URL without us *changing* that URL
         }

@@ -47,7 +47,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to type.
+        /// Sets the shape of the placeholder: a line of text (the default), a circle for an avatar, or a rectangle for an image
+        /// or a card.
         /// </summary>
         public Skeleton Type(SkeletonType type)
         {
@@ -71,7 +72,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to animated.
+        /// Runs the shimmer across the placeholder. On by default; false leaves a still block.
         /// </summary>
         public Skeleton Animated(bool value = true)
         {

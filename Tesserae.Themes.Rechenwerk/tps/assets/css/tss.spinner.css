@@ -60,3 +60,18 @@ body.tss-theme-rechenwerk .tss-spinner-label {
         animation: none;
     }
 }
+
+/* SaveButton's Saved and Error: the work is over, so the dial gives way to the plain ring, closed around
+   its check or x (tss.button.css). */
+body.tss-theme-rechenwerk .tss-btn.tss-savebtn .tss-btn-spin-ring.tss-btn-spin-ring-resolved > .tss-spinner {
+    --tss-spinner-stroke: 4;
+    background: none;
+    box-shadow: none;
+    -webkit-mask: none;
+    mask: none;
+    animation: none;
+}
+
+    body.tss-theme-rechenwerk .tss-btn.tss-savebtn .tss-btn-spin-ring.tss-btn-spin-ring-resolved > .tss-spinner > .tss-spinner-orbit {
+        display: block;
+    }

@@ -15,14 +15,14 @@ Turns a `DateTime[]` (or pre-aggregated buckets) into adaptive histogram bars an
 
 ## Key configuration
 
-- `.OnRangeChanged((from, to, count) => ...)` — fires when the selection really changes (a drag or key that lands on the same range fires nothing); `from`/`to` are `DateTime`, `count` is the number of values in range.
-- `.RangeSignal` — the selection as an `IReadable<(DateTime from, DateTime to)>`, for a signal binding: `TextBlock(() => $"{picker.RangeSignal.Value.from:t} - {picker.RangeSignal.Value.to:t}")`. It also follows `SetRange` and new data.
+- `.OnChange((from, to, count) => ...)` (or `.OnRangeChanged`, the same) — fires when the selection changes; `from`/`to` are `DateTime`, `count` is the number of values in range.
 - `.SetValues(DateTime[])` / `.SetBuckets(TimeHistogramBucket[])` — replace the data.
 - `.SetRange(from, to)` — set the selected range programmatically.
 - `.MaxBuckets(int)` — change bucket resolution (raw-values mode only).
 - `.WithCustomTimeRender(Func<DateTime,string>)` — format axis/tooltip labels.
 - `.ShowBucketTooltipOnHover(bool)` / `.ShowCountOnHover(bool)` — per-bar tooltip.
 - `.Disabled()` — disable interaction.
+- `.Validation(c => error-or-null, validator)` — a rule, its message on a reserved line below; see `validator.md`.
 
 Read the selection via `SelectedFrom`, `SelectedTo`, `SelectedCount`.
 

@@ -1,0 +1,20 @@
+/* ==========================================================================
+   Indigo theme - VerticalSeparator
+   --------------------------------------------------------------------------
+   The divider with a label: a gray-200 rule (dark: white/10, translucent so
+   it shows on a white/5 card as well as on the page) meeting a text-sm
+   gray-500 label (dark: gray-400). A primary label stays indigo.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-verticalseparator:not(.tss-primary) {
+    color: var(--tss-ig-muted);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-verticalseparator-container::before,
+body.tss-theme-indigo.tss-dark-mode .tss-verticalseparator-container::after {
+    background-color: rgba(255, 255, 255, 0.10);
+}
+
+body.tss-theme-indigo .tss-verticalseparator.tss-primary {
+    color: var(--tss-ig-accent-text);
+}

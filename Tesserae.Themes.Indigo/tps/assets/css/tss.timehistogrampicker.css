@@ -1,0 +1,81 @@
+/* ==========================================================================
+   Indigo theme - TimeHistogramPicker
+   --------------------------------------------------------------------------
+   A dashboard bar chart over a range slider: bars in the chosen range are
+   indigo-500, the rest indigo-200 (dark: indigo-500/30), rounded-t-sm;
+   under them the theme's slider, a gray-200 track filled indigo-600 between
+   two white 16px knobs with an indigo ring and shadow. Axis labels are gray-500 text-xs.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-time-histogram-picker-bar {
+    border-radius: 2px 2px 0 0;
+    background: #c7d2fe; /* indigo-200 */
+    opacity: 1;
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-time-histogram-picker-bar {
+    background: rgba(99, 102, 241, 0.30); /* indigo-500/30 */
+}
+
+body.tss-theme-indigo .tss-time-histogram-picker-bar.tss-selected,
+body.tss-theme-indigo.tss-dark-mode .tss-time-histogram-picker-bar.tss-selected {
+    background: var(--tss-ig-accent-hover);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-time-histogram-picker-bar.tss-selected {
+    background: var(--tss-ig-accent);
+}
+
+body.tss-theme-indigo .tss-time-histogram-picker-bars {
+    border-bottom-color: var(--tss-default-border-color);
+}
+
+body.tss-theme-indigo .tss-time-histogram-picker-track::before,
+body.tss-theme-indigo .tss-time-histogram-picker-selection {
+    top: 12px;
+    height: 4px;
+    border-radius: 2px;
+}
+
+body.tss-theme-indigo .tss-time-histogram-picker-track::before {
+    background: var(--tss-progress-background-color);
+}
+
+body.tss-theme-indigo .tss-time-histogram-picker-selection {
+    background: var(--tss-ig-accent);
+}
+
+body.tss-theme-indigo .tss-time-histogram-picker-thumb {
+    top: 6px;
+    width: 16px;
+    height: 16px;
+    margin-left: -8px;
+    border-radius: 50%;
+    border: 2px solid var(--tss-ig-accent);
+    background: #ffffff;
+    box-shadow: var(--tss-ig-shadow);
+}
+
+body.tss-theme-indigo .tss-time-histogram-picker-thumb:focus {
+    border-color: var(--tss-ig-accent);
+    box-shadow: var(--tss-ig-shadow);
+}
+
+body.tss-theme-indigo .tss-time-histogram-picker-thumb:focus-visible {
+    outline: 2px solid var(--tss-ig-focus);
+    outline-offset: 2px;
+}
+
+body.tss-theme-indigo .tss-time-histogram-picker-axis {
+    color: var(--tss-ig-muted);
+}
+
+body.tss-theme-indigo .tss-time-histogram-picker-dragging .tss-time-histogram-picker-drag-label {
+    border-radius: var(--tss-border-radius-md);
+    box-shadow: var(--tss-ig-shadow-lg);
+}
+
+body.tss-theme-indigo .tss-time-histogram-picker-empty {
+    border-radius: var(--tss-border-radius-lg);
+    border-color: var(--tss-dark-border-color);
+}

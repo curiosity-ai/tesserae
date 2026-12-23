@@ -22,10 +22,6 @@ body.tss-theme-curiosity.tss-mobile.tss-dark-mode .tss-navbar .tss-navbar-drawer
     box-shadow: 1px 0 0 var(--tss-dark-border-color) !important;
 }
 
-body.tss-theme-curiosity .tss-mobile-backdrop {
-    background: var(--tss-overlay-dark);
-}
-
 body.tss-theme-curiosity.tss-mobile .tss-navbar-mobile-close {
     border-radius: var(--tss-border-radius-full) !important;
 }

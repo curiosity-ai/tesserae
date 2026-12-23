@@ -117,6 +117,9 @@ namespace Tesserae
             return false;
         }
 
+        /// <summary>Whether leaving now would ask about something.</summary>
+        internal static bool HasUnsaved => CollectUnsaved().Count > 0;
+
         /// <summary>Every editor that currently holds changes the user has not saved.</summary>
         private static List<UnsavedEditor> CollectUnsaved()
         {
@@ -182,7 +185,6 @@ namespace Tesserae
                 var response = await Dialog(
                         title: TextBlock("Unsaved changes".t()).SemiBold(),
                         content: TextBlock(DescribeUnsaved(unsaved)))
-                   .Dark()
                    .YesNoCancelAsync(
                         btnYes: b =>
                         {

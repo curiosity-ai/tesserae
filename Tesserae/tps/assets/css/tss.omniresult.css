@@ -753,6 +753,51 @@
     color: var(--tss-default-foreground-color);
 }
 
+/* Nothing hovers on a touch screen, so what waits for a hover is there from the start */
+@media (hover: none) {
+    .tss-omniresult-commands > .tss-omniresult-menu-button,
+    .tss-omniresult-inline-commands {
+        opacity: 1;
+    }
+}
+
+/* A finger needs about 44px. The button keeps its size, so the row does too, and what it answers to grows around
+   it: up to the gap towards the command beside it, and over the row's own padding on the other side. */
+@media (pointer: coarse) {
+    .tss-omniresult-menu-button {
+        position: relative;
+    }
+
+    .tss-omniresult-menu-button::after {
+        content: "";
+        position: absolute;
+        inset: -9px -12px -9px -4px;
+    }
+}
+
+/* Narrow ------------------------------------------------------------------------------------------ */
+
+/* Too narrow for everything on one line (see OmniResultWidth), the row keeps what says which result it is: the
+   title takes the line and the badge goes under it, and the pages rail, a preview, is dropped. */
+.tss-omniresult-narrow > .tss-omniresult-rail {
+    display: none;
+}
+
+.tss-omniresult-narrow .tss-omniresult-header {
+    flex-wrap: wrap;
+    row-gap: 2px;
+}
+
+.tss-omniresult-narrow .tss-omniresult-title {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.tss-omniresult-narrow .tss-omniresult-badge {
+    order: 2;
+    flex-basis: 100%;
+}
+
 /* As a modal ------------------------------------------------------------------------------------- */
 
 /* The modal header repeats the row's identifier, chevron and title, so opening a result reads as the

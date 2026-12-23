@@ -25,8 +25,8 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - `.BackgroundColor(string)` / `.Background` — surface color.
 - `.Border(string color, UnitSize size = null)` — border (default 1px).
 - `.HoverColor(bool = true)` — hover overlay.
-- `.OnHeaderClick((sender, evt) => ...)` or `.OnHeaderClick(Action)` — makes only the header (title row) clickable: pointer cursor, `role="button"`, `tabindex="0"`, Enter or Space activate it. The click does not also fire the card's `OnClick`. Creates the header if none exists yet.
-- `.OnClick((sender, evt) => ...)` or `.OnClick(Action)` — makes the card clickable: pointer cursor, a tab stop (`role="button"`, `tabindex="0"`), and Enter or Space activate it while the card itself has focus. A button or checkbox inside the card keeps its own keys. Pair it with `.HoverColor()` so the card shows it is pressable.
+- `.OnHeaderClick((sender, evt) => ...)` or `.OnHeaderClick(Action)` — makes only the header (title row) clickable, from the keyboard too. The click does not also fire the card's `OnClick`. Creates the header if there is none yet.
+- `.OnClick((sender, evt) => ...)` or `.OnClick(Action)` — makes the card clickable: pointer cursor, a Tab stop, Enter or Space. What the keyboard and a screen reader press is a real button laid over the card (`.tss-card-action`), named by the title or else the content, so the card may hold buttons and links of its own; those keep their own clicks and keys. Pair it with `.HoverColor()` so the card shows it is pressable.
 - `.AI(bool value = true, bool strongEffect = false)` — marks the card as a model's output: a faint purple-to-blue tint over the card's own background, an accent border and a soft shadow in the same hue. Header and footer take one step more tint. See `ai-variants.md`.
 
 ## Example

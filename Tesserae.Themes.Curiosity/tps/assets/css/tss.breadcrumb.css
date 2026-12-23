@@ -46,7 +46,3 @@ body.tss-theme-curiosity .tss-breadcrumb-chevron.fi-rr-angle-right::after {
     font-style: normal;
 }
 
-/* The collapsed levels hide behind "..." which opens them: it is a control, so it darkens on hover. */
-body.tss-theme-curiosity .tss-breadcrumb-opencolapsed:hover {
-    color: var(--tss-default-foreground-color);
-}

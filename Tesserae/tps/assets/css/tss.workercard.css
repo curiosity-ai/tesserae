@@ -38,7 +38,6 @@
     margin-left: auto;
     font-size: var(--tss-font-size-small);
     color: var(--tss-secondary-foreground-color);
-    opacity: 0.8;
     white-space: nowrap;
 }
 
@@ -63,7 +62,11 @@
     background: var(--tss-default-background-hover-color);
 }
 
-.tss-workercard-row:focus-visible {
+.tss-workercard-row-main:focus-visible {
+    outline: none;
+}
+
+.tss-workercard-row:has(> .tss-workercard-row-main:focus-visible) {
     box-shadow: inset 0 0 0 2px var(--tss-primary-background-color);
 }
 

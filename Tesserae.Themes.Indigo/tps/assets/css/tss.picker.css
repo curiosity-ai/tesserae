@@ -1,0 +1,121 @@
+/* ==========================================================================
+   Indigo theme - Picker
+   --------------------------------------------------------------------------
+   The combobox: the text field, and under it a rounded-md white listbox with
+   shadow-lg and a black/5 ring (dark: gray-800 with a white/10 ring). Its
+   title is a text-xs gray-500 heading, an option is a 36px row that turns
+   indigo-600 with white text under the pointer. A picked item is the soft
+   gray badge with a small x that darkens on hover.
+   ========================================================================== */
+
+/* The layer itself is visibility: hidden (only its content shows), so the panel is drawn on the content. */
+body.tss-theme-indigo .tss-layer-picker-suggestions {
+    border-radius: var(--tss-border-radius-md);
+    font-size: var(--tss-font-size-small);
+}
+
+body.tss-theme-indigo .tss-layer-picker-suggestions > .tss-layer-content {
+    border: 0;
+    border-radius: var(--tss-border-radius-md);
+    background: var(--tss-ig-surface);
+    box-shadow: var(--tss-ig-shadow-lg), 0 0 0 1px rgba(0, 0, 0, 0.05);
+    padding: 4px 0;
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-layer-picker-suggestions > .tss-layer-content {
+    box-shadow: var(--tss-ig-shadow-lg), 0 0 0 1px var(--tss-ig-ring-subtle);
+}
+
+body.tss-theme-indigo .tss-picker-suggestions {
+    padding: 0;
+}
+
+body.tss-theme-indigo .tss-picker-suggestions > .tss-picker-label {
+    padding: 8px 12px 4px;
+    font-size: var(--tss-font-size-xsmall);
+    line-height: 16px;
+    font-weight: var(--tss-font-weight-semibold);
+    color: var(--tss-ig-muted);
+}
+
+body.tss-theme-indigo .tss-picker-suggestions > .tss-picker-suggestion {
+    padding: 8px 12px;
+    line-height: 20px;
+    color: var(--tss-default-foreground-color);
+}
+
+body.tss-theme-indigo .tss-picker-suggestions > .tss-picker-suggestion:hover {
+    background: var(--tss-ig-accent);
+    color: #ffffff;
+}
+
+body.tss-theme-indigo .tss-picker-suggestions > .tss-picker-suggestion:hover * {
+    color: inherit !important;
+}
+
+/* A picked item: the soft gray badge (rounded-md, text-xs font-medium, inset ring). */
+body.tss-theme-indigo .tss-picker-selections {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+body.tss-theme-indigo .tss-picker-selections:not(.tss-picker-selections-inline):not(:empty) {
+    margin-top: 8px;
+}
+
+body.tss-theme-indigo .tss-picker-selections-inline:not(:empty) {
+    margin: 0 8px 0 0;
+}
+
+body.tss-theme-indigo .tss-picker-selection,
+body.tss-theme-indigo .tss-picker-selection:hover {
+    gap: 2px;
+    padding: 2px 4px 2px 8px;
+    border-radius: var(--tss-border-radius-md);
+    background: var(--tss-ig-gray-soft);
+    color: var(--tss-ig-gray-soft-text);
+    box-shadow: inset 0 0 0 1px var(--tss-ig-gray-soft-ring);
+    font-size: var(--tss-font-size-xsmall);
+    font-weight: 500;
+    line-height: 16px;
+}
+
+body.tss-theme-indigo .tss-picker-selections-inline > .tss-picker-selection {
+    margin-right: 0;
+}
+
+body.tss-theme-indigo .tss-picker-selection > :not(.tss-picker-remove),
+body.tss-theme-indigo .tss-picker-selection > :not(.tss-picker-remove) * {
+    font-size: inherit;
+    font-weight: inherit;
+    color: inherit;
+}
+
+body.tss-theme-indigo .tss-picker-remove.tss-btn,
+body.tss-theme-indigo .tss-picker-remove.tss-btn:hover {
+    width: 16px;
+    height: 16px;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 2px;
+    background: transparent;
+    box-shadow: none;
+    justify-content: center;
+}
+
+body.tss-theme-indigo .tss-picker-remove.tss-btn i {
+    color: var(--tss-ig-placeholder) !important;
+    font-size: 10px;
+    margin: 0;
+}
+
+body.tss-theme-indigo .tss-picker-remove.tss-btn:hover {
+    background: var(--tss-ig-gray-soft-ring);
+}
+
+body.tss-theme-indigo .tss-picker-remove.tss-btn:hover i {
+    color: var(--tss-ig-gray-soft-text) !important;
+}

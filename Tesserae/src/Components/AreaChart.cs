@@ -87,23 +87,9 @@ namespace Tesserae
                     Attr(line, "d", linePath);
                     _plotSurface.appendChild(line);
                 }
-
-                if (_showPoints && series.Values.Length <= MaxMarkersPerSeries)
-                {
-                    for (int i = 0; i < series.Values.Length; i++)
-                    {
-                        if (double.IsNaN(series.Values[i])) continue;
-
-                        var circle = El("circle");
-                        Attr(circle, "cx", SeriesPointX(series, i));
-                        Attr(circle, "cy", PixelY(series.Values[i]));
-                        Attr(circle, "r", 3);
-                        Attr(circle, "fill", color);
-                        AttachPointTooltip(circle, TooltipFor(series, i));
-                        _plotSurface.appendChild(circle);
-                    }
-                }
             }
+
+            if (_showPoints) DrawPoints();
         }
 
         // "x y L x y L …" — usable both as the line's own path and as the top edge of the filled polygon.
@@ -120,14 +106,7 @@ namespace Tesserae
             return string.Join(" L ", parts);
         }
 
-        private string TooltipFor(ChartSeries series, int i)
-        {
-            var label = _continuousX
-                ? FormatXValue(XOf(series, i))
-                : (i < _categories.Length ? _categories[i] : "#" + (i + 1));
-
-            var name = string.IsNullOrEmpty(series.Name) ? "" : series.Name + " — ";
-            return $"{name}{label}: {_valueFormatter(series.Values[i])}";
-        }
+        /// <inheritdoc />
+        protected override Mark MarkAt(int row, int column) => PointMarkAt(row, column);
     }
 }

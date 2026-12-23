@@ -17,6 +17,11 @@ body.tss-theme-memphis .tss-dropdown-container {
     transition: box-shadow var(--tss-mp-quick) var(--tss-mp-ease);
 }
 
+/* With this theme's frame the box is 36px, the height of a text box. */
+body.tss-theme-memphis .tss-dropdown {
+    height: 32px;
+}
+
 body.tss-theme-memphis .tss-dropdown-container:hover {
     color: rgb(var(--tss-default-foreground-color-root));
     background: rgb(var(--tss-secondary-background-color-root));

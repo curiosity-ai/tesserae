@@ -274,3 +274,109 @@
 .tss-has-initial-value > .tss-textbox::placeholder {
     opacity: 0 !important;
 }
+
+/* Password(canReveal: true): the show/hide button. It is the dictation button's twin (same class, so a theme places both) and
+   takes the end of the field; a microphone beside it moves over by one button. */
+.tss-textbox-container.tss-textbox-has-reveal > .tss-textbox {
+    padding-right: 40px;
+}
+
+.tss-textbox-container.tss-textbox-has-reveal > .tss-textbox-spinner {
+    right: 40px;
+}
+
+.tss-textbox-container.tss-textbox-has-reveal.tss-textbox-spinning > .tss-textbox {
+    padding-right: 64px;
+}
+
+.tss-textbox-container.tss-textbox-has-reveal > .tss-textbox-dictate-btn.tss-btn:not(.tss-textbox-reveal-btn) {
+    right: 36px;
+}
+
+.tss-textbox-container.tss-textbox-has-reveal.tss-textbox-has-dictation > .tss-textbox {
+    padding-right: 72px;
+}
+
+.tss-textbox-container.tss-textbox-has-reveal.tss-textbox-has-dictation > .tss-textbox-spinner {
+    right: 72px;
+}
+
+.tss-textbox-container.tss-textbox-has-reveal.tss-textbox-has-dictation.tss-textbox-spinning > .tss-textbox {
+    padding-right: 96px;
+}
+
+.tss-textbox-reveal-btn.tss-btn:disabled {
+    pointer-events: none;
+    opacity: 0.5;
+}
+
+/* Edge draws a button of its own in a password field */
+.tss-textbox-has-reveal > .tss-textbox::-ms-reveal {
+    display: none;
+}
+
+/* ColorPicker.WithHex() and .Swatches(...): the colour is a small well at the start, its code beside it, the ready colours below. */
+.tss-colorpicker-composed {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.tss-colorpicker-composed > .tss-textbox[type="color"]:has(+ .tss-colorpicker-hex) {
+    flex: 0 0 52px;
+    width: 52px;
+}
+
+.tss-colorpicker-composed > .tss-colorpicker-hex {
+    flex: 1 1 0;
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.tss-colorpicker-swatches,
+.tss-colorpicker-composed > .tss-textbox-error {
+    flex: 0 0 100%;
+}
+
+.tss-colorpicker-swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.tss-colorpicker-swatch {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--tss-default-foreground-color) 25%, transparent);
+    border-radius: var(--tss-border-radius-md);
+    background: var(--tss-colorpicker-swatch);
+    cursor: pointer;
+}
+
+.tss-colorpicker-swatch:hover:not(:disabled) {
+    border-color: var(--tss-default-foreground-color);
+}
+
+/* Chosen: a ring in the text colour with the surface between, which reads on any swatch. Focus is the browser-wide outline outside it. */
+.tss-colorpicker-swatch[aria-checked="true"] {
+    border-color: transparent;
+    box-shadow: inset 0 0 0 2px var(--tss-default-foreground-color), inset 0 0 0 4px var(--tss-default-background-color);
+}
+
+.tss-colorpicker-swatch:focus-visible {
+    outline: 2px solid var(--tss-primary-border-color);
+    outline-offset: 2px;
+}
+
+.tss-colorpicker-swatch:disabled {
+    cursor: default;
+    opacity: 0.4;
+}
+
+@media (pointer: coarse) {
+    .tss-colorpicker-swatch {
+        width: 36px;
+        height: 36px;
+    }
+}

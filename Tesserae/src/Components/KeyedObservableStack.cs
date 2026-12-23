@@ -186,7 +186,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Removes the given propagation from the component.
+        /// Keeps sizes set on this stack (<c>Width</c>, <c>Height</c>, …) on the stack itself when its container builds a wrapper
+        /// around each item, as <c>Masonry</c> does.
         /// </summary>
         public KeyedObservableStack RemovePropagation()
         {
@@ -399,7 +400,7 @@ namespace Tesserae
         public virtual HTMLElement Render() => InnerElement;
 
         /// <summary>
-        /// Configures the component to horizontal.
+        /// Lays the items out in a row, from the start.
         /// </summary>
         public KeyedObservableStack Horizontal()
         {
@@ -408,7 +409,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to vertical.
+        /// Lays the items out in a column, from the top.
         /// </summary>
         public KeyedObservableStack Vertical()
         {
@@ -417,7 +418,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the horizontal reverse on the component.
+        /// Lays the items out in a row in reverse, the first at the end. Only the drawing is reversed: Tab still follows the
+        /// original order.
         /// </summary>
         public KeyedObservableStack HorizontalReverse()
         {
@@ -426,7 +428,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the vertical reverse on the component.
+        /// Lays the items out in a column in reverse, the first at the bottom. Only the drawing is reversed: Tab still follows
+        /// the original order.
         /// </summary>
         public KeyedObservableStack VerticalReverse()
         {
@@ -593,9 +596,10 @@ namespace Tesserae
         private static readonly string[] _stylesToPropagate = new[] { "tss-default-component-margin", "tss-collapse", "tss-fade-light", "tss-fade", "tss-show" };
 
         /// <summary>
-        /// Configures the component to skeleton.
+        /// Draws the images, labels, icons, text and buttons inside as loading placeholders. Pass false once the real content is
+        /// there.
         /// </summary>
-        public IComponent Skeleton(bool enabled = true)
+        public KeyedObservableStack Skeleton(bool enabled = true)
         {
             if (enabled)
             {

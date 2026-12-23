@@ -24,7 +24,7 @@ Bring factories into scope with `using static Tesserae.UI;`.
 
 ## Key configuration
 
-- `.OnPageChange(Action<Pagination>)` — callback fired when the page changes; read `p.CurrentPage` inside.
+- `.OnChange(Action<Pagination>)` (or `.OnPageChange`, the same) — callback fired when the page changes; read `p.CurrentPage` inside.
 - `.SetPage(int page, bool raiseEvent = true)` / `.CurrentPage` — go to a page.
 - `.Next()` / `.Previous()` / `.First()` / `.Last()` — relative navigation. `First`/`Last` work
   whether or not their buttons are rendered.
@@ -37,6 +37,7 @@ Bring factories into scope with `using static Tesserae.UI;`.
   another language or for `1 to 25 of 118`.
 - `.AlwaysVisible()` / `.ShowForSinglePage` — render even when everything fits on one page.
 - `.WithFirstLastButtons()` / `.ShowFirstLastButtons` — add the jump-to-end chevrons.
+- `.AriaLabel("Orders, pages")` — the landmark's name, `Pagination` by default. Give a second one on the same page its own.
 - `.AsListFooter()` — the footer treatment: a rule along the top and padding matching the rows
   above. `SearchableList.WithPagination` / `SearchableGroupedList.WithPagination` apply it for you.
 

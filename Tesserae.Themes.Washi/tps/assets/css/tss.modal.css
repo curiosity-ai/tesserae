@@ -7,14 +7,6 @@
    with a brush stroke drawn under it; the close button is a quiet glyph.
    ========================================================================== */
 
-body.tss-theme-washi .tss-modal-container {
-    background-color: var(--tss-overlay-light);
-}
-
-body.tss-theme-washi .tss-modal-container.tss-dark {
-    background-color: var(--tss-overlay-dark);
-}
-
 body.tss-theme-washi .tss-modal-container.tss-modal-modeless {
     background-color: transparent;
 }

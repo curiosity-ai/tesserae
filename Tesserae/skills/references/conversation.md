@@ -43,7 +43,7 @@ Bring factories into scope with `using static Tesserae.UI;`.
 
 - `.Inline(params IComponent[])` / `.Inline(string)` — components or bold text in the sentence (label tags, an assignee).
 - `.Detail(IComponent)` — a line under it (a commit, a linked pull request).
-- `.Tone(BadgeTone)` — fill the rail icon for state changes: `Success` reopened, `Danger` not planned, `AI`/`Primary` completed.
+- `.Tone(BadgeTone)` / `.Tone(ComponentTone)` — fill the rail icon for state changes: `Success` reopened, `Danger` not planned, `AI`/`Primary` completed.
 - `.SetAvatar(Avatar)` (defaults to initials of the actor; `null` hides it), `.Timestamp(text, tooltip)`.
 
 ## ConversationComposer

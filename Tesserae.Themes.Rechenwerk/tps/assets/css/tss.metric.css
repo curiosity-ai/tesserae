@@ -57,7 +57,7 @@ body.tss-theme-rechenwerk .tss-metric:not(.tss-metric-compact):not(.tss-metric-v
 }
 
 body.tss-theme-rechenwerk .tss-metric:not(.tss-metric-compact):not(.tss-metric-value-filled):not(.tss-metric-value-recolored) .tss-metric-value,
-body.tss-theme-rechenwerk .tss-metric:not(.tss-metric-compact):not(.tss-metric-value-filled):not(.tss-metric-value-recolored) .tss-metric-value * {
+body.tss-theme-rechenwerk .tss-metric:not(.tss-metric-compact):not(.tss-metric-value-filled):not(.tss-metric-value-recolored) .tss-metric-value *:not(:where(.tss-trendbadge, .tss-trendbadge *)) {
     color: var(--tss-rw-metric-figures);
 }
 

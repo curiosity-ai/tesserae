@@ -27,7 +27,7 @@ factories into scope with `using static Tesserae.UI;`.
 - `.OnReorder(...)` — raised after a user drag; the event carries `TabId`, `OldIndex`, `NewIndex` and `TabIds` (every id in the new order). Not raised by `.MoveTab(...)`.
 - `.MoveTab(id, newIndex)` — reorder programmatically (index is clamped into range), e.g. to restore a saved order.
 - `.TabIds` — the tab ids in strip order.
-- `.OnNavigate(...)` / `.OnBeforeNavigate(...)` — navigation callbacks; call `e.Cancel()` in before-navigate to block.
+- `.OnNavigate(...)` / `.OnBeforeNavigate(...)` — navigation callbacks; call `e.Cancel()` in before-navigate to block. In `OnNavigate`, `e.PreviousPivot` is the tab left (null for the first shown); `CurrentPivot` and `TargetPivot` are both the new one.
 - `.SelectedTab` — id of the current tab.
 
 ## Example
@@ -68,14 +68,17 @@ spot when the tab has unsaved changes:
 | --- | --- |
 | clean | the close cross |
 | unsaved changes (`TabSaveIndicator.MarkDirty`) | a dot in the cross's place |
-| unsaved changes, pointer anywhere on the tab, or the cross keyboard-focused | the close cross again |
+| unsaved changes, pointer anywhere on the tab | the close cross again |
 
 The marker replaces the cross rather than sitting beside it, so a tab never resizes when its
 editor goes dirty, and the two can't crowd each other. Pointing at the tab always brings the
 cross back, so there is always something to close with.
 
-The cross is reachable by keyboard: it takes focus after its tab title, and Enter or Space
-closes the tab through the same `onBeforeClose` guard a click goes through — as does a middle
+On a phone (`body.tss-mobile`) a tab is 44px tall and the cross sits in a 32px box, so a
+finger can hit it; the glyph itself stays the same size.
+
+From the keyboard, Delete on a focused closeable tab closes it (the cross itself is for the pointer, since a
+tab cannot hold another control), through the same `onBeforeClose` guard a click goes through — as does a middle
 click anywhere on the tab, the gesture every browser's tab strip teaches. On a touch
 screen — where nothing hovers, so the cross could never be brought back — the marker sits
 beside the label instead. A tab that is *not* closeable has no cross to stand in for, so its

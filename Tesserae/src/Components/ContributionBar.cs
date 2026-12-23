@@ -46,19 +46,11 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// The default color palette used for segments that do not specify an explicit color, cycled in order.
+        /// The default color palette used for segments that do not specify an explicit color, cycled in order: the series
+        /// palette of the charts (<c>--tss-chart-series-1</c> … <c>--tss-chart-series-8</c>), so that a bar matches a
+        /// chart beside it and a custom theme recolours both.
         /// </summary>
-        public static readonly string[] DefaultPalette =
-        {
-            Theme.Colors.Blue500,
-            Theme.Colors.Teal500,
-            Theme.Colors.Green500,
-            Theme.Colors.Orange500,
-            Theme.Colors.Purple500,
-            Theme.Colors.Magenta500,
-            Theme.Colors.Red500,
-            Theme.Colors.Blue400,
-        };
+        public static readonly string[] DefaultPalette = ChartPalette.Series();
 
         private readonly List<Segment> _segments = new List<Segment>();
         private readonly HTMLElement   _bar;
@@ -275,6 +267,10 @@ namespace Tesserae
 
             var legend = Div(Att("tss-contribution-legend"));
             RenderLegendInto(legend);
+
+            // The box is on the tooltip's colours in some themes and on the page's in others; this class is how each of
+            // them says which colour text in it takes.
+            foreach (HTMLElement text in legend.querySelectorAll(".tss-contribution-legend-label, .tss-contribution-legend-value")) text.classList.add("tss-fontcolor-default");
 
             return Div(Att("tss-contribution tss-contribution-popover"), bar, legend);
         }

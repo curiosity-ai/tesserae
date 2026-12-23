@@ -1,0 +1,33 @@
+/* ==========================================================================
+   Indigo theme - AutoCompleteBox
+   --------------------------------------------------------------------------
+   The field is the theme's text field; its list is the combobox listbox:
+   rounded-md, white (dark: gray-800), shadow-lg and a black/5 ring, 36px
+   rows, and the highlighted row indigo-600 with white text. The matched part
+   of a suggestion is semibold; the check's label is text-sm in its tone.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-autocompletebox-list {
+    padding: 4px 0;
+    border: 0;
+    border-radius: var(--tss-border-radius-md);
+    background-color: var(--tss-ig-surface);
+    box-shadow: var(--tss-ig-shadow-lg), 0 0 0 1px rgba(0, 0, 0, 0.05);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-autocompletebox-list {
+    box-shadow: var(--tss-ig-shadow-lg), 0 0 0 1px var(--tss-ig-ring-subtle);
+}
+
+body.tss-theme-indigo .tss-autocompletebox-item {
+    padding: 8px 12px;
+}
+
+body.tss-theme-indigo .tss-autocompletebox-item.tss-autocompletebox-item-highlight {
+    background-color: var(--tss-ig-accent);
+    color: #ffffff;
+}
+
+body.tss-theme-indigo .tss-autocompletebox-status-valid   { color: var(--tss-ig-green); }
+body.tss-theme-indigo .tss-autocompletebox-status-warning { color: var(--tss-ig-yellow-soft-text); }
+body.tss-theme-indigo .tss-autocompletebox-status-invalid { color: var(--tss-ig-red); }

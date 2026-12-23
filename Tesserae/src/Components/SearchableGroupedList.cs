@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -72,6 +72,7 @@ namespace Tesserae
             _list                       = ItemsList(new IComponent[0], columns);
 
             _source = originalItems ?? new ObservableList<T>();
+            _isGrid = columns is object && columns.Length > 1;
 
             // The filter writes into _list.Items, which updates the list in place. It runs again when one of
             // its inputs changes: the query, the page, the virtual item height, or the items.
@@ -86,6 +87,21 @@ namespace Tesserae
             _searchBoxContainer           = Stack().Horizontal().Class("tss-searchable-grouped-list-search").WS().Children(_searchBox).AlignItems(ItemAlign.Center);
             _searchBoxContainerComponents = new List<IComponent> { _searchBox };
             _stack                        = Stack().Class("tss-searchable-grouped-list").Children(_searchBoxContainer, _body.Scroll()).WS().MaxHeight(100.percent());
+        }
+
+        private bool _isGrid;
+
+        /// <summary>
+        /// Lets the number of columns follow the width of the list: as many equal columns as fit without one getting narrower
+        /// than <paramref name="width"/>. The columns the list was given are the most there will be; a list given one column or
+        /// none has no maximum.
+        /// </summary>
+        public SearchableGroupedList<T> MinColumnWidth(UnitSize width)
+        {
+            _isGrid = true;
+            _list.MinColumnWidth(width);
+            Filter(null);
+            return this;
         }
 
         private void Filter(UnitSize[] columns)
@@ -108,7 +124,7 @@ namespace Tesserae
                 filteredItems = filteredItems.Skip((_pagination.CurrentPage - 1) * _pagination.PageSize).Take(_pagination.PageSize).ToArray();
             }
 
-            AddGroupedItems(filteredItems, _list.Items, isGrid: (columns is object && columns.Length > 1));
+            AddGroupedItems(filteredItems, _list.Items, isGrid: _isGrid);
             window.setTimeout((_) => RecomputeVisibleVirtualItems(), 1);
         }
 
@@ -234,7 +250,9 @@ namespace Tesserae
             _virtualHeight.Value = itemHeight;
             var container = _body.Render();
             container.parentElement.addEventListener("scroll", (e) => RecomputeVisibleVirtualItems());
-            container.parentElement.addEventListener("resize", (e) => RecomputeVisibleVirtualItems());
+            // An element raises no resize event. Growing shows rows that were never drawn.
+            var sizes = new ResizeObserver((entries, obs) => RecomputeVisibleVirtualItems());
+            sizes.observe(container.parentElement);
             RecomputeVisibleVirtualItems();
             return this;
         }

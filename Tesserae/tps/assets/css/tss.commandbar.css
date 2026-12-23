@@ -11,11 +11,14 @@
 
 .tss-commandbar-section {
     display: flex;
+    flex-wrap: wrap; /* a bar narrower than its commands grows a line rather than running past its edge */
+    min-width: 0;
     align-items: center;
     gap: 6px;
 }
 
 .tss-commandbar-far {
+    flex-wrap: nowrap; /* a search box here gives way instead */
     margin-left: auto;
 }
 

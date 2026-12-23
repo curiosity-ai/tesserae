@@ -182,17 +182,9 @@ references. Open the reference for whatever you are working with. The full set:
   `references/theme-colors.md`, `references/custom-themes.md` (switchable theme
   packages via `ICustomTheme`, e.g. Tesserae.Themes.Curiosity), `references/iconography.md`,
   `references/accessibility.md`, `references/project-setup.md`,
-  `references/routing.md`.
-- `references/signals.md` — **the default for state that changes on screen**: fine-grained
-  reactive state (`Tesserae.Signals`, from the Transpose.Signals package): `State`, `Computed`,
-  `LinkedState`, `AsyncState`, `StateList`, `Selector`, `Projection` bound with `Bind`, `ForEach`,
-  `ForIndex`, `Loading`, `Errored` and `Lazy`, which update one element in place and stop with the
-  component. Write new code with it.
-- `references/migrating-to-signals.md` — move a screen from observables, `Defer` and
-  `DeltaComponent` to signals, one screen at a time, with a mapping table.
-- `references/observables.md` — **legacy, kept working**: the observable state containers
-  `Defer` and the collection components read from. Existing code keeps its behaviour; new code
-  uses signals. The two meet through `ToSignal()` / `ToObservable()`.
+  `references/routing.md` (routes, guards, and modals/panels that are part of the URL).
+- `references/observables.md` — the reactive state containers `Defer` and the
+  collection components read from.
   Text that changes is bound, not deferred: `TextBlock(obs, v => $"…{v}")` updates
   the one element in place; `DeferSync(obs, v => TextBlock(...))` rebuilds it and
   flickers (`references/text-block.md`).
@@ -222,11 +214,11 @@ horizontal-split-view · hub · masonry · section-stack · split-view · stack 
 
 **Text & Content** — text, labels and rich content blocks
 badge · code-diff · icon-tile · inline-label · keyboard-shortcut · label ·
-list-item-text · log-viewer · markdown-block · section-title · text-block
+list-item-text · log-viewer · markdown-block · relative-time · section-title · text-block
 
 **Buttons & Commands** — things the user clicks to do something
-action-button · button · command-bar · command-palette · context-menu ·
-icon-toggle · menu · overflow-set · toggle-button
+action-button · button · command-bar · command-palette · context-menu · copy-button ·
+icon-toggle · menu · overflow-set · toggle-button · toolbox
 
 **Inputs** — form controls that capture a value
 annotated-text-editor · auto-complete-box · check-box · choice-group · color-picker · dictation-targets · dropdown ·
@@ -235,11 +227,11 @@ number-picker · option · picker · rating · slider · squire-editor · steps-
 · text-area · text-box · toggle
 
 **Date & Time** — calendar, clock and schedule pickers
-cron-editor · date-picker · date-range-picker · date-time-picker ·
+calendar · cron-editor · date-picker · date-range-picker · date-time-picker ·
 month-picker · scheduler · time-histogram-picker · time-picker · week-picker
 
 **Forms & Validation** — binding a form to data, validating and saving it
-property-grid · questionnaire · save-button · saving-toast ·
+form · property-grid · questionnaire · save-bar · save-button · saving-toast · setting-row ·
 unsaved-changes-guard · validator
 
 **Navigation** — moving between pages, sections and tabs
@@ -254,7 +246,7 @@ infinite-scrolling-list · items-list · json-viewer · keyed-observable-stack �
 stateful-item-row · task-board · timeline · tree · virtualized-list
 
 **Search** — search inputs and their result surfaces
-mark-highlighter · omni-box · omni-result · search-ask-box · search-box ·
+facet-panel · filter-bar · mark-highlighter · omni-box · omni-result · search-ask-box · search-box ·
 searchable-grouped-list · searchable-list
 
 **Charts & Visualization** — numbers and relationships, drawn
@@ -262,7 +254,7 @@ activity-calendar · bar-list · box-map · charts · contribution-bar · data-t
 node-view · sparkline · target-bar · tree-map · trend-badge · uptime
 
 **Feedback & Status** — progress, notifications and empty states
-banner · live-progress · message · notification-center · progress-indicator ·
+banner · empty-state · live-progress · message · notification-center · progress-indicator ·
 progress-modal · progress-ring · skeleton · spinner · tippy · toast
 
 **Overlays & Dialogs** — surfaces that float above the page
@@ -280,7 +272,7 @@ audio-player · avatar · carousel · image · pages-stack · pixel-avatar · sa
 color-palette · custom-themes · emoji · gradients · icon · theme-builder · uicons
 
 **Utilities & Behaviors** — helpers that render little or nothing on their own
-defer · defer-with-progress · delta-component · gestures · migrating-to-signals · signals · visibility-sensor · yjs
+defer · defer-with-progress · delta-component · gestures · visibility-sensor · yjs
 
 To find the reference for a component, lowercase-kebab its name and open
 `references/<that>.md` (e.g. `DetailsList` → `references/details-list.md`). If you

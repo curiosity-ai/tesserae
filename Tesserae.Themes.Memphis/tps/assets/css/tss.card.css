@@ -17,8 +17,8 @@ body.tss-theme-memphis .tss-card-container {
 
 body.tss-theme-memphis .tss-card {
     --tss-mp-card-cast: var(--tss-mp-cast);
-    height: calc(100% - 4px);
-    width: calc(100% - 4px);
+    height: 100%;
+    width: 100%;
     background: rgb(var(--tss-secondary-background-color-root));
     border: var(--tss-mp-bw-bold) solid var(--tss-mp-line);
     border-radius: var(--tss-mp-radius-panel);

@@ -10,6 +10,11 @@
    under the pointer. It pops in with a short overshoot.
    ========================================================================== */
 
+/* The veil behind every overlay: modals, panels, drawers, the command palette. */
+body.tss-theme-memphis {
+    --tss-overlay-veil: radial-gradient(circle, rgba(var(--tss-mp-line-root), 0.16) 1.4px, transparent 1.8px) 0 0 / 9px 9px, var(--tss-overlay-light);
+}
+
 body.tss-theme-memphis .tss-modal-container,
 body.tss-theme-memphis .tss-panel-container {
     background-color: var(--tss-overlay-light);

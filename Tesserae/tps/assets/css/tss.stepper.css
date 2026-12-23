@@ -28,6 +28,11 @@
         border: 2px solid var(--tss-dark-border-color);
     }
 
+.tss-stepper-step:focus-visible {
+    outline: 2px solid var(--tss-default-foreground-color);
+    outline-offset: -2px;
+}
+
 .tss-stepper-circle {
     width: 26px;
     height: 26px;

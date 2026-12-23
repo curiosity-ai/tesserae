@@ -46,7 +46,7 @@ body.tss-theme-rechenwerk .tss-contextcard-clickable:active {
     transform: translate(4px, 4px);
 }
 
-body.tss-theme-rechenwerk .tss-contextcard-clickable:focus-visible {
+body.tss-theme-rechenwerk .tss-contextcard:has(> .tss-contextcard-text:focus-visible) {
     outline: 2px solid var(--tss-rw-signal);
     outline-offset: 3px;
 }

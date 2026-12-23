@@ -16,10 +16,6 @@ body.tss-theme-blaupause .tss-commandpalette-shortcut {
     border-radius: 0;
 }
 
-body.tss-theme-blaupause .tss-commandpalette-overlay {
-    background: var(--tss-overlay-light);
-}
-
 body.tss-theme-blaupause .tss-commandpalette-animator {
     background: var(--tss-bp-sheet);
     border: var(--tss-bp-rule-strong);

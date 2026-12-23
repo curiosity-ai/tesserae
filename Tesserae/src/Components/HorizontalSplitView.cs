@@ -16,6 +16,7 @@ namespace Tesserae
         private readonly Raw         _splitterComponent;
         private readonly Raw         _bottomComponent;
         private          bool        _resizable;
+        private          bool        _hooked;
         private          Action<int> _onResizeEnd;
 
         /// <summary>
@@ -42,6 +43,7 @@ namespace Tesserae
             _topComponent = Raw(Div(Att()));
             var splitter = Div(Att("tss-splitter  tss-no-splitter"));
             splitter.draggable        = false;
+            splitter.setAttribute("aria-hidden", "true"); //Only a divider until it can be dragged
             _splitterComponent        = Raw(splitter);
             _bottomComponent          = Raw(Div(Att()));
             _splitterComponent.Height = _splitterSize;
@@ -59,7 +61,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to resizable.
+        /// Lets the user move the splitter by dragging it or with the arrow keys. <paramref name="onResizeEnd"/> receives the
+        /// resized pane's height in pixels.
         /// </summary>
         public HorizontalSplitView Resizable(Action<int> onResizeEnd = null)
         {
@@ -67,7 +70,19 @@ namespace Tesserae
             _onResizeEnd = onResizeEnd;
             _splitterComponent.RemoveClass("tss-no-splitter");
             _splitterComponent.Height = _splitterSize;
-            HookDragEvents(_splitterComponent);
+
+            var splitter = _splitterComponent.Render();
+            splitter.tabIndex = 0;
+            splitter.removeAttribute("aria-hidden");
+
+            // Once, however often it is made resizable: a second set of listeners would report every resize twice
+            if (!_hooked)
+            {
+                _hooked = true;
+                HookDragEvents(_splitterComponent);
+                SplitterKeys.Hook(splitter, _splitContainer, stacked: true, paneIsAfter: () => _splitContainer.classList.contains("tss-split-bottom"),
+                    before: _topComponent.Render(), after: _bottomComponent.Render(), onResizeEnd: size => _onResizeEnd?.Invoke(size));
+            }
             return this;
         }
 
@@ -152,6 +167,8 @@ namespace Tesserae
         public HorizontalSplitView NotResizable()
         {
             _splitterComponent.Class("tss-no-splitter");
+            _splitterComponent.Render().removeAttribute("tabindex");
+            _splitterComponent.Render().setAttribute("aria-hidden", "true");
             _splitterComponent.Height = "";
             return this;
         }
@@ -161,11 +178,21 @@ namespace Tesserae
         /// </summary>
         public HorizontalSplitView SplitInMiddle()
         {
-            _bottomComponent.MaxHeight = "";
-            _topComponent.MaxHeight    = "";
+            Reset(_topComponent);
+            Reset(_bottomComponent);
             _splitContainer.classList.remove("tss-split-top");
             _splitContainer.classList.remove("tss-split-bottom");
             return this;
+        }
+
+        // Half of the space, as in the constructor: this also takes away what TopIsSmaller and the like, or a drag, left on it.
+        private static void Reset(Raw pane)
+        {
+            pane.Height      = "10px";
+            pane.MinHeight   = "";
+            pane.MaxHeight   = "";
+            pane.FlexGrow   = "1";
+            pane.FlexShrink = "";
         }
 
         /// <summary>

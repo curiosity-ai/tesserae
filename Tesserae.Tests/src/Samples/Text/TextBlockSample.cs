@@ -13,6 +13,7 @@ namespace Tesserae.Tests.Samples
         public TextBlockSample()
         {
             var clicks = new SettableObservable<int>(0);
+            var pointedAt = TextBlock("The line a link pointed at");
 
             _content = SectionStack().Secondary()
                .SampleTitle(typeof(TextBlockSample), UIcons.Text, "A component to display text")
@@ -55,11 +56,17 @@ namespace Tesserae.Tests.Samples
                         TextBlock("Text that is cut short shows all of itself in a tooltip when the pointer rests on it, with nothing to set up.").Ellipsis().Width(300.px()),
                         TextBlock("Text that fits gets no tooltip.").Ellipsis().Width(300.px())
                     ),
+                    SampleSubTitle("At most two lines"),
+                    TextBlock("A text that says more than a list has room for keeps its first lines and ends in an ellipsis. Press it to read the rest, and press it again to put the rest away. It is a button only while it is cut short, so a text that fits is left alone.").MaxLines(2, canExpand: true).Width(300.px()),
+                    SampleSubTitle("Draw attention"),
+                    HStack().AlignItemsCenter().Gap(12.px()).Children(
+                        Button("Show me").OnClick(() => pointedAt.DrawAttention()),
+                        pointedAt),
                     SampleSubTitle("Glow Effects"),
                     VStack().Children(
                         TextBlock("Default Text").Large().Glow(),
                         TextBlock("Danger Text").Large().Danger().Glow(),
-                        TextBlock("Foreground Color").Large().Foreground(Theme.Colors.Purple600).Glow(),
+                        TextBlock("Foreground Color").Large().Foreground("color-mix(in oklab, var(--tss-colors-purple-600) 65%, var(--tss-default-foreground-color))").Glow(),
                         TextBlock("Custom Glow").Large().Glow(Theme.Colors.Lime300)
                     ),
                     SampleSubTitle("Live Text"),

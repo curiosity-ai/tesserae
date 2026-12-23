@@ -1,0 +1,600 @@
+/* ==========================================================================
+   Indigo theme - tokens
+   --------------------------------------------------------------------------
+   Everything in this theme is scoped under body.tss-theme-indigo, the
+   class IndigoTheme adds to the body while it is active. Tesserae draws
+   every component from the --tss-* variables in its own tss.common.css, so
+   most of the theme is this file: the palette, type scale, radii and shadow
+   scale of a utility-first web application mapped onto those variables. The
+   per-component files after it restyle what a variable cannot reach.
+
+   A derived variable (--tss-x-color: rgb(var(--tss-x-color-root))) is resolved
+   where it is declared, so redefining only the -root value on the body would
+   leave every derived value at Tesserae's defaults. Both are restated here.
+
+   The language, in seven lines:
+     1. One gray ramp (cool, slightly blue) and one accent, indigo. Indigo-600
+        fills the primary action, marks what is selected and draws focus.
+        Red, green and yellow only ever mean danger, success and warning.
+     2. Inter at 14px/20px for text, 12px/16px for small print, weight 600 for
+        anything that labels (buttons, headings, table heads), 500 for badges.
+     3. Corners are rounded-md (6px) on controls, rounded-lg (8px) on cards and
+        menus, rounded-xl (12px) on dialogs, full on toggles, avatars and pills.
+     4. An edge is a 1px ring, not a border: inputs and the secondary button
+        carry an inset ring in gray-300, cards and menus a ring in gray-900/5
+        under a soft shadow. Nothing changes size when its edge changes.
+     5. Focus on a field is the same ring at 2px in indigo-600; focus on
+        anything else is a 2px indigo outline, 2px clear of the control.
+     6. Depth is the five-step shadow scale (sm, base, md, lg, xl), each two
+        soft layers at 10% black, the same in dark mode, where the white/10
+        rings carry the edges instead.
+     7. Dark mode is gray-900 with surfaces at white/5 and rings at white/10;
+        the accent lightens to indigo-500 for fills and indigo-400 for text.
+   ========================================================================== */
+
+body.tss-theme-indigo {
+
+    /* Indigo tokens, light. Raw colours live here once so every other file reads var(--tss-ig-...). */
+    --tss-ig-accent: #4f46e5;            /* indigo-600 */
+    --tss-ig-accent-hover: #6366f1;      /* indigo-500 */
+    --tss-ig-accent-text: #4f46e5;       /* indigo-600 as a label */
+    --tss-ig-accent-soft: #eef2ff;       /* indigo-50 */
+    --tss-ig-accent-soft-text: #4338ca;  /* indigo-700 */
+    --tss-ig-accent-soft-ring: rgba(67, 56, 202, 0.10);  /* indigo-700/10 */
+    --tss-ig-surface: #ffffff;           /* a card, a menu, a dialog */
+    --tss-ig-surface-muted: #f9fafb;     /* gray-50: a table head, a card footer */
+    --tss-ig-input-bg: #ffffff;
+    --tss-ig-ring: #d1d5db;              /* gray-300: the inset ring of a control */
+    --tss-ig-ring-subtle: rgba(17, 24, 39, 0.05);  /* gray-900/5: the ring of a floating surface */
+    --tss-ig-ring-hover: #9ca3af;        /* gray-400 */
+    --tss-ig-placeholder: #9ca3af;       /* gray-400 */
+    --tss-ig-heading: #111827;           /* gray-900 */
+    --tss-ig-muted: #6b7280;             /* gray-500 */
+    --tss-ig-gray-soft: #f9fafb;
+    --tss-ig-gray-soft-text: #4b5563;    /* gray-600 */
+    --tss-ig-gray-soft-ring: rgba(107, 114, 128, 0.10);
+    --tss-ig-red: #dc2626;               /* red-600 */
+    --tss-ig-red-soft: #fef2f2;          /* red-50 */
+    --tss-ig-red-soft-text: #b91c1c;     /* red-700 */
+    --tss-ig-red-soft-ring: rgba(220, 38, 38, 0.10);
+    --tss-ig-red-ring: #fca5a5;          /* red-300: an invalid field */
+    --tss-ig-green: #16a34a;             /* green-600 */
+    --tss-ig-green-soft: #f0fdf4;
+    --tss-ig-green-soft-text: #15803d;
+    --tss-ig-green-soft-ring: rgba(22, 163, 74, 0.20);
+    --tss-ig-yellow: #eab308;            /* yellow-500 */
+    --tss-ig-yellow-soft: #fefce8;
+    --tss-ig-yellow-soft-text: #854d0e;  /* yellow-800 */
+    --tss-ig-yellow-soft-ring: rgba(202, 138, 4, 0.20);
+    --tss-ig-blue: #2563eb;              /* blue-600: information */
+    --tss-ig-blue-soft: #eff6ff;
+    --tss-ig-blue-soft-text: #1d4ed8;
+    --tss-ig-blue-soft-ring: rgba(29, 78, 216, 0.10);    /* blue-700/10 */
+    --tss-ig-focus: #4f46e5;
+    --tss-ig-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --tss-ig-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+    --tss-ig-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+    --tss-ig-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+    --tss-ig-shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    --tss-ig-shadow-2xl: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    --tss-ig-ease: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+
+    --tss-sansserif-font-family: "Indigo Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+    --tss-monospace-font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --tss-font-weight-regular: 400;
+    --tss-font-weight-semibold: 600;
+    --tss-font-weight-bold: 700;
+
+    /* The type scale: text-sm (14px) is the body, text-xs (12px) the small print. */
+    --tss-font-size-mega: 48px;
+    --tss-font-size-xxlarge: 36px;
+    --tss-font-size-xlarge: 30px;
+    --tss-font-size-large: 24px;
+    --tss-font-size-mediumplus: 20px;
+    --tss-font-size-medium: 18px;
+    --tss-font-size-smallplus: 16px;
+    --tss-font-size-small: 14px;
+    --tss-font-size-xsmall: 12px;
+    --tss-font-size-tiny: 11px;
+
+    --tss-default-background-color-root: 255, 255, 255;
+    --tss-default-foreground-color-root: 17, 24, 39;       /* gray-900 */
+    --tss-secondary-background-color-root: 249, 250, 251;  /* gray-50 */
+    --tss-secondary-foreground-color-root: 107, 114, 128;  /* gray-500 */
+    --tss-sidebar-background-color-root: 255, 255, 255;
+    --tss-disabled-background-color-root: 249, 250, 251;
+    --tss-disabled-foreground-color-root: 156, 163, 175;   /* gray-400 */
+    --tss-default-border-color-root: 229, 231, 235;        /* gray-200 */
+    --tss-dark-border-color-root: 209, 213, 219;           /* gray-300 */
+    --tss-default-separator-color-root: 229, 231, 235;
+    --tss-invalid-border-color-root: 239, 68, 68;          /* red-500 */
+    --tss-default-background-hover-color-root: 249, 250, 251;
+    --tss-default-foreground-hover-color-root: 17, 24, 39;
+    --tss-default-background-active-color-root: 243, 244, 246; /* gray-100 */
+    --tss-default-foreground-active-color-root: 17, 24, 39;
+    --tss-progress-background-color-root: 229, 231, 235;
+    --tss-link-color-root: 79, 70, 229;
+    --tss-highlight-color-root: 79, 70, 229;
+    --tss-tooltip-background-color-root: 17, 24, 39;
+    --tss-tooltip-foreground-color-root: 255, 255, 255;
+    --tss-primary-background-color-root: 79, 70, 229;      /* indigo-600 */
+    --tss-primary-foreground-color-root: 255, 255, 255;
+    --tss-primary-border-color-root: 79, 70, 229;
+    --tss-primary-background-hover-color-root: 99, 102, 241; /* indigo-500 */
+    --tss-primary-foreground-hover-color-root: 255, 255, 255;
+    --tss-primary-background-active-color-root: 67, 56, 202; /* indigo-700 */
+    --tss-primary-foreground-active-color-root: 255, 255, 255;
+    --tss-warning-background-color-root: 234, 179, 8;      /* yellow-500 */
+    --tss-warning-foreground-color-root: 17, 24, 39;
+    --tss-warning-border-color-root: 234, 179, 8;
+    --tss-warning-background-hover-color-root: 250, 204, 21;
+    --tss-warning-foreground-hover-color-root: 17, 24, 39;
+    --tss-warning-background-active-color-root: 202, 138, 4;
+    --tss-warning-foreground-active-color-root: 17, 24, 39;
+    --tss-danger-background-color-root: 220, 38, 38;       /* red-600 */
+    --tss-danger-foreground-color-root: 255, 255, 255;
+    --tss-danger-border-color-root: 220, 38, 38;
+    --tss-danger-background-hover-color-root: 239, 68, 68;
+    --tss-danger-foreground-hover-color-root: 255, 255, 255;
+    --tss-danger-background-active-color-root: 185, 28, 28;
+    --tss-danger-foreground-active-color-root: 255, 255, 255;
+    --tss-success-background-color-root: 22, 163, 74;      /* green-600 */
+    --tss-success-foreground-color-root: 255, 255, 255;
+    --tss-success-border-color-root: 22, 163, 74;
+    --tss-success-background-hover-color-root: 34, 197, 94;
+    --tss-success-foreground-hover-color-root: 255, 255, 255;
+    --tss-success-background-active-color-root: 21, 128, 61;
+    --tss-success-foreground-active-color-root: 255, 255, 255;
+    --tss-slider-color-root: 79, 70, 229;
+    --tss-slider-active-color-root: 229, 231, 235;
+    --tss-slider-disabled-color-root: 243, 244, 246;
+    --tss-primary-shadow-color-root: 0, 0, 0;
+    --tss-shadow-color-from: rgba(0, 0, 0, 0.1);
+    --tss-shadow-color-to: rgba(0, 0, 0, 0.1);
+
+    --tss-primary-shadow: var(--tss-ig-shadow-sm);
+    --tss-box-shadow: var(--tss-ig-shadow), 0 0 0 1px var(--tss-ig-ring-subtle);
+    --tss-box-shadow-darker: var(--tss-ig-shadow-lg), 0 0 0 1px var(--tss-ig-ring-subtle);
+    --tss-card-shadow: var(--tss-ig-shadow), 0 0 0 1px var(--tss-ig-ring-subtle);
+    --tss-toast-shadow: var(--tss-ig-shadow-lg), 0 0 0 1px var(--tss-ig-ring-subtle);
+    --tss-shadow-sm: var(--tss-ig-shadow-sm);
+    --tss-shadow-sm-hover: var(--tss-ig-shadow);
+    --tss-shadow: var(--tss-ig-shadow);
+    --tss-shadow-hover: var(--tss-ig-shadow-md);
+    --tss-shadow-md: var(--tss-ig-shadow-md);
+    --tss-shadow-md-hover: var(--tss-ig-shadow-lg);
+    --tss-shadow-lg: var(--tss-ig-shadow-lg);
+    --tss-shadow-lg-hover: var(--tss-ig-shadow-xl);
+    --tss-shadow-xl: var(--tss-ig-shadow-xl);
+    --tss-shadow-xl-hover: var(--tss-ig-shadow-2xl);
+    /* The scrim behind a dialog: gray-500 at 75%. */
+    --tss-overlay-light: rgba(107, 114, 128, 0.75);
+    --tss-overlay-dark: rgba(107, 114, 128, 0.75);
+
+    --tss-border-radius-sm: 4px;
+    --tss-border-radius-md: 6px;
+    --tss-border-radius-lg: 8px;
+    --tss-border-radius-xl: 12px;
+    --tss-border-radius-full: 9999px;
+
+    --tss-ring-offset-width: 2px;
+    --tss-ring-offset-color: rgb(var(--tss-default-background-color-root));
+    --tss-ring-opacity: 1;
+    --tss-subtle-fill-color: #f3f4f6;
+
+    --tss-scrollbar-track-color: transparent;
+    --tss-scrollbar-track-hidden-color: transparent;
+    --tss-scrollbar-thumb-color: #d1d5db;
+    --tss-scrollbar-thumb-hidden-color: #e5e7eb;
+    --tss-simplebar-thumb-color: #d1d5db;
+
+    /* Chart series: indigo first, then the other 500s a dashboard reaches for. */
+    --tss-chart-grid-color: var(--tss-colors-neutral-500-alpha);
+    --tss-chart-series-1: #6366f1;
+    --tss-chart-series-2: #06b6d4;
+    --tss-chart-series-3: #f59e0b;
+    --tss-chart-series-4: #ec4899;
+    --tss-chart-series-5: #10b981;
+    --tss-chart-series-6: #8b5cf6;
+    --tss-chart-series-7: #f97316;
+    --tss-chart-series-8: #64748b;
+
+    --tss-default-background-color: rgb(var(--tss-default-background-color-root));
+    --tss-default-foreground-color: rgb(var(--tss-default-foreground-color-root));
+    --tss-secondary-background-color: rgb(var(--tss-secondary-background-color-root));
+    --tss-secondary-foreground-color: rgb(var(--tss-secondary-foreground-color-root));
+    --tss-sidebar-background-color: rgb(var(--tss-sidebar-background-color-root));
+    --tss-disabled-background-color: rgb(var(--tss-disabled-background-color-root));
+    --tss-disabled-foreground-color: rgb(var(--tss-disabled-foreground-color-root));
+    --tss-default-border-color: rgb(var(--tss-default-border-color-root));
+    --tss-dark-border-color: rgb(var(--tss-dark-border-color-root));
+    --tss-default-separator-color: rgb(var(--tss-default-separator-color-root));
+    --tss-invalid-border-color: rgb(var(--tss-invalid-border-color-root));
+    --tss-default-background-hover-color: rgb(var(--tss-default-background-hover-color-root));
+    --tss-default-foreground-hover-color: rgb(var(--tss-default-foreground-hover-color-root));
+    --tss-default-background-active-color: rgb(var(--tss-default-background-active-color-root));
+    --tss-default-foreground-active-color: rgb(var(--tss-default-foreground-active-color-root));
+    --tss-progress-background-color: rgb(var(--tss-progress-background-color-root));
+    --tss-link-color: rgb(var(--tss-link-color-root));
+    --tss-highlight-color: rgb(var(--tss-highlight-color-root));
+    --tss-tooltip-background-color: rgb(var(--tss-tooltip-background-color-root));
+    --tss-tooltip-foreground-color: rgb(var(--tss-tooltip-foreground-color-root));
+    --tss-primary-background-color: rgb(var(--tss-primary-background-color-root));
+    --tss-primary-foreground-color: rgb(var(--tss-primary-foreground-color-root));
+    --tss-primary-border-color: rgb(var(--tss-primary-border-color-root));
+    --tss-primary-background-hover-color: rgb(var(--tss-primary-background-hover-color-root));
+    --tss-primary-foreground-hover-color: rgb(var(--tss-primary-foreground-hover-color-root));
+    --tss-primary-background-active-color: rgb(var(--tss-primary-background-active-color-root));
+    --tss-primary-foreground-active-color: rgb(var(--tss-primary-foreground-active-color-root));
+    --tss-primary-background-color-transparent: rgba(var(--tss-primary-background-color-root), 0.12);
+    --tss-warning-background-color: rgb(var(--tss-warning-background-color-root));
+    --tss-warning-foreground-color: rgb(var(--tss-warning-foreground-color-root));
+    --tss-warning-border-color: rgb(var(--tss-warning-border-color-root));
+    --tss-warning-background-hover-color: rgb(var(--tss-warning-background-hover-color-root));
+    --tss-warning-foreground-hover-color: rgb(var(--tss-warning-foreground-hover-color-root));
+    --tss-warning-background-active-color: rgb(var(--tss-warning-background-active-color-root));
+    --tss-warning-foreground-active-color: rgb(var(--tss-warning-foreground-active-color-root));
+    --tss-danger-background-color: rgb(var(--tss-danger-background-color-root));
+    --tss-danger-foreground-color: rgb(var(--tss-danger-foreground-color-root));
+    --tss-danger-border-color: rgb(var(--tss-danger-border-color-root));
+    --tss-danger-background-hover-color: rgb(var(--tss-danger-background-hover-color-root));
+    --tss-danger-foreground-hover-color: rgb(var(--tss-danger-foreground-hover-color-root));
+    --tss-danger-background-active-color: rgb(var(--tss-danger-background-active-color-root));
+    --tss-danger-foreground-active-color: rgb(var(--tss-danger-foreground-active-color-root));
+    --tss-success-background-color: rgb(var(--tss-success-background-color-root));
+    --tss-success-foreground-color: rgb(var(--tss-success-foreground-color-root));
+    --tss-success-border-color: rgb(var(--tss-success-border-color-root));
+    --tss-success-background-hover-color: rgb(var(--tss-success-background-hover-color-root));
+    --tss-success-foreground-hover-color: rgb(var(--tss-success-foreground-hover-color-root));
+    --tss-success-background-active-color: rgb(var(--tss-success-background-active-color-root));
+    --tss-success-foreground-active-color: rgb(var(--tss-success-foreground-active-color-root));
+    --tss-slider-color: rgb(var(--tss-slider-color-root));
+    --tss-slider-active-color: rgb(var(--tss-slider-active-color-root));
+    --tss-slider-disabled-color: rgb(var(--tss-slider-disabled-color-root));
+    --tss-str-scrollbar-thumb: rgb(var(--tss-default-foreground-color-root));
+    --tss-ring-color: var(--tss-ig-focus);
+}
+
+body.tss-theme-indigo.tss-dark-mode {
+
+    --tss-ig-accent: #6366f1;            /* indigo-500 */
+    --tss-ig-accent-hover: #818cf8;      /* indigo-400 */
+    --tss-ig-accent-text: #818cf8;
+    --tss-ig-accent-soft: rgba(129, 140, 248, 0.10);
+    --tss-ig-accent-soft-text: #a5b4fc;  /* indigo-300 */
+    --tss-ig-accent-soft-ring: rgba(129, 140, 248, 0.30);
+    --tss-ig-surface: #1f2937;           /* gray-800 */
+    --tss-ig-surface-muted: rgba(255, 255, 255, 0.025);
+    --tss-ig-input-bg: rgba(255, 255, 255, 0.05);
+    --tss-ig-ring: rgba(255, 255, 255, 0.10);
+    --tss-ig-ring-subtle: rgba(255, 255, 255, 0.10);
+    --tss-ig-ring-hover: rgba(255, 255, 255, 0.20);
+    --tss-ig-placeholder: #6b7280;
+    --tss-ig-heading: #ffffff;
+    --tss-ig-muted: #9ca3af;
+    --tss-ig-gray-soft: rgba(156, 163, 175, 0.10);
+    --tss-ig-gray-soft-text: #9ca3af;
+    --tss-ig-gray-soft-ring: rgba(156, 163, 175, 0.20);
+    --tss-ig-red: #f87171;
+    --tss-ig-red-soft: rgba(248, 113, 113, 0.10);
+    --tss-ig-red-soft-text: #f87171;
+    --tss-ig-red-soft-ring: rgba(248, 113, 113, 0.20);
+    --tss-ig-red-ring: rgba(239, 68, 68, 0.50);   /* red-500/50 */
+    --tss-ig-green: #4ade80;
+    --tss-ig-green-soft: rgba(74, 222, 128, 0.10);
+    --tss-ig-green-soft-text: #4ade80;
+    --tss-ig-green-soft-ring: rgba(74, 222, 128, 0.20);
+    --tss-ig-yellow: #facc15;
+    --tss-ig-yellow-soft: rgba(250, 204, 21, 0.10);
+    --tss-ig-yellow-soft-text: #facc15;
+    --tss-ig-yellow-soft-ring: rgba(250, 204, 21, 0.20);
+    --tss-ig-blue: #60a5fa;
+    --tss-ig-blue-soft: rgba(96, 165, 250, 0.10);
+    --tss-ig-blue-soft-text: #60a5fa;
+    --tss-ig-blue-soft-ring: rgba(96, 165, 250, 0.30);
+    --tss-ig-focus: #6366f1;
+    /* The framework does not deepen its shadows in dark mode: the same 5-10% black, all but invisible on
+       gray-900, so depth there comes from the white/10 rings. */
+    --tss-ig-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --tss-ig-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+    --tss-ig-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+    --tss-ig-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+    --tss-ig-shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    --tss-ig-shadow-2xl: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+
+    --tss-default-background-color-root: 17, 24, 39;      /* gray-900 */
+    --tss-default-foreground-color-root: 255, 255, 255;
+    --tss-secondary-background-color-root: 24, 31, 46;    /* white/2.5 over gray-900: the canvas behind cards */
+    --tss-secondary-foreground-color-root: 156, 163, 175; /* gray-400 */
+    --tss-sidebar-background-color-root: 13, 19, 33;      /* black/10 over gray-900 */
+    --tss-disabled-background-color-root: 29, 36, 50;     /* white/5 over gray-900 */
+    --tss-disabled-foreground-color-root: 107, 114, 128;
+    --tss-default-border-color-root: 41, 47, 61;          /* white/10 over gray-900 */
+    --tss-dark-border-color-root: 65, 70, 82;             /* white/20 over gray-900 */
+    --tss-default-separator-color-root: 41, 47, 61;
+    --tss-invalid-border-color-root: 248, 113, 113;
+    --tss-default-background-hover-color-root: 31, 41, 55;
+    --tss-default-foreground-hover-color-root: 255, 255, 255;
+    --tss-default-background-active-color-root: 41, 47, 61;
+    --tss-default-foreground-active-color-root: 255, 255, 255;
+    --tss-progress-background-color-root: 41, 47, 61;
+    --tss-link-color-root: 129, 140, 248;                 /* indigo-400 */
+    --tss-highlight-color-root: 129, 140, 248;
+    --tss-tooltip-background-color-root: 55, 65, 81;      /* gray-700 */
+    --tss-tooltip-foreground-color-root: 255, 255, 255;
+    --tss-primary-background-color-root: 99, 102, 241;    /* indigo-500 */
+    --tss-primary-foreground-color-root: 255, 255, 255;
+    --tss-primary-border-color-root: 99, 102, 241;
+    --tss-primary-background-hover-color-root: 129, 140, 248;
+    --tss-primary-foreground-hover-color-root: 255, 255, 255;
+    --tss-primary-background-active-color-root: 79, 70, 229;
+    --tss-primary-foreground-active-color-root: 255, 255, 255;
+    --tss-warning-background-color-root: 250, 204, 21;    /* yellow-400 */
+    --tss-warning-foreground-color-root: 17, 24, 39;
+    --tss-warning-border-color-root: 250, 204, 21;
+    --tss-warning-background-hover-color-root: 253, 224, 71;
+    --tss-warning-foreground-hover-color-root: 17, 24, 39;
+    --tss-warning-background-active-color-root: 234, 179, 8;
+    --tss-warning-foreground-active-color-root: 17, 24, 39;
+    --tss-danger-background-color-root: 239, 68, 68;      /* red-500 */
+    --tss-danger-foreground-color-root: 255, 255, 255;
+    --tss-danger-border-color-root: 239, 68, 68;
+    --tss-danger-background-hover-color-root: 248, 113, 113;
+    --tss-danger-foreground-hover-color-root: 255, 255, 255;
+    --tss-danger-background-active-color-root: 220, 38, 38;
+    --tss-danger-foreground-active-color-root: 255, 255, 255;
+    --tss-success-background-color-root: 22, 163, 74;
+    --tss-success-foreground-color-root: 255, 255, 255;
+    --tss-success-border-color-root: 22, 163, 74;
+    --tss-success-background-hover-color-root: 34, 197, 94;
+    --tss-success-foreground-hover-color-root: 255, 255, 255;
+    --tss-success-background-active-color-root: 21, 128, 61;
+    --tss-success-foreground-active-color-root: 255, 255, 255;
+    --tss-slider-color-root: 99, 102, 241;
+    --tss-slider-active-color-root: 41, 47, 61;
+    --tss-slider-disabled-color-root: 29, 36, 50;
+    --tss-shadow-color-from: rgba(0, 0, 0, 0.4);
+    --tss-shadow-color-to: rgba(0, 0, 0, 0.4);
+
+    --tss-primary-shadow: var(--tss-ig-shadow-sm);
+    --tss-box-shadow: var(--tss-ig-shadow), 0 0 0 1px var(--tss-ig-ring-subtle);
+    --tss-box-shadow-darker: var(--tss-ig-shadow-lg), 0 0 0 1px var(--tss-ig-ring-subtle);
+    --tss-card-shadow: 0 0 0 1px var(--tss-ig-ring-subtle);
+    --tss-toast-shadow: var(--tss-ig-shadow-lg), 0 0 0 1px var(--tss-ig-ring-subtle);
+    --tss-shadow-sm: var(--tss-ig-shadow-sm);
+    --tss-shadow-sm-hover: var(--tss-ig-shadow);
+    --tss-shadow: var(--tss-ig-shadow);
+    --tss-shadow-hover: var(--tss-ig-shadow-md);
+    --tss-shadow-md: var(--tss-ig-shadow-md);
+    --tss-shadow-md-hover: var(--tss-ig-shadow-lg);
+    --tss-shadow-lg: var(--tss-ig-shadow-lg);
+    --tss-shadow-lg-hover: var(--tss-ig-shadow-xl);
+    --tss-shadow-xl: var(--tss-ig-shadow-xl);
+    --tss-shadow-xl-hover: var(--tss-ig-shadow-2xl);
+    /* The scrim: gray-900 at 80%. */
+    --tss-overlay-light: rgba(3, 7, 18, 0.8);
+    --tss-overlay-dark: rgba(3, 7, 18, 0.8);
+    --tss-subtle-fill-color: rgba(255, 255, 255, 0.10);
+
+    --tss-scrollbar-thumb-color: #4b5563;
+    --tss-scrollbar-thumb-hidden-color: #374151;
+    --tss-simplebar-thumb-color: #4b5563;
+
+    --tss-chart-series-1: #818cf8;
+    --tss-chart-series-2: #22d3ee;
+    --tss-chart-series-3: #fbbf24;
+    --tss-chart-series-4: #f472b6;
+    --tss-chart-series-5: #34d399;
+    --tss-chart-series-6: #a78bfa;
+    --tss-chart-series-7: #fb923c;
+    --tss-chart-series-8: #94a3b8;
+
+    --tss-default-background-color: rgb(var(--tss-default-background-color-root));
+    --tss-default-foreground-color: rgb(var(--tss-default-foreground-color-root));
+    --tss-secondary-background-color: rgb(var(--tss-secondary-background-color-root));
+    --tss-secondary-foreground-color: rgb(var(--tss-secondary-foreground-color-root));
+    --tss-sidebar-background-color: rgb(var(--tss-sidebar-background-color-root));
+    --tss-disabled-background-color: rgb(var(--tss-disabled-background-color-root));
+    --tss-disabled-foreground-color: rgb(var(--tss-disabled-foreground-color-root));
+    --tss-default-border-color: rgb(var(--tss-default-border-color-root));
+    --tss-dark-border-color: rgb(var(--tss-dark-border-color-root));
+    --tss-default-separator-color: rgb(var(--tss-default-separator-color-root));
+    --tss-invalid-border-color: rgb(var(--tss-invalid-border-color-root));
+    --tss-default-background-hover-color: rgb(var(--tss-default-background-hover-color-root));
+    --tss-default-foreground-hover-color: rgb(var(--tss-default-foreground-hover-color-root));
+    --tss-default-background-active-color: rgb(var(--tss-default-background-active-color-root));
+    --tss-default-foreground-active-color: rgb(var(--tss-default-foreground-active-color-root));
+    --tss-progress-background-color: rgb(var(--tss-progress-background-color-root));
+    --tss-link-color: rgb(var(--tss-link-color-root));
+    --tss-highlight-color: rgb(var(--tss-highlight-color-root));
+    --tss-tooltip-background-color: rgb(var(--tss-tooltip-background-color-root));
+    --tss-tooltip-foreground-color: rgb(var(--tss-tooltip-foreground-color-root));
+    --tss-primary-background-color: rgb(var(--tss-primary-background-color-root));
+    --tss-primary-foreground-color: rgb(var(--tss-primary-foreground-color-root));
+    --tss-primary-border-color: rgb(var(--tss-primary-border-color-root));
+    --tss-primary-background-hover-color: rgb(var(--tss-primary-background-hover-color-root));
+    --tss-primary-foreground-hover-color: rgb(var(--tss-primary-foreground-hover-color-root));
+    --tss-primary-background-active-color: rgb(var(--tss-primary-background-active-color-root));
+    --tss-primary-foreground-active-color: rgb(var(--tss-primary-foreground-active-color-root));
+    --tss-primary-background-color-transparent: rgba(var(--tss-primary-background-color-root), 0.16);
+    --tss-warning-background-color: rgb(var(--tss-warning-background-color-root));
+    --tss-warning-foreground-color: rgb(var(--tss-warning-foreground-color-root));
+    --tss-warning-border-color: rgb(var(--tss-warning-border-color-root));
+    --tss-warning-background-hover-color: rgb(var(--tss-warning-background-hover-color-root));
+    --tss-warning-foreground-hover-color: rgb(var(--tss-warning-foreground-hover-color-root));
+    --tss-warning-background-active-color: rgb(var(--tss-warning-background-active-color-root));
+    --tss-warning-foreground-active-color: rgb(var(--tss-warning-foreground-active-color-root));
+    --tss-danger-background-color: rgb(var(--tss-danger-background-color-root));
+    --tss-danger-foreground-color: rgb(var(--tss-danger-foreground-color-root));
+    --tss-danger-border-color: rgb(var(--tss-danger-border-color-root));
+    --tss-danger-background-hover-color: rgb(var(--tss-danger-background-hover-color-root));
+    --tss-danger-foreground-hover-color: rgb(var(--tss-danger-foreground-hover-color-root));
+    --tss-danger-background-active-color: rgb(var(--tss-danger-background-active-color-root));
+    --tss-danger-foreground-active-color: rgb(var(--tss-danger-foreground-active-color-root));
+    --tss-success-background-color: rgb(var(--tss-success-background-color-root));
+    --tss-success-foreground-color: rgb(var(--tss-success-foreground-color-root));
+    --tss-success-border-color: rgb(var(--tss-success-border-color-root));
+    --tss-success-background-hover-color: rgb(var(--tss-success-background-hover-color-root));
+    --tss-success-foreground-hover-color: rgb(var(--tss-success-foreground-hover-color-root));
+    --tss-success-background-active-color: rgb(var(--tss-success-background-active-color-root));
+    --tss-success-foreground-active-color: rgb(var(--tss-success-foreground-active-color-root));
+    --tss-slider-color: rgb(var(--tss-slider-color-root));
+    --tss-slider-active-color: rgb(var(--tss-slider-active-color-root));
+    --tss-slider-disabled-color: rgb(var(--tss-slider-disabled-color-root));
+    --tss-str-scrollbar-thumb: rgb(var(--tss-default-foreground-color-root));
+    /* Rules, hairlines and hover/pressed washes are translucent white in dark mode (white/10, white/5),
+       as the framework draws them, so they read on a white/5 card as well as on the gray-900 page. The
+       roots above stay opaque for anything that builds its own rgba() from them. */
+    --tss-default-border-color: rgba(255, 255, 255, 0.10);
+    --tss-default-separator-color: rgba(255, 255, 255, 0.10);
+    --tss-default-background-hover-color: rgba(255, 255, 255, 0.05);
+    --tss-default-background-active-color: rgba(255, 255, 255, 0.10);
+    --tss-ring-color: var(--tss-ig-focus);
+}
+
+/* text-sm/5: 14px on a 20px line (Tesserae's own text sits on 1.4, 19.6px). */
+body.tss-theme-indigo {
+    line-height: 1.4286;
+    font-feature-settings: "cv11" 1, "ss01" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color: var(--tss-default-foreground-color);
+}
+
+/* Focus: a 2px indigo outline set 2px off the control (focus-visible:outline-2 outline-offset-2). Fields
+   fold it into their own ring and say so in their files. */
+body.tss-theme-indigo :focus-visible {
+    outline: 2px solid var(--tss-ig-focus);
+    outline-offset: 2px;
+}
+
+body.tss-theme-indigo ::selection {
+    background: rgba(99, 102, 241, 0.2);
+}
+
+body.tss-theme-indigo.tss-dark-mode ::selection {
+    background: rgba(129, 140, 248, 0.3);
+}
+
+body.tss-theme-indigo .tss-fontcolor-primary {
+    color: var(--tss-ig-accent-text);
+}
+
+/* A warning as text: yellow-500 is too light to read on white, so the label is yellow-700. */
+body.tss-theme-indigo .tss-fontcolor-warning {
+    color: #a16207;
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-fontcolor-warning {
+    color: var(--tss-ig-yellow);
+}
+
+body.tss-theme-indigo .tss-fontcolor-danger {
+    color: var(--tss-ig-red);
+}
+
+body.tss-theme-indigo .tss-fontcolor-success {
+    color: var(--tss-ig-green);
+}
+
+/* --------------------------------------------------------------------------
+   Scrollbars: a slim rounded thumb on a clear track, the browser look a
+   utility-first app leaves alone, only quieter. At rest a ghost; pointer over
+   the scroller: gray-300 (gray-600 in dark); pointer on the thumb: gray-400
+   (gray-500); dragged: indigo. CSS only: no script watches scrolling.
+   Chromium and WebKit draw ::-webkit-scrollbar; Firefox takes
+   scrollbar-color / scrollbar-width, fenced off with @supports so Chromium
+   121+ keeps using the ::-webkit-scrollbar rules.
+   -------------------------------------------------------------------------- */
+html:has(> body.tss-theme-indigo),
+body.tss-theme-indigo {
+    --tss-ig-sb-ghost: #e5e7eb;
+    --tss-ig-sb-hover: #d1d5db;
+    --tss-ig-sb-thumb: #9ca3af;
+    --tss-ig-sb-drag: #6366f1;
+}
+
+html:has(> body.tss-theme-indigo.tss-dark-mode),
+body.tss-theme-indigo.tss-dark-mode {
+    --tss-ig-sb-ghost: #1f2937;
+    --tss-ig-sb-hover: #374151;
+    --tss-ig-sb-thumb: #6b7280;
+    --tss-ig-sb-drag: #818cf8;
+}
+
+@supports selector(::-webkit-scrollbar) {
+
+    html:has(> body.tss-theme-indigo)::-webkit-scrollbar,
+    body.tss-theme-indigo::-webkit-scrollbar,
+    body.tss-theme-indigo ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+        background: transparent;
+    }
+
+    html:has(> body.tss-theme-indigo)::-webkit-scrollbar-corner,
+    body.tss-theme-indigo::-webkit-scrollbar-corner,
+    body.tss-theme-indigo ::-webkit-scrollbar-corner,
+    html:has(> body.tss-theme-indigo)::-webkit-scrollbar-track,
+    body.tss-theme-indigo::-webkit-scrollbar-track,
+    body.tss-theme-indigo ::-webkit-scrollbar-track,
+    body.tss-theme-indigo *:hover::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    html:has(> body.tss-theme-indigo)::-webkit-scrollbar-thumb,
+    body.tss-theme-indigo::-webkit-scrollbar-thumb,
+    body.tss-theme-indigo ::-webkit-scrollbar-thumb {
+        border: 2px solid transparent;
+        border-radius: 9999px;
+        background: var(--tss-ig-sb-ghost) padding-box;
+    }
+
+    html:has(> body.tss-theme-indigo):hover::-webkit-scrollbar-thumb,
+    body.tss-theme-indigo:hover::-webkit-scrollbar-thumb,
+    body.tss-theme-indigo *:hover::-webkit-scrollbar-thumb {
+        border: 2px solid transparent;
+        border-radius: 9999px;
+        background: var(--tss-ig-sb-hover) padding-box;
+    }
+
+    html:has(> body.tss-theme-indigo)::-webkit-scrollbar-thumb:hover,
+    body.tss-theme-indigo::-webkit-scrollbar-thumb:hover,
+    body.tss-theme-indigo ::-webkit-scrollbar-thumb:hover,
+    body.tss-theme-indigo *:hover::-webkit-scrollbar-thumb:hover {
+        border: 2px solid transparent;
+        background: var(--tss-ig-sb-thumb) padding-box;
+    }
+
+    html:has(> body.tss-theme-indigo)::-webkit-scrollbar-thumb:active,
+    body.tss-theme-indigo::-webkit-scrollbar-thumb:active,
+    body.tss-theme-indigo ::-webkit-scrollbar-thumb:active,
+    body.tss-theme-indigo *:hover::-webkit-scrollbar-thumb:active {
+        background: var(--tss-ig-sb-drag) padding-box;
+    }
+
+    html:has(> body.tss-theme-indigo)::-webkit-scrollbar-button,
+    body.tss-theme-indigo::-webkit-scrollbar-button,
+    body.tss-theme-indigo ::-webkit-scrollbar-button {
+        display: none;
+        width: 0;
+        height: 0;
+    }
+}
+
+@supports not selector(::-webkit-scrollbar) {
+    html:has(> body.tss-theme-indigo),
+    body.tss-theme-indigo {
+        scrollbar-width: thin;
+        scrollbar-color: var(--tss-ig-sb-ghost) transparent;
+    }
+
+    body.tss-theme-indigo *:hover > * {
+        scrollbar-color: var(--tss-ig-sb-ghost) transparent;
+    }
+
+    html:has(> body.tss-theme-indigo):hover,
+    body.tss-theme-indigo *:hover {
+        scrollbar-color: var(--tss-ig-sb-hover) transparent;
+    }
+}

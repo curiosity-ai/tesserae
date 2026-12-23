@@ -40,7 +40,7 @@ body.tss-theme-blaupause .tss-chart::before {
 }
 
 /* Gridlines: dashed construction lines. */
-body.tss-theme-blaupause .tss-chart line[stroke*="neutral-500-alpha"] {
+body.tss-theme-blaupause .tss-chart line.tss-chart-grid {
     stroke: var(--tss-bp-line-faint);
     stroke-dasharray: 3 3;
 }

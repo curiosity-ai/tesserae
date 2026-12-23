@@ -12,6 +12,7 @@
    ========================================================================== */
 
 body.tss-theme-retroos {
+    --tss-meter-color: var(--tss-chart-series-1); /* the primary is the white of the page here */
     --tss-chart-series-1: rgb(var(--tss-default-foreground-color-root));
     --tss-chart-series-2: rgb(var(--tss-default-background-color-root));
     --tss-chart-series-3: var(--tss-retro-gray);
@@ -23,7 +24,7 @@ body.tss-theme-retroos {
 }
 
 /* Gridlines: dotted. */
-body.tss-theme-retroos .tss-chart line[stroke*="neutral-500-alpha"] {
+body.tss-theme-retroos .tss-chart line.tss-chart-grid {
     stroke: rgb(var(--tss-default-foreground-color-root));
     stroke-dasharray: 1 3;
 }
@@ -58,7 +59,7 @@ body.tss-theme-retroos .tss-chart path[stroke^="var(--tss-chart-series-7"] { str
 body.tss-theme-retroos .tss-chart path[stroke^="var(--tss-chart-series-8"] { stroke-dasharray: 3 3; }
 
 /* No fade under a line: the Mac had no gradients. */
-body.tss-theme-retroos .tss-chart linearGradient stop,
+body.tss-theme-retroos .tss-areachart linearGradient stop,
 body.tss-theme-retroos .tss-sparkline linearGradient stop {
     stop-opacity: 0;
 }

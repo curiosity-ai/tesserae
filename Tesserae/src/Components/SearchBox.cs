@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Transpose.Core;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -514,6 +515,7 @@ namespace Tesserae
             if (visible)
             {
                 _progress.setAttribute("role", "progressbar");
+                _progress.setAttribute("aria-label", "Loading".t());
 
                 if (indeterminate)
                 {
@@ -534,7 +536,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to underlined.
+        /// Draws only a line under the field instead of a full border.
         /// </summary>
         public SearchBox Underlined()
         {

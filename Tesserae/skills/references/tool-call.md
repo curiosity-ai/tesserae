@@ -25,7 +25,9 @@ Both carry an 8px bottom margin, so when you stack a pill above the answer text 
 - `.NotExpandable()` — hide the chevron, lock collapsed.
 - `.OnToggle(tc => ...)` — fires on expand/collapse.
 - `.SetContent(...)` / `.SetText(...)` / `.SetIcon(...)` — update fields.
-- `.SetProgress(string)` / `.SetProgress(IReadable<string>)` / `.SetProgress(IObservable<string>)` / `.ClearProgress()` — a live progress
+- `.SetStatus(ToolCallStatus)` — `Running` puts the toolkit's spinner in the icon's place, `Failed` a warning
+  sign, with the name in the danger tone, `Succeeded` and `None` are plain; `.Status` reads it. A screen reader hears it.
+- `.SetProgress(string)` / `.SetProgress(IObservable<string>)` / `.ClearProgress()` — a live progress
   line on the header row while the call runs (see `live-progress.md`). Updates rewrite the text of
   the line already on screen, so a stream of updates never re-renders the call, and expanding it
   still opens the content full width underneath. While it shows, the chip keeps the widest width it
@@ -54,11 +56,14 @@ it had built. Progress reaches such a host only through a rebuild, so the update
 call needs one too — clear the progress in the state the layout is built from and diff once more, or
 the line on screen keeps the last text it was given.
 
+A text cut short by an ellipsis shows in full on hover. `ToolCallInspect` has a copy button beside "Arguments" and
+"Response", which copies the text as it was given.
+
 `ToolsUsed`:
 
 - `.Add(ToolCall)` / `.AddRange(...)` / `.Add(icon, text, factory)` — add tools.
 - `.SetSummary(label)` / `.SetTitle(title)` / `.SetIcon(icon)` — customise.
-- `.SetProgress(string)` / `.SetProgress(IReadable<string>)` / `.SetProgress(IObservable<string>)` / `.ClearProgress()` / `Progress` —
+- `.SetProgress(string)` / `.SetProgress(IObservable<string>)` / `.ClearProgress()` / `Progress` —
   same live progress line, on the summary pill.
 - `.AddAction(UIcons icon, string tooltip, Action)` (also `Action<ToolsUsed>`) / `.ClearActions()` —
   the same icon button, beside the summary pill, for an action that belongs to the group rather than

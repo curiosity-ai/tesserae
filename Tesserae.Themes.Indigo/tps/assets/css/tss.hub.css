@@ -1,0 +1,51 @@
+/* ==========================================================================
+   Indigo theme - Hub
+   --------------------------------------------------------------------------
+   The page heading with breadcrumbs: the trail is text-sm font-medium in
+   sentence case, gray-500 crumbs that turn gray-700 under the pointer with no
+   fill (dark: gray-400 to white), gray-400 chevrons between them, and the page
+   itself last in gray-900 semibold. The page sits on the page background.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-hub-crumb {
+    color: var(--tss-ig-muted);
+}
+
+body.tss-theme-indigo .tss-hub-crumb .tss-hub-crumb-label {
+    font-size: var(--tss-font-size-small);
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+body.tss-theme-indigo .tss-hub-crumb:last-child {
+    color: var(--tss-ig-heading);
+}
+
+body.tss-theme-indigo .tss-hub-crumb:last-child .tss-hub-crumb-label {
+    font-weight: var(--tss-font-weight-semibold);
+}
+
+body.tss-theme-indigo .tss-hub-crumb + .tss-hub-crumb::before {
+    color: var(--tss-ig-placeholder);
+    font-size: var(--tss-font-size-small);
+    padding: 0 6px;
+}
+
+body.tss-theme-indigo .tss-hub-crumb > .tss-hub-crumb-text {
+    padding: 0 4px;
+    border-radius: var(--tss-border-radius-md);
+}
+
+body.tss-theme-indigo .tss-hub-crumb > .tss-hub-crumb-link:hover {
+    background: transparent;
+    color: #374151; /* gray-700 */
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-hub-crumb > .tss-hub-crumb-link:hover {
+    color: #ffffff;
+}
+
+body.tss-theme-indigo .tss-hub-crumb > .tss-hub-crumb-link:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--tss-ig-focus);
+}

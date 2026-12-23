@@ -64,7 +64,7 @@ namespace Tesserae
         {
             if (_button is object) return;
 
-            _button = Button().SetIcon(UIcons.Microphone).NoBorder().NoBackground().Class("tss-textbox-dictate-btn").AriaLabel("Dictate".t()).Tooltip("Dictate".t());
+            _button = Button().InField().SetIcon(UIcons.Microphone).NoBorder().NoBackground().Class("tss-textbox-dictate-btn").AriaLabel("Dictate".t()).Tooltip("Dictate".t());
             _button.Render().setAttribute("aria-pressed", "false");
             _button.OnClick((_, e) =>
             {

@@ -103,10 +103,15 @@ namespace Tesserae
 
         public bool IsDestroyed => _destroyed;
 
+        /// <summary>Whether the last draw failed because Flint itself could not be loaded, rather than because of the spec.</summary>
+        public bool FailedToLoad { get; private set; }
+
         /// <summary>Draws the chart (again), replacing the one on screen once the new one is drawn.</summary>
         public async Task DrawAsync()
         {
             if (_destroyed) return;
+
+            FailedToLoad = false;
 
             if (!Flint.IsLoaded)
             {
@@ -118,7 +123,8 @@ namespace Tesserae
                 }
                 catch (Exception e)
                 {
-                    _drawing = false;
+                    _drawing     = false;
+                    FailedToLoad = true;
                     //Retried by the next chart to be drawn.
                     OnFailed?.Invoke("Flint could not be loaded: " + e.Message, IsDrawn);
                     return;
@@ -334,6 +340,7 @@ namespace Tesserae
 
                 if (OnClick != null) Flint.OnInteraction(surface, detail => ReportClick(detail));
 
+                Flint.HideUnnamedMarks(plot);
                 frame.classList.remove("tss-flint-pending");
                 frame.UpdateClassIf(_hostSurface, "tss-flint-host-surface");
                 WatchWidth();
@@ -463,7 +470,10 @@ namespace Tesserae
             if (height > 0 && surface == _surface && !await FitHeightAsync(surface, _frame.firstElementChild.As<HTMLElement>(), width, height) && surface == _surface)
             {
                 await MountAsync();
+                return;
             }
+
+            if (surface == _surface && _frame is object) Flint.HideUnnamedMarks(_frame);
         }
 
         //The height Flint is asked for, so that what it draws around that (titles, a key below) fits the height there is.

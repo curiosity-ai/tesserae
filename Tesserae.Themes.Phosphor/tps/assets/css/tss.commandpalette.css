@@ -6,10 +6,6 @@
    cursor block. Icons sit in framed cells.
    ========================================================================== */
 
-body.tss-theme-phosphor .tss-commandpalette-overlay {
-    background: var(--tss-overlay-dark);
-}
-
 body.tss-theme-phosphor .tss-commandpalette-animator {
     border-radius: 0;
     border: var(--tss-ph-double);

@@ -26,6 +26,7 @@ body.tss-theme-glas .tss-horizontalseparator {
     color: rgb(var(--tss-secondary-foreground-color-root));
 }
 
-body.tss-theme-glas .tss-horizontalseparator.tss-primary {
+body.tss-theme-glas .tss-horizontalseparator.tss-primary,
+body.tss-theme-glas .tss-verticalseparator.tss-primary {
     color: var(--tss-gl-accent-ink);
 }

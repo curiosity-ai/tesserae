@@ -1,0 +1,14 @@
+/* ==========================================================================
+   Indigo theme - Layer
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-layer-content {
+    border: 0;
+    border-radius: var(--tss-border-radius-lg);
+    box-shadow: var(--tss-ig-shadow-lg), 0 0 0 1px var(--tss-ig-ring-subtle);
+}
+
+body.tss-theme-indigo .tss-layer-content.tss-layer-content-transparent {
+    border: 0;
+    box-shadow: none;
+}

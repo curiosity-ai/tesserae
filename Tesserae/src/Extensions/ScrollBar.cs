@@ -21,6 +21,7 @@ namespace Tesserae
             {
                 var targetElement = Stack.GetItem(component);
                 targetElement.style.overflowY = "auto";
+                ScrollTabStop.Watch(targetElement);
             });
 
             return component;
@@ -36,6 +37,7 @@ namespace Tesserae
                 var targetElement = Stack.GetItem(component);
                 targetElement.style.overflowY = "auto";
                 targetElement.style.overflowX = "hidden";
+                ScrollTabStop.Watch(targetElement);
             });
 
             return component;
@@ -51,6 +53,7 @@ namespace Tesserae
                 var targetElement = Stack.GetItem(component);
                 targetElement.style.overflowY = "hidden";
                 targetElement.style.overflowX = "auto";
+                ScrollTabStop.Watch(targetElement);
             });
 
             return component;
@@ -65,6 +68,7 @@ namespace Tesserae
                 var targetElement = Stack.GetItem(component);
                 targetElement.style.overflowY = "auto";
                 targetElement.style.overflowX = "auto";
+                ScrollTabStop.Watch(targetElement);
             });
 
             return component;

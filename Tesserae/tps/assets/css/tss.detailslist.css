@@ -12,6 +12,9 @@
    below its rows instead. */
 .tss-detailslist-container {
     width: 100%;
+    /* Beside something else in a row the list gives way and scrolls sideways, rather than holding its columns'
+       full width and running out of its container. */
+    min-width: 0;
     height: 100%;
     display: flex;
     flex-direction: column;
@@ -41,6 +44,11 @@
     width: 100%;
 }
 
+/* A row is as wide as its columns, also past the edge of the list (DetailsList.SetRowsWidth). */
+.tss-detailslist-list-item-container {
+    width: max(100%, var(--tss-detailslist-rows-width, 100%));
+}
+
 .tss-detailslist-list-item-container {
     border-top: 1px;
     border-top-color: var(--tss-default-separator-color);
@@ -66,6 +74,23 @@
     padding-left: 5px;
 }
 
+/* Every sortable header holds its arrow's place, so sorting moves nothing: solid on the sorted column, faint on
+   another one while it is pointed at or focused, and always faint where nothing hovers. */
+.tss-detailslist-column-header[aria-sort="none"] > .tss-detailslist-column-header-sorting-icon {
+    opacity: 0;
+}
+
+.tss-detailslist-column-header[aria-sort="none"]:hover > .tss-detailslist-column-header-sorting-icon,
+.tss-detailslist-column-header[aria-sort="none"]:focus-visible > .tss-detailslist-column-header-sorting-icon {
+    opacity: .5;
+}
+
+@media (hover: none) {
+    .tss-detailslist-column-header[aria-sort="none"] > .tss-detailslist-column-header-sorting-icon {
+        opacity: .35;
+    }
+}
+
 /* The interactive column headers and the rows are reached from the keyboard (the rows one at a time, as a
    roving Tab stop). Drawn inside the box: the list clips at its edges and the rows sit edge to edge. */
 .tss-detailslist-column-header-interactive:focus-visible,
@@ -80,8 +105,98 @@
     float: left;
 }
 
+/* A cell holding nothing but an icon has no text to cut short: in a 32px icon column the glyph is a pixel wider
+   than what the padding leaves, which drew an ellipsis after every icon. */
+.tss-detailslist-list-item.tss-text-ellipsis:has(> .tss-icon:only-child) {
+    overflow: visible;
+    text-overflow: clip;
+}
+
 
 .tss-detailslist.tss-small .tss-detailslist-list-item,
 .tss-detailslist.tss-small .tss-detailslist-column-header {
     padding: var(--tss-detailslist-compact-padding);
+}
+
+/* An icon column's header is a glyph to look at and its title to read out. */
+.tss-detailslist-icon-header-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* Resizable columns: the text of a header gives way as its column gets narrower, and its trailing edge is the handle. */
+.tss-detailslist-resizable .tss-detailslist-column-header {
+    overflow: hidden;
+}
+
+.tss-detailslist-resizable .tss-detailslist-column-header > .tss-textblock {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tss-detailslist-resizable .tss-detailslist-column-header > .tss-detailslist-column-header-sorting-icon {
+    flex-shrink: 0;
+}
+
+.tss-detailslist-resize-handle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 12px;
+    cursor: col-resize;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.tss-detailslist-resize-handle::after {
+    content: "";
+    position: absolute;
+    top: 25%;
+    right: 0;
+    bottom: 25%;
+    width: 1px;
+    background: currentColor;
+    opacity: .3;
+}
+
+.tss-detailslist-resize-handle:hover::after,
+.tss-detailslist-resize-handle.tss-detailslist-resizing::after,
+.tss-detailslist-resize-handle:focus-visible::after {
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    opacity: 1;
+}
+
+/* The line itself is the focus mark: a ring on a 12px strip reads as another column. */
+.tss-detailslist .tss-detailslist-resize-handle:focus-visible {
+    outline: none;
+    box-shadow: none;
+}
+
+@media (pointer: coarse) {
+    .tss-detailslist-resize-handle {
+        width: 24px;
+    }
+}
+
+/* Read for a moment to fit a column to its content. */
+.tss-detailslist-measuring .tss-detailslist-list-item.tss-text-ellipsis,
+.tss-detailslist-measuring .tss-detailslist-column-header > .tss-textblock {
+    overflow: visible;
+}
+
+/* As wide as the rows, not the sensor's own 1px: scrolled sideways, that pixel is out of view and no page would load.
+   The padding is what the rows run past the list, so the spinner is centred in the list. */
+.tss-detailslist-loading .tss-visibility-sensor {
+    width: max(100%, var(--tss-detailslist-rows-width, 100%)) !important;
+    padding-right: max(0px, var(--tss-detailslist-rows-width, 100%) - 100%);
 }

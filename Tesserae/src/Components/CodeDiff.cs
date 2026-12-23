@@ -2,6 +2,7 @@ using System;
 using Transpose;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -103,6 +104,18 @@ namespace Tesserae
             set { _matching = value; ScheduleRedraw(); }
         }
 
+        /// <summary>
+        /// Wraps long lines inside the pane instead of scrolling them sideways: for prose, and for narrow panes.
+        /// </summary>
+        public CodeDiff Wrap(bool value = true)
+        {
+            InnerElement.UpdateClassIf(value, "tss-codediff-wrap");
+            return this;
+        }
+
+        /// <summary>Gets a value indicating whether long lines wrap. See <see cref="Wrap(bool)"/>.</summary>
+        public bool IsWrapped => InnerElement.classList.contains("tss-codediff-wrap");
+
         private void ScheduleRedraw()
         {
             window.clearTimeout(_timeout);
@@ -118,6 +131,7 @@ namespace Tesserae
                     InnerElement, _diff, _drawFileList, _matching, _format);
 
                 Script.Write("{0}.draw()", ui);
+                MakePanesReachable();
 
                 if (_highlightCode)
                 {
@@ -127,6 +141,24 @@ namespace Tesserae
             catch (Exception ex)
             {
                 console.error("CodeDiff: failed to render diff", ex);
+            }
+        }
+
+        // Each pane scrolls sideways on its own, and one without a tab stop scrolls for a pointer only.
+        private void MakePanesReachable()
+        {
+            foreach (var found in InnerElement.querySelectorAll(".d2h-file-wrapper"))
+            {
+                var file = found.As<HTMLElement>();
+                var name = file.querySelector(".d2h-file-name").As<HTMLElement>()?.textContent.Trim();
+
+                foreach (var pane in file.querySelectorAll(".d2h-file-side-diff, .d2h-file-diff"))
+                {
+                    var el = pane.As<HTMLElement>();
+                    el.setAttribute("tabindex", "0");
+                    el.setAttribute("role",     "group");
+                    el.setAttribute("aria-label", string.IsNullOrEmpty(name) ? "Changes".t() : name);
+                }
             }
         }
 

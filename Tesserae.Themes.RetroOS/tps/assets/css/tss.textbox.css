@@ -165,3 +165,8 @@ body.tss-theme-retroos .tss-textbox-dictate-btn.tss-btn.tss-textbox-dictating-bt
 body.tss-theme-retroos .tss-textbox-dictate-btn.tss-btn.tss-textbox-dictating-btn > i {
     animation: none;
 }
+
+/* The other disabled inputs (tss.field.css): the disabled fill is hardly a tone off the page here, so the edge draws them. */
+body.tss-theme-retroos {
+    --tss-field-disabled-edge: var(--tss-retro-gray);
+}

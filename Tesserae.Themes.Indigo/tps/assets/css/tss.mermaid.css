@@ -1,0 +1,38 @@
+/* ==========================================================================
+   Indigo theme - Mermaid diagrams in Markdown
+   --------------------------------------------------------------------------
+   Inter, the radii and the indigo-first series already follow through the
+   tokens. A diagram sits on a plate shaped like this theme's code block:
+   rounded-md, no border, a ring-1 inset (gray-900/5) instead. The plate is
+   gray-50 in light rather than the code block's gray-900, because Pele draws
+   in the page's tokens and would need all of them restated for ink; in dark
+   it is the code block's black/40 with its white/10 ring. Nodes are white
+   (dark: white/5) with gray-300 edges, lines gray-400.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-mermaid {
+    --pele-bg: var(--tss-ig-surface);
+    --pele-surface: var(--tss-ig-surface);
+    --pele-surface-alt: var(--tss-default-background-active-color);
+    --pele-border: var(--tss-ig-ring);
+    --pele-line: var(--tss-ig-ring-hover);
+    --pele-accent: var(--tss-ig-accent);
+    border: 0;
+    border-radius: var(--tss-border-radius-md);
+    background-color: var(--tss-ig-surface-muted);
+    box-shadow: inset 0 0 0 1px var(--tss-ig-ring-subtle);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-mermaid {
+    --pele-bg: #1f2937;                          /* gray-800 */
+    --pele-surface: #1f2937;
+    --pele-surface-alt: #374151;                 /* gray-700 */
+    --pele-border: rgba(255, 255, 255, 0.15);
+    --pele-line: #6b7280;                        /* gray-500 */
+    background-color: rgba(0, 0, 0, 0.40);       /* black/40, as a code block */
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10);
+}
+
+body.tss-theme-indigo .tss-mermaid.tss-mermaid-failed {
+    box-shadow: inset 0 0 0 1px var(--tss-ig-red-ring);
+}

@@ -1,4 +1,4 @@
-﻿using Transpose;
+using Transpose;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -617,9 +617,9 @@ namespace Tesserae
             else if (row.Element.hasAttribute("aria-expanded")) row.Element.removeAttribute("aria-expanded");
 
             var label = expanded ? "Collapse agents".t() : "Expand agents".t();
-            UI.SetAttribute(row.Toggle, "aria-label",    label);
+            UI.SetAttribute(row.Toggle, "aria-label", label);
             UI.SetAttribute(row.Toggle, "aria-expanded", expanded ? "true" : "false");
-            UI.SetAttribute(row.Count,  "aria-label",    label);
+            UI.SetAttribute(row.Count, "aria-label", row.Count.title == row.CountText.textContent ? $"{label}: {row.CountText.textContent}" : $"{label}: {row.CountText.textContent}, {row.Count.title}"); // The number is all the pill shows: a label of its own must not hide it
         }
 
         /// <summary>Marks the conversation (or the child of one) with this id as the one open, scrolling it into view when it is off screen. A child opens its conversation.</summary>
@@ -1116,16 +1116,31 @@ namespace Tesserae
             //Whatever is left after the last expected row belongs to the other section (and is moved there next) or is gone (and Refresh removes it).
         }
 
+        // A dot or a glyph that stands for a state: named when the state has a name, silent when it has none.
+        private static void NameStatus(HTMLElement mark, string label)
+        {
+            if (string.IsNullOrEmpty(label))
+            {
+                mark.removeAttribute("role");
+                mark.removeAttribute("aria-label");
+            }
+            else
+            {
+                mark.setAttribute("role",       "img");
+                mark.setAttribute("aria-label", label);
+            }
+        }
+
         private Row CreateRow(ConversationListItem item)
         {
             var row = new Row
             {
-                Dot          = Div(Att("tss-convlist-dot")),
+                Dot          = Div(Att("tss-convlist-dot", role: "img")),
                 IconHost     = Div(Att("tss-convlist-row-icon")),
                 Title        = Div(Att("tss-convlist-row-title")),
                 Subtitle     = Div(Att("tss-convlist-row-subtitle")),
                 TrailingHost = Div(Att("tss-convlist-row-trailing")),
-                Time         = Div(Att("tss-convlist-row-time")),
+                Time         = TimeElement("tss-convlist-row-time"),
             };
 
             var menuButton = Button().SetIcon(UIcons.MenuDots).NoBorder().NoBackground().LessPadding().Class("tss-convlist-row-menu");
@@ -1265,7 +1280,7 @@ namespace Tesserae
             var tone  = state?.Tone ?? ConversationStateTone.Idle;
 
             UI.SetAttribute(row.Dot, "class", "tss-convlist-dot tss-convlist-dot-" + tone.ToString().ToLowerInvariant());
-            UI.SetAttribute(row.Dot, "aria-label", state?.Label ?? "");
+            NameStatus(row.Dot, state?.Label);
             UI.SetAttribute(row.Dot, "title", state?.Label ?? "");
 
             row.Element.classList.toggle("tss-convlist-row-has-menu", _itemMenu is object);
@@ -1348,7 +1363,7 @@ namespace Tesserae
                 IconHost = Div(Att("tss-convlist-child-icon")),
                 Title    = Div(Att("tss-convlist-child-title")),
                 Meta     = Div(Att("tss-convlist-child-meta")),
-                Time     = Div(Att("tss-convlist-child-time")),
+                Time     = TimeElement("tss-convlist-child-time"),
             };
 
             row.Element = Div(Att("tss-convlist-child"), row.Status, row.IconHost, row.Title, row.Meta, row.Time);
@@ -1401,7 +1416,7 @@ namespace Tesserae
 
             UI.SetAttribute(row.Status, "class", "tss-convlist-child-status tss-convlist-child-status-" + child.Tone.ToString().ToLowerInvariant());
             UI.SetAttribute(row.Status, "title", child.StateLabel ?? "");
-            UI.SetAttribute(row.Status, "aria-label", child.StateLabel ?? "");
+            NameStatus(row.Status, child.StateLabel);
 
             switch (child.Tone)
             {
@@ -1430,8 +1445,7 @@ namespace Tesserae
                 row.IconHost.style.display = "none";
             }
 
-            UI.SetText(row.Time, Relative(child.Time));
-            row.Time.title       = child.Time.LocalDateTime.ToString("yyyy-MM-dd HH:mm");
+            ShowTime(row.Time, child.Time);
 
             ApplyChildSelected(row);
         }
@@ -1455,14 +1469,28 @@ namespace Tesserae
 
         private void UpdateTime(Row row)
         {
-            UI.SetText(row.Time, Relative(row.Item.Time));
-            row.Time.title       = row.Item.Time.LocalDateTime.ToString("yyyy-MM-dd HH:mm");
+            ShowTime(row.Time, row.Item.Time);
 
             foreach (var child in row.Children.Values)
             {
-                UI.SetText(child.Time, Relative(child.Child.Time));
-                child.Time.title       = child.Child.Time.LocalDateTime.ToString("yyyy-MM-dd HH:mm");
+                ShowTime(child.Time, child.Child.Time);
             }
+        }
+
+        private static HTMLElement TimeElement(string className)
+        {
+            var element = document.createElement("time").As<HTMLElement>();
+            element.className = className;
+            return element;
+        }
+
+        // A RelativeTime in all but the object: the list redraws the times itself, once a minute, so a row needs no clock of its own.
+        private static void ShowTime(HTMLElement element, DateTimeOffset time)
+        {
+            var local = time.LocalDateTime;
+            UI.SetText(element, Relative(time));
+            UI.SetAttribute(element, "title", RelativeTime.Absolute(local));
+            UI.SetAttribute(element, "datetime", RelativeTime.Iso(local));
         }
 
         private void ApplySelected(Row row)
@@ -1510,20 +1538,7 @@ namespace Tesserae
         /// A time as the list draws it: "now" for the last minute, then minutes, hours, days and weeks
         /// ("5m", "9h", "2d", "3w"), and the date for anything older than a month.
         /// </summary>
-        public static string Relative(DateTimeOffset time)
-        {
-            var elapsed = DateTimeOffset.Now - time;
-
-            if (elapsed.TotalMinutes < 1)  return "now".t();
-            if (elapsed.TotalHours   < 1)  return ((int)elapsed.TotalMinutes) + "m";
-            if (elapsed.TotalDays    < 1)  return ((int)elapsed.TotalHours)   + "h";
-            if (elapsed.TotalDays    < 7)  return ((int)elapsed.TotalDays)    + "d";
-            if (elapsed.TotalDays    < 35) return ((int)(elapsed.TotalDays / 7)) + "w";
-
-            var local = time.LocalDateTime;
-
-            return local.Year == DateTime.Now.Year ? local.ToString("MMM d") : local.ToString("MMM yyyy");
-        }
+        public static string Relative(DateTimeOffset time) => RelativeTime.FormatShort(time.LocalDateTime, DateTime.Now);
 
         private void StartClock()
         {

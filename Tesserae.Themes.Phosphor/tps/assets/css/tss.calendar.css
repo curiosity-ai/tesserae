@@ -1,0 +1,11 @@
+/* ==========================================================================
+   Phosphor theme - Calendar
+   --------------------------------------------------------------------------
+   The button in a field (the calendar's, the microphone's) lights up with a
+   faint fill on hover, not the inverse block the other buttons get, so its
+   glyph stays ink: in the inverse colour it vanished on that fill.
+   ========================================================================== */
+
+body.tss-theme-phosphor .tss-textbox-dictate-btn.tss-btn.tss-btn-default:not(.tss-disabled):not(.tss-textbox-dictating-btn):hover > i {
+    color: var(--tss-default-foreground-color);
+}

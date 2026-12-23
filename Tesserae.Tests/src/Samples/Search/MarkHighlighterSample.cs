@@ -40,8 +40,8 @@ namespace Tesserae.Tests.Samples
             _searchRoot   = document.Render();
             _matchSummary = TextBlock("no matches").TextCenter().NoWrap().W(80);
 
-            var previous = Button().SetIcon(UIcons.AngleLeft).Id("mark-highlighter-previous").OnClick(() => FocusMatch(_currentMatch - 1));
-            var next     = Button().SetIcon(UIcons.AngleRight).Id("mark-highlighter-next").OnClick(() => FocusMatch(_currentMatch + 1));
+            var previous = Button().SetIcon(UIcons.AngleLeft).Id("mark-highlighter-previous").Tooltip("Previous match").OnClick(() => FocusMatch(_currentMatch - 1));
+            var next     = Button().SetIcon(UIcons.AngleRight).Id("mark-highlighter-next").Tooltip("Next match").OnClick(() => FocusMatch(_currentMatch + 1));
 
             var searchBox = SearchBox("Find in document...").SearchAsYouType().OnSearch((sb, term) =>
             {
@@ -70,7 +70,7 @@ namespace Tesserae.Tests.Samples
                     SampleSubTitle("Find in document"),
                     TextBlock("Type in the box below to mark matches in the text; use the arrows to move the focused match. The soft-hyphen paragraph is matched with IgnoreJoiners, which this demo always enables; try 'web applications' with and without 'Across elements', or 'tool*' with wildcards."),
                     HStack().AlignItemsCenter().PT(8).Children(searchBox.W(250), previous.PL(8), _matchSummary, next),
-                    HStack().AlignItemsCenter().PT(8).Children(_wholeWord, _separateWords.PL(12), _acrossElements.PL(12), _wildcards.PL(12), _useElements.PL(12)),
+                    HStack().Wrap().AlignItemsCenter().PT(8).Children(_wholeWord, _separateWords.PL(12), _acrossElements.PL(12), _wildcards.PL(12), _useElements.PL(12)),
                     backendNote.PT(8),
                     Raw(_searchRoot).PT(16)
                 )).SetTitle("Usage")))

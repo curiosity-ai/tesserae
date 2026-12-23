@@ -16,7 +16,7 @@ display. Setting `Text` re-renders.
 
 ## Key configuration
 
-- `.Text` — get/set the Markdown source; assigning re-renders the sanitized HTML.
+- `.Text` / `.SetText(string)` — get/set the Markdown source; assigning re-renders the sanitized HTML.
 - `.HTML` — read the rendered, sanitized HTML.
 - `.CanWrap` — whether the rendered text may wrap (false adds `tss-text-nowrap`).
 - `.Sanitization(MarkdownSanitization)` — change how strictly the HTML is sanitized
@@ -25,8 +25,11 @@ display. Setting `Text` re-renders.
   from (images, a diagram's pictures, a chart's data); re-renders, and every later
   render keeps it. See [Content sources](#content-sources).
 - `.OnAfterRender(Action<HTMLElement>)` — called with the inner element every time
-  the source is re-parsed, for post-processing the rendered tree (wrapping code
-  blocks, attaching copy buttons, …).
+  the source is re-parsed, for post-processing the rendered tree (rewriting links,
+  adding controls of your own, …).
+- `.CodeCopyButtons(bool show = true)` — on by default: a code block shows a **Copy code**
+  button over its corner while hovered or focused (`div.tss-markdown-code` wraps the
+  `pre`). The button shows a check when the copy worked, or a cross, with no toast. Pass `false` when you attach your own. Diagrams and charts get none.
 - `.TableCopyButtons(bool show = true)` — on by default: every rendered table is
   wrapped in a `div.tss-markdown-table` with two buttons beside it, **Copy Table**
   (puts it on the clipboard as HTML plus tab-separated text, so it pastes as a table
@@ -156,6 +159,31 @@ MarkdownBlock(@"```flint
   ""chart_spec"": { ""chartType"": ""Bar Chart"", ""encodings"": { ""x"": { ""field"": ""K"" }, ""y"": { ""field"": ""V"" } } } }
 ```").Flint();
 ````
+
+## A fence that does not draw
+
+A `mermaid` or `flint` fence that cannot be drawn stays its code block.
+`.OnFenceFailed(Action<MarkdownFenceFailure>)` says so, once per fence and render, and
+is also fired straight away for the fences of the current render that already failed
+(failures arrive late: the libraries load on demand and a chart draws once mounted).
+A `MarkdownFenceFailure` carries:
+
+- `Kind` — `MarkdownFenceKind.Mermaid` or `MarkdownFenceKind.Flint`.
+- `Source` — the fence body as written; `Error` — the parse error or Flint's reason.
+- `Element` — the element standing in for the fence (the `pre` of a diagram, the
+  `div.tss-flint` of a chart); put a status line after it.
+- `RedrawAsync(string source)` — draws a corrected source in its place; answers `null`
+  when it drew, otherwise the reason, and the code block stays as it was.
+
+A fence still being streamed fails too, so act only once the Markdown is final.
+
+```csharp
+var md = MarkdownBlock(reply).Flint().OnFenceFailed(async failure =>
+{
+    var corrected = await FixAsync(failure.Source, failure.Error); // your own repair
+    if (await failure.RedrawAsync(corrected) is null) SaveCorrection(failure.Source, corrected);
+});
+```
 
 ## Example
 

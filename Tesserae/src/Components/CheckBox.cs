@@ -7,7 +7,7 @@ namespace Tesserae
     /// A two-state form control (checked / unchecked) used for boolean values.
     /// </summary>
     [Transpose.Name("tss.ChecBox")]
-    public class CheckBox : ComponentBase<CheckBox, HTMLInputElement>, IBindableComponent<bool>, IRoundedStyle, ITextFormating
+    public class CheckBox : ComponentBase<CheckBox, HTMLInputElement>, IBindableComponent<bool>, ICanValidate<CheckBox>, IRoundedStyle, ITextFormating
     {
         private readonly HTMLSpanElement          _checkSpan;
         private readonly HTMLSpanElement          _textSpan;
@@ -34,8 +34,36 @@ namespace Tesserae
             InnerElement.addEventListener("change", _ =>
             {
                 _observable.Value = InnerElement.@checked;
+                _field?.RaiseChanged();
             });
         }
+
+        private FieldValidation _field;
+
+        private FieldValidation Field => _field ?? (_field = new FieldValidation(_label, new HTMLElement[] { InnerElement }));
+
+        /// <summary>
+        /// Gets or sets the validation error message displayed beneath the component.
+        /// </summary>
+        public string Error
+        {
+            get => Field.Error;
+            set => Field.Error = value;
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is currently in an invalid state.
+        /// </summary>
+        public bool IsInvalid
+        {
+            get => Field.IsInvalid;
+            set => Field.IsInvalid = value;
+        }
+
+        /// <summary>
+        /// Attaches a handler to the component's value-changed event. This is what validation listens to.
+        /// </summary>
+        public void Attach(ComponentEventHandler<CheckBox> handler) => Field.Attach(() => handler(this));
 
         /// <summary>
         /// Gets or sets button text
@@ -62,6 +90,9 @@ namespace Tesserae
                 {
                     _label.classList.add("tss-disabled");
                 }
+
+                // The class only draws it: without the attribute Tab and Space still changed a disabled check box.
+                InnerElement.disabled = !value;
             }
         }
 
@@ -73,8 +104,10 @@ namespace Tesserae
             get => InnerElement.@checked;
             set
             {
-                InnerElement.@checked = value;
-                _observable.Value     = value;
+                var changed = InnerElement.@checked != value;
+
+                SetBoundValue(value);
+                if (changed) _field?.RaiseChanged();
             }
         }
 
@@ -154,6 +187,11 @@ namespace Tesserae
         /// <summary>
         /// Programmatically updates the checkbox as part of a two-way binding (no DOM change-event echo).
         /// </summary>
-        public void SetBoundValue(bool value) => IsChecked = value;
+        public void SetBoundValue(bool value)
+        {
+            InnerElement.@checked = value;
+            _observable.Value     = value;
+            _field?.RaiseBound();
+        }
     }
 }

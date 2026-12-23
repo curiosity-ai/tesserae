@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Text;
 using Transpose;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -20,7 +22,12 @@ namespace Tesserae
         private MarkdownSanitization   _sanitization;
         private MarkdownContentSources _sources;
         private bool                   _tableCopyButtons = true;
+        private bool                   _codeCopyButtons  = true;
         private MarkdownChartOptions   _charts;
+
+        private          Action<MarkdownFenceFailure> _onFenceFailed;
+        private readonly List<MarkdownFenceFailure>   _fenceFailures = new List<MarkdownFenceFailure>();
+        private          int                          _renderGeneration;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="MarkdownBlock"/> class.
@@ -54,12 +61,22 @@ namespace Tesserae
                 DestroyTableActionTooltips();
                 MarkdownDiagrams.Dispose(InnerElement);
                 MarkdownCharts.Dispose(InnerElement);
+                _fenceFailures.Clear();
+                var onFenceFailed = FenceFailedHandlerFor(++_renderGeneration);
                 InnerElement.innerHTML = Tesserae.Markdown.ConvertMarkdownSanitized(_text, _sources, _sanitization);
                 if (_tableCopyButtons) AddTableCopyButtons(InnerElement);
-                MarkdownDiagrams.Render(InnerElement, _sanitization, _sources);
-                MarkdownCharts.Render(InnerElement, _sanitization, _sources, _charts);
+                if (_codeCopyButtons)  AddCodeCopyButtons(InnerElement);
+                MarkdownDiagrams.Render(InnerElement, _sanitization, _sources, onFenceFailed);
+                MarkdownCharts.Render(InnerElement, _sanitization, _sources, _charts, onFenceFailed);
                 _onAfterRender?.Invoke(InnerElement);
             }
+        }
+
+        /// <summary>Replaces the Markdown source and renders it again.</summary>
+        public MarkdownBlock SetText(string text)
+        {
+            Text = text;
+            return this;
         }
 
         /// <summary>
@@ -101,6 +118,18 @@ namespace Tesserae
         {
             _tableCopyButtons = show;
             Text              = _text;
+            return this;
+        }
+
+        /// <summary>
+        /// Sets whether every code block in the rendered Markdown gets a button that copies its source, shown over
+        /// its corner while it is hovered or focused. On by default; re-renders the current source. A block drawn as
+        /// a diagram or a chart gets none.
+        /// </summary>
+        public MarkdownBlock CodeCopyButtons(bool show = true)
+        {
+            _codeCopyButtons = show;
+            Text             = _text;
             return this;
         }
 
@@ -163,6 +192,39 @@ namespace Tesserae
             return this;
         }
 
+        /// <summary>
+        /// Registers a callback told about every <c>```mermaid</c> or <c>```flint</c> fence that could not be drawn and
+        /// is shown as its code block instead: its source, the reason, and a way to draw a corrected source in its
+        /// place (<see cref="MarkdownFenceFailure.RedrawAsync"/>).
+        ///
+        /// A failure can be reported while the block is being rendered or later (the libraries load on demand, and a
+        /// chart is drawn once it is on the page), so the callback is also fired straight away for the fences of the
+        /// current render that have already failed. A failure of a render that <see cref="Text"/> has since replaced is
+        /// never reported. Re-registering replaces any previously-attached callback.
+        /// </summary>
+        /// <remarks>
+        /// A fence still being streamed fails as well, being incomplete; act on a failure only once the Markdown is final.
+        /// </remarks>
+        public MarkdownBlock OnFenceFailed(Action<MarkdownFenceFailure> callback)
+        {
+            _onFenceFailed = callback;
+
+            if (callback is object)
+            {
+                foreach (var failure in _fenceFailures.ToArray()) callback(failure);
+            }
+
+            return this;
+        }
+
+        private Action<MarkdownFenceFailure> FenceFailedHandlerFor(int generation) => failure =>
+        {
+            if (generation != _renderGeneration) return;
+
+            _fenceFailures.Add(failure);
+            _onFenceFailed?.Invoke(failure);
+        };
+
         //The buttons are added after DOMPurify has run, so the sanitization profile - which forbids buttons
         //under NoLinksOrEmbeddedContent - only ever sees the Markdown's own HTML, never these.
         private static void AddTableCopyButtons(HTMLElement root)
@@ -174,20 +236,42 @@ namespace Tesserae
                 table.parentElement.insertBefore(wrapper, table);
                 wrapper.appendChild(table);
 
-                var copyTable = Button().Compact().SetIcon(UIcons.Copy).Tooltip("Copy Table")
-                   .OnClick(() => Clipboard.CopyHtml(TableToHtml(table), TableToDelimited(table, '\t'), customMessage: "📋 Table copied"));
+                var copyTable = Button().Compact().SetIcon(UIcons.Copy).Tooltip("Copy Table".t())
+                   .OnClick((b, _) => CopyFeedback.AnswerAsync(b.Render(), Clipboard.TryCopyHtmlAsync(TableToHtml(table), TableToDelimited(table, '\t'))).FireAndForget());
 
-                var copyCsv = Button().Compact().SetIcon(UIcons.FileCsv).Tooltip("Copy as CSV")
-                   .OnClick(() => Clipboard.Copy(TableToDelimited(table, ','), customMessage: "📋 Table copied as CSV"));
+                var copyCsv = Button().Compact().SetIcon(UIcons.FileCsv).Tooltip("Copy as CSV".t())
+                   .OnClick((b, _) => CopyFeedback.CopyAsync(b.Render(), TableToDelimited(table, ',')).FireAndForget());
 
                 wrapper.appendChild(Div(Att("tss-markdown-table-actions"), copyTable.Render(), copyCsv.Render()));
+            }
+        }
+
+        private void AddCodeCopyButtons(HTMLElement root)
+        {
+            foreach (var found in root.querySelectorAll("pre > code"))
+            {
+                var code = found.As<HTMLElement>();
+
+                //These are about to be replaced by what they describe
+                if (code.classList.contains("language-mermaid")) continue;
+                if (_charts is object && (code.classList.contains("language-flint") || code.classList.contains("language-flint-chart"))) continue;
+
+                var pre     = code.parentElement;
+                var wrapper = Div(Att("tss-markdown-code"));
+                pre.parentElement.insertBefore(wrapper, pre);
+                wrapper.appendChild(pre);
+
+                var copy = Button().Compact().SetIcon(UIcons.Copy).Tooltip("Copy code".t())
+                   .OnClick((b, _) => CopyFeedback.CopyAsync(b.Render(), code.textContent).FireAndForget());
+
+                wrapper.appendChild(Div(Att("tss-markdown-code-actions"), copy.Render()));
             }
         }
 
         //A tooltip that is showing lives on document.body, so it would outlive the button innerHTML is about to drop.
         private void DestroyTableActionTooltips()
         {
-            foreach (var button in InnerElement.querySelectorAll(".tss-markdown-table-actions .tss-btn"))
+            foreach (var button in InnerElement.querySelectorAll(".tss-markdown-table-actions .tss-btn, .tss-markdown-code-actions .tss-btn"))
             {
                 Script.Write("if ({0}._tippy) {0}._tippy.destroy();", button);
             }

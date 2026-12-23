@@ -2,6 +2,7 @@
 using System;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -39,16 +40,19 @@ namespace Tesserae
         public ProgressIndicator()
         {
             BarElement   = Div(Att("tss-progressindicator-bar"));
-            InnerElement = Div(Att("tss-progressindicator"), BarElement);
+            InnerElement = Div(Att("tss-progressindicator", role: "progressbar", ariaLabel: "Progress".t()), BarElement);
+            InnerElement.setAttribute("aria-valuemin", "0");
+            InnerElement.setAttribute("aria-valuemax", "100");
+            InnerElement.setAttribute("aria-valuenow", "0");
         }
 
         /// <summary>
-        /// Configures the component to progress.
+        /// Fills the bar to <paramref name="position"/> out of <paramref name="total"/>. A total of 0 counts as 0%.
         /// </summary>
-        public ProgressIndicator Progress(int position, int total) => Progress(100f * position / total);
+        public ProgressIndicator Progress(int position, int total) => Progress(total > 0 ? 100f * position / total : 0f);
 
         /// <summary>
-        /// Configures the component to progress.
+        /// Fills the bar to a percentage from 0 to 100, not a fraction. Values outside that range are clamped.
         /// </summary>
         public ProgressIndicator Progress(float percent)
         {
@@ -59,11 +63,12 @@ namespace Tesserae
             }
             percent                = Math.Max(0f, Math.Min(100f, percent));
             BarElement.style.width = $"{percent}%";
+            InnerElement.setAttribute("aria-valuenow", Math.Round(percent).ToString());
             return this;
         }
 
         /// <summary>
-        /// Configures the component to indeterminated.
+        /// Runs a moving band across the bar, for work whose length is not known. <c>Progress</c> goes back to a filled bar.
         /// </summary>
         public ProgressIndicator Indeterminated()
         {
@@ -72,6 +77,7 @@ namespace Tesserae
                 BarElement.SwapClasses(new[] { "tss-progressindicator-bar" }, "tss-progressindicator-bar-indeterminate");
             }
             BarElement.style.width = "100%";
+            InnerElement.removeAttribute("aria-valuenow"); //How far along is not known, which is what its absence says
             return this;
         }
 

@@ -38,7 +38,7 @@ body.tss-theme-washi .tss-chart {
 }
 
 /* Gridlines: the faintest ruling. */
-body.tss-theme-washi .tss-chart line[stroke*="neutral-500-alpha"] {
+body.tss-theme-washi .tss-chart line.tss-chart-grid {
     stroke: rgba(var(--tss-default-foreground-color-root), 0.08);
 }
 

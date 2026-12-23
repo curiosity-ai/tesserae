@@ -51,10 +51,6 @@ body.tss-theme-weniger .tss-statefulitemrow-danger::before {
     box-shadow: var(--tss-wg-row-lamp-glow);
 }
 
-body.tss-theme-weniger .tss-statefulitemrow-muted {
-    opacity: 0.55;
-}
-
 body.tss-theme-weniger .tss-statefulitemrow-interactive {
     transition: background-color 120ms linear, box-shadow 160ms var(--tss-wg-ease);
 }

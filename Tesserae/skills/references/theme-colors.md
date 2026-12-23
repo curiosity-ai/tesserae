@@ -13,7 +13,8 @@ description: The static `Theme` class for switching light/dark mode and overridi
 - `Theme.Dark()` — switch to dark mode (toggles the `tss-dark-mode` body class).
 - `Theme.SetPrimary(Color light, Color dark)` — set primary color for both modes. It also drives the
   colors derived from it: `--tss-link-color` (links, `Badge().Info()`) and `--tss-highlight-color`
-  (marked search terms, see `omni-result.md`).
+  (marked search terms, see `omni-result.md`). In dark mode the link color is the primary lightened, where it has to be,
+  until it reads as text (4.5:1); `ThemeBuilder.Primary` does the same.
 - `Theme.SetBackground(Color light, Color dark)` — set background for both modes.
 - `Theme.SetHighlight(Color light, Color dark)` — set the highlight color (`--tss-highlight-color`)
   for both modes, so marked text stops following the primary color. What is set here wins over
@@ -26,7 +27,7 @@ description: The static `Theme` class for switching light/dark mode and overridi
 - `Theme.IsDarkSignal` — the mode as an `IReadable<bool>` (Transpose.Signals). It changes in the same call as `Dark()` / `Light()`, so a binding follows it with no event to unsubscribe: `TextBlock(() => Theme.IsDarkSignal.Value ? "Dark" : "Light")`. See `signals.md`.
 - `Theme.Default`, `Theme.Primary`, `Theme.Secondary`, `Theme.Danger`, `Theme.Warning`, `Theme.Success` — color accessors exposing `.Background`, `.Foreground`, `.Border`, etc.
 - `Theme.Warning` — the warning tone, `.Background` and `.Foreground` only (no border or hover tokens exist for it).
-- `Theme.Default.Highlight` — the highlight color as a CSS variable reference, for drawing your own marked text with it.
+- `Theme.Default.Highlight` — the highlight color as a CSS variable reference, for drawing your own marked text with it. It is an accent, picked for marks and fills (3:1): Curiosity's is 4.08:1 on its page. Draw small text in `var(--tss-link-color)` instead.
 - `Theme.Fonts.SansSerif` / `Theme.Fonts.Monospace` — the two font stacks the toolkit draws with, as CSS variable references. See `styling.md`.
 - `Theme.OnThemeChanged` — raised on the light/dark switch, on `ThemeBuilder.Apply()` /
   `Theme.ResetBuild()`, and on `SetCustomTheme` / `ClearCustomTheme`. `SetPrimary`,

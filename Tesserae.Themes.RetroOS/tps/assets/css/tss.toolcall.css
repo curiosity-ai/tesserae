@@ -223,3 +223,6 @@ body.tss-theme-retroos .tss-toolcallinspect-response {
     background: rgb(var(--tss-default-background-color-root));
     font-size: 15px;
 }
+
+/* A failed call: the sign stays paper on its ink tile. */
+body.tss-theme-retroos .tss-toolcall-failed > .tss-toolcall-header > .tss-toolcall-icon { color: var(--tss-default-background-color); }

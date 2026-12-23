@@ -28,6 +28,7 @@ describes one highlight. Callers must return non-overlapping entities sorted by 
 - `.OnTextChanged((s, text) => ...)` — on input.
 - `.OnEntityClick((s, entity, mouseEvent) => ...)` — clicking a highlighted span.
 - `.Entities` — current `Entity[]`.
+- `.Validation(c => error-or-null, validator)` — a rule, its message on a reserved line below; see `validator.md`.
 
 ## Example
 

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -102,7 +102,7 @@ namespace Tesserae
             }
         }
         /// <summary>
-        /// Configures the component to links.
+        /// Appends top-level links after the existing ones.
         /// </summary>
         public Nav Links(params Nav.NavLink[] children)
         {
@@ -198,6 +198,10 @@ namespace Tesserae
                 {
                     _alreadyRendered = true;
                     ClearChildren(_headerDiv);
+
+                    // Whatever the content holds is its own control: the row around it is not one.
+                    _headerDiv.removeAttribute("role");
+                    _headerDiv.removeAttribute("tabindex");
                     _headerClickEnabled = false;
 
                     if (_disableMouseEvents)
@@ -249,10 +253,11 @@ namespace Tesserae
             {
                 _textSpan             =  Span(Att(text: text));
                 _childContainer       =  Ul(Att("tss-nav-link-container"));
-                _expandButton         =  Button(Att("tss-nav-link-button"));
+                _expandButton         =  CreateChevron();
                 _headerDiv            =  Div(Att("tss-nav-link-header"), _expandButton, _textSpan);
                 AttachHeaderEvents();
                 InnerElement          =  Li(Att("tss-nav-link"), _headerDiv, _childContainer);
+                HookKeyboard();
                 Size                  =  TextSize.Small;
                 Weight                =  TextWeight.Regular;
             }
@@ -263,15 +268,77 @@ namespace Tesserae
             public NavLink(IComponent content)
             {
                 _childContainer       =  Ul(Att("tss-nav-link-container"));
-                _expandButton         =  Button(Att("tss-nav-link-button"));
+                _expandButton         =  CreateChevron();
                 _headerDiv            =  Div(Att("tss-nav-link-header"), _expandButton, content.Render());
                 AttachHeaderEvents();
                 InnerElement          =  Li(Att("tss-nav-link"), _headerDiv, _childContainer);
+                HookKeyboard();
                 Size                  =  TextSize.Small;
                 Weight                =  TextWeight.Regular;
             }
 
             internal NavLink SelectedChild { get; private set; }
+
+            // The row is the control: a Tab stop that Enter and Space click like the pointer does, with Right and Left to
+            // open and close a branch and Up and Down to walk the rows on screen. The chevron stays for the pointer alone,
+            // since the row already does (and says) the same.
+            private void HookKeyboard()
+            {
+                KeyboardNavigation.ActAsButton(_headerDiv);
+                _headerDiv.addEventListener("keydown", e => OnHeaderKeyDown(e.As<KeyboardEvent>()));
+            }
+
+            // Not a button element: a button inside the row, which is one itself, would be a control within a control. The field keeps the
+            // type it was published with.
+            private static HTMLButtonElement CreateChevron()
+            {
+                var chevron = Div(Att("tss-nav-link-button"));
+                chevron.setAttribute("aria-hidden", "true");
+                return chevron.As<HTMLButtonElement>();
+            }
+
+            private void OnHeaderKeyDown(KeyboardEvent e)
+            {
+                if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || document.activeElement != _headerDiv) return;
+
+                switch (e.key)
+                {
+                    case "ArrowRight" when HasChildren && !IsExpanded: IsExpanded = true;  break;
+                    case "ArrowRight" when HasChildren:                FocusSiblingRow(+1); break;
+                    case "ArrowLeft" when HasChildren && IsExpanded:   IsExpanded = false; break;
+                    case "ArrowLeft":                                  FocusParentRow(); break;
+                    case "ArrowDown": FocusSiblingRow(+1); break;
+                    case "ArrowUp":   FocusSiblingRow(-1); break;
+                    default: return;
+                }
+
+                StopEvent(e);
+            }
+
+            private void FocusSiblingRow(int delta)
+            {
+                var nav = InnerElement.closest(".tss-nav");
+
+                if (nav is null) return;
+
+                var rows = nav.querySelectorAll(".tss-nav-link-header[tabindex='0']").Select(r => r.As<HTMLElement>()).Where(r => r.offsetParent is object).ToList();
+                var next = rows.IndexOf(_headerDiv) + delta;
+
+                if (next >= 0 && next < rows.Count) rows[next].focus();
+            }
+
+            private void FocusParentRow()
+            {
+                var parent = InnerElement.parentElement?.closest(".tss-nav-link");
+
+                parent?.querySelector(".tss-nav-link-header")?.As<HTMLElement>().focus();
+            }
+
+            private void UpdateExpandedState()
+            {
+                if (HasChildren) _headerDiv.setAttribute("aria-expanded", IsExpanded ? "true" : "false");
+                else _headerDiv.removeAttribute("aria-expanded");
+            }
 
             private void ThrowIfUsingComponent(string method)
             {
@@ -349,6 +416,8 @@ namespace Tesserae
                         InnerElement.classList.add("tss-expanded");
                     }
                     else InnerElement.classList.remove("tss-expanded");
+
+                    UpdateExpandedState();
                 }
             }
 
@@ -378,9 +447,15 @@ namespace Tesserae
             private void UpdateSelectedClass(bool isSelected)
             {
                 if (isSelected)
+                {
                     _headerDiv.classList.add("tss-selected");
+                    _headerDiv.setAttribute("aria-current", "page");
+                }
                 else
+                {
                     _headerDiv.classList.remove("tss-selected");
+                    _headerDiv.removeAttribute("aria-current");
+                }
             }
 
             /// <summary>
@@ -467,6 +542,7 @@ namespace Tesserae
                 _childLinks.Add(component);
                 _childContainer.appendChild(component.Render());
                 _headerDiv.classList.add("tss-expandable");
+                UpdateExpandedState();
                 component.Level                =  Level + 1;
                 component.InternalSelectedLink += OnChildSelected;
 
@@ -505,6 +581,7 @@ namespace Tesserae
                 ClearChildren(_childContainer);
                 _childLinks.Clear();
                 _headerDiv.classList.remove("tss-expandable");
+                UpdateExpandedState();
             }
 
             /// <summary>
@@ -513,6 +590,12 @@ namespace Tesserae
             public void Replace(NavLink newComponent, NavLink oldComponent)
             {
                 _childContainer.replaceChild(newComponent.Render(), oldComponent.Render());
+
+                // The list is what selection walks: a link missing from it could be selected and never deselected.
+                var index = _childLinks.IndexOf(oldComponent);
+                if (index >= 0) _childLinks[index] = newComponent;
+
+                newComponent.Level                =  Level + 1;
                 newComponent.InternalSelectedLink += OnChildSelected;
 
                 if (newComponent.IsSelected)
@@ -525,6 +608,7 @@ namespace Tesserae
             public void Remove(NavLink oldComponent)
             {
                 _childContainer.removeChild(oldComponent.Render());
+                _childLinks.Remove(oldComponent);
             }
             /// <summary>
             /// Sets a piece of content shown inline next to the navigation item.
@@ -545,7 +629,8 @@ namespace Tesserae
             }
 
             /// <summary>
-            /// Returns a value indicating whether the component can select and expand.
+            /// Lets a link that has children be selected itself: the first click selects it, the next ones expand or collapse it. By
+            /// default a click only expands.
             /// </summary>
             public NavLink CanSelectAndExpand()
             {
@@ -607,6 +692,11 @@ namespace Tesserae
             }
 
             /// <summary>
+            /// Runs <paramref name="onSelect"/> when this link is selected. The same as <see cref="OnSelected"/>.
+            /// </summary>
+            public NavLink OnSelect(ComponentEventHandler<NavLink> onSelect) => OnSelected(onSelect);
+
+            /// <summary>
             /// Registers a callback invoked when the expanded event fires.
             /// </summary>
             public NavLink OnExpanded(ComponentEventHandler<NavLink> onExpanded)
@@ -616,7 +706,7 @@ namespace Tesserae
             }
 
             /// <summary>
-            /// Configures the component to links.
+            /// Appends links nested under this one, shown when it is expanded.
             /// </summary>
             public NavLink Links(params Nav.NavLink[] children)
             {

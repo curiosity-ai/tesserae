@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using static Transpose.Core.dom;
@@ -15,8 +15,8 @@ namespace Tesserae
     [Transpose.Name("tss.ItemsList")]
     public sealed class ItemsList : IComponent, ISpecialCaseStyling
     {
-        private readonly Grid                   _grid;
-        private readonly Stack                  _stack;
+        private          Grid                   _grid;
+        private          Stack                  _stack;
         private readonly HTMLElement            _container;
         private readonly UnitSize               _maxStackItemSize;
         private readonly State<Func<IComponent>> _emptyListMessageGenerator = new State<Func<IComponent>>(null, name: "ItemsList.EmptyMessage");
@@ -55,17 +55,43 @@ namespace Tesserae
             }
             else
             {
-                //MinHeight(0) opts out of the min-content floor .tss-grid carries: this grid is the list's scroll viewport, so it has to shrink to whatever height it is given.
-                _grid = Grid(columns).NoDefaultMargin().WS().MinHeight(0.px()).MaxHeight(100.percent()).Scroll();
+                _grid = CreateGrid(columns);
             }
 
             _container = Div(Att("tss-itemslist"), _grid is object ? _grid.Render() : _stack.Render());
 
             // Keyed by each item's rendered element: an item that stays in the list keeps its element, which is moved
             // at most, never rebuilt. Only items that join or leave the list touch the DOM.
-            var target = _grid is object ? _grid.Render() : _stack.InnerElement;
             this.RestartOnMount();
-            KeyedList.Mount(this, target, Rows, element => element, AsItem, "ItemsList");
+            KeyedList.Mount(this, () => _grid is object ? _grid.Render() : _stack.InnerElement, Rows, element => element, AsItem, "ItemsList");
+        }
+
+        //MinHeight(0) opts out of the min-content floor .tss-grid carries: this grid is the list's scroll viewport, so it has to shrink to whatever height it is given.
+        private static Grid CreateGrid(UnitSize[] columns) => Grid(columns).NoDefaultMargin().WS().MinHeight(0.px()).MaxHeight(100.percent()).Scroll();
+
+        /// <summary>
+        /// Lets the number of columns follow the width of the list: as many equal columns as fit without one getting narrower
+        /// than <paramref name="width"/>. The columns the list was given are the most there will be; a list given one column or
+        /// none has no maximum.
+        /// </summary>
+        public ItemsList MinColumnWidth(UnitSize width)
+        {
+            if (_grid is null)
+            {
+                var stack = _stack.InnerElement;
+                var grid  = CreateGrid(new UnitSize[0]);
+
+                while (stack.firstElementChild is object) grid.Render().appendChild(stack.firstElementChild);
+
+                _container.replaceChild(grid.Render(), stack);
+                _stack = null;
+                _grid  = grid;
+
+                foreach (var item in Items) item.Width(100.percent()); // the stack gave them the width of its one column
+            }
+
+            _grid.MinColumnWidth(width);
+            return this;
         }
 
         private HTMLElement _emptyElement;

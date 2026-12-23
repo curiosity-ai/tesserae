@@ -7,14 +7,21 @@ namespace Tesserae
     /// A form control that lets the user pick one or more files from disk, with optional drag-and-drop support.
     /// </summary>
     [Transpose.Name("tss.FileSelector")]
-    public sealed class FileSelector : IComponent, ICanValidate<FileSelector>, IObservableComponent<File>
+    public sealed class FileSelector : IComponent, ICanValidate<FileSelector>, IAccessibility, IObservableComponent<File>
     {
+        // A name set from outside goes on the box that shows the file, which is what gets the focus, and not on the element around it.
+        string IAccessibility.AriaRole        { set => _textBox.InnerElement.setAttribute("role",             value); }
+        string IAccessibility.AriaLabel       { set => _textBox.InnerElement.setAttribute("aria-label",       value); }
+        string IAccessibility.AriaLabelledBy  { set => _textBox.InnerElement.setAttribute("aria-labelledby",  value); }
+        string IAccessibility.AriaDescribedBy { set => _textBox.InnerElement.setAttribute("aria-describedby", value); }
+
         public delegate void              FileSelectedHandler(FileSelector sender, File file);
         private event FileSelectedHandler FileSelected;
 
         private readonly HTMLInputElement         _fileInput;
         private readonly IComponent               _stack;
         private readonly TextBox                  _textBox;
+        private readonly Button                   _browse;
         private readonly HTMLElement              _container;
         private readonly SettableObservable<File> _observable = new SettableObservable<File>();
         private          File                     _selectedFile;
@@ -94,10 +101,20 @@ namespace Tesserae
             _fileInput = FileInput(Att("tss-file-input"));
             _textBox   = TextBox().ReadOnly().Grow(1).AlignCenter().Class("tss-file-input-text");
 
+            _browse    = Button().InField().SetTitle("Click to select file...").NoWrap().SetIcon(UIcons.Folder).OnClick((s, e) => _fileInput.click()).NoBorder().NoBackground();
+
             _stack = HStack().WS()
                .Children(_textBox,
-                    Button().SetTitle("Click to select file...").NoWrap().SetIcon(UIcons.Folder).OnClick((s, e) => _fileInput.click()).NoBorder().NoBackground(),
+                    _browse,
                     Raw(_fileInput));
+
+            // The folder button opens the dialog, so the hidden input behind it is not a Tab stop of its own.
+            _fileInput.tabIndex = -1;
+            _fileInput.setAttribute("aria-hidden", "true");
+            AccessibleName.SetDefault(_textBox.InnerElement, "Selected file");
+
+            // The whole field reads as one control, so a click anywhere on it opens the dialog.
+            _textBox.OnClick((_, __) => _fileInput.click());
 
             _fileInput.onchange = _ => updateFile();
 
@@ -112,6 +129,30 @@ namespace Tesserae
                 }
             }
             ;
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is interactive (enabled).
+        /// </summary>
+        public bool IsEnabled
+        {
+            get => _textBox.IsEnabled;
+            set
+            {
+                _textBox.IsEnabled  = value;
+                _browse.IsEnabled   = value;
+                _fileInput.disabled = !value;
+                _container.UpdateClassIf(!value, "tss-disabled");
+            }
+        }
+
+        /// <summary>
+        /// Disables the component.
+        /// </summary>
+        public FileSelector Disabled(bool value = true)
+        {
+            IsEnabled = !value;
+            return this;
         }
 
         /// <summary>
@@ -167,7 +208,10 @@ namespace Tesserae
         /// </summary>
         public void Reset()
         {
-            _fileInput.value = null;
+            _fileInput.value  = null;
+            _selectedFile     = null;
+            _observable.Value = null;
+            _textBox.ClearText();
         }
 
         /// <summary>

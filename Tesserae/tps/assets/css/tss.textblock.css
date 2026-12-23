@@ -10,6 +10,18 @@
     white-space: nowrap;
 }
 
+.tss-text-maxlines {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--tss-text-maxlines);
+    line-clamp: var(--tss-text-maxlines);
+    overflow: hidden;
+}
+
+.tss-text-maxlines-more { cursor: pointer; }
+
+.tss-text-maxlines-open { -webkit-line-clamp: none; line-clamp: none; }
+
 .tss-text-nowrap {
     white-space: nowrap;
 }

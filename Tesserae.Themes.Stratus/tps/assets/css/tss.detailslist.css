@@ -52,10 +52,7 @@ body.tss-theme-stratus .tss-detailslist-list-item-container:hover {
     background-color: var(--tss-default-background-hover-color);
 }
 
-body.tss-theme-stratus .tss-detailslist-list-item-container.tss-selected,
-body.tss-theme-stratus .tss-detailslist-list-item-container[aria-selected="true"],
-body.tss-theme-stratus .tss-detailslist-list-item-container.tss-selected:nth-of-type(even),
-body.tss-theme-stratus .tss-detailslist-list-item-container[aria-selected="true"]:nth-of-type(even) {
-    background-color: var(--tss-default-background-active-color);
-    box-shadow: none;
+/* A selected row, here and in a DataTable (tss.rowselection.css draws it). */
+body.tss-theme-stratus {
+    --tss-row-selected-background: var(--tss-default-background-active-color);
 }

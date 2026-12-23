@@ -8,14 +8,6 @@
    above the deck is the mono uppercase eyebrow, its current step in ink.
    ========================================================================== */
 
-body.tss-theme-curiosity .tss-modalstack-scrim {
-    background-color: var(--tss-overlay-light);
-}
-
-body.tss-theme-curiosity.tss-dark-mode .tss-modalstack-scrim {
-    background-color: var(--tss-overlay-dark);
-}
-
 body.tss-theme-curiosity .tss-modalstack-tab:hover {
     background: color-mix(in srgb, var(--tss-default-foreground-color) 5%, transparent);
 }

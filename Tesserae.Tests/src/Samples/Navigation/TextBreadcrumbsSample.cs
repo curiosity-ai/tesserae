@@ -23,14 +23,14 @@ namespace Tesserae.Tests.Samples
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
                     SampleSubTitle("Basic Breadcrumbs"),
-                    TextBreadcrumbs().Items(
+                    TextBreadcrumbs().AriaLabel("Basic breadcrumb").Items(
                         TextBreadcrumb("Home").OnClick((s, e) => Toast().Information("Home clicked")),
                         TextBreadcrumb("Settings").OnClick((s, e) => Toast().Information("Settings clicked")),
                         TextBreadcrumb("Profile")
                     ).PB(32),
                     SampleSubTitle("Overflow and Collapsing"),
                     TextBlock("When the breadcrumbs exceed the available width, they automatically collapse into an overflow menu."),
-                    TextBreadcrumbs().MaxWidth(300.px()).Items(
+                    TextBreadcrumbs().AriaLabel("Collapsed breadcrumb").MaxWidth(300.px()).Items(
                         TextBreadcrumb("Root").OnClick((s, e) => Toast().Information("Root")),
                         TextBreadcrumb("Folder 1").OnClick((s, e) => Toast().Information("Folder 1")),
                         TextBreadcrumb("Folder 2").OnClick((s, e) => Toast().Information("Folder 2")),
@@ -39,7 +39,7 @@ namespace Tesserae.Tests.Samples
                         TextBreadcrumb("Current File")
                     ).PB(32),
                     SampleSubTitle("Long Breadcrumb List"),
-                    TextBreadcrumbs().Items(
+                    TextBreadcrumbs().AriaLabel("Long breadcrumb").Items(
                         TextBreadcrumb("Resources"),
                         TextBreadcrumb("Images"),
                         TextBreadcrumb("Icons"),

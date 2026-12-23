@@ -1,0 +1,40 @@
+/* EmptyState — an icon, one line and one action, centred in the place a list or a panel would fill. */
+
+.tss-emptystate {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    min-height: 120px;
+    padding: 16px;
+    text-align: center;
+    /* Inside a list's cell the text would otherwise be cut like a value. */
+    white-space: normal;
+}
+
+.tss-emptystate-icon {
+    font-size: 24px;
+    line-height: 1;
+    color: var(--tss-secondary-foreground-color);
+}
+
+.tss-emptystate-text {
+    max-width: 40ch;
+    font-size: var(--tss-font-size-small);
+    color: var(--tss-secondary-foreground-color);
+    text-wrap: balance;
+}
+
+.tss-emptystate-icon:empty,
+.tss-emptystate-text:empty,
+.tss-emptystate-action:empty {
+    display: none;
+}
+
+.tss-emptystate-action .tss-btn {
+    margin: 0;
+}

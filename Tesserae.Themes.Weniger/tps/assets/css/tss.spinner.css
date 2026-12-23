@@ -63,3 +63,22 @@ body.tss-theme-weniger .tss-spinner-container:not(.tss-ai-label) .tss-spinner-la
         animation-duration: 6s;
     }
 }
+
+/* SaveButton's Saved and Error: the work is over, so the dial gives way to the plain ring, closed around
+   its check or x (tss.button.css). */
+body.tss-theme-weniger .tss-btn.tss-savebtn .tss-btn-spin-ring.tss-btn-spin-ring-resolved > .tss-spinner {
+    --tss-spinner-stroke: 4;
+    background: none;
+    box-shadow: none;
+    -webkit-mask: none;
+    mask: none;
+    animation: none;
+}
+
+    body.tss-theme-weniger .tss-btn.tss-savebtn .tss-btn-spin-ring.tss-btn-spin-ring-resolved > .tss-spinner > .tss-spinner-orbit {
+        display: block;
+    }
+
+    body.tss-theme-weniger .tss-btn.tss-savebtn .tss-btn-spin-ring.tss-btn-spin-ring-resolved > .tss-spinner::after {
+        content: none;
+    }

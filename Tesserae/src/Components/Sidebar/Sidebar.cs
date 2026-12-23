@@ -6,6 +6,7 @@ using Transpose.Signals;
 using TNT;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -191,10 +192,12 @@ namespace Tesserae
         /// Sets whether the middle content items are sortable.
         /// </summary>
         /// <param name="sortable">Whether items are sortable.</param>
-        public void Sortable(bool sortable = true)
+        /// <returns>The current instance.</returns>
+        public Sidebar Sortable(bool sortable = true)
         {
             _isSortable = sortable;
             Refresh();
+            return this;
         }
 
         /// <summary>
@@ -619,11 +622,11 @@ namespace Tesserae
 
             if (_isNavbar)
             {
-                var hamburger = Button().Class("tss-navbar-burger").SetIcon(UIcons.MenuBurger).OnClick(() => SetClosed(!_closed.Value));
+                var hamburger = Button().Class("tss-navbar-burger").SetIcon(UIcons.MenuBurger).AriaLabel("Open navigation".t()).OnClick(() => SetClosed(!_closed.Value));
 
                 var mobileHeader = HStack().Class("tss-navbar-mobile-header").Children(
-                    TextBlock("Navigation").SemiBold().Foreground(UI.Theme.Default.Foreground),
-                    Button().Class("tss-navbar-mobile-close").SetIcon(UIcons.Cross).OnClick(() => SetClosed(true))
+                    TextBlock("Navigation".t()).SemiBold().Foreground(UI.Theme.Default.Foreground),
+                    Button().Class("tss-navbar-mobile-close").SetIcon(UIcons.Cross).AriaLabel("Close navigation".t()).OnClick(() => SetClosed(true))
                 );
 
                 // In navbar/mobile mode, search boxes belong inside the drawer so users can
@@ -1190,9 +1193,11 @@ namespace Tesserae
         /// Adds a sorting change event handler.
         /// </summary>
         /// <param name="onSortingChanged">The event handler.</param>
-        public void OnSortingChanged(Action<Dictionary<string, string[]>> onSortingChanged)
+        /// <returns>The current instance.</returns>
+        public Sidebar OnSortingChanged(Action<Dictionary<string, string[]>> onSortingChanged)
         {
             _onSortingChanged = onSortingChanged;
+            return this;
         }
 
         /// <summary>

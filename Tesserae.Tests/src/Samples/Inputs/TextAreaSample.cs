@@ -42,7 +42,7 @@ namespace Tesserae.Tests.Samples
                     SampleSubTitle("Formatted initial value"),
                     VStack().Children(
                         TextBlock("InitialValue draws bold, italic and coloured text in the empty field. It is not the field's Text, and it disappears as soon as the user edits."),
-                        Label("Template").SetContent(TextArea().InitialValue("<b>Summary</b><br><i>What happened?</i><br><span style=\"color:#e5484d\">Impact</span> and <font color=\"#3b9be8\"><b>next steps</b></font>...").H(120).Id("sample-initial-textarea"))
+                        Label("Template").SetContent(TextArea().InitialValue("<b>Summary</b><br><i>What happened?</i><br><span style=\"color:color-mix(in srgb, var(--tss-danger-background-color) 60%, var(--tss-default-foreground-color))\">Impact</span> and <span style=\"color:color-mix(in srgb, var(--tss-primary-background-color) 60%, var(--tss-default-foreground-color))\"><b>next steps</b></span>...").H(120).Id("sample-initial-textarea"))
                     ),
                     SampleSubTitle("AI"),
                     VStack().Children(
@@ -62,7 +62,7 @@ namespace Tesserae.Tests.Samples
                         TextBlock("A TextArea with Grow() stretches to fill whatever height is left over in its parent stack."),
                         VStack().WS().H(220).Children(
                             TextBlock("Fixed header"),
-                            TextArea("This text area fills the rest of the 220px stack.").Grow().WS()
+                            TextArea("This text area fills the rest of the 220px stack.").AriaLabel("Notes").Grow().WS()
                         )
                     ),
                     SampleSubTitle("Validation"),

@@ -41,7 +41,7 @@
 /* ---------- Header ---------- */
 .tss-plan-header {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 16px;
     padding: 20px 24px 16px;
@@ -327,6 +327,11 @@
     padding-right: 4px;
 }
 .tss-plan-clickable-substeps .tss-plan-substep:hover { background: color-mix(in srgb, var(--tss-default-foreground-color) 5%, transparent); }
+
+.tss-plan-clickable-substeps .tss-plan-substep:focus-visible {
+    outline: 2px solid var(--tss-primary-background-color);
+    outline-offset: -2px;
+}
 
 .tss-plan-substep-icon {
     display: flex;

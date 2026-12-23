@@ -1,0 +1,56 @@
+/* ==========================================================================
+   Indigo theme - Scheduler
+   --------------------------------------------------------------------------
+   The app calendar: a rounded-lg frame, gray-200 edge and shadow-sm,
+   gray-200 grid lines, today's date an indigo-600 rounded-full number (from
+   the tokens). An appointment is a soft rounded-md block: a light tint of
+   its own colour, its title semibold in that colour darkened toward the ink
+   (lightened toward white in dark), the time in the colour itself, and no
+   stripe down the left (the edge is kept, transparent, so nothing moves).
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-scheduler {
+    --tss-scheduler-radius: var(--tss-border-radius-md);
+    --tss-scheduler-item-tint: 12%;
+    border-radius: var(--tss-border-radius-lg);
+    box-shadow: var(--tss-ig-shadow-sm);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-scheduler {
+    --tss-scheduler-item-tint: 18%;
+    box-shadow: none;
+}
+
+body.tss-theme-indigo .tss-scheduler:focus-visible {
+    box-shadow: var(--tss-ig-shadow-sm), 0 0 0 2px var(--tss-ig-focus);
+}
+
+body.tss-theme-indigo .tss-scheduler-title {
+    font-weight: var(--tss-font-weight-semibold);
+    color: var(--tss-ig-heading);
+}
+
+body.tss-theme-indigo .tss-scheduler-event,
+body.tss-theme-indigo .tss-scheduler-chip.tss-scheduler-banner,
+body.tss-theme-indigo .tss-scheduler-bar {
+    border-left-color: transparent;
+    color: color-mix(in srgb, var(--tss-scheduler-item) 70%, var(--tss-default-foreground-color));
+}
+
+body.tss-theme-indigo .tss-scheduler-item:hover {
+    --tss-scheduler-item-tint: 20%;
+}
+
+body.tss-theme-indigo .tss-scheduler-item.tss-scheduler-selected {
+    --tss-scheduler-item-tint: 26%;
+}
+
+body.tss-theme-indigo .tss-scheduler-item:focus-visible,
+body.tss-theme-indigo .tss-scheduler-item.tss-scheduler-selected {
+    box-shadow: inset 0 0 0 2px var(--tss-scheduler-item);
+}
+
+body.tss-theme-indigo .tss-scheduler-event .tss-scheduler-item-time,
+body.tss-theme-indigo .tss-scheduler-bar .tss-scheduler-item-time {
+    color: var(--tss-scheduler-item);
+}

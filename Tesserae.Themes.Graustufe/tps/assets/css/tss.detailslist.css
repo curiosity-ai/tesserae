@@ -33,8 +33,8 @@ body.tss-theme-graustufe .tss-detailslist-list-item-container:hover {
     background: var(--tss-gs-13);
 }
 
-body.tss-theme-graustufe .tss-detailslist-list-item-container.tss-selected,
-body.tss-theme-graustufe .tss-detailslist-list-item-container.tss-detailslist-selected {
-    background: var(--tss-gs-0);
-    color: var(--tss-gs-15);
+/* A selected row, here and in a DataTable (tss.rowselection.css draws it). */
+body.tss-theme-graustufe {
+    --tss-row-selected-background: var(--tss-gs-13);
+    --tss-row-selected-bar-color: var(--tss-gs-0);
 }

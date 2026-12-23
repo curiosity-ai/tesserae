@@ -17,6 +17,8 @@ namespace Tesserae
         private HTMLElement _footerContainer;
         private bool _noPadding = false;
         private bool _headerClickAttached;
+        private HTMLButtonElement _action;
+        private HTMLButtonElement _headerAction;
         private ComponentEventHandler<Card, MouseEvent> _onHeaderClick;
 
         /// <summary>
@@ -72,12 +74,16 @@ namespace Tesserae
                 InnerElement.style.borderWidth = "";
                 InnerElement.style.borderStyle = "";
 
+                _action?.remove(); //The card's own, which stays outside of the content
+
                 while (InnerElement.firstChild != null)
                 {
                     _contentContainer.appendChild(InnerElement.firstChild);
                 }
 
                 InnerElement.appendChild(_contentContainer);
+
+                PlaceAction();
             }
         }
 
@@ -119,25 +125,53 @@ namespace Tesserae
         {
             InnerElement.style.cursor = "pointer";
 
-            if (InnerElement.getAttribute("role") != "button")
-            {
-                InnerElement.setAttribute("role",     "button");
-                InnerElement.setAttribute("tabindex", "0");
-
-                // Only the card's own keystrokes: a button or checkbox inside it keeps Enter and Space for itself.
-                InnerElement.addEventListener("keydown", e =>
-                {
-                    var ev = e.As<KeyboardEvent>();
-
-                    if (ev.target == InnerElement && (ev.key == "Enter" || ev.key == " "))
-                    {
-                        StopEvent(ev);
-                        InnerElement.click();
-                    }
-                });
-            }
+            EnsureAction();
 
             return base.OnClick(onClick, clearPrevious);
+        }
+
+        // A card can hold buttons and links of its own, so it cannot be a button itself: what is inside one is lost to a
+        // screen reader. The keyboard's way in is a real button laid over the card, beside the content rather than around
+        // it. The pointer goes through it, and its click bubbles to the card as any other does.
+        internal void EnsureAction()
+        {
+            if (_action is object) return;
+
+            _action = CreateAction();
+            PlaceAction();
+        }
+
+        private static HTMLButtonElement CreateAction() => Button(Att("tss-card-action", type: "button"));
+
+        private void PlaceAction()
+        {
+            if (_action is null) return;
+
+            // First, so Tab reaches the card before what is in it
+            InnerElement.insertBefore(_action, InnerElement.firstChild);
+            NameAction();
+        }
+
+        // By its title, unless that is a button of its own; by everything it says when it has none
+        private void NameAction()
+        {
+            _headerAction?.setAttribute("aria-labelledby", AccessibleName.IdOf(_titleContainer));
+
+            if (_action is null || _actionName is object) return;
+
+            var name = _titleContainer is object && _headerAction is null && !string.IsNullOrWhiteSpace(_titleContainer.textContent) ? _titleContainer
+                     : _contentContainer ?? InnerElement;
+
+            _action.setAttribute("aria-labelledby", AccessibleName.IdOf(name));
+        }
+
+        private HTMLElement _actionName;
+
+        // For a component built on a card, whose title is not the card's
+        internal void NameActionAfter(HTMLElement name)
+        {
+            _actionName = name;
+            _action?.setAttribute("aria-labelledby", AccessibleName.IdOf(name));
         }
 
         /// <summary>
@@ -161,8 +195,10 @@ namespace Tesserae
             {
                 _headerClickAttached = true;
                 _headerContainer.style.cursor = "pointer";
-                _headerContainer.setAttribute("role",     "button");
-                _headerContainer.setAttribute("tabindex", "0");
+
+                _headerAction = CreateAction();
+                _headerContainer.insertBefore(_headerAction, _headerContainer.firstChild);
+                NameAction();
 
                 // Delegated like the commands inside the header, so a command that stops its click is not a header click.
                 DelegatedEvents.On(_headerContainer, "click", e =>
@@ -170,18 +206,6 @@ namespace Tesserae
                     var ev = e.As<MouseEvent>();
                     StopEvent(ev); // a header click is not a card click
                     _onHeaderClick?.Invoke(this, ev);
-                });
-
-                // Only the header's own keystrokes: a button inside it keeps Enter and Space for itself.
-                _headerContainer.addEventListener("keydown", e =>
-                {
-                    var ev = e.As<KeyboardEvent>();
-
-                    if (ev.target == _headerContainer && (ev.key == "Enter" || ev.key == " "))
-                    {
-                        StopEvent(ev);
-                        _headerContainer.click();
-                    }
                 });
             }
 
@@ -221,6 +245,7 @@ namespace Tesserae
             EnsureHeader();
             ClearChildren(_titleContainer);
             if (title != null) _titleContainer.appendChild(title.Render());
+            NameAction();
             return this;
         }
 
@@ -238,6 +263,7 @@ namespace Tesserae
             {
                 ClearChildren(InnerElement);
                 InnerElement.appendChild(content.Render());
+                PlaceAction();
             }
             return this;
         }
@@ -286,7 +312,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to border.
+        /// Draws a border in any CSS colour, 1px wide unless <paramref name="size"/> says otherwise.
         /// </summary>
         public Card Border(string color, UnitSize size = null)
         {

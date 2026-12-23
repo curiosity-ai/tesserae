@@ -16,6 +16,7 @@ Both return a `Sandbox`. Bring factories into scope with `using static Tesserae.
 ## Key configuration
 
 - `.FromHtml(string)` / `.FromUrl(string)` — set content after construction.
+- `.Title(string)` — names the frame for a screen reader; say what is in it.
 - `.OnError(Action<SandboxError>)` — uncaught errors, promise rejections, and CSP violations; `SandboxError` has `Kind`, `Message`, `Source`, `Line`, `Column`, `Stack`, `IsContentSecurityPolicyViolation`.
 - `.OnMessage(Action<object>)` / `.PostMessage(object)` — host ↔ sandbox messaging.
 - `.OnLoaded(Action<HTMLIFrameElement>)` — fires each load.

@@ -5,8 +5,10 @@ description: A non-interactive caption for a form field, with inline layout, aut
 
 # Label
 
-A caption that pairs with input controls. Wires `htmlFor` to the contained input
-automatically and offers inline layout plus auto-width so a column of labels
+A caption that pairs with input controls. Whatever control the content renders (a TextBox, TextArea,
+Dropdown, Toggle, Slider, a component of your own) gets the caption as its accessible name, with nothing to
+declare; content with several controls becomes a group of that name. Clicking the caption focuses or toggles
+the control. It also offers inline layout plus auto-width so a column of labels
 lines up. Extends `TextBlock`, so text-formatting helpers apply.
 
 ## Create

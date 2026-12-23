@@ -24,7 +24,7 @@ namespace Tesserae.Tests.Samples
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
                     SampleSubTitle("Basic Breadcrumbs"),
-                    Breadcrumb().Items(
+                    Breadcrumb().AriaLabel("Basic breadcrumb").Items(
                         Crumb("Home").OnClick((s, e) => Toast().Information("Home")),
                         Crumb("Project A").OnClick((s, e) => Toast().Information("Project A")),
                         Crumb("Subfolder 1").OnClick((s, e) => Toast().Information("Subfolder 1")),
@@ -32,22 +32,22 @@ namespace Tesserae.Tests.Samples
                     ).PB(16),
                     SampleSubTitle("Responsive and Collapsed"),
                     TextBlock("Breadcrumbs will collapse when the container width is restricted."),
-                    Breadcrumb().MaxWidth(250.px()).Items(
-                        Crumb("Root"),
-                        Crumb("Level 1"),
-                        Crumb("Level 2"),
-                        Crumb("Level 3"),
+                    Breadcrumb().AriaLabel("Collapsed breadcrumb").MaxWidth(250.px()).Items(
+                        Crumb("Root", "#/"),
+                        Crumb("Level 1", "#/"),
+                        Crumb("Level 2", "#/"),
+                        Crumb("Level 3", "#/"),
                         Crumb("Final")
                     ).PB(16),
                     SampleSubTitle("Small Size and Custom Chevron"),
-                    Breadcrumb().Small().SetChevron(UIcons.AngleRight).Items(
+                    Breadcrumb().AriaLabel("Small breadcrumb").Small().SetChevron(UIcons.AngleRight).Items(
                         Crumb("Resources"),
                         Crumb("Icons"),
                         Crumb("UIcons")
                     ).PB(16),
                     SampleSubTitle("Overflow Configuration"),
                     TextBlock("You can control where the overflow starts (e.g., after the second item)."),
-                    Breadcrumb().SetOverflowIndex(1).MaxWidth(200.px()).Items(
+                    Breadcrumb().AriaLabel("Breadcrumb with an overflow index").SetOverflowIndex(1).MaxWidth(200.px()).Items(
                         Crumb("Home"),
                         Crumb("App"),
                         Crumb("Module"),

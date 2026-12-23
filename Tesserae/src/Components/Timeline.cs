@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
 
@@ -34,10 +34,27 @@ namespace Tesserae
         public bool IsSameSide
         {
             get => _timelineOwner.classList.contains("tss-left");
-            set => _timelineOwner.UpdateClassIf(value, "tss-left");
+            set
+            {
+                _sameSide = value;
+                UpdateSide();
+            }
         }
 
+        /// <summary>
+        /// The width below which a timeline pins its items to one side, unless <see cref="SameSideIf"/> says otherwise:
+        /// on half of anything narrower an item is a few words wide.
+        /// </summary>
+        public const int DEFAULT_SAME_SIDE_WIDTH = 520;
+
+        // Once it has switched, a timeline has to grow this much past the limit to switch back: the two layouts differ
+        // in height, so a scrollbar that comes and goes with them must not flip it forever.
+        private const int SAME_SIDE_HYSTERESIS = 32;
+
         private bool left = true;
+        private bool _sameSide;
+        private bool _isNarrow;
+        private int  _sameSideBelow = -1;
 
         /// <summary>
         /// Initializes a new instance of the Timeline class.
@@ -46,6 +63,15 @@ namespace Tesserae
         {
             _timeline      = Div(Att("tss-timeline"));
             _timelineOwner = Div(Att("tss-timeline-owner"), _timeline);
+
+            // The timeline decides from its own width, not the window's: one in a side panel is as narrow as one on a phone.
+            var resizeObserver = new ResizeObserver((entries, obs) => UpdateNarrow());
+            DomObserver.WhenMounted(_timelineOwner, () =>
+            {
+                resizeObserver.observe(_timelineOwner);
+                UpdateNarrow();
+                DomObserver.WhenRemoved(_timelineOwner, () => resizeObserver.unobserve(_timelineOwner));
+            });
         }
 
         /// <summary>
@@ -55,7 +81,7 @@ namespace Tesserae
         public void Add(IComponent component)
         {
             _timeline.appendChild(Wrap(component, null));
-            Rebase(false);
+            PlaceLast();
         }
 
         /// <summary>
@@ -66,7 +92,7 @@ namespace Tesserae
         public void Add(IComponent component, string color)
         {
             _timeline.appendChild(Wrap(component, color));
-            Rebase(false);
+            PlaceLast();
         }
 
         /// <summary>
@@ -80,31 +106,37 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the timeline to display items on the same side if the width is less than the specified minimum width.
+        /// Pins the items to one side while the timeline is at most the given width in pixels, instead of below
+        /// <see cref="DEFAULT_SAME_SIDE_WIDTH"/>. 0 always alternates them.
         /// </summary>
-        /// <param name="minWidthPixels">The minimum width in pixels.</param>
-        /// <returns>The current instance of the type.</returns>
         public Timeline SameSideIf(int minWidthPixels)
         {
-            void Recompute()
-            {
-                var rect = (DOMRect)_timelineOwner.getBoundingClientRect();
-                IsSameSide = rect.width <= minWidthPixels;
-            }
-
-            DomObserver.WhenMounted(_timelineOwner, () =>
-            {
-                var ro = new ResizeObserver((entries, obs) => Recompute());
-                ro.observe(document.body);
-
-                DomObserver.WhenRemoved(_timelineOwner, () =>
-                {
-                    ro.unobserve(document.body);
-                });
-            });
+            _sameSideBelow = minWidthPixels;
+            _isNarrow      = false;
+            UpdateNarrow();
 
             return this;
         }
+
+        private void UpdateNarrow()
+        {
+            double width = _timelineOwner.clientWidth;
+
+            // Hidden or not in the page yet: nothing to decide on.
+            if (width <= 0) return;
+
+            // The default also looks at TimelineWidth, which can make the timeline narrower than its box.
+            if (_sameSideBelow < 0) width = Math.Min(width, _timeline.offsetWidth);
+
+            var limit = _sameSideBelow < 0 ? DEFAULT_SAME_SIDE_WIDTH : _sameSideBelow;
+
+            if (_isNarrow && limit > 0) limit += SAME_SIDE_HYSTERESIS;
+
+            _isNarrow = limit > 0 && width <= limit;
+            UpdateSide();
+        }
+
+        private void UpdateSide() => _timelineOwner.UpdateClassIf(_sameSide || _isNarrow, "tss-left");
 
         /// <summary>
         /// Sets the maximum width of the timeline.
@@ -117,26 +149,10 @@ namespace Tesserae
             return this;
         }
 
-        private void Rebase(bool rebaseAll)
+        private void PlaceLast()
         {
-            var parent = _timeline;
-
-            if (rebaseAll)
-            {
-                left = true;
-
-                foreach (var n in parent.children)
-                {
-                    n.SwapClasses(new[] { "tss-left", "tss-right" }, left ? "tss-left" : "tss-right");
-                    left = !left;
-                }
-            }
-            else
-            {
-                //just do the final one
-                _timeline.lastElementChild.classList.add(left ? "tss-left" : "tss-right");
-                left = !left;
-            }
+            _timeline.lastElementChild.classList.add(left ? "tss-left" : "tss-right");
+            left = !left;
         }
 
         private HTMLElement Wrap(IComponent component, string color = null)
@@ -155,6 +171,7 @@ namespace Tesserae
         public void Clear()
         {
             ClearChildren(_timeline);
+            left = true;
         }
 
         /// <summary>
@@ -170,8 +187,9 @@ namespace Tesserae
         /// <param name="oldComponent">The old component to be replaced.</param>
         public void Replace(IComponent newComponent, IComponent oldComponent)
         {
-            _timeline.replaceChild(Wrap(newComponent), Wrap(oldComponent));
-            Rebase(true);
+            // The item's own box stays, and with it its place, its side and the colour of its marker.
+            var oldElement = oldComponent.Render();
+            oldElement.parentElement.replaceChild(newComponent.Render(), oldElement);
         }
     }
 }

@@ -20,6 +20,8 @@ A visual node-based editor. Define node types with typed input/output interfaces
 - `.GetState()` / `.GetJsonState(bool formated = false)` / `.SetState(json or NodeViewGraphState)` — persistence.
 - `NodeView.State()` — a `StateBuilder` to construct graphs programmatically.
 
+In a view narrower than 640px the node palette is closed behind a `+` button, and a tap on an entry adds the node in the middle of the view. In a wider one an entry is dragged in, or added with Enter.
+
 Interface builders (`NodeView.Interfaces`): `TextInterface`, `TextInputInterface`, `IntegerInterface`, `NumberInterface`, `CheckboxInterface`, `SelectInterface`, `SliderInterface`, `ButtonInterface`, `PortInterface(name, allowMultipleConnections = false)` (a bare port: its name, no control).
 
 ## Live graphs (a viewer the program draws)
@@ -36,7 +38,7 @@ For a graph the program builds and changes while it is on screen - a box per run
 - `.OnNodeClick((view, id) => …)` — a press and release on a node without dragging it (ports and menus excluded).
 - `.GetNodeBounds(id)` — `NodeBounds { X, Y, Width, Height, Right, Bottom }` in graph coordinates, or null.
 - `.FindFreePosition(x, y, width, height, gap = 24)` — `(x, y)` if a box that size fits there, else the first free place straight below; use it to place a new node beside the ones on screen.
-- `.ZoomToFit()` — the only call that moves the view.
+- `.ZoomToFit()` (the whole graph) and `.ZoomToNodes(ids…)` (only these nodes, e.g. the ones still working) — the only calls that move the view.
 
 Keep a node's size steady while its content changes (reserve room, e.g. `.MinHeight(...)` on a list that holds the latest N rows), so nodes placed under it never overlap it.
 
@@ -49,8 +51,8 @@ var nodeView = NodeView().S();
 
 nodeView.DefineNode("SimpleNode", ib =>
 {
-    ib.AddInput("inp",  () => NodeView.Interfaces.TextInputInterface("Input", "Initial value"));
-    ib.AddOutput("out", () => NodeView.Interfaces.TextInterface("Output", "Result"));
+    ib.AddInput("inp",  () => Tesserae.NodeView.Interfaces.TextInputInterface("Input", "Initial value"));
+    ib.AddOutput("out", () => Tesserae.NodeView.Interfaces.TextInterface("Output", "Result"));
 });
 
 nodeView.OnChange(nv => console.log(nv.GetJsonState(true)));
@@ -62,14 +64,14 @@ A live, read-only view:
 var flow = NodeView().ReadOnly().S();
 
 flow.DefineNode("Session", ib => ib.TwoColumn().Width(300)
-    .AddInput("in",   () => NodeView.Interfaces.PortInterface("in"))
-    .AddOutput("out", () => NodeView.Interfaces.PortInterface("out", allowMultipleConnections: true)));
+    .AddInput("in",   () => Tesserae.NodeView.Interfaces.PortInterface("in"))
+    .AddOutput("out", () => Tesserae.NodeView.Interfaces.PortInterface("out", allowMultipleConnections: true)));
 
 var calls = VStack().WS();
 
 flow.AddNode("Session", "lead", "Explore lead", 40, 70)
     .SetNodeContent("lead", calls)
-    .SetNodeAccent("lead", NodeView.NodeAccent.Primary)
+    .SetNodeAccent("lead", Tesserae.NodeView.NodeAccent.Primary)
     .OnNodeClick((_, id) => OpenConversation(id));
 
 // later, as the run goes on - nothing is redrawn but the new row and the new node

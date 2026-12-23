@@ -136,7 +136,7 @@ namespace Tesserae.Tests.Samples
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
                     TextBlock("TaskBoard provides a Trello-like interface with draggable columns and cards. Use it for Kanban boards and task management."),
-                    HStack().Children(toggle, readOnlyToggle, stretchToggle),
+                    HStack().Wrap().Children(toggle, readOnlyToggle, stretchToggle),
                     HStack().Wrap().Gap(8.px()).Children(addCard, startCard, sinkCard, removeCard),
                     board.Id("taskboard-main").Height(600.px())
                )).SetTitle("Overview"),

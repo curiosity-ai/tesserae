@@ -58,7 +58,10 @@ body.tss-theme-curiosity .tss-toolcall-action:active {
 }
 
 body.tss-theme-curiosity .tss-toolcall-action:focus-visible,
-body.tss-theme-curiosity .tss-toolsused-header:focus-visible {
+body.tss-theme-curiosity .tss-toolsused-list-row:focus-visible,
+body.tss-theme-curiosity .tss-toolsused-back:focus-visible,
+body.tss-theme-curiosity .tss-toolcall-header:has(> .tss-toolcall-text:focus-visible),
+body.tss-theme-curiosity .tss-toolsused-header:has(> .tss-toolsused-text:focus-visible) {
     outline-color: var(--tss-default-foreground-color);
 }
 

@@ -299,11 +299,6 @@
     outline-offset: -2px;
 }
 
-.tss-commitlist .tss-commitlist-copied,
-.tss-commitlist .tss-commitlist-copied:hover {
-    color: var(--tss-success-background-color);
-}
-
 .tss-commitlist-empty {
     padding: 24px 16px;
     text-align: center;

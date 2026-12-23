@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Transpose;
 using Transpose.Core;
 using static Transpose.Core.dom;
@@ -278,6 +279,18 @@ namespace Tesserae
             return this;
         }
 
+        /// <summary>Pans and zooms so these nodes are in view, e.g. the ones that just changed. Ids that are not in the graph are left out.</summary>
+        public NodeView ZoomToNodes(params string[] nodeIds)
+        {
+            WhenReady(() => window.requestAnimationFrame(_ =>
+            {
+                var nodes = nodeIds.Select(id => FindNode(id)).Where(n => n is object).ToArray();
+
+                if (nodes.Length > 0) Script.Write("{0}.commandHandler.executeCommand('ZOOM_TO_FIT_NODES', false, {1})", _viewModel, nodes);
+            }));
+            return this;
+        }
+
         /// <summary>
         /// The bounds of a node in graph coordinates, or null when it is not in the graph. The height is the
         /// node's drawn height; until it has rendered, the expectedHeight it was added with (0 if none).
@@ -433,6 +446,13 @@ namespace Tesserae
             Action<string, HTMLElement> onRender = (id, el) => Decorate(id, el);
             Script.Write("{0}.hooks.renderNode.subscribe({1}, function (d) { if (d && d.node && d.el) { {2}(d.node.id, d.el); } return d; })", _viewModel, _owner, onRender);
 
+            // A field in a node is named by a title alone, which is a tooltip rather than a name to a screen reader
+            Action<string, HTMLElement> onInterface = (name, el) =>
+            {
+                foreach (HTMLElement field in el.querySelectorAll("input[title], textarea[title], select[title]")) field.setAttribute("aria-label", field.title);
+            };
+            Script.Write("{0}.hooks.renderInterface.subscribe({1}, function (d) { if (d && d.intf && d.el) { {2}(d.intf.name, d.el); } return d; })", _viewModel, _owner, onInterface);
+
             _owner.addEventListener("pointerdown", (Action<Event>)(e =>
             {
                 var me = e.As<MouseEvent>();
@@ -498,6 +518,7 @@ namespace Tesserae
                 settings.contextMenu = _editableContextMenu;
                 settings.zoomToFit   = _editableZoomToFit;
                 settings.toolbar     = _editableToolbar;
+                ApplyZoomPadding();
             }
 
             window.setTimeout(_ => ReplaceToolbarIcons(), 15);

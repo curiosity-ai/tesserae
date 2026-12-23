@@ -65,7 +65,7 @@ writing a component, a `Raw(...)` element or a block of CSS, **look**:
 |---|---|
 | a spinner, a rotating icon, a CSS ring | `Spinner()` / `Spinner.Ring()` - the only spinner; themes restyle it |
 | a shimmer / grey placeholder block | `Skeleton()`, or `.Skeleton()` on a `Stack` - the only placeholder |
-| "No items" text, an empty-state panel | `Message(...)` with `.Illustration(...)`; `.WithEmptyMessage(...)` on `ItemsList` / `DetailsList` |
+| "No items" text, an empty-state panel | `EmptyState(text, icon)` with an `.Action(...)`, handed to `.WithEmptyMessage(...)` on a list; `Message(...)` with `.Illustration(...)` for a drawing |
 | an alert strip, an inline error | `Message(...).Variant(...)`, `Banner(...)` |
 | a "saved!" popup, a transient notice | `Toast()` (`.Success` / `.Error` / ...), `SaveButton`, `SavingToast` |
 | a table with sorting / columns | `DetailsList<T>`, `DetailsGrid`, `DataTable` |
@@ -73,12 +73,15 @@ writing a component, a `Raw(...)` element or a block of CSS, **look**:
 | a very long list | `VirtualizedList`, `InfiniteScrollingList` |
 | a list of cards in a grid | `ItemsList(items, columns...)` |
 | drag-to-reorder | `SortableStack` |
-| a tree / folder view | `new Tree()`, `FileExplorerList` |
+| a tree / folder view | `Tree()`, `FileExplorerList` |
 | tabs, a segmented switch | `Pivot`, `SegmentedPivot`, `CardPivot` |
 | a page header with breadcrumbs and actions | `Hub(...)` / `HubHeader(...)`, `Breadcrumb` |
 | a toolbar, an overflow "..." menu | `CommandBar`, `OverflowSet`, `ContextMenu`, `Menu` |
 | a modal, a side sheet, a confirm box | `Modal`, `Panel`, `Drawer`, `Dialog` |
 | a popover, a hover hint | `Popover`, `.Tooltip(...)` |
+| the applied filters above a list, "Clear all" | `FilterBar` |
+| a copy button, a read-only link or API key | `CopyButton`, `CopyField` |
+| "5 minutes ago" | `RelativeTime` |
 | a status pill, a count, a tag | `Badge`, `InlineLabel`, `TagsInput` |
 | a big number with a trend | `Metric`, `TrendBadge`, `Sparkline` |
 | a chart | `references/charts.md`, `FlintChart`, `BarList`, `TreeMap`, `ActivityCalendar` |
@@ -145,7 +148,7 @@ A screen is unfinished until each of these is drawn:
 | State | Use |
 |---|---|
 | loading | `Skeleton` shaped like the result, or `Defer(...)` (which shows the spinner) |
-| empty | `Message(...)` with one line and the action that fills it, or `.WithEmptyMessage(...)` |
+| empty | `EmptyState(...)` with one line and the action that fills it, through `.WithEmptyMessage(...)` on a list |
 | error | `Message(...).Variant(MessageVariant.Error)` / `Banner` with what failed and a retry |
 | partial / slow | `LiveProgress`, `ProgressIndicator`, `DeferWithProgress` |
 | saving / saved | `SaveButton`, `SavingToast`, `Toast().Success(...)` |

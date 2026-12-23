@@ -56,13 +56,14 @@ Sizes and weights come from `ITextFormating` fluent helpers:
 - `.Regular()` / `.SemiBold()` / `.Bold()` — text weight.
 - `.NoWrap()` — disable wrapping (sets `CanWrap = false`).
 - `.Primary()` / `.Secondary()` / `.Success()` / `.Warning()` / `.Danger()` — colour variant (`IsWarning` / `IsDanger` read and set it).
+- `.MaxLines(int lines, bool canExpand = false)` — at most this many lines, ending in an ellipsis. With `canExpand`, pressing a text that does not fit shows the rest and pressing it again puts it away; one that fits is not a button.
 - `.Title(string)` — tooltip (hover) text.
 - `.AI(bool strongEffect = false)` — paints the words with the purple-to-blue AI gradient. For **short** strings: a title, a heading over generated output, a one-line summary.
 - `.AISurface(bool strongEffect = false)` — generated prose: the theme's own text colour on a faint tinted panel with an accent edge, for a paragraph a gradient would make unreadable. See `ai-variants.md`.
 
 Useful properties:
 
-- `Text` — get/set the plain text. For text that changes over time, pass an observable to `.Text(...)` instead (see Live text).
+- `Text` / `.SetText(string)` — get/set the plain text. `SetText` returns a `TextBlock`; on a `Label`, `.Text(string)` keeps the type. For text that changes over time, pass an observable to `.Text(...)` instead (see Live text).
 - `HTML` — get/set inner HTML (when `treatAsHTML`).
 - `IsSelectable` — allow text selection.
 - `EnableEllipsis` / `EnableBreakSpaces` — overflow behaviour.

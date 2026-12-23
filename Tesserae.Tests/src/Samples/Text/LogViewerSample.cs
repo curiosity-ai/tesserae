@@ -55,7 +55,7 @@ namespace Tesserae.Tests.Samples
             var speed = Dropdown().Items(
                 DropdownItem("200 lines/s").SetData(200).Selected(),
                 DropdownItem("2,000 lines/s").SetData(2000),
-                DropdownItem("20,000 lines/s").SetData(20000)).W(160.px());
+                DropdownItem("20,000 lines/s").SetData(20000)).W(160.px()).AriaLabel("Speed");
 
             speed.OnChange((d, _) =>
             {
@@ -97,24 +97,38 @@ namespace Tesserae.Tests.Samples
             var follow = TextBlock("Following").Small().Secondary();
             build.OnFollowChanged(f => follow.Text(f ? "Following" : "Scrolled up: not following"));
 
-            // A long log: 200,000 lines, only those on screen are in the page
-            var big = new LogViewer().LineNumbers().Severity(LogViewer.DetectSeverity).DownloadName("worker.log").H(420.px());
-            var lines = new List<string>(200_000);
+            // A long log: only the lines on screen are in the page, so 200,000 scroll like 5,000. The rest is added on request,
+            // since making up that many lines would hold the page up for a second as it opens.
+            var big    = new LogViewer().LineNumbers().Severity(LogViewer.DetectSeverity).DownloadName("worker.log").H(420.px());
             var levels = new[] { "INFO", "INFO", "INFO", "INFO", "DEBUG", "WARN", "INFO", "ERROR" };
 
-            for (var i = 0; i < 200_000; i++)
+            void AppendWorkerLines(int count)
             {
-                var level = levels[_random.Next(levels.Length)];
-                var color = level == "ERROR" ? "31" : level == "WARN" ? "33" : level == "DEBUG" ? "90" : "32";
-                var tail  = level == "ERROR" ? "timeout after 30s while waiting for " + _random.Pick(Words) : "processed " + _random.Next(1, 900) + " " + _random.Pick(Words) + "s in " + _random.Next(1, 250) + "ms";
-                lines.Add(ESC + color + "m" + level.PadRight(5) + ESC + "0m [w" + _random.Next(1, 9) + "] " + tail);
+                var lines = new List<string>(count);
+
+                for (var i = 0; i < count; i++)
+                {
+                    var level = levels[_random.Next(levels.Length)];
+                    var color = level == "ERROR" ? "31" : level == "WARN" ? "33" : level == "DEBUG" ? "90" : "32";
+                    var tail  = level == "ERROR" ? "timeout after 30s while waiting for " + _random.Pick(Words) : "processed " + _random.Next(1, 900) + " " + _random.Pick(Words) + "s in " + _random.Next(1, 250) + "ms";
+                    lines.Add(ESC + color + "m" + level.PadRight(5) + ESC + "0m [w" + _random.Next(1, 9) + "] " + tail);
+                }
+
+                big.Append(lines);
             }
 
-            big.Append(lines);
+            AppendWorkerLines(5_000);
             big.ScrollToLine(1);
 
-            var goTo = Button("Go to line 150,000").OnClick(() => big.HighlightLine(150_000));
+            var goTo = Button("Go to line 4,000").OnClick(() => big.HighlightLine(4_000));
             var find = Button("Find \"timeout\"").SetIcon(UIcons.Search).OnClick(() => big.Find("timeout"));
+            var more = Button("Add 195,000 lines").SetIcon(UIcons.Plus);
+
+            more.OnClick(() =>
+            {
+                more.Disabled();
+                AppendWorkerLines(195_000);
+            });
 
             // The last 1,000 lines kept, and a progress bar drawn with carriage returns
             var capped = new LogViewer().MaxLines(1000).Wrap(false).H(240.px());
@@ -152,8 +166,8 @@ namespace Tesserae.Tests.Samples
                         SampleSubTitle("A build, streaming"),
                         HStack().Wrap().AlignItemsCenter().Gap(8.px()).PB(8).Children(run, stop, speed, clear, follow),
                         build,
-                        SampleSubTitle("200,000 lines"),
-                        HStack().Wrap().AlignItemsCenter().Gap(8.px()).PB(8).Children(find, goTo),
+                        SampleSubTitle("A long log"),
+                        HStack().Wrap().AlignItemsCenter().Gap(8.px()).PB(8).Children(find, goTo, more),
                         big,
                         SampleSubTitle("The last 1,000 lines, and a progress bar"),
                         HStack().Wrap().AlignItemsCenter().Gap(8.px()).PB(8).Children(download),

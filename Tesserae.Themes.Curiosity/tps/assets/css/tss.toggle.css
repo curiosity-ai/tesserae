@@ -12,12 +12,12 @@ body.tss-theme-curiosity .tss-toggle-container {
 }
 
 body.tss-theme-curiosity .tss-toggle-container .tss-toggle-mark {
-    border-radius: 0;
+    border-radius: var(--tss-border-radius-sm);
     transition: background-color .15s linear, border-color .15s linear;
 }
 
 body.tss-theme-curiosity .tss-toggle-container .tss-toggle-mark:after {
-    border-radius: 0;
+    border-radius: var(--tss-border-radius-sm);
 }
 
 body.tss-theme-curiosity .tss-toggle-container input:checked ~ .tss-toggle-mark {

@@ -28,7 +28,9 @@
 .tss-markdown a {
     background: transparent;
     color: var(--tss-link-color);
-    text-decoration: none;
+    text-decoration: underline; /* In running text colour alone does not tell a link from the words around it */
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
 }
 
 .tss-markdown a:active,
@@ -40,6 +42,7 @@
 .tss-markdown a:focus,
 .tss-markdown a:active {
     text-decoration: underline;
+    text-decoration-thickness: 2px;
 }
 
 .tss-markdown strong {
@@ -328,6 +331,44 @@
     float: left;
     margin: 0.3em 0 0.25em -1.6em;
     vertical-align: middle;
+}
+
+/* MarkdownBlock wraps every code block to carry a copy button (CodeCopyButtons). It lies over the corner and
+   takes no room, so a block is laid out as it would be without it. */
+.tss-markdown .tss-markdown-code {
+    position: relative;
+    margin-bottom: 16px;
+    white-space: normal;
+}
+
+.tss-markdown .tss-markdown-code > pre {
+    margin-bottom: 0;
+}
+
+.tss-markdown .tss-markdown-code-actions {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    /* A plate of the page's own colour: the button is drawn for the page, and a theme's code block can be dark on a light one */
+    background: var(--tss-default-background-color);
+    border-radius: var(--tss-border-radius-sm);
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.tss-markdown .tss-markdown-code:hover .tss-markdown-code-actions,
+.tss-markdown .tss-markdown-code-actions:focus-within {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .tss-markdown .tss-markdown-code-actions {
+        opacity: 1;
+    }
+
+    .tss-markdown .tss-markdown-code > pre {
+        padding-right: 52px; /* Always there on a touch screen, so the end of a long line scrolls clear of it */
+    }
 }
 
 /* MarkdownBlock wraps every table with a column of copy buttons beside it (TableCopyButtons).

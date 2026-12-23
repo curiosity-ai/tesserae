@@ -29,6 +29,19 @@ body.tss-theme-rechenwerk .tss-fileselector .tss-stack > .tss-btn.tss-btn-nobg:n
     color: rgb(var(--tss-default-foreground-color-root));
 }
 
+/* Disabled it stays the same key, dashed like the field, so nothing beside it moves. */
+body.tss-theme-rechenwerk .tss-fileselector .tss-stack > .tss-btn.tss-btn-nobg.tss-disabled {
+    box-sizing: border-box;
+    align-self: flex-start;
+    min-height: 36px;
+    height: 36px;
+    margin: 4px 0 0 0;
+    padding: 0 12px;
+    border: 2px dashed rgb(var(--tss-disabled-foreground-color-root));
+    border-left: none;
+    border-radius: 0;
+}
+
 body.tss-theme-rechenwerk .tss-fileselector .tss-stack > .tss-btn.tss-btn-nobg:not(.tss-disabled):hover {
     border-color: rgb(var(--tss-default-border-color-root));
     background: rgb(var(--tss-default-background-hover-color-root));

@@ -42,7 +42,8 @@ namespace Tesserae
         private event ObservableEvent.ValueChanged<T> ValueChanged;
 
         /// <summary>
-        /// Configures the component to observe.
+        /// Calls back now with the current value, and again after every change. Changes made close together are reported once,
+        /// with the last value.
         /// </summary>
         public void Observe(ObservableEvent.ValueChanged<T>              valueGetter) => Observe(valueGetter, callbackImmediately: true);
         /// <summary>

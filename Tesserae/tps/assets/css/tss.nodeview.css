@@ -236,3 +236,52 @@
     font-size: var(--tss-font-size-tiny);
     color: var(--tss-secondary-foreground-color);
 }
+
+/* --------------------------------------------------------------------------
+   The palette in a narrow view: closed behind a button, over the canvas when open.
+   -------------------------------------------------------------------------- */
+
+.tss-nodeview {
+    position: relative;
+}
+
+.tss-nodeview .tss-nodeview-palette-toggle {
+    display: none;
+    position: absolute;
+    top: 48px;
+    left: 8px;
+    z-index: 4;
+    margin: 0;
+}
+
+.tss-nodeview.tss-nodeview-narrow:not(.tss-nodeview-readonly) .tss-nodeview-palette-toggle {
+    display: inline-flex;
+}
+
+.tss-nodeview.tss-nodeview-narrow .baklava-node-palette {
+    display: none;
+    box-sizing: border-box;
+    max-width: 100%;
+    padding-top: 56px !important;
+}
+
+.tss-nodeview.tss-nodeview-narrow.tss-nodeview-palette-open .baklava-node-palette {
+    display: block;
+}
+
+.tss-nodeview.tss-nodeview-narrow .baklava-node.--palette {
+    cursor: pointer;
+}
+
+/* As many commands as fit; the rest are a swipe away. */
+.tss-nodeview.tss-nodeview-narrow .baklava-toolbar {
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.tss-nodeview .baklava-node.--palette:focus-visible {
+    outline: 2px solid var(--tss-primary-background-color);
+    outline-offset: 1px;
+}

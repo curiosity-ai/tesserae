@@ -17,7 +17,8 @@ Bring factories into scope with `using static Tesserae.UI;`.
 ## Key configuration
 
 - `.WithNoResultsMessage(Func<IComponent>)` — placeholder when nothing matches.
-- `.WithBackgroundSearch(Func<string, Task<T[]>>)` — merge async (e.g. remote) results with local matches.
+- `.WithBackgroundSearch(Func<string, Task<T[]>>)` — merge async (e.g. remote) results with local matches. When it throws, the list shows "Search failed" with Retry below the local matches; your code does nothing for it.
+- `.MinColumnWidth(UnitSize)` — the columns follow the width of the list: as many equal ones as fit without one getting narrower, at most as many as `columns` (no maximum with one or none). Use it for anything also seen on a phone.
 - `.WithPagination(int pageSize)` — paginate filtered results. Adds a `Pagination` footer below
   the list, which hides itself while everything fits on one page (`pagination.md`).
 - `.Virtualize(UnitSize itemHeight)` — virtualise rows (fixed height) for large lists.

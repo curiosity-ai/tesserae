@@ -23,7 +23,10 @@
                 "tps/assets/css/tss.card.css",
                 "tps/assets/css/tss.expander.css",
                 "tps/assets/css/tss.badge.css",
+                "tps/assets/css/tss.filterbar.css",
+                "tps/assets/css/tss.facetpanel.css",
                 "tps/assets/css/tss.icontile.css",
+                "tps/assets/css/tss.toolbox.css",
                 "tps/assets/css/tss.avatar.css",
                 "tps/assets/css/tss.breadcrumb.css",
                 "tps/assets/css/tss.textbreadcrumb.css",
@@ -34,6 +37,7 @@
                 "tps/assets/css/tss.files.css",
                 "tps/assets/css/tss.contextmenu.css",
                 "tps/assets/css/tss.horizontalseparator.css",
+                "tps/assets/css/tss.verticalseparator.css",
                 "tps/assets/css/tss.editablelabel.css",
                 "tps/assets/css/tss.layer.css",
                 "tps/assets/css/tss.detailslist.css",
@@ -84,6 +88,7 @@
                 "tps/assets/css/tss.tooltip.css",
                 "tps/assets/css/tss.popover.css",
                 "tps/assets/css/tss.menu.css",
+                "tps/assets/css/tss.calendar.css",
                 "tps/assets/css/tss.tagsinput.css",
                 "tps/assets/css/tss.actionbutton.css",
                 "tps/assets/css/tss.message.css",
@@ -123,7 +128,10 @@
                 "tps/assets/css/tss.codediff.css",
                 "tps/assets/css/tss.ai.css",
                 "tps/assets/css/tss.baklava.css",
-                "tps/assets/css/tss.charts.css"
+                "tps/assets/css/tss.charts.css",
+                "tps/assets/css/tss.barlist.css",
+                "tps/assets/css/tss.datatable.css",
+                "tps/assets/css/tss.jsonviewer.css"
             ],
             "output": "assets/css"
         },

@@ -8,10 +8,6 @@
    Section labels are underlined Chicago, shortcuts are small rounded key caps.
    ========================================================================== */
 
-body.tss-theme-retroos .tss-commandpalette-overlay {
-    background: var(--tss-retro-dither);
-}
-
 body.tss-theme-retroos .tss-commandpalette-animator {
     background: rgb(var(--tss-default-background-color-root));
     border: 1px solid rgb(var(--tss-default-foreground-color-root));

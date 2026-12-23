@@ -15,8 +15,8 @@ body.tss-theme-weniger .tss-card-container {
 }
 
 body.tss-theme-weniger .tss-card {
-    height: calc(100% - 4px);
-    width: calc(100% - 4px);
+    height: 100%;
+    width: 100%;
     background: var(--tss-wg-plastic);
     border-radius: var(--tss-wg-radius-panel);
     box-shadow: var(--tss-wg-panel-shadow);

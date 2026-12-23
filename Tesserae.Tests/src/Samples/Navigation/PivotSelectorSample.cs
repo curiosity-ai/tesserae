@@ -32,8 +32,8 @@ namespace Tesserae.Tests.Samples
                     SampleSubTitle("PivotSelector with custom buttons").PT(16),
                     PivotSelector()
                         .SetCommands(
-                            Button().SetIcon(UIcons.Add).NoBorder().NoBackground().OnClick(() => alert("Add clicked")),
-                            Button().SetIcon(UIcons.Settings).NoBorder().NoBackground().OnClick(() => alert("Settings clicked"))
+                            Button().SetIcon(UIcons.Add).NoBorder().NoBackground().Tooltip("Add").OnClick(() => alert("Add clicked")),
+                            Button().SetIcon(UIcons.Settings).NoBorder().NoBackground().Tooltip("Settings").OnClick(() => alert("Settings clicked"))
                         )
                         .Pivot("tab1", () => Button("Tab 1").NoBackground().NoBorder().SetIcon(UIcons.Rocket), () => Card(TextBlock("Content for Tab 1").P(32)))
                         .Pivot("tab2", () => Button("Tab 2").NoBackground().NoBorder().SetIcon(UIcons.Car),    () => Card(TextBlock("Content for Tab 2").P(32))),

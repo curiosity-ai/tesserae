@@ -1,0 +1,42 @@
+/* ==========================================================================
+   Indigo theme - KeyboardShortcut
+   --------------------------------------------------------------------------
+   The app's kbd: a flat rounded (4px) key with a 1px gray-200 border, Inter
+   text-xs in gray-400, no raised bottom edge (dark: white/10 border, gray-500
+   text). The "+" between keys is gray-400 too.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-kbd-key {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 4px;
+    font-family: var(--tss-sansserif-font-family);
+    font-size: var(--tss-font-size-xsmall);
+    font-weight: var(--tss-font-weight-regular);
+    color: var(--tss-ig-placeholder);
+    background: transparent;
+    border: 1px solid var(--tss-default-border-color);
+    border-radius: var(--tss-border-radius-sm);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-kbd-key {
+    color: var(--tss-ig-muted);
+    border-color: var(--tss-ig-ring-subtle);
+}
+
+body.tss-theme-indigo .tss-kbd-separator {
+    font-size: var(--tss-font-size-xsmall);
+    color: var(--tss-ig-placeholder);
+}
+
+/* On a filled button the key is drawn in the button's own text colour, faded, so it reads on any fill. */
+body.tss-theme-indigo :is(.tss-btn-primary, .tss-btn-danger, .tss-btn-success, .tss-btn-warning) .tss-kbd-key {
+    color: inherit;
+    opacity: 0.7;
+    border-color: currentColor;
+}
+
+body.tss-theme-indigo :is(.tss-btn-primary, .tss-btn-danger, .tss-btn-success, .tss-btn-warning) .tss-kbd-separator {
+    color: inherit;
+    opacity: 0.7;
+}

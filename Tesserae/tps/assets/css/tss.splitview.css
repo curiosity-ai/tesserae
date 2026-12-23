@@ -41,6 +41,11 @@
     background: transparent;
 }
 
+/* Reached with the keyboard, the divider shows what it shows when it can be dragged */
+.tss-splitter:focus-visible {
+    outline: none;
+}
+
     .tss-splitter:active {
         background: transparent;
     }
@@ -61,7 +66,8 @@
     cursor: row-resize;
 }
 
-.tss-splitview.tss-splitview-horizontal > .tss-splitter:hover:before {
+.tss-splitview.tss-splitview-horizontal > .tss-splitter:hover:before,
+.tss-splitview.tss-splitview-horizontal > .tss-splitter:focus-visible:before {
     left: 0;
     width: 100%;
     top: calc(50% - 1px);
@@ -80,7 +86,8 @@
     cursor: col-resize;
 }
 
-.tss-splitview.tss-splitview-vertical > .tss-splitter:hover:before {
+.tss-splitview.tss-splitview-vertical > .tss-splitter:hover:before,
+.tss-splitview.tss-splitview-vertical > .tss-splitter:focus-visible:before {
     top: 0;
     height: 100%;
     left: calc(50% - 1px);
@@ -100,7 +107,8 @@
     transition: all 0.15s ease-in-out;
 }
 
-.tss-splitview.tss-splitview-horizontal > .tss-splitter:hover:after {
+.tss-splitview.tss-splitview-horizontal > .tss-splitter:hover:after,
+.tss-splitview.tss-splitview-horizontal > .tss-splitter:focus-visible:after {
     left: calc(50% - 40px);
     top: calc(50% - 1.5px);
     width: 80px;
@@ -119,7 +127,8 @@
     transition: all 0.15s ease-in-out;
 }
 
-.tss-splitview.tss-splitview-vertical > .tss-splitter:hover:after {
+.tss-splitview.tss-splitview-vertical > .tss-splitter:hover:after,
+.tss-splitview.tss-splitview-vertical > .tss-splitter:focus-visible:after {
     top: calc(50% - 40px);
     left: calc(50% - 1.5px);
     height: 80px;

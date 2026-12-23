@@ -45,7 +45,7 @@ namespace Tesserae
     }
 
     [Transpose.Name("tss.TimeHistogramPicker")]
-    public sealed class TimeHistogramPicker : IComponent, IBindableComponent<(DateTime from, DateTime to)>
+    public sealed class TimeHistogramPicker : IComponent, IBindableComponent<(DateTime from, DateTime to)>, ICanValidate<TimeHistogramPicker>
     {
         private const double Millisecond = 1;
         private const double Second      = 1000 * Millisecond;
@@ -122,6 +122,9 @@ namespace Tesserae
             _maxBuckets = Math.Max(1, maxBuckets);
 
             _histogram    = Div(Att("tss-time-histogram-picker-bars"));
+
+            // The picture of the data. What it is for, the two ends of the range, is on the thumbs, which are named sliders.
+            _histogram.setAttribute("aria-hidden", "true");
             _emptyMessage = Div(Att("tss-time-histogram-picker-empty"), Span(Att(text: "No values")));
 
             _selection  = Div(Att("tss-time-histogram-picker-selection"));
@@ -255,7 +258,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the max buckets on the component.
+        /// Sets the most bars the histogram draws, 80 by default and at least 1. A narrow picker draws fewer.
         /// </summary>
         public TimeHistogramPicker MaxBuckets(int maxBuckets)
         {
@@ -281,6 +284,12 @@ namespace Tesserae
             _rangeChanged += handler;
             return this;
         }
+
+        /// <summary>
+        /// Runs <paramref name="onChange"/> with the start and end of the chosen range and the number of items in it. The same as
+        /// <see cref="OnRangeChanged"/>.
+        /// </summary>
+        public TimeHistogramPicker OnChange(Action<DateTime, DateTime, int> onChange) => OnRangeChanged(onChange);
 
         /// <summary>
         /// Returns the component configured with the given custom time render.
@@ -310,6 +319,42 @@ namespace Tesserae
             if (!value) HoverBar(null);
             return this;
         }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is interactive (enabled).
+        /// </summary>
+        public bool IsEnabled
+        {
+            get => _isEnabled;
+            set => Disabled(!value);
+        }
+
+        private FieldValidation _field;
+
+        private FieldValidation Field => _field ?? (_field = new FieldValidation(_container, new HTMLElement[] { _leftThumb, _rightThumb }));
+
+        /// <summary>
+        /// Gets or sets the validation error message displayed beneath the component.
+        /// </summary>
+        public string Error
+        {
+            get => Field.Error;
+            set => Field.Error = value;
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the component is currently in an invalid state.
+        /// </summary>
+        public bool IsInvalid
+        {
+            get => Field.IsInvalid;
+            set => Field.IsInvalid = value;
+        }
+
+        /// <summary>
+        /// Attaches a handler to the component's value-changed event. This is what validation listens to.
+        /// </summary>
+        public void Attach(ComponentEventHandler<TimeHistogramPicker> handler) => Field.Attach(() => handler(this));
 
         /// <summary>
         /// Disables the component.
@@ -626,7 +671,6 @@ namespace Tesserae
                 var bucket = _buckets[i];
                 var height = bucket.Count == 0 ? 0 : Math.Max(2, (bucket.Count / (double)maxCount) * 100);
                 SetStyle(bar, "height", $"{height:0.##}%");
-                SetAttr(bar, "aria-label", $"{RenderRange(bucket.Start, bucket.End)}, {bucket.Count:n0}");
             }
 
             var axisStart = RenderTime(_buckets[0].Start);
@@ -690,6 +734,7 @@ namespace Tesserae
             _lastRaised       = current;
             _observable.Value = (current.Item1, current.Item2);
             _rangeChanged?.Invoke(current.Item1, current.Item2, current.Item3);
+            if (!_binding) _field?.RaiseChanged();
         }
 
         /// <summary>
@@ -700,7 +745,16 @@ namespace Tesserae
         /// <summary>
         /// Programmatically sets the selected range as part of a two-way binding.
         /// </summary>
-        public void SetBoundValue((DateTime from, DateTime to) value) => SetRange(value.from, value.to);
+        public void SetBoundValue((DateTime from, DateTime to) value)
+        {
+            _binding = true;
+            SetRange(value.from, value.to);
+            _binding = false;
+            _field?.RaiseBound();
+        }
+
+        private bool _binding;
+
 
         private double StartIndexToPercent(int index)
         {

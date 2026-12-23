@@ -1,0 +1,46 @@
+/* ==========================================================================
+   Indigo theme - LogViewer
+   --------------------------------------------------------------------------
+   A code panel: rounded-lg, the toolbar on gray-50 over a gray-200 rule, the
+   lines on gray-900 in gray-100 mono with gray-500 line numbers, in both
+   modes (gray-950 in dark, so it still reads as a well). The ANSI colours
+   are the 400/300s a dark terminal needs; warning and error lines are tinted
+   over the dark ground.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-logviewer {
+    --tss-logviewer-background: #111827; /* gray-900 */
+    --tss-logviewer-foreground: #f3f4f6; /* gray-100 */
+    --tss-logviewer-gutter: #6b7280;     /* gray-500 */
+    --tss-ansi-0: #9ca3af;
+    --tss-ansi-1: #f87171;
+    --tss-ansi-2: #4ade80;
+    --tss-ansi-3: #facc15;
+    --tss-ansi-4: #60a5fa;
+    --tss-ansi-5: #e879f9;
+    --tss-ansi-6: #2dd4bf;
+    --tss-ansi-7: #f3f4f6;
+    --tss-ansi-8: #6b7280;
+    --tss-ansi-9: #fca5a5;
+    --tss-ansi-10: #86efac;
+    --tss-ansi-11: #fde047;
+    --tss-ansi-12: #93c5fd;
+    --tss-ansi-13: #f0abfc;
+    --tss-ansi-14: #5eead4;
+    --tss-ansi-15: #ffffff;
+    border-radius: var(--tss-border-radius-lg);
+    box-shadow: var(--tss-ig-shadow-sm);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-logviewer {
+    --tss-logviewer-background: #030712; /* gray-950 */
+    box-shadow: none;
+}
+
+body.tss-theme-indigo .tss-logviewer-toolbar {
+    background: var(--tss-ig-surface-muted);
+}
+
+body.tss-theme-indigo .tss-logviewer-body {
+    background: var(--tss-logviewer-background);
+}

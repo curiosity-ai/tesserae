@@ -168,6 +168,7 @@ namespace Tesserae
         public SidenavButton AsBrand()
         {
             _root.classList.add("tss-sidenav-btn-brand");
+            _clickable.Render().setAttribute("aria-label", _text); // the brand hides its label
             return this;
         }
 

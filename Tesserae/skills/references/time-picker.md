@@ -9,7 +9,7 @@ A wrapper over the native HTML `<input type="time">`. Selection is exposed as a 
 
 ## Create
 
-`new TimePicker(DateTimeOffset? time = null)` — there is no `UI.` factory; construct it directly. Pass an initial value or `null`.
+`UI.TimePicker(DateTimeOffset? time = null)`. Pass an initial value or `null`.
 
 ## Key configuration
 
@@ -27,9 +27,9 @@ using static Tesserae.UI;
 var now = DateTimeOffset.Now;
 
 var component = Stack().Children(
-    Label("Standard").SetContent(new TimePicker()),
-    Label("Pre-selected").SetContent(new TimePicker(now)),
-    new TimePicker(now).OnChange((s, e) =>
+    Label("Standard").SetContent(TimePicker()),
+    Label("Pre-selected").SetContent(TimePicker(now)),
+    TimePicker(now).OnChange((s, e) =>
         Toast().Information($"Selected: {s.Time:HH:mm:ss}"))
 );
 ```

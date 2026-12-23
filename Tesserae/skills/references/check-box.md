@@ -20,6 +20,7 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - `.SetText(string)` — label text.
 - `.AsObservable()` — `IObservable<bool>` of the checked state.
 - Text formatting: `.Size`, `.Weight`, `.TextAlign`.
+- `.Validation(c => error-or-null, validator)` — a rule, its message on a reserved line below; see `validator.md`.
 
 ## Example
 

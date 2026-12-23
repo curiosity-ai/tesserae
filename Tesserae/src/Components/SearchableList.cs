@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -7,6 +7,7 @@ using static Transpose.Core.dom;
 using static Tesserae.UI;
 using Tesserae.Signals;
 using Transpose.Signals;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -85,6 +86,31 @@ namespace Tesserae
             _stack                        = Stack().Class("tss-searchable-list").Children(_searchBoxContainer, _body.Scroll()).WS().MaxHeight(100.percent());
         }
 
+        // Null when the search failed, whichever way it did.
+        private async Task<T[]> SearchInBackgroundAsync(string text)
+        {
+            try
+            {
+                return await _backgroundSearcher(text) ?? new T[0];
+            }
+            catch (Exception e)
+            {
+                console.error("SearchableList: the background search failed: " + e.Message);
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Lets the number of columns follow the width of the list: as many equal columns as fit without one getting narrower
+        /// than <paramref name="width"/>. The columns the list was given are the most there will be; a list given one column or
+        /// none has no maximum.
+        /// </summary>
+        public SearchableList<T> MinColumnWidth(UnitSize width)
+        {
+            _list.MinColumnWidth(width);
+            return this;
+        }
+
         private void Filter(UnitSize[] columns)
         {
             var searchTerms = (_searchBox.Text ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
@@ -125,16 +151,28 @@ namespace Tesserae
                 }
             }
 
+            // Taken for every run, also one without a search: an answer to an earlier text must not end up under this one.
+            var markerLocal = new object();
+            _searchMarker = markerLocal;
+
             if (_backgroundSearcher is object && !string.IsNullOrEmpty(_searchBox.Text))
             {
-                var markerLocal = new object();
-                _searchMarker = markerLocal;
-                var backgroundSearch = _backgroundSearcher(_searchBox.Text);
+                var backgroundSearch = SearchInBackgroundAsync(_searchBox.Text);
                 _searchBox.ShowProgressWhile(backgroundSearch);
                 backgroundSearch.ContinueWith(t =>
                 {
                     if (markerLocal != _searchMarker) return;
-                    if (t.IsCompleted)
+
+                    if (t.Result is null)
+                    {
+                        // Below what the list found by itself, or in place of "no results": nobody knows whether there are any.
+                        _list.Items.Add(LoadFailedRow.Create("Search failed".t(), () =>
+                        {
+                            Filter(columns);
+                            _searchBox.Focus(); // the button that had the focus is gone
+                        }).GridColumnStretch());
+                    }
+                    else
                     {
                         foreach(var bi in t.Result)
                         {
@@ -348,7 +386,9 @@ namespace Tesserae
             _virtualHeight.Value = itemHeight;
             var container = _body.Render();
             container.parentElement.addEventListener("scroll", (e) => RecomputeVisibleVirtualItems());
-            container.parentElement.addEventListener("resize", (e) => RecomputeVisibleVirtualItems());
+            // An element raises no resize event. Growing shows rows that were never drawn.
+            var sizes = new ResizeObserver((entries, obs) => RecomputeVisibleVirtualItems());
+            sizes.observe(container.parentElement);
             RecomputeVisibleVirtualItems();
             return this;
         }

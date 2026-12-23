@@ -198,7 +198,7 @@ What makes it work, and what to keep when touching it:
   tokens `--tss-wg-*` in its `tss.common.css` (materials, depths, lamps, LCD), Hanken Grotesk / DSEG7 and DSEG14 /
   JetBrains Mono bundled (OFL). Its README lists the design rules every stylesheet follows. Picked in the gallery's
   Theme nav (`localStorage["tss-sample-theme"] = "weniger"`).
-- **Nine more themes, one package each, same mechanics** (root class `tss-theme-<id>`, tokens `--tss-<short>-*` in
+- **Ten more themes, one package each, same mechanics** (root class `tss-theme-<id>`, tokens `--tss-<short>-*` in
   the package's `tss.common.css`, a README with the design rules every stylesheet follows, all fonts OFL and bundled),
   picked in the gallery's Theme nav by id (`localStorage["tss-sample-theme"] = "<id>"`):
   - **`Tesserae.Themes.Zeitung`** (`zeitung`): a broadsheet newspaper; morning edition on newsprint, night edition on
@@ -227,6 +227,12 @@ What makes it work, and what to keep when touching it:
     hidden popup on `transitionend`, which never fires without a transition. Core now covers that for every
     consumer (`tippy.unmount.js`, a default Tippy plugin that unmounts a popup still mounted after its hide
     duration); the theme also keeps a 1ms `visibility` transition on `.tippy-box` so cleanup is immediate.
+  - **`Tesserae.Themes.Indigo`** (`indigo`): a utility-first web application in the Tailwind look (named after its
+    one accent, not the framework). The framework's default scales re-expressed as tokens: Inter
+    (bundled as "Indigo Inter" so it never collides with Stratus's Inter), a cool gray ramp, indigo-600 as the
+    one accent, fields and selects edged with an inset 1px gray-300 ring that turns into 2px indigo inside the box on
+    focus (so nothing changes size), rounded-md controls, cards with shadow plus a gray-900/5 ring, soft tinted badges
+    in every tone. Dark mode is gray-900 with white/5 surfaces and white/10 rings. Tokens `--tss-ig-*`.
 - **The package also carries components**: the website's signature elements rebuilt in C#
   (`Tesserae.Themes.Curiosity/src/Components/`): `PixelIntro`, `FlowField`, `PixelGlyph`, `DashMosaic`, `GeneratingImage` (the "image is being made" placeholder: an aspect ratio, half the parent's width, an optional progress badge). They
   draw with `BrandColors` directly so they work without the theme active, run their animation loops only while
@@ -550,6 +556,25 @@ Two things that has to get right, and both were bugs before it existed:
   open. Which elements hold the page is read off the DOM by marker class, the way
   `Layers.CurrentZIndex` reads z-indices, so there is no counter to get out of step: an element
   removed without releasing simply stops being found.
+
+### Layers and the URL
+
+`LayerRoutes` (`Tesserae/src/Helpers/Routing/LayerRoutes.cs`) keeps the layers on screen and the hash's query
+segment in step: `Layer<T>` tells it when a layer is shown or hidden, `Router` when the URL changed, and neither
+references the other's types beyond `IRoutableLayer`. Three things to keep:
+
+- **A change of layers alone never activates the route** (`Router.OnlyLayersDiffer`): Back closes a panel and the
+  page under it is not rebuilt. The before-navigate guard is not asked either.
+- **What a layer closed by hand leaves in the history is skipped.** Its entry says the same as the one below it, so
+  `history.state` remembers the URL it was added over; Back passes through it and the next layer reuses it. Closing
+  writes the URL synchronously instead of calling `history.back()`, which would race a `Navigate` that follows it.
+- **Only layers open before a route activated are closed by it** (`LayerRoutes.Snapshot`), so a page can open one
+  while it activates.
+
+`Layers.CloseOnNavigation` is the other half, for layers with no name: Back closes the topmost and goes forward again to
+the entry it left. A routed layer sits that out (`Layer<T>.CloseForNavigation` answers false for it), since going forward
+would leave the URL naming a layer that is closed. Both keep their mark in `history.state` (`tssPlace`, `tssLayerOver`),
+which is therefore always an object. It is off by default because an application may navigate under a blocking sign-in modal.
 
 ### One spinner
 
@@ -940,6 +965,13 @@ whether it still renders the same. See
 `tesserae-benchmarking` skill. One-off probe scripts go in
 `Tesserae.Bench/playwright/_*.js`, which is gitignored.
 
+**Never add a Playwright test to a PR.** That includes a new script under
+`Tesserae.Bench/playwright/` and any C# hook or page added to the Bench app only for one
+to drive. Verifying a fix in the browser is expected; the script that does it stays local
+(a `_*.js` probe), and the PR description says what was run and what it showed. The
+scripts already committed under `Tesserae.Bench/playwright/` are the harness: use them,
+and fix them when a change breaks them, but do not add to them.
+
 ### Test and screenshot in every theme
 
 When you verify a component in the browser or take screenshots of it, cover **every theme**,
@@ -960,13 +992,14 @@ mode swaps the colour tokens. The matrix today is:
 | Phosphor  | yes   | yes  |
 | Glas      | yes   | yes  |
 | Kristall  | yes   | yes  |
+| Indigo | yes  | yes  |
 | Kontrast  | yes   | yes  |
 | Memphis   | yes   | yes  |
 | Washi     | yes   | yes  |
 | Graustufe | yes   | yes  |
 
 - The gallery opens in Curiosity. Pick the theme before load by setting
-  `localStorage["tss-sample-theme"]` to `"default"`, `"curiosity"`, `"stratus"`, `"retroos"`, `"rechenwerk"`, `"weniger"`, `"zeitung"`, `"blaupause"`, `"phosphor"`, `"glas"`, `"kristall"`, `"kontrast"`, `"memphis"`, `"washi"` or `"graustufe"` (`_themeKey` in
+  `localStorage["tss-sample-theme"]` to `"default"`, `"curiosity"`, `"stratus"`, `"retroos"`, `"rechenwerk"`, `"weniger"`, `"zeitung"`, `"blaupause"`, `"phosphor"`, `"glas"`, `"kristall"`, `"kontrast"`, `"memphis"`, `"washi"`, `"graustufe"` or `"indigo"` (`_themeKey` in
   [App.cs](Tesserae.Tests/src/App.cs)), or click the Theme nav at the foot of the sidebar.
 - Dark mode is the sun/moon command in the sidebar (`Theme.Dark()` / `Theme.Light()`); it puts
   `tss-dark-mode` on `body`.

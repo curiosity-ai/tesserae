@@ -67,7 +67,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Refreshes the async.
+        /// Renders the content again and returns a task that completes once the new content is on the page.
         /// </summary>
         public Task RefreshAsync()
         {
@@ -79,7 +79,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to debounce.
+        /// Waits until refreshes have been quiet for <paramref name="delayInMs"/>, at least 1, before rendering. The loading
+        /// message appears after <paramref name="millisecondsForLoadingMessage"/>, or as soon as progress is reported.
         /// </summary>
         public IDefer Debounce(int delayInMs, int millisecondsForLoadingMessage = 1000)
         {
@@ -89,7 +90,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to debounce.
+        /// Debounces like the overload without a maximum, but renders after <paramref name="maxDelayInMs"/> at the latest while
+        /// refreshes keep coming.
         /// </summary>
         public IDefer Debounce(int delayInMs, int maxDelayInMs, int millisecondsForLoadingMessage = 1000)
         {
@@ -99,7 +101,8 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the do not wait for component mounting before rendering on the component.
+        /// Starts loading right after rendering instead of when the component is mounted in the page. Cheaper for many items, but
+        /// the content cannot measure its place in the page.
         /// </summary>
         public IDefer DoNotWaitForComponentMountingBeforeRendering()
         {

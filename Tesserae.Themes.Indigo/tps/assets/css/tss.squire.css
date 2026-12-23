@@ -1,0 +1,72 @@
+/* ==========================================================================
+   Indigo theme - Squire editor
+   --------------------------------------------------------------------------
+   The editor is the theme's textarea: white, rounded-md, an inset 1px
+   gray-300 ring and shadow-sm, 2px indigo inside while it has focus. Its
+   toolbar sits on gray-50 below a gray-200 rule. The content reads like the
+   Markdown block: inline code gray-100 rounded, a code block gray-100, the
+   quote italic behind a gray-200 rule, links indigo-600 underlined.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-squire:not(.tss-squire-borderless) {
+    border: 0;
+    background: var(--tss-ig-input-bg);
+    box-shadow: inset 0 0 0 1px var(--tss-ig-ring), var(--tss-ig-shadow-sm);
+    transition: box-shadow var(--tss-ig-ease);
+}
+
+body.tss-theme-indigo .tss-squire:not(.tss-squire-borderless):focus-within {
+    box-shadow: inset 0 0 0 2px var(--tss-ig-focus), var(--tss-ig-shadow-sm);
+}
+
+/* The toolbar's gray-50 stays 2px clear of the box's edge so the focus ring is never covered. */
+body.tss-theme-indigo .tss-squire:not(.tss-squire-borderless) .tss-squire-toolbar {
+    margin: 0 2px 2px;
+    border-top-color: var(--tss-default-border-color);
+    border-radius: 0 0 4px 4px;
+    background: var(--tss-ig-surface-muted);
+}
+
+body.tss-theme-indigo .tss-squire-content {
+    padding: 8px 12px;
+    line-height: 24px;
+}
+
+body.tss-theme-indigo .tss-squire-content h1,
+body.tss-theme-indigo .tss-squire-content h2,
+body.tss-theme-indigo .tss-squire-content h3 {
+    color: var(--tss-ig-heading);
+}
+
+body.tss-theme-indigo .tss-squire-content a {
+    color: var(--tss-ig-accent-text);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+body.tss-theme-indigo .tss-squire-content code,
+body.tss-theme-indigo .tss-squire-content pre {
+    background: var(--tss-default-background-active-color);
+    font-size: 12px;
+}
+
+body.tss-theme-indigo .tss-squire-content pre {
+    border-radius: var(--tss-border-radius-md);
+    padding: 8px 12px;
+    line-height: 20px;
+}
+
+body.tss-theme-indigo .tss-squire-content code {
+    font-weight: var(--tss-font-weight-semibold);
+}
+
+body.tss-theme-indigo .tss-squire-content pre code {
+    font-weight: 400;
+}
+
+body.tss-theme-indigo .tss-squire-content blockquote {
+    border-left-width: 4px;
+    color: var(--tss-ig-heading);
+    font-style: italic;
+}

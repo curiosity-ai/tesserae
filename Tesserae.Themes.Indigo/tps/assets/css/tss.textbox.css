@@ -1,0 +1,214 @@
+/* ==========================================================================
+   Indigo theme - TextBox
+   --------------------------------------------------------------------------
+   A field is a white rounded-md box, 36px tall, edged with an inset 1px
+   gray-300 ring and shadow-sm. Focus turns the ring into 2px indigo-600 inside
+   the box, so the field never changes size; an invalid field rings in red-300
+   (red-500 on focus) and its message is red-600 text-sm below it. Disabled is
+   gray-50 with gray-500 text and a gray-200 ring.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-textbox {
+    height: 36px;
+    padding: 6px 12px;
+    line-height: 24px;
+    border: 0;
+    border-radius: var(--tss-border-radius-md);
+    background: var(--tss-ig-input-bg);
+    color: var(--tss-default-foreground-color);
+    box-shadow: inset 0 0 0 1px var(--tss-ig-ring), var(--tss-ig-shadow-sm);
+    transition: box-shadow var(--tss-ig-ease);
+}
+
+body.tss-theme-indigo .tss-textbox:hover {
+    border: 0;
+    background: var(--tss-ig-input-bg);
+    box-shadow: inset 0 0 0 1px var(--tss-ig-ring), var(--tss-ig-shadow-sm);
+}
+
+body.tss-theme-indigo .tss-textbox:focus,
+body.tss-theme-indigo .tss-textbox:focus-visible {
+    border: 0;
+    outline: none;
+    background: var(--tss-ig-input-bg);
+    box-shadow: inset 0 0 0 2px var(--tss-ig-focus), var(--tss-ig-shadow-sm);
+}
+
+body.tss-theme-indigo .tss-textbox::placeholder {
+    color: var(--tss-ig-placeholder) !important;
+    opacity: 1;
+}
+
+body.tss-theme-indigo .tss-textbox.tss-disabled,
+body.tss-theme-indigo .tss-textbox.tss-disabled:hover {
+    border: 0;
+    background: var(--tss-disabled-background-color);
+    color: var(--tss-secondary-foreground-color);
+    box-shadow: inset 0 0 0 1px var(--tss-default-border-color);
+    cursor: not-allowed;
+}
+
+body.tss-theme-indigo .tss-textbox[readonly]:not(.tss-disabled):not(.tss-textbox-noborder),
+body.tss-theme-indigo .tss-textbox[readonly]:not(.tss-disabled):not(.tss-textbox-noborder):hover {
+    background: var(--tss-secondary-background-color);
+    box-shadow: inset 0 0 0 1px var(--tss-default-border-color);
+}
+
+/* Invalid: red-300 ring and red-900 text (dark: red-500/50 and red-400), no shadow. */
+body.tss-theme-indigo .tss-textbox-container.tss-invalid .tss-textbox,
+body.tss-theme-indigo .tss-textbox-container.tss-autocompletebox-invalid .tss-textbox {
+    border: 0;
+    color: #7f1d1d;
+    box-shadow: inset 0 0 0 1px var(--tss-ig-red-ring);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-textbox-container.tss-invalid .tss-textbox,
+body.tss-theme-indigo.tss-dark-mode .tss-textbox-container.tss-autocompletebox-invalid .tss-textbox {
+    color: #f87171;
+}
+
+body.tss-theme-indigo .tss-textbox-container.tss-invalid .tss-textbox:focus,
+body.tss-theme-indigo .tss-textbox-container.tss-autocompletebox-invalid .tss-textbox:focus {
+    box-shadow: inset 0 0 0 2px var(--tss-invalid-border-color), var(--tss-ig-shadow-sm);
+}
+
+body.tss-theme-indigo .tss-textbox-error {
+    color: var(--tss-ig-red);
+    font-size: var(--tss-font-size-small);
+    font-weight: var(--tss-font-weight-regular);
+    line-height: 20px;
+    margin-top: 4px;
+}
+
+/* Dark: a disabled field is the same white/5 well, only not interactive. */
+body.tss-theme-indigo.tss-dark-mode .tss-textbox.tss-disabled,
+body.tss-theme-indigo.tss-dark-mode .tss-textbox.tss-disabled:hover {
+    background: var(--tss-ig-input-bg);
+    box-shadow: inset 0 0 0 1px var(--tss-ig-ring);
+}
+
+body.tss-theme-indigo .tss-textbox.tss-textbox-noborder,
+body.tss-theme-indigo .tss-textbox.tss-textbox-noborder:hover,
+body.tss-theme-indigo .tss-textbox.tss-textbox-noborder:focus {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+body.tss-theme-indigo .tss-textbox-spinner {
+    height: 36px;
+}
+
+body.tss-theme-indigo .tss-textbox-container:not(.tss-textarea-container) > .tss-textbox-dictate-btn.tss-btn {
+    top: 4px;
+}
+
+/* A table inside rendered text: the divide-y table of an app, with a gray-50 head. */
+body.tss-theme-indigo .tss-textblock table {
+    border-radius: var(--tss-border-radius-lg);
+    box-shadow: 0 0 0 1px var(--tss-default-border-color);
+    border: 0;
+}
+
+body.tss-theme-indigo .tss-textblock table thead {
+    background-color: var(--tss-ig-surface-muted);
+}
+
+body.tss-theme-indigo .tss-textblock table th {
+    border-bottom: 1px solid var(--tss-dark-border-color);
+    color: var(--tss-ig-heading);
+    font-weight: var(--tss-font-weight-semibold);
+}
+
+body.tss-theme-indigo .tss-textbox.tss-ai,
+body.tss-theme-indigo .tss-textbox.tss-ai:hover {
+    background: var(--tss-ai-surface), var(--tss-ig-input-bg);
+    box-shadow: inset 0 0 0 1px var(--tss-ai-border-color), var(--tss-ig-shadow-sm);
+}
+
+body.tss-theme-indigo .tss-textbox.tss-ai:focus {
+    box-shadow: inset 0 0 0 2px var(--tss-ai-accent), var(--tss-ig-shadow-sm);
+}
+
+/* --------------------------------------------------------------------------
+   Date and time fields (DatePicker, DateTimePicker, TimePicker, MonthPicker,
+   WeekPicker, the two halves of a DateRangePicker; also NumberPicker's
+   spin buttons and ColorPicker's well). They are native inputs drawn as
+   .tss-textbox, so they already have the field; this section is what the
+   browser draws inside it. The picker button is a gray-400 calendar (a clock
+   on a time field) that darkens under the pointer, and in dark mode the
+   field says it is dark, so the native popup and spin buttons are dark too.
+   -------------------------------------------------------------------------- */
+
+body.tss-theme-indigo {
+    --tss-ig-date-icon: var(--tss-ig-placeholder);         /* gray-400 */
+    --tss-ig-date-icon-hover: var(--tss-ig-muted);         /* gray-500 */
+    --tss-ig-date-calendar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.25' width='14' height='12.75' rx='2'/%3E%3Cpath d='M3 8.25h14M7 2.75v3M13 2.75v3'/%3E%3C/svg%3E");
+    --tss-ig-date-clock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10' cy='10' r='7.25'/%3E%3Cpath d='M10 6v4l2.75 1.75'/%3E%3C/svg%3E");
+}
+
+body.tss-theme-indigo.tss-dark-mode {
+    --tss-ig-date-icon: var(--tss-ig-muted);               /* gray-400 on gray-900 */
+    --tss-ig-date-icon-hover: #d1d5db;                     /* gray-300 */
+}
+
+body.tss-theme-indigo.tss-dark-mode input.tss-textbox:is([type="date"], [type="datetime-local"], [type="time"], [type="month"], [type="week"], [type="number"], [type="color"]) {
+    color-scheme: dark;
+}
+
+body.tss-theme-indigo input.tss-textbox::-webkit-calendar-picker-indicator {
+    width: 16px;
+    height: 16px;
+    margin-left: 8px;
+    padding: 2px;
+    border-radius: var(--tss-border-radius-sm);
+    background: var(--tss-ig-date-icon);
+    -webkit-mask: var(--tss-ig-date-calendar) center / 16px 16px no-repeat;
+    mask: var(--tss-ig-date-calendar) center / 16px 16px no-repeat;
+    opacity: 1;
+    cursor: pointer;
+    transition: background-color var(--tss-ig-ease);
+}
+
+body.tss-theme-indigo input.tss-textbox[type="time"]::-webkit-calendar-picker-indicator {
+    -webkit-mask-image: var(--tss-ig-date-clock);
+    mask-image: var(--tss-ig-date-clock);
+}
+
+body.tss-theme-indigo input.tss-textbox::-webkit-calendar-picker-indicator:hover {
+    background: var(--tss-ig-date-icon-hover);
+}
+
+body.tss-theme-indigo input.tss-textbox.tss-disabled::-webkit-calendar-picker-indicator {
+    display: none;
+}
+
+/* The segments: tight to the 14px line, the focused one a soft indigo block rather than the system blue. */
+body.tss-theme-indigo input.tss-textbox::-webkit-datetime-edit {
+    padding: 0;
+    line-height: 24px;
+}
+
+body.tss-theme-indigo input.tss-textbox::-webkit-datetime-edit-text {
+    color: var(--tss-ig-placeholder);
+    padding: 0 1px;
+}
+
+body.tss-theme-indigo input.tss-textbox::-webkit-datetime-edit-month-field:focus,
+body.tss-theme-indigo input.tss-textbox::-webkit-datetime-edit-day-field:focus,
+body.tss-theme-indigo input.tss-textbox::-webkit-datetime-edit-year-field:focus,
+body.tss-theme-indigo input.tss-textbox::-webkit-datetime-edit-hour-field:focus,
+body.tss-theme-indigo input.tss-textbox::-webkit-datetime-edit-minute-field:focus,
+body.tss-theme-indigo input.tss-textbox::-webkit-datetime-edit-second-field:focus,
+body.tss-theme-indigo input.tss-textbox::-webkit-datetime-edit-millisecond-field:focus,
+body.tss-theme-indigo input.tss-textbox::-webkit-datetime-edit-ampm-field:focus,
+body.tss-theme-indigo input.tss-textbox::-webkit-datetime-edit-week-field:focus {
+    background-color: var(--tss-ig-accent-soft);
+    color: var(--tss-ig-accent-soft-text);
+    border-radius: 2px;
+}
+
+/* A file field is read-only, which drops the ring an invalid field is edged with. */
+body.tss-theme-indigo .tss-fileselector .tss-invalid > .tss-textbox[readonly]:not(.tss-disabled):not(.tss-textbox-noborder) {
+    box-shadow: inset 0 0 0 1px var(--tss-invalid-border-color);
+}

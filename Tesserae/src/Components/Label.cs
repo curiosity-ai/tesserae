@@ -13,8 +13,6 @@ namespace Tesserae
     [Transpose.Name("tss.Label")]
     public sealed class Label : TextBlock, ISpecialCaseStyling, IRoundedStyle
     {
-        private static int _labelForId = 0;
-
         private readonly HTMLLabelElement _label;
         private readonly HTMLDivElement   _content;
 
@@ -86,21 +84,15 @@ namespace Tesserae
         {
             set
             {
-                var id = string.Empty;
                 ClearChildren(_content);
 
                 if (value != null)
                 {
                     _content.appendChild(value.Render());
-
-                    if (!(value is Toggle) && (value as dynamic).InnerElement is HTMLInputElement el)
-                    {
-                        id = $"tss-label-for-{_labelForId}";
-                        _labelForId++;
-                        el.id = id;
-                    }
                 }
-                _label.htmlFor = id;
+
+                // Whatever controls the content rendered are named by this label, in whichever component they are.
+                AccessibleName.Label(_label, _content);
             }
         }
 
@@ -126,7 +118,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Sets the min label width of the component.
+        /// Gives the label text a minimum width, so that the fields of several inline labels line up.
         /// </summary>
         public Label SetMinLabelWidth(UnitSize unitSize)
         {

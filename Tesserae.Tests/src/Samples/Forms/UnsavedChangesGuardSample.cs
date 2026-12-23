@@ -16,7 +16,7 @@ namespace Tesserae.Tests.Samples
             var attemptLog = TextBlock("");
             const string key = "sample-editor";
 
-            var textBox = TextBox("");
+            var textBox = TextBox("").AriaLabel("Editor");
             textBox.OnInput((s, e) =>
             {
                 isDirty.Value = textBox.Text.Length > 0;
@@ -36,7 +36,7 @@ namespace Tesserae.Tests.Samples
             // TabSaveIndicator.Title gives the title the id the indicator looks for, and the
             // same styling as PivotTitle so the tab sits in the strip like any other.
             const string tabId  = "tab-sample-doc";
-            var tabTextBox      = TextBox("");
+            var tabTextBox      = TextBox("").AriaLabel("Document");
             tabTextBox.OnInput((s, e) =>
             {
                 if (tabTextBox.Text.Length > 0) TabSaveIndicator.MarkDirty(tabId); else TabSaveIndicator.MarkClean(tabId);
@@ -53,7 +53,7 @@ namespace Tesserae.Tests.Samples
             // cross: the dot gives way to it while the pointer is on the tab, so the tab's
             // width never changes and the two never crowd each other.
             const string closeableTabId = "tab-sample-closeable-doc";
-            var closeableTextBox        = TextBox("");
+            var closeableTextBox        = TextBox("").AriaLabel("Draft");
             closeableTextBox.OnInput((s, e) =>
             {
                 if (closeableTextBox.Text.Length > 0) TabSaveIndicator.MarkDirty(closeableTabId); else TabSaveIndicator.MarkClean(closeableTabId);
@@ -136,7 +136,6 @@ namespace Tesserae.Tests.Samples
             var response = await Dialog(
                     title: TextBlock("Unsaved changes").SemiBold(),
                     content: TextBlock($"\"{name}\" has unsaved changes."))
-               .Dark()
                .YesNoCancelAsync(
                     btnYes: b =>
                     {

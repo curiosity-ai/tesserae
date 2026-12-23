@@ -40,7 +40,7 @@ body.tss-theme-weniger .tss-contextcard-menu-open:hover {
     transform: none;
 }
 
-body.tss-theme-weniger .tss-contextcard-clickable:focus-visible {
+body.tss-theme-weniger .tss-contextcard:has(> .tss-contextcard-text:focus-visible) {
     outline: 2px solid rgba(236, 88, 26, 0.85);
     outline-offset: 2px;
 }

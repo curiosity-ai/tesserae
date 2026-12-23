@@ -38,8 +38,8 @@ namespace Tesserae.Tests.Samples
                         )
                     ),
                     SampleSubTitle("Event Handling"),
-                    new TimePicker(DateTimeOffset.Now)
-                       .OnChange((s, e) => Toast().Information($"Time changed to {s.Time:T}"))
+                    Label("Time").SetContent(new TimePicker(DateTimeOffset.Now)
+                       .OnChange((s, e) => Toast().Information($"Time changed to {s.Time:T}")))
                 )).SetTitle("Usage")))
                .SeeAlso(typeof(DatePickerSample), typeof(DateTimePickerSample), typeof(CronEditorSample), typeof(NumberPickerSample));
         }

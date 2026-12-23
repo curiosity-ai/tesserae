@@ -57,6 +57,8 @@ namespace Tesserae
         private int?             _offsetDistance;
 
         private readonly Action<Event> _onKeyDown;
+        private readonly Action<Event> _onTab;
+        private          HTMLElement   _anchor;
 
         /// <summary>
         /// Creates a new, empty popover. Configure it with <see cref="Content"/> and the other fluent
@@ -76,6 +78,8 @@ namespace Tesserae
 
                 Hide();
             };
+
+            _onTab = (e) => OnTab((KeyboardEvent)e);
         }
 
         // The Tippy root that carries this popover's z-index, found from its own content.
@@ -198,6 +202,7 @@ namespace Tesserae
             Action onHiddenInternal = () =>
             {
                 document.removeEventListener("keydown", _onKeyDown);
+                document.removeEventListener("keydown", _onTab, true);
                 _isVisible       = false;
                 _renderedContent = null;
                 _hideAction      = null;
@@ -233,6 +238,14 @@ namespace Tesserae
             if (!shown) return this;
 
             _hideAction = hide;
+            _anchor     = anchor;
+
+            // Tippy calls every popper a tooltip, which is announced as a plain description. This one is a surface with
+            // whatever roles its content brings.
+            Transpose.Script.Write("if ({0}._tippy) { {0}._tippy.setProps({ role: '' }); }", anchor);
+
+            // On the way down, ahead of the focus trap of a modal the anchor may be in
+            document.addEventListener("keydown", _onTab, true);
 
             if (_offsetSkidding.HasValue || _offsetDistance.HasValue)
             {
@@ -253,7 +266,52 @@ namespace Tesserae
         /// <summary>Hides the popover if it is currently visible. Safe to call repeatedly.</summary>
         public void Hide()
         {
+            // The focus goes back to the anchor when it is inside, before the content leaves the page and drops it on the body
+            if (_hideAction is object && _anchor is object && _renderedContent is object && _renderedContent.contains(document.activeElement))
+            {
+                FocusAnchor();
+            }
+
             _hideAction?.Invoke();
+        }
+
+        private void FocusAnchor()
+        {
+            if (_anchor.tabIndex >= 0) { _anchor.focus(); return; }
+
+            var inside = FocusTrap.Tabbable(_anchor);
+            if (inside.Count > 0) inside[0].focus();
+        }
+
+        // The popover sits at the end of the page while it belongs right after its anchor, so Tab walks it as if it were
+        // there: from the anchor into it, and from its ends back to the anchor. A field keeps its Tab: a suggestion list
+        // under it is not the next stop.
+        private void OnTab(KeyboardEvent e)
+        {
+            if (e.key != "Tab" || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || _renderedContent is null || _anchor is null) return;
+
+            var active = document.activeElement as HTMLElement;
+            if (active is null) return;
+
+            if (_renderedContent.contains(active))
+            {
+                var stops = FocusTrap.Tabbable(_renderedContent);
+                if (stops.Count == 0) return;
+
+                if (e.shiftKey ? active == stops[0] : active == stops[stops.Count - 1])
+                {
+                    FocusAnchor();
+                    if (e.shiftKey) UI.StopEvent(e); //Forwards, the browser goes on from the anchor to what follows it
+                }
+            }
+            else if (!e.shiftKey && _anchor.contains(active) && !active.isContentEditable && active.tagName != "INPUT" && active.tagName != "TEXTAREA")
+            {
+                var stops = FocusTrap.Tabbable(_renderedContent);
+                if (stops.Count == 0) return;
+
+                stops[0].focus();
+                UI.StopEvent(e);
+            }
         }
     }
 }

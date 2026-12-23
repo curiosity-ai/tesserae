@@ -96,29 +96,39 @@ own clicks (a raw `element.onclick`) should make the same check first with
 `UI.IsModifiedLinkClick(element, mouseEvent)`, and return without calling
 `StopEvent` when it is true — the open is the anchor's own default action.
 
-### Event order: component handlers are delegated
+## Naming the fluent methods
 
-`OnClick`, `OnInput`, `OnChange`, `OnKeyDown`/`OnKeyUp`/`OnKeyPress`, `OnContextMenu`,
-`OnMouseOver`/`OnMouseOut`, `OnPaste`, `OnFocus` and `OnBlur` do not add a listener to the element. Like SolidJS,
-Tesserae adds one listener per event type to the document and keeps the handlers on the
-elements. When the event reaches the document, the handlers run from the target up, child
-first, so `stopPropagation()` in a child still stops its parents' delegated handlers.
-`OnFocus`/`OnBlur` use `focusin`/`focusout` and run only when the element itself gets or
-loses focus, as `focus`/`blur` do. The handler receives the `focusin`/`focusout` event.
+One name per concept, so that whoever knows one component can guess the next:
 
-What this changes for your code:
+| Concept | Name | Not |
+| --- | --- | --- |
+| The value the component holds changed | `OnChange` | `OnValueChanged`, `OnPageChange` |
+| An item was picked (a row, a tab, a node) | `OnSelect` | `OnSelected`, `OnItemSelected` |
+| The set of selected items changed | `OnSelectionChanged` | |
+| A settable property `X` | `SetX(value)` beside it, returning the component | a property alone, `WithX` |
+| The text, icon, title, placeholder | `SetText`, `SetIcon`, `SetTitle`, `SetPlaceholder` | `Caption`, `Glyph` |
+| Replace all children | `Children(...)`, or `Items(...)` for a component's own item type | |
+| Append one, append several | `Add(...)`, `AddItems(...)` | |
+| A yes/no option | a method named after it that takes `bool value = true`: `Disabled()`, `Compact()` | `SetDisabled(true)` |
+| What the colour says | `Tone(ComponentTone)` | an enum of your own with `Error` or `Good` |
+| Preset sizes | `Size(ComponentSize)` | an enum of your own |
 
-- **A direct `addEventListener` (or `onclick`) on a parent runs before the component handlers
-  inside it.** If the parent holds components and calls `StopEvent`/`stopPropagation`, their
-  handlers never run. Put the parent's handler on a component instead (`.OnClick(...)` on the
-  container), so it runs in bubble order after its children.
-- **An event you dispatch yourself must bubble and the element must be on the page**:
-  `el.dispatchEvent(new Event("input", new EventInit { bubbles = true }))`. A non-bubbling event,
-  or one on a detached element, runs no component handler. `element.click()` bubbles.
-- **A listener that stops an event to keep it from a parent component should stay direct.** A
-  direct listener runs first, so its `stopPropagation()` still keeps the event from every
-  component handler above it.
-- `event.currentTarget` is the element whose handler runs, as with a direct listener.
+Older components have other names too (`OnSelected`, `OnPageChange`, `Message.Variant`). They go on working; the names above
+are there beside them.
+
+`ComponentTone` is `Neutral`, `Primary`, `Info`, `Success`, `Warning`, `Danger`. It is taken by `Badge`, `Tag`, `Chip`, `Message`,
+`Banner`, `Button`, `StatefulItemRow`, `ConversationEvent`, `Spinner`, `SidebarStatusCard`, `SidebarBrand.SetBadge` and
+`NotificationItem.SetTone`, so one mapping from your data serves all of them:
+
+```csharp
+ComponentTone ToneOf(Job job) => job.Failed ? ComponentTone.Danger : job.Done ? ComponentTone.Success : ComponentTone.Neutral;
+
+HStack().Children(Badge(job.State).Tone(ToneOf(job)), Button("Open").Tone(ToneOf(job)));
+Message(job.Name).Tone(ToneOf(job));
+```
+
+`ComponentSize` is `XSmall`, `Small`, `Medium`, `Large`, `XLarge`, taken by `Avatar`, `PixelAvatarBadge`, `Spinner` and `Panel`.
+A component without one of the steps, or without a colour for a tone, draws the nearest it has. Text has its own scale (`TextSize`).
 
 ## Wiring it up
 

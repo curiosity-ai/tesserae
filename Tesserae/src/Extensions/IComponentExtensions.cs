@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading.Tasks;
 using static Transpose.Core.dom;
 
@@ -90,56 +90,62 @@ namespace Tesserae
             return component;
         }
 
-        /// <summary>Sets stretch alignment for the component.</summary>
+        /// <summary>
+        /// Stretches the component across its stack, whatever the stack's own alignment: full width in a column, full height in a
+        /// row.
+        /// </summary>
         public static T AlignStretch<T>(this T component) where T : IComponent
         {
             Stack.SetAlign(component, ItemAlign.Stretch);
             return component;
         }
 
-        /// <summary>Sets baseline alignment for the component.</summary>
+        /// <summary>Lines the component's text up with the baseline of its neighbours in a row, whatever the stack's own alignment.</summary>
         public static T AlignBaseline<T>(this T component) where T : IComponent
         {
             Stack.SetAlign(component, ItemAlign.Baseline);
             return component;
         }
 
-        /// <summary>Sets start alignment for the component.</summary>
+        /// <summary>Puts the component at the start of the stack's cross axis: the left in a column, the top in a row.</summary>
         public static T AlignStart<T>(this T component) where T : IComponent
         {
             Stack.SetAlign(component, ItemAlign.Start);
             return component;
         }
 
-        /// <summary>Sets center alignment for the component.</summary>
+        /// <summary>Centres the component on the stack's cross axis: sideways in a column, up and down in a row.</summary>
         public static T AlignCenter<T>(this T component) where T : IComponent
         {
             Stack.SetAlign(component, ItemAlign.Center);
             return component;
         }
 
-        /// <summary>Sets end alignment for the component.</summary>
+        /// <summary>Puts the component at the end of the stack's cross axis: the right in a column, the bottom in a row.</summary>
         public static T AlignEnd<T>(this T component) where T : IComponent
         {
             Stack.SetAlign(component, ItemAlign.End);
             return component;
         }
 
-        /// <summary>Sets start justification for the component.</summary>
+        /// <summary>Puts the component at the start of its <c>Grid</c> cell (<c>justify-self</c>). It has no effect in a stack.</summary>
         public static T JustifyStart<T>(this T component) where T : IComponent
         {
             Stack.SetJustify(component, ItemJustify.Start);
             return component;
         }
 
-        /// <summary>Sets center justification for the component.</summary>
+        /// <summary>
+        /// Centres the component sideways in its <c>Grid</c> cell (<c>justify-self</c>). It has no effect in a stack; use
+        /// <c>AlignCenter</c> there.
+        /// </summary>
         public static T JustifyCenter<T>(this T component) where T : IComponent
         {
             Stack.SetJustify(component, ItemJustify.Center);
             return component;
         }
 
-        /// <summary>Sets end justification for the component.</summary>
+        /// <summary>Puts the component at the end of its <c>Grid</c> cell (<c>justify-self</c>). It has no effect in a stack.</summary>
         public static T JustifyEnd<T>(this T component) where T : IComponent
         {
             Stack.SetJustify(component, ItemJustify.End);
@@ -222,14 +228,17 @@ namespace Tesserae
             return component;
         }
 
-        /// <summary>Sets the width of the component to auto.</summary>
+        /// <summary>Lets the content or the container decide the width, undoing an explicit one.</summary>
         public static T WidthAuto<T>(this T component) where T : IComponent
         {
             Stack.SetWidth(component, UnitSize.Auto());
             return component;
         }
 
-        /// <summary>Sets the width of the component.</summary>
+        /// <summary>
+        /// Gives the component a fixed width. An explicit width wins over the component's own minimum, but not over
+        /// <c>MinWidth</c>.
+        /// </summary>
         public static T Width<T>(this T component, UnitSize unitSize) where T : IComponent
         {
             Stack.SetWidth(component, unitSize);
@@ -250,21 +259,24 @@ namespace Tesserae
             return component;
         }
 
-        /// <summary>Sets the width of the component to 100%.</summary>
+        /// <summary>Makes the component as wide as its container (100%). To share a row with others, use <c>Grow</c> instead.</summary>
         public static T WidthStretch<T>(this T component) where T : IComponent
         {
             Stack.SetWidth(component, 100.percent());
             return component;
         }
 
-        /// <summary>Sets the height of the component to auto.</summary>
+        /// <summary>Lets the content or the container decide the height, undoing an explicit one.</summary>
         public static T HeightAuto<T>(this T component) where T : IComponent
         {
             Stack.SetHeight(component, UnitSize.Auto());
             return component;
         }
 
-        /// <summary>Sets the height of the component.</summary>
+        /// <summary>
+        /// Gives the component a fixed height. An explicit height wins over the component's own minimum, but not over
+        /// <c>MinHeight</c>.
+        /// </summary>
         public static T Height<T>(this T component, UnitSize unitSize) where T : IComponent
         {
             Stack.SetHeight(component, unitSize);
@@ -285,7 +297,7 @@ namespace Tesserae
             return component;
         }
 
-        /// <summary>Sets the height of the component to 100%.</summary>
+        /// <summary>Makes the component as high as its container (100%), which needs a height of its own for this to work.</summary>
         public static T HeightStretch<T>(this T component) where T : IComponent
         {
             Stack.SetHeight(component, 100.percent());
@@ -459,9 +471,28 @@ namespace Tesserae
         /// </remarks>
         private static void NameAfterTooltipIfNameless(HTMLElement element)
         {
+            var text = TooltipTextOf(element);
+
             //A name this method gave keeps following the tooltip - a toggle's "Expand" becomes "Collapse" - while a
             //name somebody set on purpose is never touched.
             var ours = element.hasAttribute(TOOLTIP_NAME_ATTRIBUTE);
+
+            //An input's component renders a container, and a name on that is a name on nothing: it goes to the control
+            //inside, unless a placeholder or a label already says what that is.
+            var control = ours ? null : AccessibleName.OnlyControlIn(element);
+
+            if (control != null)
+            {
+                //A dropdown's text is its value, so it is not what names it.
+                var isCombobox = control.getAttribute("role") == "combobox" && control.tagName == "DIV";
+
+                if (control.hasAttribute("placeholder") || (!isCombobox && !string.IsNullOrWhiteSpace(element.textContent))) return;
+
+                element = control;
+                ours    = element.hasAttribute(TOOLTIP_NAME_ATTRIBUTE);
+                if (!ours && (element.hasAttribute("aria-label") || element.hasAttribute("aria-labelledby"))) return;
+                if (isCombobox) ours = true;
+            }
 
             if (!ours)
             {
@@ -469,16 +500,32 @@ namespace Tesserae
                 if (!string.IsNullOrWhiteSpace(element.textContent)) return;
             }
 
-            var text = TooltipTextOf(element);
-
             if (string.IsNullOrWhiteSpace(text)) return;
+
+            if (GenericName.Applies(element))
+            {
+                GenericName.Set(element, text.Trim());
+                return;
+            }
 
             //Set again on every Tooltip call: write only a name that changed
             UI.SetAttribute(element, "aria-label", text.Trim());
             UI.SetAttribute(element, TOOLTIP_NAME_ATTRIBUTE, "");
         }
 
-        private const string TOOLTIP_NAME_ATTRIBUTE = "data-tss-tooltip-name";
+        internal const string TOOLTIP_NAME_ATTRIBUTE = "data-tss-tooltip-name";
+
+        /// <summary>
+        /// Gives an icon-only control a stand-in accessible name, which the first tooltip added to it replaces: the component
+        /// can only say what the control generally does, the tooltip says what it does here.
+        /// </summary>
+        internal static void NameUntilTooltip(HTMLElement element, string name)
+        {
+            if (element.hasAttribute("aria-label")) return;
+
+            element.setAttribute("aria-label", name);
+            element.setAttribute(TOOLTIP_NAME_ATTRIBUTE, "");
+        }
 
         /// <summary>The handler a tooltip waits on for its first hover, so that setting the tooltip again replaces it.</summary>
         private const string PENDING_TOOLTIP_PROPERTY = "tssTooltipAttach";
@@ -597,7 +644,9 @@ namespace Tesserae
 
             //Asked on every hover and every show, not only the first: a label that fits in a wide window
             //can be cut short in a narrow one, and the other way round.
-            bool IsRedundant() => component is InlineLabel label && label.IsTooltipRedundant(tooltip.Render().textContent);
+            //A finger cannot hover, so a tap on a button would leave its hint standing over whatever the button opened. A
+            //tooltip with something to use in it is still opened by the tap.
+            bool IsRedundant() => (!interactive && Tippy.IsTouch) || component is InlineLabel label && label.IsTooltipRedundant(tooltip.Render().textContent);
 
             void AttachTooltip(MouseEvent e)
             {
@@ -667,7 +716,7 @@ namespace Tesserae
         }
 
 
-        /// <summary>Sets the tab index for the component.</summary>
+        /// <summary>Sets the place in the Tab order: 0 for the natural one, -1 to leave the component out of it. Avoid positive numbers.</summary>
         public static T TabIndex<T>(this T component, int tabIndex) where T : IComponent
         {
             if (component is ITabIndex hasTabIndex)
@@ -784,6 +833,29 @@ namespace Tesserae
 
         /// <summary>PaddingBottom</summary>
         public static T PB<T>(this T component, int pixels) where T : IComponent => PaddingBottom(component, pixels.px());
+
+        private const string AttentionTimer = "tssAttentionTimer";
+
+        /// <summary>
+        /// Shows somebody where to look: brings the component into view and draws a line around it that fades after a
+        /// moment. For what a link pointed at - the request a notification was about, the row a search found - not for
+        /// decoration. Nothing moves, and the focus stays where it is.
+        /// </summary>
+        public static T DrawAttention<T>(this T component) where T : IComponent
+        {
+            var element = component.Render();
+
+            element.scrollIntoView(new ScrollIntoViewOptions { block = ScrollLogicalPosition.nearest });
+
+            element.classList.remove("tss-attention");
+            var _ = element.offsetWidth; // Asked for again while still fading: from the start
+            element.classList.add("tss-attention");
+
+            // The one that fades last takes the class away, not the first of two asked for in a row.
+            window.clearTimeout(element[AttentionTimer].As<double>());
+            element[AttentionTimer] = window.setTimeout(__ => element.classList.remove("tss-attention"), 2500);
+            return component;
+        }
 
         /// <summary>
         /// Scrolls the component's rendered element into the visible area of its scrollable ancestor.

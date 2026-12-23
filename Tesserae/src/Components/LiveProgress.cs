@@ -13,6 +13,7 @@ namespace Tesserae
     /// The line, and the tooltip carrying its untruncated text, are built once and never rebuilt:
     /// an update writes the new text into the elements already on screen. Nothing fades in or out,
     /// so a stream of updates reads as one line changing rather than a component being replaced.
+    /// </para>
     /// <para>
     /// It also survives a host that refreshes itself by diffing a freshly built layout onto the DOM
     /// already on screen (<see cref="DeltaComponent"/>, and so <see cref="ChatMessage"/>): the line
@@ -146,7 +147,7 @@ namespace Tesserae
         }
 
         /// <summary>
-        /// Configures the component to show no tooltip when hovered.
+        /// Shows no tooltip on hover. The same as <c>WithTooltip(false)</c>.
         /// </summary>
         public LiveProgress NoTooltip() => WithTooltip(false);
 

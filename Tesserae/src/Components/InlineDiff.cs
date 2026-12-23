@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Transpose;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
 
 namespace Tesserae
 {
@@ -117,6 +118,7 @@ namespace Tesserae
         {
             _wrap = !value;
             InnerElement.UpdateClassIf(!_wrap, "tss-inlinediff-nowrap");
+            foreach (var body in InnerElement.querySelectorAll(".tss-inlinediff-body")) MakeScrollable(body.As<HTMLElement>(), !_wrap);
             return this;
         }
 
@@ -302,9 +304,28 @@ namespace Tesserae
             return root;
         }
 
+        // Unwrapped lines scroll sideways, and a scroller without a tab stop scrolls for a pointer only.
+        private static void MakeScrollable(HTMLElement body, bool scrolls)
+        {
+            if (!scrolls)
+            {
+                body.removeAttribute("tabindex");
+                body.removeAttribute("role");
+                body.removeAttribute("aria-label");
+                return;
+            }
+
+            body.setAttribute("tabindex",   "0");
+            body.setAttribute("role",       "region");
+            body.setAttribute("aria-label", "Changes".t());
+        }
+
         private HTMLElement DrawRows(InlineDiffFile file)
         {
             var body  = Div(Att("tss-inlinediff-body"));
+
+            MakeScrollable(body, !_wrap);
+
             var shown = _maxLines > 0 && file.Lines.Count > _maxLines + 2 ? _maxLines : file.Lines.Count;
             var more  = file.Lines.Count - shown;
 
@@ -329,8 +350,18 @@ namespace Tesserae
 
                 button.addEventListener("click", _ =>
                 {
+                    var firstRevealed = body.querySelector(".tss-inlinediff-more").As<HTMLElement>();
+                    var hadFocus      = document.activeElement == button;
+
                     body.classList.add("tss-inlinediff-open");
                     button.remove();
+
+                    // The button takes the focus with it, so it goes to the first line it brought in
+                    if (hadFocus && firstRevealed is object)
+                    {
+                        firstRevealed.tabIndex = -1;
+                        firstRevealed.focus();
+                    }
                 });
 
                 body.appendChild(button);

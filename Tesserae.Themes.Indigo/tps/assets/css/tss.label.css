@@ -1,0 +1,21 @@
+/* ==========================================================================
+   Indigo theme - Label
+   --------------------------------------------------------------------------
+   A form label is text-sm/6 font-medium in the heading colour; the required
+   mark is red-600.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-label {
+    font-weight: 500;
+    line-height: 24px;
+    color: var(--tss-ig-heading);
+}
+
+body.tss-theme-indigo .tss-label .tss-required,
+body.tss-theme-indigo .tss-label-required {
+    color: var(--tss-ig-red);
+}
+
+body.tss-theme-indigo .tss-required:after {
+    color: var(--tss-ig-red);
+}

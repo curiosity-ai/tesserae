@@ -13,13 +13,15 @@ A bell icon with an unread badge; clicking it opens a side `Panel` listing notif
 
 ## Key configuration
 
-- `.LoadItems(Func<Task<NotificationItem[]>>)` — async loader called when the panel opens.
+- `.LoadItems(Func<Task<NotificationItem[]>>)` — async loader called when the panel opens. When it throws, the panel says so with a Retry button that calls it again.
 - `.BadgeCount(IObservable<int>)` — bind the unread badge to an observable.
 - `.SetBadgeCount(int)` — set the badge directly.
 - `.OnMarkRead(Action<string>)` — fires with an item `Id` when marked read.
 - `.OnClearAll(Action)` — fires when the user clicks "Clear all"; the panel then shows its empty state. The button only appears once a handler is registered, so the handler is where the store gets emptied (otherwise the items return on the next open).
 
-`NotificationCenter.NotificationItem`: `Id`, `Title`, `Message`, `Timestamp` (`DateTime`), `Tone` (`NotificationTone.Info`/`Success`/`Warning`/`Danger`), `IsRead`.
+`NotificationCenter.NotificationItem`: `Id`, `Title`, `Message`, `Timestamp` (`DateTime`), `Tone` (`NotificationTone.Info`/`Success`/`Warning`/`Danger`), `IsRead`. `item.SetTone(ComponentTone)` sets the tone from the shared enum.
+
+The times in the panel stay current while it is open, and their tooltips have the full date.
 
 ## Example
 
@@ -38,7 +40,7 @@ var center = NotificationCenter()
             {
                 Id = "1", Title = "Deployed", Message = "v2.4.1 is live.",
                 Timestamp = DateTime.Now.AddMinutes(-5),
-                Tone = NotificationCenter.NotificationTone.Success, IsRead = false
+                Tone = Tesserae.NotificationCenter.NotificationTone.Success, IsRead = false
             }
         };
     })

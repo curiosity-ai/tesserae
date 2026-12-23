@@ -1,0 +1,52 @@
+/* ==========================================================================
+   Indigo theme - NotificationCenter
+   --------------------------------------------------------------------------
+   The bell is a gray-400 icon button that turns gray-500 under the pointer
+   (dark: gray-400 to white), with a red-600 count pill ringed in the page
+   colour. In the panel an unread notification is its own card tinted
+   indigo-50 with an indigo-700/10 ring (dark: indigo-400/10), not a coloured
+   frame around a white card. The tone dots are the 500s.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-notif-bell {
+    color: var(--tss-ig-placeholder);
+    transition: color var(--tss-ig-ease), background-color var(--tss-ig-ease);
+}
+
+body.tss-theme-indigo .tss-notif-bell:hover {
+    background: transparent;
+    color: var(--tss-ig-muted);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-notif-bell:hover {
+    color: #ffffff;
+}
+
+body.tss-theme-indigo .tss-notif-bell:focus-visible {
+    outline-color: var(--tss-ig-focus);
+}
+
+body.tss-theme-indigo .tss-notif-badge {
+    background: var(--tss-ig-red);
+    font-weight: var(--tss-font-weight-semibold);
+    box-shadow: 0 0 0 2px var(--tss-default-background-color);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-notif-badge {
+    background: #ef4444; /* red-500 */
+}
+
+body.tss-theme-indigo .tss-notif-unread {
+    background: transparent !important;
+}
+
+body.tss-theme-indigo .tss-notif-unread > .tss-card,
+body.tss-theme-indigo.tss-dark-mode .tss-notif-unread > .tss-card {
+    background-color: var(--tss-ig-accent-soft);
+    box-shadow: 0 0 0 1px var(--tss-ig-accent-soft-ring);
+}
+
+body.tss-theme-indigo .tss-notif-dot.tss-notif-info    { background: #6366f1; } /* indigo-500 */
+body.tss-theme-indigo .tss-notif-dot.tss-notif-success { background: #22c55e; } /* green-500 */
+body.tss-theme-indigo .tss-notif-dot.tss-notif-warning { background: #eab308; } /* yellow-500 */
+body.tss-theme-indigo .tss-notif-dot.tss-notif-danger  { background: #ef4444; } /* red-500 */

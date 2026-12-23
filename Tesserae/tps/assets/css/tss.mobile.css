@@ -86,7 +86,7 @@ body.tss-mobile .tss-navbar .tss-navbar-drawer:not(.tss-collapse) {
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(0, 0, 0, 0.45);
+    background: var(--tss-overlay-veil, var(--tss-overlay-light));
     z-index: 1000;
     opacity: 0;
     pointer-events: none;
@@ -244,6 +244,45 @@ body.tss-mobile .tss-commandbar {
 body.tss-mobile .tss-panel {
     width: 100vw !important;
     max-width: 100vw !important;
+    /* Large and ExtraLarge are held off the far edge, which on a phone put the whole panel outside the screen */
+    left: 0 !important;
+    right: 0 !important;
+}
+
+/* ─── TutorialModal — the help above the content, not beside it ─────────── */
+/* Its two columns are sized for a dialog 800px wide: side by side, the help took the phone's width and the form next to
+   it was cut off. Stacked, they scroll as one page. */
+body.tss-mobile .tss-tutorial-modal .tss-stack:has(> .tss-tutorial-modal-explanation) {
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    height: auto !important;
+}
+
+body.tss-mobile .tss-tutorial-modal .tss-tutorial-modal-explanation {
+    width: 100% !important;
+    height: auto !important;
+    padding: 20px 20px 16px 20px !important;
+    flex-shrink: 0;
+}
+
+/* The picture decorates the help, and the form needs the room more */
+body.tss-mobile .tss-tutorial-modal .tss-tutorial-modal-explanation > .tss-stack > :nth-child(n+3) {
+    display: none !important;
+}
+
+body.tss-mobile .tss-tutorial-modal .tss-tutorial-modal-help {
+    padding: 0 !important;
+}
+
+body.tss-mobile .tss-tutorial-modal .tss-tutorial-modal-content {
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+}
+
+body.tss-mobile .tss-tutorial-modal .tss-tutorial-modal-content > .tss-stack:first-child {
+    height: auto !important;
+    padding: 16px 20px 0 20px !important;
 }
 
 /* ─── Modal / Dialog — full width on small screens ──────────────────────── */
@@ -270,6 +309,48 @@ body.tss-mobile ::-webkit-scrollbar-thumb {
 
 .tss-mobile .tss-sectionstack {
     padding: 8px 8px 8px 16px;
+}
+
+/* ─── Tree — rows are list rows ──────────────────────────────────────────── */
+/* 44px whatever the density: Compact matches a code editor's file explorer, which is a pointer's
+   density. There is no vertical padding, so a row showing its commands (a 40px button each) is the same
+   44px as one that is not, even in a theme that draws a 2px border on the row, and selecting a row never
+   moves the rows below it. The class is doubled to win over a theme's own row padding. */
+body.tss-mobile .tss-tree-item-content.tss-tree-item-content {
+    min-height: 44px;
+    padding-top: 0;
+    padding-bottom: 0;
+    box-sizing: border-box;
+}
+
+body.tss-mobile .tss-tree-commands > .tss-tree-command,
+body.tss-mobile .tss-tree-commands > a > .tss-tree-command {
+    height: 40px;
+    min-width: 40px;
+}
+
+/* ─── Pivot — tabs and their close button ────────────────────────────────── */
+/* !important because a tab is often a Button, and the 40px button floor above is !important too. */
+body.tss-mobile .tss-pivot-titlebar > .tss-pivot-tab {
+    min-height: 44px !important;
+}
+
+/* The glyph stays where it was and the same size; the 32px box around it is what a finger has to hit,
+   and the negative margins hand back the width the box adds. The cross is 10px wide in a tab whose title
+   is a component (an HStack); the unsaved marker is centred on the box, so it stays over the glyph. */
+body.tss-mobile .tss-pivot-titlebar .tss-pivot-tab-close {
+    min-width: 32px;
+    min-height: 32px;
+    justify-content: center;
+    margin-left: -11px;
+    margin-right: -11px;
+}
+
+/* In a tab that is a Button the cross is an icon after the label, which tss.button.css gives a 16px
+   minimum and 10px margins on each side: 10 - (32 - 16) / 2 = 2. */
+body.tss-mobile .tss-pivot-titlebar > .tss-btn > span:not(:empty) + .tss-pivot-tab-close {
+    margin-left: 2px;
+    margin-right: 2px;
 }
 
 /* ─── Section Title — wrap trailing commands onto their own line ──────────── */
@@ -464,6 +545,11 @@ body.tss-mobile .tss-commandpalette-shortcut,
 body.tss-mobile .tss-commandpalette-shortcuts,
 body.tss-mobile .tss-omniresult-modal-shortcuts {
     display: none !important;
+}
+
+/* Except in the sheet that lists them: a ShortcutGuide without its keys says nothing, and a tablet may have a keyboard */
+body.tss-mobile .tss-shortcut-guide .tss-kbd-shortcut {
+    display: inline-flex !important;
 }
 
 body.tss-mobile .tss-sidebar-btn-open > .tss-btn.tss-sidebar-btn-has-shortcut,

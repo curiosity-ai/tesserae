@@ -40,7 +40,7 @@ namespace Tesserae
         public HTMLElement Render() => _img;
 
         /// <summary>
-        /// Configures the component to clone.
+        /// Makes a second icon with the same emoji: one element cannot be in the open and the closed sidebar at once.
         /// </summary>
         public ISidebarIcon Clone() => new EmojiImageIcon(_img.textContent);
     }
@@ -65,7 +65,7 @@ namespace Tesserae
         public HTMLElement Render() => _img;
 
         /// <summary>
-        /// Configures the component to clone.
+        /// Makes a second icon with the same classes: one element cannot be in the open and the closed sidebar at once.
         /// </summary>
         public ISidebarIcon Clone() => new IconImageIcon((string)_img.dataset["icon"]);
     }
@@ -84,6 +84,8 @@ namespace Tesserae
                 ? Att("tss-image", src: source)
                 : Att("tss-image", src: source, styles: s => s.backgroundColor = backgroundColor));
 
+            _img.alt = ""; // Decorative, like every icon: it sits beside the text that names the row
+
         }
         /// <summary>
         /// Renders the component's root HTML element.
@@ -91,7 +93,8 @@ namespace Tesserae
         public HTMLElement Render() => _img;
 
         /// <summary>
-        /// Configures the component to clone.
+        /// Makes a second icon with the same image and background: one element cannot be in the open and the closed sidebar at
+        /// once.
         /// </summary>
         public ISidebarIcon Clone() => new ImageIcon(_img.src, _img.style.backgroundColor);
 

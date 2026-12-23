@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Transpose;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
@@ -57,7 +58,8 @@ namespace Tesserae
         private static readonly Dictionary<string, FlintChartInMarkdown> _parked = new Dictionary<string, FlintChartInMarkdown>();
 
         /// <summary>Turns every <c>flint</c> code block under <paramref name="root"/> into a chart.</summary>
-        internal static void Render(HTMLElement root, MarkdownSanitization sanitization, MarkdownContentSources sources, MarkdownChartOptions options)
+        /// <param name="onFailed">Told about each fence that could not be drawn, with a way to draw a corrected spec in its place.</param>
+        internal static void Render(HTMLElement root, MarkdownSanitization sanitization, MarkdownContentSources sources, MarkdownChartOptions options, Action<MarkdownFenceFailure> onFailed = null)
         {
             if (options is null) return;
 
@@ -72,7 +74,7 @@ namespace Tesserae
                 pre.parentElement.insertBefore(host, pre);
                 host.appendChild(pre);
 
-                var chart = new FlintChartInMarkdown(host, pre, text, host.getAttribute(DeltaComponent.KeyAttribute), sanitization, sources, options);
+                var chart = new FlintChartInMarkdown(host, pre, text, host.getAttribute(DeltaComponent.KeyAttribute), sanitization, sources, options, onFailed);
                 Script.Write("{0}._tssFlint = {1};", host, chart);
 
                 //A chart is laid out for the room it has and coloured from the tokens around it, so it waits for the page.
@@ -129,34 +131,85 @@ namespace Tesserae
         /// </summary>
         private sealed class FlintChartInMarkdown
         {
-            private readonly HTMLElement          _host;
-            private readonly HTMLElement          _pre;
-            private readonly string               _source;
-            private readonly string               _key;
-            private readonly MarkdownSanitization _sanitization;
-            private          FlintChartDrawing    _drawing;
-            private          int                  _parkedTimer;
-            private          bool                 _watchingRemoval;
-            private          bool                 _awaitingRemount;
-            private          bool                 _disposed;
+            private readonly HTMLElement                  _host;
+            private readonly HTMLElement                  _pre;
+            private readonly MarkdownSanitization         _sanitization;
+            private readonly MarkdownContentSources       _sources;
+            private readonly MarkdownChartOptions         _options;
+            private readonly Action<MarkdownFenceFailure> _onFailed;
+            private          string                       _source;
+            private          string                       _key;
+            private          FlintChartDrawing            _drawing;
+            private          int                          _parkedTimer;
+            private          bool                         _watchingRemoval;
+            private          bool                         _awaitingRemount;
+            private          bool                         _disposed;
+            private          bool                         _reportedFailure;
+            private          Redraw                       _redraw;
 
-            public FlintChartInMarkdown(HTMLElement host, HTMLElement pre, string source, string key, MarkdownSanitization sanitization, MarkdownContentSources sources, MarkdownChartOptions options)
+            public FlintChartInMarkdown(HTMLElement host, HTMLElement pre, string source, string key, MarkdownSanitization sanitization, MarkdownContentSources sources, MarkdownChartOptions options, Action<MarkdownFenceFailure> onFailed)
             {
                 _host         = host;
                 _pre          = pre;
                 _source       = source;
                 _key          = key;
                 _sanitization = sanitization;
-
-                _drawing = new FlintChartDrawing(host, "tss-flint-chart")
-                {
-                    Theme             = options.Theme,
-                    OverrideSpecTheme = options.OverrideFenceTheme,
-                    ContentSources    = sources,
-                    Input             = Parse,
-                };
+                _sources      = sources;
+                _options      = options;
+                _onFailed     = onFailed;
+                _drawing      = NewDrawing();
 
                 Own(_drawing);
+            }
+
+            private FlintChartDrawing NewDrawing() => new FlintChartDrawing(_host, "tss-flint-chart")
+            {
+                Theme             = _options.Theme,
+                OverrideSpecTheme = _options.OverrideFenceTheme,
+                ContentSources    = _sources,
+                Input             = Parse,
+            };
+
+            //A corrected spec on its way, and what to put back when it does not draw either.
+            private sealed class Redraw
+            {
+                public TaskCompletionSource<string> Outcome        { get; } = new TaskCompletionSource<string>();
+                public string                       PreviousSource { get; set; }
+                public string                       PreviousKey    { get; set; }
+            }
+
+            /// <summary>
+            /// Draws <paramref name="source"/> for this fence. The code block shows until it is drawn, and stays, with
+            /// the spec it had, when it is not.
+            /// </summary>
+            public Task<string> RedrawAsync(string source)
+            {
+                if (_disposed || _drawing is null) return Task.FromResult("The chart is no longer on the page.");
+
+                //A newer correction wins; the one it replaces is answered with why it never finished.
+                _redraw?.Outcome.TrySetResult("Replaced by another correction.");
+
+                var redraw = new Redraw { PreviousSource = _source, PreviousKey = _key };
+                _redraw    = redraw;
+
+                _source = source;
+                _key    = KeyOf(source, _sanitization, _sources, _options);
+                _host.setAttribute(DeltaComponent.KeyAttribute, _key);
+
+                _drawing.Destroy();
+                _drawing = NewDrawing();
+                Own(_drawing);
+
+                if (_host.IsMounted())
+                {
+                    _drawing.DrawAsync().FireAndForget();
+                }
+                else
+                {
+                    DomObserver.WhenMounted(_host, Draw);
+                }
+
+                return redraw.Outcome.Task;
             }
 
             public void Draw()
@@ -269,16 +322,38 @@ namespace Tesserae
                 _host.classList.add("tss-flint-drawn");
                 _pre.classList.remove("tss-flint-source");
                 _pre.removeAttribute("title");
+
+                var redraw = _redraw;
+                _redraw    = null;
+                redraw?.Outcome.TrySetResult(null);
             }
 
             //A first draw that failed leaves the fence as the source it was, marked, with the reason as its tooltip.
-            //A redraw that failed leaves the chart that was there.
+            //A redraw that failed leaves the chart that was there. A correction that failed leaves the code block, and
+            //the spec it shows, as they were.
             private void Fail(string reason, bool stillDrawn)
             {
                 if (stillDrawn) return;
 
+                if (_redraw is object)
+                {
+                    var redraw = _redraw;
+                    _redraw    = null;
+                    _source    = redraw.PreviousSource;
+                    _key       = redraw.PreviousKey;
+                    _host.setAttribute(DeltaComponent.KeyAttribute, _key);
+                    redraw.Outcome.TrySetResult(reason);
+                    return;
+                }
+
                 _pre.classList.add("tss-flint-source");
                 _pre.title = reason;
+
+                //Flint not loading says nothing about the spec; the next chart on the page tries again.
+                if (_onFailed is null || _reportedFailure || _drawing is null || _drawing.FailedToLoad) return;
+
+                _reportedFailure = true;
+                _onFailed(new MarkdownFenceFailure(MarkdownFenceKind.Flint, _source, reason, _host, RedrawAsync));
             }
 
             //The fence as Flint reads it: the spec, less what the sanitization does not allow.

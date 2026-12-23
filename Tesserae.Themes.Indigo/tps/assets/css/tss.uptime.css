@@ -1,0 +1,36 @@
+/* ==========================================================================
+   Indigo theme - Uptime
+   --------------------------------------------------------------------------
+   A status tracker: slim rounded-sm bars in the framework's 500s (green
+   operational, amber minor, red major, blue maintenance) over gray-200 for
+   no data; a month is a rounded-lg card with a gray-200 edge and shadow-sm
+   (in dark the white/10 edge on the surface it sits on).
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-uptime-bars span {
+    border-radius: 3px;
+}
+
+body.tss-theme-indigo .tss-uptime-bars-compact span {
+    border-radius: 2px;
+}
+
+body.tss-theme-indigo .tss-uptime-bars span.operational,
+body.tss-theme-indigo .tss-uptime-month-day.operational { background: #22c55e; } /* green-500 */
+body.tss-theme-indigo .tss-uptime-bars span.minor,
+body.tss-theme-indigo .tss-uptime-month-day.minor       { background: #f59e0b; } /* amber-500 */
+body.tss-theme-indigo .tss-uptime-bars span.major,
+body.tss-theme-indigo .tss-uptime-month-day.major       { background: #ef4444; } /* red-500 */
+body.tss-theme-indigo .tss-uptime-bars span.maintenance,
+body.tss-theme-indigo .tss-uptime-month-day.maintenance { background: #3b82f6; } /* blue-500 */
+
+body.tss-theme-indigo .tss-uptime-month-card {
+    border-radius: var(--tss-border-radius-lg);
+    background: var(--tss-ig-surface);
+    box-shadow: var(--tss-ig-shadow-sm);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-uptime-month-card {
+    background: transparent;
+    box-shadow: none;
+}

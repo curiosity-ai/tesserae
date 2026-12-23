@@ -21,6 +21,12 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - `.Size` (`TextSize`), `.Weight` (`TextWeight`), `.TextAlign` (`TextAlign`) — text formatting.
 - `.IsEditingMode` — get/set edit mode.
 - `.AsObservable()` — current text as `IObservable<string>`.
+- `.Text` — get/set the saved text (what is being typed is not in it until it is saved).
+- `.Disabled(bool = true)` / `.IsEnabled` — disable the control. Code can still change it.
+- `.Validation(c => error-or-null, validator)` — a rule, its message on a reserved line below; see `validator.md`.
+
+Keyboard: the text is a Tab stop; Enter or Space edits it, Enter saves (a label) and Escape cancels. Leaving
+the box without a change closes it and does not call `.OnSave`.
 
 ## Example
 

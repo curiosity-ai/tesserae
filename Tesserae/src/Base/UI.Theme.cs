@@ -273,7 +273,42 @@ namespace Tesserae
 
 
             /// <summary>
+            /// The link color for a dark page that belongs to <paramref name="primary"/>: the color itself where it can be read as
+            /// text there (4.5:1), else the same hue lightened until it can. A primary is a fill with light text on it, so a deep
+            /// one is right for a button in dark mode and unreadable as a link.
+            /// </summary>
+            internal static Color LinkOnDark(Color primary)
+            {
+                var hsl  = (HSLColor)primary;
+                var link = primary;
+
+                while (hsl.Luminosity < 240 && ContrastOnDark(link) < 4.5)
+                {
+                    hsl.Luminosity += 2;
+                    link            = (Color)hsl;
+                }
+
+                return link;
+            }
+
+            /// <summary>The WCAG contrast of <paramref name="color"/> with a raised dark surface (#202428), the lightest a link usually sits on.</summary>
+            private static double ContrastOnDark(Color color)
+            {
+                double Channel(byte value)
+                {
+                    var c = value / 255.0;
+
+                    return c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+                }
+
+                double Luminance(Color c) => 0.2126 * Channel(c.R) + 0.7152 * Channel(c.G) + 0.0722 * Channel(c.B);
+
+                return (Luminance(color) + 0.05) / (Luminance(Color.FromArgb(0x20, 0x24, 0x28)) + 0.05);
+            }
+
+            /// <summary>
             /// Sets the primary colors for both light and dark modes.
+            /// The link color follows the primary; in dark mode it is lightened where the primary could not be read as text.
             /// </summary>
             public static void SetPrimary(Color primaryLightColor, Color primaryDarkColor)
             {
@@ -333,7 +368,7 @@ namespace Tesserae
 
                 sb.AppendLine(".tss-dark-mode {");
                 sb.Append("  --tss-primary-background-color-root: ").Append(primaryDarkColor.ToRGBvar()).AppendLine(";");
-                sb.Append("  --tss-link-color-root: ").Append(primaryDarkColor.ToRGBvar()).AppendLine(";");
+                sb.Append("  --tss-link-color-root: ").Append(LinkOnDark(primaryDarkColor).ToRGBvar()).AppendLine(";");
                 sb.Append("  --tss-highlight-color-root: ").Append(primaryDarkColor.ToRGBvar()).AppendLine(";");
                 sb.Append("  --tss-primary-border-color-root: ").Append(borderColorDark.ToRGBvar()).AppendLine(";");
                 sb.Append("  --tss-primary-background-hover-color-root: ").Append(borderColorDark.ToRGBvar()).AppendLine(";");
@@ -490,7 +525,8 @@ namespace Tesserae
                 /// <summary>
                 /// CSS variable reference for the color marked text is drawn in (the terms an OmniResult
                 /// marks in an excerpt, and the badge naming what matched). Set it with
-                /// <see cref="SetHighlight"/>.
+                /// <see cref="SetHighlight"/>. An accent for marks and fills: a theme may pick one too light for small
+                /// text, for which <c>var(--tss-link-color)</c> is the readable choice.
                 /// </summary>
                 public const string Highlight      = "var(--tss-highlight-color)";
             }

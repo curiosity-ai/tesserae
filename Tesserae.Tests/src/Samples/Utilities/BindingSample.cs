@@ -69,8 +69,8 @@ namespace Tesserae.Tests.Samples
                     Card(VStack().WS().Children(
                         SampleSubTitle("Two text boxes bound to the same observable"),
                         TextBlock("Typing in either text box updates the other and the live read-out below."),
-                        TextBox().Bind(name).Width(240.px()),
-                        TextBox().Bind(name).Width(240.px()),
+                        TextBox().Bind(name).Width(240.px()).AriaLabel("Name"),
+                        TextBox().Bind(name).Width(240.px()).AriaLabel("Name, mirrored"),
                         DeferSync(name, n => TextBlock($"Hello, {n}!").SemiBold()),
                         SampleSubTitle("Programmatic mutation"),
                         TextBlock("Clicking these buttons mutates the observable directly — both text boxes update without any extra wiring."),
@@ -82,7 +82,7 @@ namespace Tesserae.Tests.Samples
                         SampleSubTitle("Toggle + CheckBox sharing one bool observable"),
                         TextBlock("Toggle and CheckBox both bound to the same observable stay in sync."),
                         HStack().Children(
-                            Toggle().Bind(enabled),
+                            Toggle().Bind(enabled).AriaLabel("Enabled"),
                             CheckBox("Enabled").Bind(enabled),
                             DeferSync(enabled, e => TextBlock(e ? "ON" : "OFF").SemiBold().ML(8))
                         ),
@@ -106,14 +106,14 @@ namespace Tesserae.Tests.Samples
                         SampleSubTitle("Slider + NumberPicker sharing one int observable"),
                         TextBlock("Both controls bind to the same SettableObservable<int>. Dragging the slider updates the number, typing a number moves the slider."),
                         HStack().Children(
-                            Slider(val: 40, min: 0, max: 100, step: 1).MinWidth(200.px()).Bind(volume),
-                            NumberPicker(40).Bind(volume).Width(80.px()),
+                            Slider(val: 40, min: 0, max: 100, step: 1).MinWidth(200.px()).Bind(volume).AriaLabel("Volume"),
+                            NumberPicker(40).Bind(volume).Width(80.px()).AriaLabel("Volume"),
                             DeferSync(volume, v => TextBlock($"volume = {v}").SemiBold().ML(8))
                         ),
                         SampleSubTitle("Rating bound to an int observable"),
                         TextBlock("Clicking stars updates the observable; the buttons below drive it programmatically."),
                         HStack().Children(
-                            Rating().Bind(rating),
+                            Rating().Bind(rating).AriaLabel("Rating"),
                             HStack().Children(
                                 Button("0").OnClick(() => rating.Value = 0),
                                 Button("3").OnClick(() => rating.Value = 3),
@@ -158,8 +158,8 @@ namespace Tesserae.Tests.Samples
                         SampleSubTitle("DatePicker bound to a DateTime? observable"),
                         TextBlock("Two date pickers share the same observable; the buttons below mutate it."),
                         HStack().Children(
-                            DatePicker().Bind(birthday),
-                            DatePicker().Bind(birthday)
+                            DatePicker().Bind(birthday).AriaLabel("Birthday"),
+                            DatePicker().Bind(birthday).AriaLabel("Birthday, mirrored")
                         ),
                         HStack().Children(
                             Button("Today").OnClick(() => birthday.Value = DateTime.Today),
@@ -169,15 +169,15 @@ namespace Tesserae.Tests.Samples
                         ),
                         SampleSubTitle("DateTimePicker / MonthPicker / TimePicker — all the same shape"),
                         HStack().Children(
-                            DateTimePicker().Bind(meeting),
+                            DateTimePicker().Bind(meeting).AriaLabel("Meeting"),
                             DeferSync(meeting, m => TextBlock(m.HasValue ? m.Value.ToString("yyyy-MM-dd HH:mm") : "(no meeting)").SemiBold().ML(8))
                         ),
                         HStack().Children(
-                            new MonthPicker(null).Bind(month),
+                            new MonthPicker(null).Bind(month).AriaLabel("Month"),
                             DeferSync(month, m => TextBlock(m.HasValue ? $"{m.Value.year}-{m.Value.month:D2}" : "(no month)").SemiBold().ML(8))
                         ),
                         HStack().Children(
-                            new TimePicker().Bind(time),
+                            new TimePicker().Bind(time).AriaLabel("Time"),
                             DeferSync(time, t => TextBlock(t.HasValue ? t.Value.ToString("HH:mm:ss") : "(no time)").SemiBold().ML(8))
                         ),
                         SampleSubTitle("DateRangePicker bound to a (DateTime?, DateTime?) observable"),
@@ -193,7 +193,7 @@ namespace Tesserae.Tests.Samples
                         SampleSubTitle("StepsSlider<string> bound to a typed observable"),
                         TextBlock("A discrete-step slider whose value is one of a few known strings."),
                         HStack().Children(
-                            StepsSlider("slow", "medium", "fast").MinWidth(200.px()).Bind(speed),
+                            StepsSlider("slow", "medium", "fast").MinWidth(200.px()).Bind(speed).AriaLabel("Speed"),
                             DeferSync(speed, s => TextBlock($"speed = {s}").SemiBold().ML(8))
                         ),
                         SampleSubTitle("ChoiceGroup bound to a Choice observable"),
@@ -235,8 +235,8 @@ namespace Tesserae.Tests.Samples
                         ),
                         SampleSubTitle("TagsInput bound to a list observable"),
                         TextBlock("Two tag inputs share the same SettableObservable<IReadOnlyList<string>>. Adding / removing tags in either one updates the other and the read-out below. The buttons replace the whole list at once."),
-                        TagsInput().Bind(tags),
-                        TagsInput().Bind(tags),
+                        TagsInput().Bind(tags).AriaLabel("Tags"),
+                        TagsInput().Bind(tags).AriaLabel("Tags, mirrored"),
                         HStack().Children(
                             Button("Set [a, b, c]").OnClick(() => tags.Value = new[] { "a", "b", "c" }),
                             Button("Clear").OnClick(() => tags.Value         = Array.Empty<string>()),
@@ -263,8 +263,8 @@ namespace Tesserae.Tests.Samples
                         SampleSubTitle("A list of observables reports nested changes"),
                         TextBlock("An ObservableList<T> whose T is itself an observable subscribes to each item it holds, so the read-out below refreshes when an item's value changes — not only when items are added or removed."),
                         HStack().Children(
-                            TextBox().Bind(firstTask).Width(200.px()),
-                            TextBox().Bind(secondTask).Width(200.px()),
+                            TextBox().Bind(firstTask).Width(200.px()).AriaLabel("First task"),
+                            TextBox().Bind(secondTask).Width(200.px()).AriaLabel("Second task"),
                             Button("Add a task").OnClick(() => taskList.Add(SettableObservable.Of($"Task {taskList.Count + 1}")))
                         ),
                         DeferSync(taskList, tasks => TextBlock(string.Join(" · ", tasks.Select(t => t.Value))).SemiBold())

@@ -11,7 +11,7 @@ orientations.
 
 ## Create
 
-`UI.Slider(int val = 0, int min = 0, int max = 100, int step = 10)` (i.e.
+`UI.Slider(int val = 0, int min = 0, int max = 100, int step = 1)` (i.e.
 `Slider(val: 50, min: 0, max: 100, step: 5)`) returns a `Slider`.
 Bring factories into scope with `using static Tesserae.UI;`.
 
@@ -23,6 +23,7 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - `.Disabled(bool = true)` / `.IsEnabled` — enable/disable.
 - `.OnInput((s, e) => ...)` — fires continuously while dragging.
 - `.OnChange((s, e) => ...)` — fires when the value is committed.
+- `.Validation(c => error-or-null, validator)` — a rule, its message on a reserved line below; see `validator.md`.
 
 ## Example
 

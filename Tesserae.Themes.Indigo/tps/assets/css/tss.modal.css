@@ -1,0 +1,65 @@
+/* ==========================================================================
+   Indigo theme - Modal
+   --------------------------------------------------------------------------
+   The dialog panel: white rounded-lg with shadow-xl over a gray-500/75 scrim
+   (dark: gray-800 over gray-950/80 with a white/10 ring). The title is
+   text-base font-semibold gray-900; the footer is a gray-50 band whose
+   actions sit on the right.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-modal-container {
+    backdrop-filter: none;
+}
+
+body.tss-theme-indigo .tss-modal {
+    border-radius: var(--tss-border-radius-lg);
+    box-shadow: var(--tss-ig-shadow-xl), 0 0 0 1px var(--tss-ig-ring-subtle);
+    background-color: var(--tss-ig-surface);
+    outline-color: transparent;
+    overflow: hidden;
+}
+
+body.tss-theme-indigo .tss-modal.tss-embedded {
+    box-shadow: var(--tss-ig-shadow), 0 0 0 1px var(--tss-ig-ring-subtle);
+}
+
+body.tss-theme-indigo .tss-modal-header {
+    background: var(--tss-ig-surface);
+    padding: 20px 24px 0 24px;
+    border-bottom: 0;
+}
+
+body.tss-theme-indigo .tss-modal-content {
+    padding: 12px 24px 20px 24px;
+}
+
+body.tss-theme-indigo .tss-modal-footer {
+    background: var(--tss-ig-surface-muted);
+    padding: 12px 24px;
+    border-top: 0;
+}
+
+body.tss-theme-indigo .tss-modal-footer:not(:has(> :not(:empty))) {
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+body.tss-theme-indigo .tss-modal-header-content,
+body.tss-theme-indigo .tss-modal-header-content > *,
+body.tss-theme-indigo .tss-modal-header-content .tss-textblock {
+    font-weight: var(--tss-font-weight-semibold);
+    font-size: var(--tss-font-size-smallplus);
+    line-height: 24px;
+    color: var(--tss-ig-heading);
+}
+
+body.tss-theme-indigo .tss-modal-header-commands > .tss-btn,
+body.tss-theme-indigo .tss-modal-left-header-commands > .tss-btn {
+    color: var(--tss-ig-placeholder);
+    border-radius: var(--tss-border-radius-md);
+}
+
+body.tss-theme-indigo .tss-modal-header-commands > .tss-btn:hover,
+body.tss-theme-indigo .tss-modal-left-header-commands > .tss-btn:hover {
+    color: var(--tss-ig-muted);
+}

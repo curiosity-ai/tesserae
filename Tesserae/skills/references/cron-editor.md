@@ -22,6 +22,8 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - `.MinuteInterval(int)` — step between selectable times in the time dropdown (default 60).
 - `.ShowEnableCheckbox(bool)` — show/hide the enable toggle.
 - `.AsObservable()` — the value as `IObservable<(string cron, bool enabled)>`.
+- `.Disabled(bool = true)` / `.IsEnabled` — disable the editor itself. Whether the schedule runs is `Value.enabled`, which this leaves alone.
+- `.Validation(c => error-or-null, validator)` — a rule, its message on a reserved line below; see `validator.md`.
 
 ## Example
 

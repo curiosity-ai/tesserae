@@ -1,0 +1,37 @@
+/* ==========================================================================
+   Indigo theme - Flint charts in Markdown
+   --------------------------------------------------------------------------
+   The chart reads its colours, Inter and the indigo-first series from the
+   tokens around it, so what is left is its plate, framed the way a Mermaid
+   diagram is here (tss.mermaid.css beside this file): rounded-md, an inset
+   ring-1, gray-50 in light, the code block's black/40 in dark. A chart
+   component (no plate) is untouched; vega's tooltip is the theme's menu.
+   ========================================================================== */
+
+body.tss-theme-indigo .tss-flint-chart {
+    border: 0;
+    border-radius: var(--tss-border-radius-md);
+    background-color: var(--tss-ig-surface-muted);
+    box-shadow: inset 0 0 0 1px var(--tss-ig-ring-subtle);
+}
+
+body.tss-theme-indigo.tss-dark-mode .tss-flint-chart {
+    background-color: rgba(0, 0, 0, 0.40);       /* black/40, as a code block */
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10);
+}
+
+body.tss-theme-indigo .tss-flintchart-message {
+    border: 0;
+    border-radius: var(--tss-border-radius-md);
+    background: var(--tss-ig-yellow-soft);
+    color: var(--tss-ig-yellow-soft-text);
+    box-shadow: inset 0 0 0 1px var(--tss-ig-yellow-soft-ring);
+}
+
+body.tss-theme-indigo #vg-tooltip-element {
+    border: 0;
+    border-radius: var(--tss-border-radius-lg);
+    background-color: var(--tss-ig-surface);
+    box-shadow: var(--tss-ig-shadow-lg), 0 0 0 1px var(--tss-ig-ring-subtle);
+    font-size: var(--tss-font-size-xsmall);
+}
