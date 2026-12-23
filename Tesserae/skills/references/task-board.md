@@ -57,6 +57,10 @@ TaskBoardColumn:
 - `.GetCards()` / `.CardCount` / `.Title` — the cards in the order shown (including where a drag left them), their count, the title.
 - `.AcceptDrops(bool = true)` — whether cards dragged from another column of the same group may be dropped here. `AcceptDrops(false)` makes a column cards only leave (or are only placed by code), e.g. a "Done" column the workflow moves cards into.
 - `.HeaderCommands(params IComponent[])` — components on the right of the column header (a count badge, an add button). Replaces what was there.
+- `.Limit(int)` — the most cards the column should hold (work in progress). The header reads "3 / 5" and is marked once
+  there are more; it refuses nothing, which is what `AcceptDrops` is for. `IsOverLimit` / `CardLimit` read it.
+- `.ShowCount(bool = true)` — the number of cards beside the title, on by default. Turn it off for a column that puts a
+  count of its own in `HeaderCommands`.
 - `.OnCardAdd` / `.OnCardRemove` / `.OnCardDrop` / `.OnCardUpdate` — card callbacks.
 
 TaskBoardCard:

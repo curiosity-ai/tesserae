@@ -33,6 +33,8 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - `.LabelWidth(UnitSize)` (default `240px`), `.RowHeight(UnitSize)` (default `44px`), `.TrackMinWidth(UnitSize)` (default `480px`, narrower scrolls).
 - `.Rows(params GanttRow[])` replaces every row; `.Clear()` empties; `.EmptyMessage(string)` is shown when there are none.
 - `.OnBarClick(Action<GanttBar>)` — the clicked bar; use `bar.Tag` to find your own object again. It also makes every bar a tab stop, activated with Enter or Space and named after its row (plus its `.Text(...)`).
+- `.Now(double position, string label = null)` — a line through every row where the present is, labelled in the header.
+  Call it again as time passes: only the line moves. `double.NaN` removes it.
 
 ## Rows and bars
 
@@ -44,6 +46,11 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - `GanttBar.Tooltip(string)` / `.Tooltip(IComponent)` — shown on hover.
 - `GanttBar.Striped()` — hatched, for a span that was waiting or is still running.
 - `GanttBar.SetTag(object)` — handed back through `OnBarClick`.
+- `GanttBar.Status(WorkStatus)` — the status's colour (over `Color`) and its icon beside the bar. See `work-status.md`.
+- `GanttBar.Progress(double fraction)` — fills the bar from its start, 0 to 1.
+- `GanttBar.DependsOn(params GanttBar[])` — an arrow from each bar this one waits for, on any other row.
+
+A clickable bar's accessible name carries its status and progress.
 
 ## Example
 

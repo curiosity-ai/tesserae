@@ -32,6 +32,12 @@ namespace Tesserae.Tests.Samples
                .ExportButton()
                .Title("Monthly revenue versus costs");
 
+            var targetChart = LineChart()
+               .Series(new ChartSeries("Revenue", revenue), new ChartSeries("Costs", costs))
+               .XAxis(months)
+               .TargetLine(revenue[0] * 1.5, "Target")
+               .SeriesNames();
+
             var barChart = BarChart()
                .Series(new ChartSeries("Revenue", revenue), new ChartSeries("Costs", costs))
                .XAxis(months)
@@ -92,6 +98,9 @@ namespace Tesserae.Tests.Samples
                     Card(VStack().WS().Children(
                         SampleSubTitle("Line chart, with its data one button away as a table and a CSV file"),
                         lineChart.H(280).WS())).SetTitle("LineChart")))
+               .FlatSection(Stack().Children(
+                    Card(VStack().WS().Children(
+                        targetChart.H(260).WS())).SetTitle("Target line, and names at the line ends")))
                .Section(Stack().Children(
                     Card(VStack().WS().Children(
                         SampleSubTitle("Bar chart (grouped series)"),

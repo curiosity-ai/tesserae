@@ -32,6 +32,11 @@ Fluent options (each redraws the chart):
 - `.ReferenceLine(double value)` / `.ReferenceLine()` — a dotted horizontal line at a value, or at the series mean.
 - `.StrokeWidth(double)` — line width in pixels; it stays that width when the chart is stretched.
 - `.Fill(false)` — drop the tinted area under the line.
+- The value under the pointer is shown in a tooltip; `.ValueOnHover(false)` turns that off.
+- `.Labels(params string[])` — a name per point, shown with its value.
+- `.FormatValues(Func<double, string>)` — how values are written in the tooltip and the accessible name.
+
+It is named for screen readers after its range and last value; `.AriaLabel(...)` replaces that.
 
 The chart re-renders when re-added to a container, so swap in a fresh instance
 (e.g. `host.Replace(newChart, oldChart)`) to update it.

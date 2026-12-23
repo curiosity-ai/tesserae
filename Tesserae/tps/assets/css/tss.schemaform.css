@@ -1,0 +1,91 @@
+/* SchemaForm — fields built from a JSON Schema. */
+
+.tss-schemaform {
+    width: 100%;
+    min-width: 0;
+}
+
+.tss-schemaform-message:not(:empty) {
+    color: color-mix(in srgb, var(--tss-danger-background-color) 80%, var(--tss-default-foreground-color));
+}
+
+.tss-schemaform-label {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--tss-default-foreground-color);
+    font-size: var(--tss-font-size-small);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.tss-schemaform-required::after {
+    content: " *";
+    content: " *" / "";
+    color: var(--tss-danger-background-color);
+}
+
+.tss-schemaform-detail,
+.tss-schemaform-option-detail,
+.tss-schemaform-unreadable {
+    color: var(--tss-secondary-foreground-color);
+    font-size: var(--tss-font-size-small);
+    overflow-wrap: anywhere;
+}
+
+.tss-schemaform-detail {
+    margin-bottom: 6px;
+}
+
+/* A check box writes its own label, so its description comes after it. */
+.tss-schemaform-field {
+    display: flex;
+    flex-direction: column;
+}
+
+.tss-schemaform-field > .tss-checkbox-container {
+    order: -1;
+    align-self: flex-start;
+}
+
+.tss-schemaform-field > .tss-checkbox-container ~ .tss-schemaform-detail,
+.tss-schemaform-detail:has(+ .tss-checkbox-container),
+.tss-schemaform-option-detail {
+    margin: 0 0 0 28px;
+}
+
+.tss-schemaform-options {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+/* A line kept for what is wrong, so that saying it moves nothing. It is the space between the fields otherwise. */
+.tss-schemaform-error {
+    min-height: 32px;
+    padding: 2px 0 10px;
+    box-sizing: border-box;
+    color: color-mix(in srgb, var(--tss-danger-background-color) 80%, var(--tss-default-foreground-color));
+    font-size: var(--tss-font-size-small);
+}
+
+.tss-schemaform-invalid :is(input, textarea, .tss-dropdown) {
+    border-color: var(--tss-danger-background-color);
+}
+
+.tss-schemaform-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.tss-schemaform-footer.tss-schemaform-hidden {
+    display: none;
+}
+
+/* Flush with the labels: the space between the fields is the form's. */
+.tss-schemaform-field .tss-default-component-margin,
+.tss-schemaform-field .tss-textbox-container {
+    margin-left: 0;
+    margin-right: 0;
+}

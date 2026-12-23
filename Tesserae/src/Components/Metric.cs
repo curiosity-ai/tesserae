@@ -1,6 +1,8 @@
 using System;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
+using TNT;
 
 namespace Tesserae
 {
@@ -25,6 +27,11 @@ namespace Tesserae
         private readonly HTMLElement _changeContainer;
         private readonly HTMLElement _chartContainer;
 
+        private HTMLElement _valueElement;
+        private HTMLElement _unitElement;
+        private HTMLElement _noteElement;
+        private Button      _explainButton;
+
         private IconTile _iconTile;
         private bool     _changeInHeader;
         private bool     _large;
@@ -47,6 +54,7 @@ namespace Tesserae
 
         private Metric(HTMLElement title, HTMLElement value)
         {
+            _valueElement    = value;
             _titleContainer  = Div(Att("tss-metric-title"), title);
             _valueContainer  = Div(Att("tss-metric-value"), value);
             _changeContainer = Div(Att("tss-metric-change"));
@@ -68,6 +76,99 @@ namespace Tesserae
 
             // Without it the click OnClick subscribes to is never listened for, and a handler silently does nothing.
             AttachClick();
+        }
+
+        /// <summary>
+        /// Changes the value in place: nothing around it is built again, so the tile keeps its size and its place. The unit,
+        /// the note and the change stay as they are.
+        /// </summary>
+        public Metric SetValue(string value)
+        {
+            if (_valueElement.classList.contains("tss-textblock") && _valueElement.childElementCount == 0)
+            {
+                _valueElement.textContent = value ?? "";
+                return this;
+            }
+
+            return SetValue(TextBlock(value).XLarge().SemiBold());
+        }
+
+        /// <summary>Replaces the component that shows the value.</summary>
+        public Metric SetValue(IComponent value)
+        {
+            var element = value.Render();
+
+            if (element != _valueElement)
+            {
+                _valueContainer.replaceChild(element, _valueElement);
+                _valueElement = element;
+            }
+
+            return this;
+        }
+
+        /// <summary>
+        /// Writes a unit after the value ("ms", "/ month"), smaller and quieter than the number and on its baseline. Null or
+        /// empty takes it away.
+        /// </summary>
+        public Metric Unit(string unit)
+        {
+            if (string.IsNullOrEmpty(unit))
+            {
+                _unitElement?.remove();
+                _unitElement = null;
+                return this;
+            }
+
+            if (_unitElement is null)
+            {
+                _unitElement = Span(Att("tss-metric-unit"));
+                _valueContainer.insertBefore(_unitElement, _valueElement.nextElementSibling);
+            }
+
+            _unitElement.textContent = unit;
+            return this;
+        }
+
+        /// <summary>Writes one quiet line under the value: the period, the sample size, what it is compared with. Null or empty takes it away.</summary>
+        public Metric Note(string note)
+        {
+            if (string.IsNullOrEmpty(note))
+            {
+                _noteElement?.remove();
+                _noteElement = null;
+                return this;
+            }
+
+            if (_noteElement is null)
+            {
+                _noteElement = Div(Att("tss-metric-note"));
+                _bodyContainer.insertBefore(_noteElement, _chartContainer);
+            }
+
+            _noteElement.textContent = note;
+            return this;
+        }
+
+        /// <summary>
+        /// Puts an info button after the title that says how the number is counted, on hover and on keyboard focus. Null or
+        /// empty takes it away.
+        /// </summary>
+        public Metric Explain(string howCounted)
+        {
+            _explainButton?.Render().remove();
+            _explainButton = null;
+
+            if (string.IsNullOrEmpty(howCounted)) return this;
+
+            // Its click is its own: a tile that opens something on a click must not open it from here
+            _explainButton = Button().SetIcon(UIcons.Info).NoBorder().NoBackground().NoPadding().Class("tss-metric-explain")
+               .AriaLabel("How is this counted".t())
+               .OnClick((_, e) => StopEvent(e))
+               .Tooltip(howCounted);
+
+            _titleContainer.appendChild(_explainButton.Render());
+            return this;
         }
 
         /// <summary>

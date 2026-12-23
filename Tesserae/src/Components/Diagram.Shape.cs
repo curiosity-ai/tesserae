@@ -155,6 +155,93 @@ namespace Tesserae
             {
             }
 
+            /// <summary>Where the work the shape stands for is, or null when it stands for none.</summary>
+            public WorkStatus? State { get; private set; }
+
+            private WorkStatusMark _mark;
+
+            /// <summary>Called by a subclass's fluent <c>Status</c>, and again when its element was built anew.</summary>
+            internal void SetState(WorkStatus? status)
+            {
+                State = status;
+                ApplyState();
+                Owner?.RequestRender();
+            }
+
+            // On the corner, over the border: the shape keeps its size, so a status that changes moves nothing.
+            internal void ApplyState()
+            {
+                if (!IsBuilt) return;
+
+                if (!State.HasValue)
+                {
+                    _mark?.Render().remove();
+                    _mark = null;
+                    return;
+                }
+
+                if (_mark is null) _mark = new WorkStatusMark(State.Value).Class("tss-diagram-status");
+                else _mark.SetStatus(State.Value);
+
+                var element = Render();
+                if (_mark.Render().parentElement != element) element.appendChild(_mark.Render());
+            }
+
+            /// <summary>The status when the shape is drawn on the canvas: a disc on the corner, with the shape of its icon in it.</summary>
+            internal void DrawState(CanvasRenderingContext2D ctx, DiagramPalette p, double zoom)
+            {
+                if (!State.HasValue) return;
+
+                var r     = Math.Max(8, 5 / zoom);
+                var x     = X + MeasuredWidth - 4;
+                var y     = Y + 4;
+                var color = p.Of(State.Value);
+                var solid = State != WorkStatus.Idle && State != WorkStatus.Queued && State != WorkStatus.Canceled;
+
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fillStyle = solid ? color : p.Background;
+                ctx.fill();
+                ctx.strokeStyle = solid ? p.Background : color;
+                ctx.lineWidth   = r / 4;
+                ctx.stroke();
+
+                ctx.strokeStyle = solid ? p.Background : color;
+                ctx.beginPath();
+
+                switch (State.Value)
+                {
+                    case WorkStatus.Done:
+                        ctx.moveTo(x - r * 0.45, y);
+                        ctx.lineTo(x - r * 0.1, y + r * 0.35);
+                        ctx.lineTo(x + r * 0.45, y - r * 0.35);
+                        break;
+                    case WorkStatus.Failed:
+                        ctx.moveTo(x - r * 0.35, y - r * 0.35);
+                        ctx.lineTo(x + r * 0.35, y + r * 0.35);
+                        ctx.moveTo(x + r * 0.35, y - r * 0.35);
+                        ctx.lineTo(x - r * 0.35, y + r * 0.35);
+                        break;
+                    case WorkStatus.Blocked:
+                        ctx.moveTo(x - r * 0.25, y - r * 0.4);
+                        ctx.lineTo(x - r * 0.25, y + r * 0.4);
+                        ctx.moveTo(x + r * 0.25, y - r * 0.4);
+                        ctx.lineTo(x + r * 0.25, y + r * 0.4);
+                        break;
+                    case WorkStatus.Canceled:
+                        ctx.moveTo(x - r * 0.5, y + r * 0.5);
+                        ctx.lineTo(x + r * 0.5, y - r * 0.5);
+                        break;
+                    case WorkStatus.Queued:
+                        ctx.moveTo(x, y - r * 0.5);
+                        ctx.lineTo(x, y);
+                        ctx.lineTo(x + r * 0.4, y);
+                        break;
+                }
+
+                ctx.stroke();
+            }
+
             internal void RaiseClick(MouseEvent e) => ShapeClicked?.Invoke(this, e);
 
             internal void RaiseContextMenu(MouseEvent e) => ShapeContextMenu?.Invoke(this, e);
@@ -182,6 +269,24 @@ namespace Tesserae
             public string Warning;
             public string Secondary;
             public string Font;
+
+            /// <summary>The colour of running work and of the edge into it: a theme whose primary is the page's own colour sets --tss-diagram-flow-color.</summary>
+            public string Running;
+
+            /// <summary>Whether what moves may move: 0 in a theme without motion, or when the reader asked for less.</summary>
+            public bool   Flows;
+
+            public string Of(WorkStatus status)
+            {
+                switch (status)
+                {
+                    case WorkStatus.Running: return Running;
+                    case WorkStatus.Blocked: return Warning;
+                    case WorkStatus.Failed:  return Danger;
+                    case WorkStatus.Done:    return Success;
+                    default:                 return Muted;
+                }
+            }
         }
 
         internal static void RoundRect(CanvasRenderingContext2D ctx, double x, double y, double w, double h, double r)

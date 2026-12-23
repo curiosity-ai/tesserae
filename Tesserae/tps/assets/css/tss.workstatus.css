@@ -1,0 +1,43 @@
+/* WorkStatus — the colour of each status, for any element that carries its class, and the mark that draws it.
+   Mixed towards the text colour so the words and thin icons in it keep their contrast on the page. */
+
+.tss-workstatus-idle     { --tss-workstatus-color: var(--tss-secondary-foreground-color); }
+.tss-workstatus-queued   { --tss-workstatus-color: var(--tss-secondary-foreground-color); }
+.tss-workstatus-running  { --tss-workstatus-color: color-mix(in srgb, var(--tss-primary-background-color) 80%, var(--tss-default-foreground-color)); }
+.tss-workstatus-blocked  { --tss-workstatus-color: color-mix(in srgb, var(--tss-warning-background-color) 65%, var(--tss-default-foreground-color)); }
+.tss-workstatus-failed   { --tss-workstatus-color: color-mix(in srgb, var(--tss-danger-background-color) 80%, var(--tss-default-foreground-color)); }
+.tss-workstatus-done     { --tss-workstatus-color: color-mix(in srgb, var(--tss-success-background-color) 65%, var(--tss-default-foreground-color)); }
+.tss-workstatus-canceled { --tss-workstatus-color: var(--tss-secondary-foreground-color); }
+
+.tss-workstatus {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    color: var(--tss-workstatus-color);
+    font-size: var(--tss-font-size-small);
+}
+
+.tss-workstatus-icon {
+    --tss-spinner-color: var(--tss-workstatus-color);
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.2em;
+    height: 1.2em;
+    line-height: 1;
+}
+
+.tss-workstatus-icon > .tss-spinner {
+    width: 1.1em;
+    height: 1.1em;
+    margin: 0;
+}
+
+.tss-workstatus-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

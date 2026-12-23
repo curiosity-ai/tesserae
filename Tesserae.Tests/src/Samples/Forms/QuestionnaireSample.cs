@@ -29,6 +29,14 @@ namespace Tesserae.Tests.Samples
                             .AllowOwnAnswer("Or your own words")
                             .OnAnswered(q => Toast().Success(q.Answer)),
 
+                        SampleSubTitle("With what each option means"),
+                        Questionnaire("How should the migration run?")
+                            .AddOption("Online", "Takes longer, and nobody notices")
+                            .AddOption("In a window", "Ten minutes of downtime on Sunday night")
+                            .AddOption("Not now", "Ask again next week")
+                            .Recommended("Online")
+                            .OnAnswered(q => Toast().Success(q.Answer)),
+
                         SampleSubTitle("Several answers"),
                         Questionnaire("Which environments should it reach?", "Development", "Staging", "Production")
                             .Multiple()

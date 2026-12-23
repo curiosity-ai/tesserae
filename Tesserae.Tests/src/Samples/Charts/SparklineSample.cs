@@ -15,7 +15,7 @@ namespace Tesserae.Tests.Samples
                .SampleTitle(typeof(SparklineSample), UIcons.ChartLineUp, "A compact inline trend chart")
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
-                    TextBlock("Sparkline renders a compact SVG area chart designed to be embedded alongside metric values, table cells, or dashboard cards. It conveys the shape of a trend at a glance without axes, labels, or interactive controls."),
+                    TextBlock("Sparkline renders a compact SVG area chart designed to be embedded alongside metric values, table cells, or dashboard cards. It conveys the shape of a trend at a glance without axes, and shows the value under the pointer."),
                     TextBlock("The chart accepts a data array of doubles and optional width, height, and color parameters, making it easy to match any layout or brand color."))).SetTitle("Overview")))
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
@@ -56,6 +56,11 @@ namespace Tesserae.Tests.Samples
                     HStack().AlignItemsCenter().Children(
                         TextBlock("Latency").W(120.px()),
                         Sparkline(new double[] { 30, 31, 29, 36, 32, 30, 41, 29, 30, 31 }, width: 150, height: 40, color: Theme.Colors.Neutral500).Fill(false).ReferenceLine(30)
+                    ),
+                    SampleSubTitle("Named points"),
+                    HStack().AlignItemsCenter().Children(
+                        TextBlock("Visitors").W(120.px()),
+                        Sparkline(new double[] { 820, 932, 901, 934, 1290, 610, 540 }, width: 150, height: 40).Labels("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").FormatValues(v => v.ToString("n0"))
                     ),
                     SampleSubTitle("Larger Chart"),
                     Sparkline(new double[] { 5, 10, 8, 20, 18, 35, 30, 45, 42, 60, 55, 70 }, width: 300, height: 80, color: Theme.Colors.Green600).WS()

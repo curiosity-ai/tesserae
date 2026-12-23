@@ -69,6 +69,17 @@ namespace Tesserae
             public override string Title => _textSpan.innerText;
 
             /// <summary>
+            /// Says where the work the shape stands for is, with an icon on its corner. The edges between two shapes that have
+            /// one show progress: solid behind what is done, moving into what runs, dashed ahead of what has not begun. Call it
+            /// again as the work goes on. Null takes it away.
+            /// </summary>
+            public Node Status(WorkStatus? status)
+            {
+                SetState(status);
+                return this;
+            }
+
+            /// <summary>
             /// Renders the component's root HTML element.
             /// </summary>
             public override HTMLElement Render() => _element;

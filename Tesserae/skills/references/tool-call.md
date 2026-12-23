@@ -27,6 +27,9 @@ Both carry an 8px bottom margin, so when you stack a pill above the answer text 
 - `.SetContent(...)` / `.SetText(...)` / `.SetIcon(...)` — update fields.
 - `.SetStatus(ToolCallStatus)` — `Running` puts the toolkit's spinner in the icon's place, `Failed` a warning
   sign, with the name in the danger tone, `Succeeded` and `None` are plain; `.Status` reads it. A screen reader hears it.
+- `.SetStatus(WorkStatus)` — the same, from the status other components share (`work-status.md`).
+- Characters that reorder text are written out (`<U+202E>`), so a command cannot be made to look like another. `Text`
+  keeps the original.
 - `.SetProgress(string)` / `.SetProgress(IObservable<string>)` / `.ClearProgress()` — a live progress
   line on the header row while the call runs (see `live-progress.md`). Updates rewrite the text of
   the line already on screen, so a stream of updates never re-renders the call, and expanding it

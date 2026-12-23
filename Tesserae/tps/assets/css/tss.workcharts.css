@@ -1,0 +1,69 @@
+/* CycleStrip — a dot per piece of work along a time axis. The root's class is doubled so a theme's rule for every line
+   and text of a chart (".tss-chart line") does not take the ones that mean something. */
+
+.tss-cyclestrip.tss-cyclestrip .tss-cyclestrip-axis {
+    stroke: var(--tss-secondary-foreground-color);
+}
+
+.tss-cyclestrip.tss-cyclestrip .tss-cyclestrip-tick {
+    fill: var(--tss-secondary-foreground-color);
+}
+
+.tss-cyclestrip.tss-cyclestrip .tss-cyclestrip-label {
+    fill: var(--tss-default-foreground-color);
+    font-weight: 600;
+}
+
+.tss-cyclestrip.tss-cyclestrip .tss-cyclestrip-p50,
+.tss-cyclestrip.tss-cyclestrip .tss-cyclestrip-p95 {
+    stroke: var(--tss-default-foreground-color);
+}
+
+.tss-cyclestrip.tss-cyclestrip .tss-cyclestrip-p95 {
+    stroke-dasharray: 4 3;
+}
+
+.tss-cyclestrip.tss-cyclestrip .tss-cyclestrip-limit {
+    stroke: var(--tss-danger-background-color);
+    stroke-width: 2;
+}
+
+.tss-cyclestrip.tss-cyclestrip .tss-cyclestrip-label.tss-cyclestrip-label-limit {
+    fill: color-mix(in srgb, var(--tss-danger-background-color) 80%, var(--tss-default-foreground-color));
+}
+
+.tss-cyclestrip.tss-cyclestrip .tss-cyclestrip-over {
+    fill: var(--tss-danger-background-color);
+    opacity: 0.08;
+}
+
+.tss-cyclestrip.tss-cyclestrip .tss-cyclestrip-dot-over {
+    fill: var(--tss-default-background-color);
+    stroke: var(--tss-danger-background-color);
+    stroke-width: 1.5;
+}
+
+/* FlowRibbon — what goes on from stage to stage, and what drops out on the way. */
+
+.tss-flowribbon.tss-flowribbon .tss-flowribbon-band {
+    opacity: 0.22;
+}
+
+.tss-flowribbon.tss-flowribbon .tss-flowribbon-drop {
+    fill: var(--tss-danger-background-color);
+    opacity: 0.75;
+}
+
+.tss-flowribbon.tss-flowribbon .tss-flowribbon-label {
+    fill: var(--tss-default-foreground-color);
+    font-weight: 600;
+}
+
+.tss-flowribbon.tss-flowribbon .tss-flowribbon-count,
+.tss-flowribbon.tss-flowribbon .tss-flowribbon-share {
+    fill: var(--tss-secondary-foreground-color);
+}
+
+.tss-flowribbon.tss-flowribbon .tss-flowribbon-lost {
+    fill: color-mix(in srgb, var(--tss-danger-background-color) 80%, var(--tss-default-foreground-color));
+}

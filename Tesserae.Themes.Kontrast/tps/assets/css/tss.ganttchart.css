@@ -38,3 +38,12 @@ body.tss-theme-kontrast .tss-gantt-bar:hover {
     background: var(--tss-gantt-bar-color);
     box-shadow: 0 0 0 2px var(--tss-kt-paper), 0 0 0 4px var(--tss-kt-ink);
 }
+
+/* Bars are solid here, so one that shows its progress is paper up to its edge and solid as far as it has come. */
+body.tss-theme-kontrast .tss-gantt-bar:has(> .tss-gantt-bar-progress) {
+    background: var(--tss-kt-paper);
+}
+
+body.tss-theme-kontrast .tss-gantt-bar-progress {
+    background: var(--tss-gantt-bar-color);
+}

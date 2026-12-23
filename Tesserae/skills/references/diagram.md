@@ -55,6 +55,8 @@ Diagram:
 - `.OnShapeMoved(shape => ...)` - after the user dragged a shape (persist `shape.PositionX` / `PositionY`; `shape.Key` is
   yours to map it back to your data). `.OnChildOpened((shape, child) => ...)`, `.OnChildClosed(shape => ...)`.
 - `.OpenChild(shape)` / `.CloseChild()` (both `Task`), `.IsChildOpen`, `.OpenShape`, `.OpenChildDiagram`.
+- `.Status(WorkStatus?)` on a `Node` or `Card` - an icon on its corner. Edges between two shapes with a status show
+  progress: solid after what is done, moving into what runs, dashed ahead of the rest. See `work-status.md`.
 - `.DotSpacing(int)` / `.NoDots()` / `.NotDraggable()` - the background.
 - Double-click the background to fit the view.
 
@@ -75,6 +77,11 @@ Node:
 - `.Default()` / `.Primary()` / `.Secondary()` / `.Success()` / `.Warning()` / `.Danger()`, `.Color(background, foreground, border)`.
 - `.At(x, y)`, `.Opens(...)`, `.OnClick(...)` / `.OnContextMenu(...)` - a click is not raised after a drag.
 
+## Keyboard
+
+The diagram is one tab stop. The arrow keys move from shape to shape and a live region says each one, its status and
+where it leads; Enter clicks it (and opens its child), the menu key raises its context menu, Shift and an arrow pans, `+` `-` `0` zoom
+and fit, Escape lets go. Set `.Title(...)` or `.AriaLabel(...)` so the diagram has a name.
 ## Example: an architecture that opens into a class diagram
 
 ```csharp

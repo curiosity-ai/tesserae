@@ -526,6 +526,14 @@ on `body` (not `:root`, so they resolve against the theme's own colour tokens) a
 theme's class. ActionCard's lines and `Stack.Skeleton()`'s glow used to be two more implementations, and
 the stack used to share the component's `tss-skeleton` class, which painted the stack itself as a block.
 
+### One work status
+
+Where a piece of work stands is a `WorkStatus` (`Tesserae/src/Base/WorkStatus.cs`), drawn with `UI.WorkStatusMark(...)` or
+colored through its class (`status.ToCssClass()` sets `--tss-workstatus-color`). A new component that shows work takes that
+enum rather than one of its own. The older `PlanStatus`, `ToolCallStatus`, `ConversationStateTone` and `CommitCheckState`
+stay for the applications that use them and convert both ways (`WorkStatusExtensions`). A theme whose primary or warning color
+does not read as a thin icon restates the color in its `tss.workstatus.css` (RetroOS, Graustufe).
+
 ### Scrollbars are CSS only
 
 A scrollbar is styled with CSS and nothing else: `::-webkit-scrollbar*` where the engine draws

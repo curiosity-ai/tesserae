@@ -220,6 +220,17 @@ namespace Tesserae
                 return this;
             }
 
+            /// <summary>
+            /// Says where the work the shape stands for is, with an icon on its corner. The edges between two shapes that have
+            /// one show progress: solid behind what is done, moving into what runs, dashed ahead of what has not begun. Call it
+            /// again as the work goes on. Null takes it away.
+            /// </summary>
+            public Card Status(WorkStatus? status)
+            {
+                SetState(status);
+                return this;
+            }
+
             /// <summary>Renders the card's element, building it the first time.</summary>
             public override HTMLElement Render()
             {
@@ -436,6 +447,7 @@ namespace Tesserae
 
                 if (_element is object && _element.parentElement is object) _element.parentElement.replaceChild(el, _element);
                 _element = el;
+                ApplyState();
             }
 
             private static HTMLElement Dot(bool connected, bool right)

@@ -472,3 +472,30 @@
     background: var(--tss-default-background-color);
     box-shadow: var(--tss-shadow-sm);
 }
+
+/* Status(): the work's mark on the corner of a shape, over its border, so the shape keeps its size. */
+.tss-diagram-status {
+    position: absolute;
+    top: -8px;
+    right: -6px;
+    padding: 2px;
+    border-radius: 50%;
+    background: var(--tss-default-background-color);
+    font-size: 16px;
+    pointer-events: none;
+}
+
+/* The focus ring is inside the frame, which clips. While a shape has the cursor its own ring says where the focus is. */
+.tss-diagram:focus-visible {
+    outline: 2px solid var(--tss-primary-background-color);
+    outline-offset: -2px;
+}
+
+.tss-diagram-live {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

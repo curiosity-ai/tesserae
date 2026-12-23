@@ -78,10 +78,13 @@ namespace Tesserae
             _nodesHost   = Div(Att("tss-diagram-nodes"));
             _measureHost = Div(Att("tss-diagram-measure"));
             _container   = Div(Att("tss-diagram"), _canvas, _nodesHost, _measureHost);
-            _container.setAttribute("tabindex", "-1");
+            _container.setAttribute("tabindex", "0");
+            _container.setAttribute("role", "application");
+            _container.setAttribute("aria-roledescription", "diagram");
 
             ApplyDotSpacing();
             HookPointerEvents();
+            HookKeyboard();
 
             DomObserver.WhenMounted(_container, () =>
             {
@@ -152,6 +155,7 @@ namespace Tesserae
                 Unmount(shape);
                 shape.Owner = null;
                 if (_hover == shape) _hover = null;
+                if (_cursor == shape) HideCursor();
                 RequestAutoArrange();
             }
             return this;
@@ -172,6 +176,7 @@ namespace Tesserae
             _edges.Clear();
             _groups.Clear();
             _hover = null;
+            HideCursor();
             RequestRender();
             return this;
         }
@@ -611,13 +616,20 @@ namespace Tesserae
             foreach (var g in _groups) DrawGroup(ctx, g, palette, z, vx0, vy0, vx1, vy1);
 
             RouteEdges();
-            foreach (var e in _edges) DrawEdge(ctx, e, palette, z, vx0, vy0, vx1, vy1, e.From == _hover || e.To == _hover);
+            foreach (var e in _edges) DrawEdge(ctx, e, palette, z, vx0, vy0, vx1, vy1, e.From == _hover || e.To == _hover || (_cursorShown && (e.From == _cursor || e.To == _cursor)));
+
+            DrawCursor(ctx, palette, z);
+            KeepFlowing(palette);
 
             if (_canvasMode)
             {
                 foreach (var s in _shapes)
                 {
-                    if (s.X + s.MeasuredWidth >= vx0 && s.X <= vx1 && s.Y + s.MeasuredHeight >= vy0 && s.Y <= vy1) s.DrawOnCanvas(ctx, palette, z);
+                    if (s.X + s.MeasuredWidth >= vx0 && s.X <= vx1 && s.Y + s.MeasuredHeight >= vy0 && s.Y <= vy1) 
+                    {
+                        s.DrawOnCanvas(ctx, palette, z);
+                        s.DrawState(ctx, palette, z);
+                    }
                 }
 
                 if (_hover is object)
@@ -671,6 +683,8 @@ namespace Tesserae
                 Warning           = Get("--tss-warning-background-color", "#9a6700"),
                 Secondary         = Get("--tss-secondary-background-color", "#f6f8fa"),
                 Font              = Get("--tss-sansserif-font-family", "system-ui, sans-serif"),
+                Running           = Get("--tss-diagram-flow-color", Get("--tss-primary-background-color", "#0f6cbd")),
+                Flows             = Get("--tss-diagram-flow", "1") != "0" && !Transpose.Script.Write<bool>("window.matchMedia('(prefers-reduced-motion: reduce)').matches"),
             };
         }
 
@@ -1207,11 +1221,28 @@ namespace Tesserae
 
             var color = highlighted ? p.Primary : string.IsNullOrEmpty(edge.Color) ? p.Line : edge.Color;
 
+            var progress = ProgressOf(edge);
+
+            // Between two shapes with a status the edge says how far the work has come; a colour of the caller's is kept
+            if (progress != EdgeProgress.None && !highlighted && string.IsNullOrEmpty(edge.Color))
+            {
+                color = progress == EdgeProgress.Flowing ? p.Running : progress == EdgeProgress.Passed ? p.Muted : p.Line;
+            }
+
             ctx.strokeStyle = color;
             ctx.fillStyle   = color;
-            ctx.lineWidth   = Math.Max(highlighted ? 2.2 : 1.5, 1 / z);
+            ctx.lineWidth   = Math.Max(highlighted || progress == EdgeProgress.Flowing || progress == EdgeProgress.Passed ? 2.2 : 1.5, 1 / z);
 
-            switch (edge.Line)
+            if (progress == EdgeProgress.Flowing)
+            {
+                ctx.setLineDash(new double[] { 8, 6 });
+                ctx.lineDashOffset = p.Flows ? -(Transpose.Script.Write<double>("performance.now()") / 40 % 14) : 0;
+            }
+            else if (progress == EdgeProgress.Waiting && edge.Line == DiagramLine.Solid)
+            {
+                ctx.setLineDash(new double[] { 3, 5 });
+            }
+            else switch (edge.Line)
             {
                 case DiagramLine.Dashed: ctx.setLineDash(new double[] { 6, 4 }); break;
                 case DiagramLine.Dotted: ctx.setLineDash(new double[] { 2, 3 }); break;
@@ -1223,6 +1254,7 @@ namespace Tesserae
             ctx.bezierCurveTo(c1x, c1y, c2x, c2y, ex, ey);
             ctx.stroke();
             ctx.setLineDash(new double[0]);
+            ctx.lineDashOffset = 0;
 
             // The head points along the side's normal, so it meets the box square whatever the curve did on the way.
             if (endArrow) DrawArrowhead(ctx, ex, ey, InwardAngle(edge.End.Side), arrowLength);

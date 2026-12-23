@@ -41,6 +41,11 @@ namespace Tesserae.Tests.Samples
                         Card(Metric(HStack().AlignItemsCenter().PT(16).Children(TextBlock("Requests").SmallPlus().SemiBold().Foreground(Theme.Secondary.Foreground), Icon(UIcons.Info).S().PL(4).Tooltip("Total number of requests")), TextBlock("1.1k").XLarge().SemiBold())).W(200.px()),
                         Card(Metric(HStack().AlignItemsCenter().PT(16).Children(TextBlock("Cost").SmallPlus().SemiBold().Foreground(Theme.Secondary.Foreground), Icon(UIcons.Info).S().PL(4).Tooltip("Total estimated cost")), TextBlock("$0.09").XLarge().SemiBold())).W(200.px())
                     ),
+                    SampleSubTitle("Unit, note and how it is counted"),
+                    HStack().AlignItemsCenter().Children(
+                        Card(_latency).W(250.px()),
+                        Button("Measure").OnClick(() => _latency.SetValue((180 + _random.Next(60)).ToString()))
+                    ),
                     SampleSubTitle("Metrics with Sparkline Charts"),
                     HStack().Children(
                         Card(Metric("Web traffic", "1,234,567").Chart(Sparkline(new double[] { 10, 20, 15, 30, 25, 40, 35, 50 })).Change(12.3, "12.3%")).W(250.px()),
@@ -54,6 +59,9 @@ namespace Tesserae.Tests.Samples
                .FlatSection(Stack().Children(Clickable()))
                .SeeAlso(typeof(DeltaComponentSample), typeof(SparklineSample), typeof(ChartsSample), typeof(ContributionBarSample));
         }
+
+        private readonly SampleRandom _random  = new SampleRandom(4_410);
+        private readonly Metric       _latency = Metric("Response time", "212").Unit("ms").Note("Median of the last hour").Explain("From the first byte of the request to the last byte of the answer");
 
         // ---------- Large ----------
 

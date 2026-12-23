@@ -39,6 +39,46 @@
     line-height: 1.2;
 }
 
+/* With a line under an option saying what it means, the options are a list rather than chips. */
+.tss-questionnaire-detailed .tss-questionnaire-options {
+    flex-direction: column;
+}
+
+.tss-questionnaire-detailed .tss-questionnaire-option {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+    row-gap: 2px;
+    padding: 8px 12px;
+    border-radius: var(--tss-border-radius-md);
+    text-align: left;
+}
+
+.tss-questionnaire-option-text {
+    overflow-wrap: anywhere;
+}
+
+.tss-questionnaire-option-detail {
+    flex-basis: 100%;
+    font-weight: normal;
+    opacity: 0.8;
+}
+
+.tss-questionnaire-recommended-tag {
+    margin-left: 6px;
+    padding: 1px 6px;
+    border: 1px solid currentColor;
+    border-radius: var(--tss-border-radius-sm);
+    font-size: 11px;
+    font-weight: normal;
+    white-space: nowrap;
+}
+
+.tss-questionnaire-detailed .tss-questionnaire-recommended-tag {
+    margin-left: 0;
+}
+
 .tss-questionnaire-option:hover:not(:disabled) {
     background: var(--tss-default-background-hover-color);
     border-color: var(--tss-primary-background-color);
@@ -128,4 +168,14 @@
 .tss-questionnaire-option:focus-visible {
     outline: 2px solid var(--tss-primary-background-color);
     outline-offset: 2px;
+}
+
+.tss-questionnaire.tss-questionnaire-detailed .tss-questionnaire-option {
+    border-radius: var(--tss-border-radius-md);
+}
+
+/* A sentence, so not in the capitals some themes write a button in. */
+.tss-questionnaire .tss-questionnaire-option-detail {
+    text-transform: none;
+    letter-spacing: normal;
 }

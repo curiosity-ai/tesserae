@@ -1,0 +1,12 @@
+/* RetroOS theme - WorkStatus. The primary colour is the page's own here, so running work is ink. */
+body.tss-theme-retroos .tss-workstatus-running {
+    --tss-workstatus-color: rgb(var(--tss-default-foreground-color-root));
+}
+
+body.tss-theme-retroos .tss-pipeline-link.tss-pipeline-link-flowing {
+    --tss-pipeline-link-color: rgb(var(--tss-default-foreground-color-root));
+}
+
+body.tss-theme-retroos .tss-diagram {
+    --tss-diagram-flow-color: rgb(var(--tss-default-foreground-color-root));
+}

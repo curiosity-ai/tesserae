@@ -20,3 +20,8 @@ body.tss-theme-graustufe .tss-diagram-node:hover {
     box-shadow: none;
 }
 
+
+/* No motion: the edges into running work are drawn dashed and stand still. */
+body.tss-theme-graustufe .tss-diagram {
+    --tss-diagram-flow: 0;
+}

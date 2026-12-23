@@ -316,6 +316,8 @@ namespace Tesserae
 
         internal void ColumnCardsChanged(TaskBoardColumn column)
         {
+            column.UpdateCount();
+
             var index = _columns.IndexOf(column);
 
             if (index < 0 || index >= _tabs.childElementCount) return;
@@ -386,10 +388,10 @@ namespace Tesserae
 
         private static void UpdateTab(HTMLElement tab, TaskBoardColumn column)
         {
-            var count = column.CardCount;
             var badge = (HTMLElement)tab.querySelector(".tss-taskboard-tab-count");
 
-            badge.textContent = count.ToString();
+            badge.textContent = column.CountText;
+            badge.UpdateClassIf(column.IsOverLimit, "tss-taskboard-count-over");
         }
 
         private void QueueActiveColumnUpdate()
@@ -483,6 +485,8 @@ namespace Tesserae
         private readonly List<TaskBoardCard> _cards = new List<TaskBoardCard>();
         private readonly TextBlock _titleText;
         private readonly Stack _headerCommands;
+        private readonly HTMLElement _count;
+        private int? _limit;
         private readonly string _title;
         private string _groupName;
         private bool _acceptsDrops = true;
@@ -505,7 +509,11 @@ namespace Tesserae
 
             _headerStack = Stack().Horizontal().Class("tss-taskboard-column-header").AlignItemsCenter().JustifyContent(ItemJustify.Between).Padding("8px");
             _headerCommands = Stack().Horizontal().Class("tss-taskboard-column-commands").AlignItemsCenter().Gap(4.px());
+            _count = Span(Att("tss-taskboard-column-count"));
+
+            // The title stays the header's own first child: themes and applications style it as that
             _headerStack.Add(_titleText);
+            _headerStack.Add(Raw(_count));
             _headerStack.Add(_headerCommands);
 
             _cardsContainer = Stack().Vertical().Padding("4px").Class("tss-taskboard-cards-container");
@@ -528,6 +536,8 @@ namespace Tesserae
                 s.maxHeight = "100%";
                 s.flexShrink = "0";
             }), _headerStack.Render(), _cardsContainer.Render());
+
+            UpdateCount();
 
             ScrollTabStop.Watch(_cardsContainer.Render());
 
@@ -651,6 +661,57 @@ namespace Tesserae
         public int CardCount => _cards.Count;
 
         /// <summary>
+        /// The most cards the column should hold, or null for no limit.
+        /// </summary>
+        public int? CardLimit => _limit;
+
+        /// <summary>
+        /// Whether the column holds more cards than its <see cref="Limit"/>.
+        /// </summary>
+        public bool IsOverLimit => _limit.HasValue && _cards.Count > _limit.Value;
+
+        /// <summary>
+        /// Sets how many cards the column should hold at most - a work-in-progress limit. The header then reads "3 / 5", and
+        /// is marked once there are more. The limit does not refuse a card: that is for <see cref="AcceptDrops"/>. Zero or
+        /// less removes it.
+        /// </summary>
+        public TaskBoardColumn Limit(int maxCards)
+        {
+            _limit = maxCards > 0 ? maxCards : (int?)null;
+
+            CardsChanged();
+            return this;
+        }
+
+        /// <summary>
+        /// Shows or hides the number of cards beside the column's title. Shown by default; turn it off for a column that
+        /// already writes a count of its own in <see cref="HeaderCommands"/>.
+        /// </summary>
+        public TaskBoardColumn ShowCount(bool show = true)
+        {
+            _count.style.display = show ? "" : "none";
+            return this;
+        }
+
+        private void CardsChanged()
+        {
+            if (Board is object) Board.ColumnCardsChanged(this);
+            else UpdateCount();
+        }
+
+        internal string CountText => _limit.HasValue ? $"{_cards.Count} / {_limit.Value}" : _cards.Count.ToString();
+
+        internal void UpdateCount()
+        {
+            var over = IsOverLimit;
+
+            _count.textContent = CountText;
+            _count.UpdateClassIf(over, "tss-taskboard-count-over");
+            _count.title = over ? "Over the limit".t() : "";
+            _container.UpdateClassIf(over, "tss-taskboard-column-over-limit");
+        }
+
+        /// <summary>
         /// The column's cards, in the order they are shown - including where a drag left them.
         /// </summary>
         public IReadOnlyList<TaskBoardCard> GetCards() => _cards.ToArray();
@@ -753,7 +814,7 @@ namespace Tesserae
                 Place(cards[i], i, notify: false);
             }
 
-            Board?.ColumnCardsChanged(this);
+            CardsChanged();
             return this;
         }
 
@@ -794,7 +855,7 @@ namespace Tesserae
             if (!_cards.Contains(card)) return this;
 
             Detach(card);
-            Board?.ColumnCardsChanged(this);
+            CardsChanged();
             return this;
         }
 
@@ -823,7 +884,7 @@ namespace Tesserae
 
             UpdateTabStops(card);
 
-            if (notify) Board?.ColumnCardsChanged(this);
+            if (notify) CardsChanged();
         }
 
         private void Detach(TaskBoardCard card)
@@ -856,7 +917,7 @@ namespace Tesserae
             }
 
             ResetTabStops();
-            Board?.ColumnCardsChanged(this);
+            CardsChanged();
         }
 
         internal void Layout(bool isRowMode, bool stretch, bool compact)

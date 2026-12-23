@@ -1,0 +1,4 @@
+/* Graustufe theme - WorkStatus. The warning grey is too pale for a thin icon: what waits on a person is ink. */
+body.tss-theme-graustufe .tss-workstatus-blocked {
+    --tss-workstatus-color: rgb(var(--tss-default-foreground-color-root));
+}

@@ -1,0 +1,62 @@
+/* RunTape — a bar per run: its height is how long it took, its fill how it ended. 7px and 2px are also in RunTape.cs. */
+
+.tss-runtape {
+    display: flex;
+    justify-content: flex-end;
+    gap: 2px;
+    width: 100%;
+    height: 56px;
+    min-width: 0;
+    overflow: hidden;
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--tss-default-border-color);
+}
+
+.tss-runtape-run {
+    display: flex;
+    flex: none;
+    align-items: flex-end;
+    width: 7px;
+    height: 100%;
+}
+
+.tss-runtape-bar {
+    width: 100%;
+    min-height: 3px;
+    box-sizing: border-box;
+    border: 1px solid var(--tss-workstatus-color);
+    border-bottom: none;
+}
+
+.tss-runtape-run.tss-workstatus-done > .tss-runtape-bar {
+    border: none;
+    background: var(--tss-secondary-foreground-color);
+    opacity: 0.55;
+}
+
+.tss-runtape-run.tss-workstatus-failed > .tss-runtape-bar {
+    background: var(--tss-workstatus-color);
+}
+
+.tss-runtape-run.tss-workstatus-blocked > .tss-runtape-bar {
+    background: repeating-linear-gradient(-45deg, var(--tss-workstatus-color) 0 2px, transparent 2px 4px);
+}
+
+.tss-runtape-run.tss-workstatus-running > .tss-runtape-bar {
+    background: linear-gradient(to top, var(--tss-workstatus-color), transparent);
+    border-top-style: dashed;
+}
+
+.tss-runtape-clickable {
+    cursor: pointer;
+}
+
+.tss-runtape-run:hover {
+    background: var(--tss-default-background-hover-color);
+}
+
+/* Inside the bar's own box, since the tape clips what sticks out. */
+.tss-runtape-run:focus-visible {
+    outline: 2px solid var(--tss-default-foreground-color);
+    outline-offset: -2px;
+}

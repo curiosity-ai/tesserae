@@ -52,6 +52,10 @@ namespace Tesserae.Tests.Samples
                         BuildShiftsOverTwoDays())).SetTitle("Hours over days")))
                .FlatSection(Stack().Children(
                     Card(VStack().WS().Children(
+                        TextBlock("Status(...) colors a bar and marks it, Progress(...) fills it, DependsOn(...) draws the arrows and Now(...) the line."),
+                        BuildRelease())).SetTitle("Work in progress")))
+               .FlatSection(Stack().Children(
+                    Card(VStack().WS().Children(
                         SampleSubTitle("Empty"),
                         GanttChart().Columns("Q1", "Q2", "Q3", "Q4").EmptyMessage("No milestones planned yet."))).SetTitle("Empty state")))
                .SeeAlso(typeof(ChartsSample), typeof(ContributionBarSample), typeof(ActivityCalendarSample), typeof(TimelineSample));
@@ -76,6 +80,25 @@ namespace Tesserae.Tests.Samples
                .Add(GanttRow("Rank results",      Step(5.1, 6.2, GanttBarColor.Green)).Indent(2))
                .Add(GanttRow("Failed lookup",     Step(6.3, 6.5, GanttBarColor.Red)).Indent(2))
                .Add(GanttRow("Answer",            Step(7.9, 9.4, GanttBarColor.Blue)).Indent());
+        }
+
+        private static IComponent BuildRelease()
+        {
+            var design = GanttBar(0, 2).Status(WorkStatus.Done).Text("Design");
+            var api    = GanttBar(2.2, 5).Status(WorkStatus.Running).Progress(0.6).Text("60%").DependsOn(design);
+            var pages  = GanttBar(2.2, 4.4).Status(WorkStatus.Blocked).Progress(0.3).Text("Waiting for copy").DependsOn(design);
+            var test   = GanttBar(5.2, 7).Status(WorkStatus.Queued).DependsOn(api, pages);
+            var ship   = GanttBar(6.4, 8).Status(WorkStatus.Idle).DependsOn(test);
+
+            return GanttChart()
+               .Columns("Mon", "Tue", "Wed", "Thu", "Fri", "Mon", "Tue", "Wed")
+               .Now(3.6, "Today")
+               .OnBarClick(bar => Toast().Information(bar.State?.ToText()))
+               .Add(GanttRow("Design", design))
+               .Add(GanttRow("Service", api))
+               .Add(GanttRow("Pages", pages))
+               .Add(GanttRow("Test", test))
+               .Add(GanttRow("Ship", ship));
         }
 
         private static IComponent BuildShiftsOverTwoDays()

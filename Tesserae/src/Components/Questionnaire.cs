@@ -42,7 +42,7 @@ namespace Tesserae
             _question          = question ?? string.Empty;
             _optionButtons     = new List<(string, HTMLButtonElement)>();
 
-            _questionContainer = Div(Att("tss-questionnaire-question", text: _question));
+            _questionContainer = Div(Att("tss-questionnaire-question", text: TextDirectionMarks.Reveal(_question)));
             _optionsContainer  = Div(Att("tss-questionnaire-options"));
             _answeredBadge     = Div(Att("tss-questionnaire-answered-badge"));
             _answeredBadge.style.display = "none";
@@ -54,6 +54,8 @@ namespace Tesserae
                                _optionsContainer,
                                _ownContainer,
                                _answeredBadge);
+
+            DomObserver.WhenMounted(InnerElement, Touch);
 
             if (options != null)
             {
@@ -93,24 +95,36 @@ namespace Tesserae
         public Questionnaire SetQuestion(string question)
         {
             _question = question ?? string.Empty;
-            _questionContainer.innerText = _question;
+            _questionContainer.innerText = TextDirectionMarks.Reveal(_question);
+            Touch();
             return this;
         }
 
         /// <summary>
         /// Adds the given option to the component.
         /// </summary>
-        public Questionnaire AddOption(string option)
+        public Questionnaire AddOption(string option) => AddOption(option, null);
+
+        /// <summary>
+        /// Adds the given option with a line under it saying what picking it means. Once one option has such a line the
+        /// options are drawn as a list, one per row, rather than as chips.
+        /// </summary>
+        public Questionnaire AddOption(string option, string detail)
         {
             if (option is null) return this;
 
-            var btn = UI.Button(Att("tss-questionnaire-option", type: "button"));
-            btn.innerText = option;
+            var btn = UI.Button(Att("tss-questionnaire-option", type: "button"), Span(Att("tss-questionnaire-option-text", text: TextDirectionMarks.Reveal(option))));
+
+            if (!string.IsNullOrEmpty(detail))
+            {
+                btn.appendChild(Span(Att("tss-questionnaire-option-detail", text: TextDirectionMarks.Reveal(detail))));
+                InnerElement.classList.add("tss-questionnaire-detailed");
+            }
 
             var capturedValue = option;
-            btn.addEventListener("click", _ =>
+            btn.addEventListener("click", ev =>
             {
-                if (_isAnswered) return;
+                if (_isAnswered || IsAccident(ev)) return;
 
                 if (_multiple)
                 {
@@ -123,6 +137,8 @@ namespace Tesserae
                 SetAnswer(capturedValue);
                 _onAnswered?.Invoke(this);
             });
+
+            DropHeldKeys(btn);
 
             _optionButtons.Add((capturedValue, btn));
             _optionsContainer.appendChild(btn);
@@ -163,7 +179,7 @@ namespace Tesserae
                 {
                     if (ev.As<KeyboardEvent>().key != "Enter") return;
                     StopEvent(ev);
-                    Submit();
+                    if (!ev.As<KeyboardEvent>().repeat && !IsAccident(null)) Submit();
                 });
             }
 
@@ -173,7 +189,7 @@ namespace Tesserae
             return this;
         }
 
-        /// <summary>Marks the option whoever asks would pick: drawn as the primary one, and said to a screen reader.</summary>
+        /// <summary>Marks the option whoever asks would pick: it carries the word "Recommended", so it is seen, read and heard.</summary>
         public Questionnaire Recommended(string option)
         {
             _recommended = option;
@@ -189,6 +205,27 @@ namespace Tesserae
             return this;
         }
 
+        // An answer cannot be taken back, so a press nobody meant is dropped: the second click of a double click (whose first
+        // may have been on whatever was here before), a held key, and anything right after the question appeared or changed.
+        private const double ACCIDENT_MS = 400;
+
+        private double _touchedAt;
+
+        private void Touch() => _touchedAt = Transpose.Script.Write<double>("Date.now()");
+
+        private bool IsAccident(Event e)
+        {
+            if (e is object && e.As<MouseEvent>().detail > 1) return true;
+
+            return Transpose.Script.Write<double>("Date.now()") - _touchedAt < ACCIDENT_MS;
+        }
+
+        private static void DropHeldKeys(HTMLElement button) => button.addEventListener("keydown", ev =>
+        {
+            var ke = ev.As<KeyboardEvent>();
+            if (ke.repeat && (ke.key == "Enter" || ke.key == " ")) StopEvent(ev);
+        });
+
         private static HTMLInputElement TextBoxInput() => TextBox(Att("tss-questionnaire-input", type: "text"));
 
         private void MarkRecommended()
@@ -197,7 +234,11 @@ namespace Tesserae
             {
                 var recommended = string.Equals(value, _recommended, StringComparison.Ordinal);
                 ((HTMLElement)btn).UpdateClassIf(recommended, "tss-questionnaire-option-recommended");
-                btn.title = recommended ? "Recommended".t() : string.Empty;
+
+                var tag = btn.querySelector(".tss-questionnaire-recommended-tag").As<HTMLElement>();
+
+                if (recommended && tag is null) btn.insertBefore(Span(Att("tss-questionnaire-recommended-tag", text: "Recommended".t())), btn.firstElementChild.nextElementSibling);
+                else if (!recommended && tag is object) tag.parentElement.removeChild(tag);
             }
         }
 
@@ -213,7 +254,8 @@ namespace Tesserae
             {
                 _submit = UI.Button(Att("tss-questionnaire-submit", type: "button"));
                 _submit.innerText = _submitText;
-                _submit.addEventListener("click", _ => Submit());
+                _submit.addEventListener("click", ev => { if (!IsAccident(ev)) Submit(); });
+                DropHeldKeys(_submit);
             }
 
             if (_ownInput is object) _ownContainer.appendChild(_ownInput);
@@ -339,6 +381,7 @@ namespace Tesserae
 
             if (_ownInput is object) _ownInput.value = string.Empty;
             BuildOwnRow();
+            Touch();
 
             return this;
         }

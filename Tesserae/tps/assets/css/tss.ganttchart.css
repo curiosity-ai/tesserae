@@ -222,6 +222,103 @@
 .tss-gantt-bar-yellow  { --tss-gantt-bar-color: var(--tss-colors-yellow-500); }
 .tss-gantt-bar-neutral { --tss-gantt-bar-color: var(--tss-colors-neutral-500); }
 
+/* A bar with a status is that status's colour, whatever its preset, and its icon leads the text beside it. */
+.tss-gantt .tss-gantt-bar.tss-gantt-bar-status {
+    --tss-gantt-bar-color: var(--tss-workstatus-color);
+}
+
+.tss-gantt-bar-progress {
+    height: 100%;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--tss-gantt-bar-color) 55%, transparent);
+    pointer-events: none;
+}
+
+/* Over the arrows, with a halo of the page, so one that passes behind does not cut the words. The pinned labels stay above. */
+.tss-gantt-bar-text {
+    z-index: 3;
+    text-shadow: 0 0 2px var(--tss-default-background-color), 0 0 2px var(--tss-default-background-color), 0 0 3px var(--tss-default-background-color), 0 0 4px var(--tss-default-background-color);
+}
+
+.tss-gantt-row-label,
+.tss-gantt-header-label {
+    z-index: 4;
+}
+
+.tss-gantt-bar-text-inside {
+    text-shadow: none;
+}
+
+.tss-gantt-bar-text > .tss-workstatus {
+    margin-right: 4px;
+    vertical-align: middle;
+}
+
+/* What crosses the rows: the present and the arrows. Under the pinned label column, which comes later at the same level. */
+.tss-gantt-overlay {
+    grid-column: 2;
+    grid-row: 2 / -1;
+    position: relative;
+    z-index: 2;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.tss-gantt-arrows {
+    position: absolute;
+    inset: 0;
+    color: var(--tss-secondary-foreground-color);
+}
+
+.tss-gantt-arrows path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.25;
+}
+
+.tss-gantt-arrows .tss-gantt-arrow-head {
+    fill: currentColor;
+    stroke: none;
+}
+
+.tss-gantt-now {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--tss-danger-background-color);
+}
+
+.tss-gantt-now-label {
+    position: absolute;
+    bottom: 0;
+    transform: translateX(-50%);
+    padding: 0 6px;
+    background: var(--tss-danger-background-color);
+    color: var(--tss-danger-foreground-color);
+    font-size: var(--tss-font-size-xsmall);
+    font-weight: 600;
+    line-height: 16px;
+    white-space: nowrap;
+}
+
+/* The label has a strip of its own at the foot of the header, so it never covers a tick. */
+.tss-gantt-with-now .tss-gantt-header-label,
+.tss-gantt-with-now .tss-gantt-header-track {
+    min-height: 56px;
+}
+
+.tss-gantt-with-now.tss-gantt-with-bands .tss-gantt-header-label,
+.tss-gantt-with-now.tss-gantt-with-bands .tss-gantt-header-track {
+    min-height: calc(var(--tss-gantt-band-height) + 46px);
+}
+
+.tss-gantt-with-now .tss-gantt-column-label,
+.tss-gantt-with-now .tss-gantt-tick-label {
+    bottom: 16px;
+}
+
 .tss-gantt-bar-text {
     position: absolute;
     top: 50%;
@@ -231,7 +328,6 @@
     font-size: var(--tss-font-size-xsmall);
     white-space: nowrap;
     pointer-events: none;
-    z-index: 1;
 }
 
 .tss-gantt-bar-text-inside {
@@ -243,4 +339,11 @@
     grid-column: 1 / -1;
     padding: var(--tss-gantt-cell-padding);
     color: var(--tss-secondary-foreground-color);
+}
+
+/* Inside a bar the icon is on a chip of the page, since it has the bar's own colour. */
+.tss-gantt-bar-text-inside > .tss-workstatus {
+    padding: 1px;
+    border-radius: 50%;
+    background: var(--tss-default-background-color);
 }

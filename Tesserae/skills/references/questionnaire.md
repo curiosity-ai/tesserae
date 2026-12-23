@@ -36,8 +36,13 @@ Bring factories into scope with `using static Tesserae.UI;`.
 - `.ClearAnswer()` — drop the answer and re-enable the buttons.
 - `.AddOption(string)` / `.AddOptions(IEnumerable<string>)` — add options after
   construction.
+- `.AddOption(string option, string detail)` — with a line under it saying what picking it means. One such option turns the
+  chips into a list.
 - `.SetQuestion(string)` — change the question.
 - `.Question` / `.Answer` (null until answered) / `.IsAnswered` — read state.
+An answer cannot be taken back, so a press nobody meant is dropped: the second click of a double click, a held key, and
+anything within 400ms of the question appearing or changing. Characters that reorder text are written out (`<U+202E>`),
+so an option is what it says; `Answer` keeps the original string.
 
 ## Example
 

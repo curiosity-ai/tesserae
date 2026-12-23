@@ -1242,6 +1242,18 @@ namespace Tesserae
         private double _lastTimeStep;
         private int _maxXTicks;
 
+        private sealed class TargetLineInfo
+        {
+            public double Value;
+            public string Label;
+            public string Color;
+        }
+
+        private readonly List<TargetLineInfo> _targets = new List<TargetLineInfo>();
+
+        /// <summary>Whether the name of each series is written where its line ends.</summary>
+        protected bool _showSeriesNames;
+
         private ChartCategoryLabels _categoryLabels = ChartCategoryLabels.Horizontal;
         private int                 _labelAngle;        // resolved per render: 0, 45 or 90
         private double              _labelExtent;       // height the turned labels take below the axis
@@ -1417,6 +1429,121 @@ namespace Tesserae
         /// handler that pushes the range onto sibling charts cannot loop.
         /// </summary>
         public T OnRangeChanged(Action<ChartRange> handler) { _onRangeChanged = handler; return Self; }
+
+        /// <summary>
+        /// Draws a dashed line across the chart at <paramref name="value"/> - a target, a budget, a limit - with
+        /// <paramref name="label"/> written on it ("Target 16"). The value axis always reaches it. Call it again for a
+        /// second line.
+        /// </summary>
+        public T TargetLine(double value, string label = null, string color = null)
+        {
+            _targets.Add(new TargetLineInfo { Value = value, Label = label, Color = color });
+            QueueRender();
+            return Self;
+        }
+
+        /// <summary>Removes every line added with <see cref="TargetLine"/>.</summary>
+        public T ClearTargetLines() { _targets.Clear(); QueueRender(); return Self; }
+
+        // Over the series, since a target hidden under a bar is no target, and outside the clipped plot so that its label
+        // may sit at the very top.
+        private void DrawTargetLines()
+        {
+            foreach (var target in _targets)
+            {
+                var y     = PixelY(target.Value);
+                var color = target.Color ?? Theme.Default.Foreground;
+
+                var line = El("line");
+                Attr(line, "class", "tss-chart-target");
+                Attr(line, "x1", _plotLeft);
+                Attr(line, "x2", _plotLeft + _plotWidth);
+                Attr(line, "y1", y);
+                Attr(line, "y2", y);
+                Attr(line, "style", "--tss-chart-target-color: " + color);
+                _svg.appendChild(line);
+
+                if (string.IsNullOrEmpty(target.Label)) continue;
+
+                var label = El("text");
+                Attr(label, "class", "tss-chart-target-label");
+                Attr(label, "x", _plotLeft + 4);
+                Attr(label, "y", y - 5 < _plotTop + 8 ? y + 13 : y - 5);
+                Attr(label, "font-size", "11");
+                Attr(label, "fill", color);
+                label.textContent = target.Label;
+                _svg.appendChild(label);
+                FitLabel(label, target.Label, _plotWidth - 8);
+            }
+        }
+
+        private const double SERIES_NAME_GAP = 8;
+        private const double SERIES_NAME_ROW = 13;
+
+        // The names at the line ends take a margin of their own, up to a third of the chart.
+        private double SeriesNamesWidth(double width)
+        {
+            if (!_showSeriesNames) return 0;
+
+            var widest = _series.Where(s => !string.IsNullOrEmpty(s.Name)).Select(s => MeasureLabel(s.Name, 11)).DefaultIfEmpty(0).Max();
+            return widest <= 0 ? 0 : Math.Min(widest + SERIES_NAME_GAP, width / 3);
+        }
+
+        private void DrawSeriesNames(double room)
+        {
+            if (room <= 0) return;
+
+            var ends = new List<(int Series, double Y)>();
+
+            for (int s = 0; s < _series.Count; s++)
+            {
+                if (string.IsNullOrEmpty(_series[s].Name)) continue;
+
+                for (int i = _series[s].Values.Length - 1; i >= 0; i--)
+                {
+                    if (double.IsNaN(_series[s].Values[i]) || SeriesPointX(_series[s], i) > _plotLeft + _plotWidth + 0.5) continue;
+
+                    ends.Add((s, Math.Max(_plotTop, Math.Min(_plotTop + _plotHeight, PixelY(_series[s].Values[i])))));
+                    break;
+                }
+            }
+
+            // Lines that end close together would write over each other: from the top each name is pushed below the last,
+            // and then all of them back up as far as the bottom of the plot asks for.
+            var placed = ends.OrderBy(e => e.Y).ToArray();
+            var ys     = placed.Select(e => e.Y).ToArray();
+
+            for (int i = 1; i < ys.Length; i++) ys[i] = Math.Max(ys[i], ys[i - 1] + SERIES_NAME_ROW);
+
+            for (int i = ys.Length - 1; i >= 0; i--)
+            {
+                var lowest = i == ys.Length - 1 ? _plotTop + _plotHeight : ys[i + 1] - SERIES_NAME_ROW;
+                ys[i] = Math.Min(ys[i], lowest);
+            }
+
+            for (int i = 0; i < placed.Length; i++)
+            {
+                var series = _series[placed[i].Series];
+                var label  = El("text");
+                Attr(label, "class", "tss-chart-series-name");
+                Attr(label, "x", _plotLeft + _plotWidth + SERIES_NAME_GAP);
+                Attr(label, "y", ys[i] + 4);
+                Attr(label, "font-size", "11");
+                Attr(label, "style", "--tss-chart-series-name-color: " + ColorFor(placed[i].Series, series));
+                label.textContent = series.Name;
+                _svg.appendChild(label);
+                FitLabel(label, series.Name, room - SERIES_NAME_GAP + PlotMarginRight - 2);
+            }
+        }
+
+        /// <inheritdoc />
+        protected override string BuildAriaLabel()
+        {
+            var summary = base.BuildAriaLabel();
+            if (_targets.Count == 0) return summary;
+
+            return summary + ". " + string.Join(", ", _targets.Select(t => string.IsNullOrEmpty(t.Label) ? "Target " + _valueFormatter(t.Value) : t.Label));
+        }
 
         /// <summary>
         /// Overrides whether the value axis includes zero, regardless of the chart type's default. An area chart
@@ -1862,8 +1989,10 @@ namespace Tesserae
             //count formatted to ten characters would otherwise be clipped by a fixed margin.
             ComputeValueRange();
 
+            var seriesNames = SeriesNamesWidth(width);
+
             double marginTop    = 8 + _legendInsetTop;
-            double marginRight  = PlotMarginRight + _legendInsetRight;
+            double marginRight  = PlotMarginRight + _legendInsetRight + seriesNames;
             double marginBottom = (_showAxes ? (_categories.Length > 0 || _continuousX || !string.IsNullOrEmpty(_xAxisTitle) ? 34 : 18) : 6) + _legendInsetBottom;
             double marginLeft   = (_showAxes ? MeasureValueAxisWidth(width) : 6) + _legendInsetLeft;
 
@@ -1880,7 +2009,10 @@ namespace Tesserae
             {
                 _plotSurface = CreateClippedPlotSurface();
                 RenderSeries();
+                DrawSeriesNames(seriesNames);
             }
+
+            DrawTargetLines();
 
             _overlay = El("g");
             _svg.appendChild(_overlay);
@@ -2095,6 +2227,7 @@ namespace Tesserae
         {
             var all = new List<double>();
             CollectRangeValues(all);
+            foreach (var target in _targets) all.Add(target.Value);
 
             _valueTicks.Clear();
 

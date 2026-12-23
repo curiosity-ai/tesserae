@@ -26,3 +26,13 @@
     transform: translate(50%, -50%);
     pointer-events: none;
 }
+
+/* The point the pointer is nearest to, with its value in a tooltip. */
+.tss-sparkline-cursor {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}

@@ -151,3 +151,26 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+/* TargetLine(): dashed across the plot, its label on a halo of the page so a line or a bar behind does not cut it. */
+.tss-chart.tss-chart .tss-chart-target.tss-chart-target {
+    stroke: var(--tss-chart-target-color);
+    stroke-width: 1.5;
+    stroke-dasharray: 5 4;
+    pointer-events: none;
+}
+
+.tss-chart.tss-chart .tss-chart-target-label.tss-chart-target-label {
+    font-weight: 600;
+    paint-order: stroke;
+    stroke: var(--tss-default-background-color);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+
+/* SeriesNames(): in the line's colour, pulled towards the text colour far enough to be read. */
+.tss-chart.tss-chart .tss-chart-series-name.tss-chart-series-name {
+    fill: color-mix(in srgb, var(--tss-chart-series-name-color) 65%, var(--tss-default-foreground-color));
+    font-weight: 600;
+}

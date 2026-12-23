@@ -9,7 +9,7 @@ using static Tesserae.UI;
 namespace Tesserae
 {
     /// <summary>
-    /// What <see cref="UptimeBars"/> and <see cref="UptimeCalendar"/> share: the cells of one are a single tab stop the
+    /// What <see cref="UptimeBars"/>, <see cref="UptimeCalendar"/> and <see cref="RunTape"/> share: the cells of one are a single tab stop the
     /// arrow keys move inside, rather than ninety, and each says its status in words, since a colour says nothing to
     /// a screen reader.
     /// </summary>
@@ -36,10 +36,12 @@ namespace Tesserae
             _cells.Clear();
         }
 
-        public void Add(HTMLElement cell, UptimeStatus status, IComponent tooltipContent)
+        public void Add(HTMLElement cell, UptimeStatus status, IComponent tooltipContent) => Add(cell, NameOf(status), tooltipContent);
+
+        public void Add(HTMLElement cell, string name, IComponent tooltipContent)
         {
             cell.setAttribute("role",       "img");
-            cell.setAttribute("aria-label", NameOf(status));
+            cell.setAttribute("aria-label", name);
 
             if (tooltipContent is null) return;
 
@@ -60,8 +62,10 @@ namespace Tesserae
                .Select(g => g.Count() + " " + NameOf(g.Key).ToLower())
                .ToArray();
 
-            _container.setAttribute("aria-label", parts.Length == 0 ? NameOf(UptimeStatus.None) : string.Join(", ", parts));
+            Describe(parts.Length == 0 ? NameOf(UptimeStatus.None) : string.Join(", ", parts));
         }
+
+        public void Describe(string summary) => _container.setAttribute("aria-label", summary);
 
         private static string NameOf(UptimeStatus status)
         {

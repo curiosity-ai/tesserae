@@ -67,6 +67,9 @@ Cartesian (`Line`/`Bar`/`Area`):
   reads better fitted (`.ZeroBaseline(false)`) with the fill still running to the bottom.
 - `LineChart`/`AreaChart`: `.Points(bool)`. `BarChart`: `.Rounded(double radius = 2)`,
   `.Stacked()`.
+- Line, area and bar: `.TargetLine(double value, string label = null, string color = null)` — a dashed line across the
+  plot, which the value axis always reaches. Repeat it for more; `.ClearTargetLines()` removes them.
+- `LineChart`/`AreaChart`: `.SeriesNames()` — each name where its line ends, usually with `.Legend(false)`.
 
 The value axis sizes its own margin to the widest tick label, so a formatter that
 produces long strings (byte counts, currency) is not clipped.

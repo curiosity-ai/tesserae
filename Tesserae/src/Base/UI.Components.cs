@@ -2067,6 +2067,66 @@ namespace Tesserae
         public static DataTable DataTable() => new DataTable();
 
         /// <summary>
+        /// Creates a <see cref="Tesserae.WorkStatusMark"/>: the icon of a <see cref="WorkStatus"/> in its colour, with an optional word.
+        /// </summary>
+        public static WorkStatusMark WorkStatusMark(WorkStatus status) => new WorkStatusMark(status);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.Pipeline"/>: the stages a piece of work passes through, with the status of each.
+        /// </summary>
+        public static Pipeline Pipeline(params PipelineStage[] stages) => new Pipeline(stages);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.PipelineStage"/> for a <see cref="Tesserae.Pipeline"/>.
+        /// </summary>
+        public static PipelineStage PipelineStage(string label, WorkStatus status = WorkStatus.Idle, string detail = null) => new PipelineStage(label, status, detail);
+
+        /// <summary>
+        /// Creates an <see cref="Tesserae.AttentionCard"/>: something that waits on a person, with the buttons that settle it.
+        /// </summary>
+        public static AttentionCard AttentionCard(string title, WorkStatus status = WorkStatus.Blocked) => new AttentionCard(title, status);
+
+        /// <summary>
+        /// Creates an <see cref="Tesserae.AttentionQueue"/>: attention cards of which only the first that waits has a primary button.
+        /// </summary>
+        public static AttentionQueue AttentionQueue(params AttentionCard[] cards) => new AttentionQueue(cards);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.RunTape"/>: the latest runs of a job, oldest first, as bars as high as each took.
+        /// </summary>
+        public static RunTape RunTape(params TapeRun[] runs) => new RunTape(runs);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.TapeRun"/> for a <see cref="Tesserae.RunTape"/>.
+        /// </summary>
+        public static TapeRun TapeRun(WorkStatus status, double duration, string label = null) => new TapeRun(status, duration, label);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.CycleStrip"/>: a dot per duration (in seconds unless formatted otherwise), with p50, p95 and an optional limit.
+        /// </summary>
+        public static CycleStrip CycleStrip(params double[] values) => new CycleStrip().Data(values);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.FlowRibbon"/>: a funnel that shows what drops out after each stage.
+        /// </summary>
+        public static FlowRibbon FlowRibbon(params FlowStage[] stages) => new FlowRibbon().Stages(stages);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.FlowStage"/> for a <see cref="Tesserae.FlowRibbon"/>.
+        /// </summary>
+        public static FlowStage FlowStage(string label, double count) => new FlowStage(label, count);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.PanZoom"/>: a window onto a component larger than it, to pan, zoom and fit.
+        /// </summary>
+        public static PanZoom PanZoom(IComponent content) => new PanZoom(content);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.SchemaForm"/>: a validated form built from a JSON Schema.
+        /// </summary>
+        public static SchemaForm SchemaForm(string schema) => new SchemaForm(schema);
+
+        /// <summary>
         /// Creates a metadata-driven <see cref="Tesserae.PropertyGrid{T}"/> that auto-generates a two-way-bound
         /// editing form for the supplied object.
         /// </summary>

@@ -21,6 +21,12 @@ namespace Tesserae
         /// <summary>Shows or hides the per-point markers.</summary>
         public AreaChart Points(bool show = true) { _showPoints = show; QueueRender(); return this; }
 
+        /// <summary>
+        /// Writes each series' name where its line ends, in its colour, which reads faster than a legend. Usually with
+        /// <c>.Legend(false)</c>.
+        /// </summary>
+        public AreaChart SeriesNames(bool show = true) { _showSeriesNames = show; QueueRender(); return this; }
+
         // Areas read most naturally filled down to a zero baseline.
         protected override bool DefaultIncludeZeroBaseline => true;
 

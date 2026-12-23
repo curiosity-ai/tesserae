@@ -2,6 +2,9 @@ using System;
 using System.Linq;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
+using TNT;
+using Transpose;
 
 namespace Tesserae
 {
@@ -23,6 +26,13 @@ namespace Tesserae
         private bool    _hasReference;
         private bool    _referenceIsMean;
         private double  _referenceValue;
+
+        private bool                 _showValueOnHover = true;
+        private string[]             _labels;
+        private Func<double, string> _format = v => v.ToString("0.##");
+        private HTMLElement          _cursor;
+        private int                  _cursorIndex = -1;
+        private string               _ownName;
 
         /// <summary>
         /// Initializes a new instance of this class.
@@ -52,7 +62,102 @@ namespace Tesserae
             _innerElement.style.height    = height + "px";
             _innerElement.style.minHeight = height + "px";
 
+            _innerElement.setAttribute("role", "img");
+            _innerElement.addEventListener("pointermove",   e => ShowValueAt(e.As<MouseEvent>()));
+            _innerElement.addEventListener("pointerleave",  _ => HideValue());
+            _innerElement.addEventListener("pointercancel", _ => HideValue());
+            DomObserver.WhenRemoved(_innerElement, HideValue);
+
             Draw();
+        }
+
+        /// <summary>
+        /// Turns the value shown under the pointer on or off. On by default.
+        /// </summary>
+        public Sparkline ValueOnHover(bool value = true)
+        {
+            _showValueOnHover = value;
+            if (!value) HideValue();
+
+            return this;
+        }
+
+        /// <summary>
+        /// Names the points - the day or the week of each - so the value under the pointer says when it was.
+        /// </summary>
+        public Sparkline Labels(params string[] labels)
+        {
+            _labels = labels;
+
+            return this;
+        }
+
+        /// <summary>
+        /// Sets how a value is written under the pointer and in the accessible name.
+        /// </summary>
+        public Sparkline FormatValues(Func<double, string> format)
+        {
+            if (format is object) _format = format;
+            Describe();
+
+            return this;
+        }
+
+        // A line says nothing to a screen reader: unless the caller named it (AriaLabel), it is named by what it shows.
+        private void Describe()
+        {
+            var given = _innerElement.getAttribute("aria-label");
+            if (!string.IsNullOrEmpty(given) && given != _ownName) return;
+
+            _ownName = _data == null || _data.Length == 0
+                ? "No data".t()
+                : string.Format("{0} points, from {1} to {2}, last {3}".t(), _data.Length, _format(_data.Min()), _format(_data.Max()), _format(_data[_data.Length - 1]));
+
+            _innerElement.setAttribute("aria-label", _ownName);
+        }
+
+        private void ShowValueAt(MouseEvent e)
+        {
+            if (!_showValueOnHover || _data == null || _data.Length == 0) return;
+
+            var rect = _innerElement.getBoundingClientRect().As<DOMRect>();
+            if (rect.width <= 0) return;
+
+            var last  = _data.Length - 1;
+            var index = Math.Max(0, Math.Min(last, (int)Math.Round((e.clientX - rect.left) / rect.width * last)));
+
+            if (index == _cursorIndex && _cursor is object) return;
+
+            HideValue();
+
+            double min   = _data.Min();
+            double range = _data.Max() - min;
+            if (range == 0) range = 1;
+
+            _cursorIndex = index;
+            _cursor      = Div(Att("tss-sparkline-cursor"));
+
+            // HTML over the drawing, like the end marker: the svg is stretched, which would make a circle an ellipse
+            _cursor.style.left       = (last == 0 ? 100 : 100.0 * index / last) + "%";
+            _cursor.style.top        = (100 - (_data[index] - min) / range * 100) + "%";
+            _cursor.style.background = _color;
+            _innerElement.appendChild(_cursor);
+
+            var text = _format(_data[index]);
+            if (_labels != null && index < _labels.Length && !string.IsNullOrEmpty(_labels[index])) text = _labels[index] + ": " + text;
+
+            var zIndex = int.TryParse(Layers.AboveCurrent(), out var above) ? above : 9999;
+            Script.Write("tippy({0}, { content: {1}, allowHTML: false, trigger: 'manual', showOnCreate: true, duration: 0, appendTo: document.body, zIndex: {2} });", _cursor, text, zIndex);
+        }
+
+        private void HideValue()
+        {
+            if (_cursor is null) return;
+
+            Script.Write("if ({0}._tippy) {0}._tippy.destroy();", _cursor);
+            _cursor.remove();
+            _cursor      = null;
+            _cursorIndex = -1;
         }
 
         /// <summary>
@@ -119,6 +224,9 @@ namespace Tesserae
 
         private void Draw()
         {
+            HideValue();
+            Describe();
+
             while (_innerElement.firstChild != null)
             {
                 _innerElement.removeChild(_innerElement.firstChild);

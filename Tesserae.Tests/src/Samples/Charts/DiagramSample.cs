@@ -9,6 +9,18 @@ namespace Tesserae.Tests.Samples
     {
         private readonly IComponent _content;
 
+        private static Diagram BuildRun()
+        {
+            var fetch  = DiagramNode("Fetch").Status(WorkStatus.Done);
+            var parse  = DiagramNode("Parse").Status(WorkStatus.Done);
+            var embed  = DiagramNode("Embed").Status(WorkStatus.Running);
+            var graph  = DiagramNode("Graph").Status(WorkStatus.Failed);
+            var review = DiagramNode("Review").Status(WorkStatus.Blocked);
+            var ship   = DiagramNode("Publish").Status(WorkStatus.Queued);
+
+            return Diagram().Nodes(fetch, parse, embed, graph, review, ship).Title("Import run").Connect(fetch, parse).Connect(parse, embed).Connect(parse, graph).Connect(embed, review).Connect(graph, review).Connect(review, ship);
+        }
+
         public DiagramSample()
         {
             // Basic example - mirrors a "connected bindings" style view
@@ -78,6 +90,10 @@ namespace Tesserae.Tests.Samples
                         TextBlock("2,000 cards in 40 groups of services. Only the cards in view are in the page; zoomed out, or with more than 400 in view, they are drawn on the canvas. The wheel zooms here."),
                         scale
                     )).SetTitle("Usage")))
+               .FlatSection(Stack().Children(
+                    Card(VStack().WS().Children(
+                        TextBlock("With a Status(...) on the shapes, the arrows show how far the work has come. Tab into the diagram and use the arrow keys to walk it."),
+                        BuildRun().H(260.px()).WS())).SetTitle("Work in progress")))
                .SeeAlso(typeof(NodeViewSample), typeof(ChartsSample), typeof(PlanSample), typeof(TreeSample));
         }
 

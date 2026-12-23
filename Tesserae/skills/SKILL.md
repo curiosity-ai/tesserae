@@ -210,7 +210,7 @@ references. Open the reference for whatever you are working with. The full set:
 
 **Layout** — containers you build a page out of
 accordion · background-area · card · dock-panel · expander · grid · horizontal-separator ·
-horizontal-split-view · hub · masonry · section-stack · split-view · stack · vertical-separator
+horizontal-split-view · hub · masonry · pan-zoom · section-stack · split-view · stack · vertical-separator
 
 **Text & Content** — text, labels and rich content blocks
 badge · code-diff · icon-tile · inline-label · keyboard-shortcut · label ·
@@ -231,7 +231,7 @@ calendar · cron-editor · date-picker · date-range-picker · date-time-picker 
 month-picker · scheduler · time-histogram-picker · time-picker · week-picker
 
 **Forms & Validation** — binding a form to data, validating and saving it
-form · property-grid · questionnaire · save-bar · save-button · saving-toast · setting-row ·
+form · property-grid · questionnaire · save-bar · save-button · saving-toast · schema-form · setting-row ·
 unsaved-changes-guard · validator
 
 **Navigation** — moving between pages, sections and tabs
@@ -250,12 +250,12 @@ facet-panel · filter-bar · mark-highlighter · omni-box · omni-result · sear
 searchable-grouped-list · searchable-list
 
 **Charts & Visualization** — numbers and relationships, drawn
-activity-calendar · bar-list · box-map · charts · contribution-bar · data-table · diagram · flint-chart · gantt-chart · mermaid · metric ·
+activity-calendar · bar-list · box-map · charts · contribution-bar · cycle-strip · data-table · diagram · flint-chart · flow-ribbon · gantt-chart · mermaid · metric ·
 node-view · sparkline · target-bar · tree-map · trend-badge · uptime
 
 **Feedback & Status** — progress, notifications and empty states
-banner · empty-state · live-progress · message · notification-center · progress-indicator ·
-progress-modal · progress-ring · skeleton · spinner · tippy · toast
+attention-card · banner · empty-state · live-progress · message · notification-center · pipeline · progress-indicator ·
+progress-modal · progress-ring · run-tape · skeleton · spinner · tippy · toast · work-status
 
 **Overlays & Dialogs** — surfaces that float above the page
 dialog · drawer · float · layer · modal · modal-stack · panel · popover · shortcut-guide

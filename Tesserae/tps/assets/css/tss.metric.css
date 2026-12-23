@@ -144,10 +144,45 @@
     --tss-icontile-radius: 8px;
 }
 
+/* The unit reads with the number but never as part of it, and the note is one line under both. */
+.tss-metric-unit {
+    margin-left: 4px;
+    color: var(--tss-secondary-foreground-color);
+    font-size: var(--tss-font-size-small);
+    white-space: nowrap;
+}
+
+.tss-metric-note {
+    margin-top: 2px;
+    color: var(--tss-secondary-foreground-color);
+    font-size: var(--tss-font-size-small);
+}
+
+.tss-metric-value-first .tss-metric-note {
+    order: 2;
+}
+
+.tss-metric-compact .tss-metric-note {
+    order: 3;
+    flex-basis: 100%;
+}
+
+.tss-btn.tss-metric-explain {
+    flex: none;
+    width: 20px;
+    min-width: 20px;
+    height: 20px;
+    min-height: 20px;
+    margin: -4px 0 -4px 4px;
+    padding: 0;
+    color: var(--tss-secondary-foreground-color);
+    font-size: 12px;
+}
+
 /* Large(): a headline tile - a bigger number with the change beside it on the same baseline, and a chart that
    gets room under them. The value's own text size is a class on its TextBlock, so the rule has to outrank it. */
 .tss-metric-large .tss-metric-value .tss-textblock,
-.tss-metric-large .tss-metric-value > * {
+.tss-metric-large .tss-metric-value > :not(.tss-metric-unit) {
     font-size: var(--tss-font-size-xxlarge);
     line-height: 1.15;
 }

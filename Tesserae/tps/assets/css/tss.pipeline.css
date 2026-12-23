@@ -1,0 +1,119 @@
+/* Pipeline — stages from left to right, joined by a line that says how far the work has come. */
+
+.tss-pipeline {
+    --tss-pipeline-station: 32px;
+    display: flex;
+    width: 100%;
+    min-width: 0;
+}
+
+.tss-pipeline-stage {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+/* The last one has no line after it, so it only takes the room of its text. */
+.tss-pipeline-stage:last-child:not(:first-child) {
+    flex: 0 1 auto;
+}
+
+.tss-pipeline-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-right: 8px;
+}
+
+.tss-pipeline-stage:last-child > .tss-pipeline-row > .tss-pipeline-link {
+    display: none;
+}
+
+.tss-pipeline-station {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--tss-pipeline-station);
+    height: var(--tss-pipeline-station);
+    box-sizing: border-box;
+    border: 1px solid var(--tss-default-border-color);
+    border-radius: var(--tss-border-radius-md);
+    background: var(--tss-default-background-color);
+}
+
+.tss-pipeline-stage.tss-workstatus-running > .tss-pipeline-row > .tss-pipeline-station,
+.tss-pipeline-stage.tss-workstatus-blocked > .tss-pipeline-row > .tss-pipeline-station,
+.tss-pipeline-stage.tss-workstatus-failed > .tss-pipeline-row > .tss-pipeline-station {
+    border-color: var(--tss-workstatus-color);
+}
+
+.tss-pipeline-station > .tss-workstatus {
+    font-size: 15px;
+}
+
+.tss-pipeline-link {
+    --tss-pipeline-link-color: var(--tss-secondary-foreground-color);
+    flex: 1 1 auto;
+    min-width: 8px;
+    height: 2px;
+    background: repeating-linear-gradient(90deg, var(--tss-pipeline-link-color) 0 2px, transparent 2px 6px);
+    opacity: 0.7;
+}
+
+.tss-pipeline-link.tss-pipeline-link-passed {
+    background: var(--tss-pipeline-link-color);
+    opacity: 1;
+}
+
+.tss-pipeline-link.tss-pipeline-link-flowing {
+    --tss-pipeline-link-color: var(--tss-primary-background-color);
+    background: linear-gradient(90deg, var(--tss-pipeline-link-color) 0 8px, transparent 8px) 0 0 / 14px 100% repeat-x;
+    opacity: 1;
+    animation: tss-pipeline-flow 0.8s linear infinite;
+}
+
+@keyframes tss-pipeline-flow {
+    to { background-position: 14px 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tss-pipeline-link.tss-pipeline-link-flowing {
+        animation: none;
+    }
+}
+
+.tss-pipeline-label,
+.tss-pipeline-detail {
+    padding-right: 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tss-pipeline-label {
+    margin-top: 6px;
+    color: var(--tss-default-foreground-color);
+    font-size: var(--tss-font-size-small);
+    font-weight: 600;
+}
+
+/* The line is there before there is something in it, so a stage that starts moves nothing. */
+.tss-pipeline-detail {
+    min-height: 1.5em;
+    color: var(--tss-secondary-foreground-color);
+    font-size: var(--tss-font-size-small);
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+}
+
+.tss-pipeline-compact {
+    --tss-pipeline-station: 24px;
+}
+
+.tss-pipeline-compact .tss-pipeline-station > .tss-workstatus {
+    font-size: 12px;
+}
+
+.tss-pipeline-compact .tss-pipeline-detail {
+    display: none;
+}

@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using static Transpose.Core.dom;
 using static Tesserae.UI;
+using static TNT.T;
+using TNT;
 
 namespace Tesserae
 {
@@ -96,6 +98,46 @@ namespace Tesserae
         public GanttBar Striped(bool striped = true)
         {
             IsStriped = striped;
+            return this;
+        }
+
+        /// <summary>How far the work is, from 0 to 1, or null when that is not shown.</summary>
+        public double?       Done          { get; private set; }
+        /// <summary>Where the work stands, or null when the bar only has a colour.</summary>
+        public WorkStatus?   State         { get; private set; }
+        /// <summary>The bars this one waits for, each joined to it by an arrow.</summary>
+        public IReadOnlyList<GanttBar> Dependencies => _dependencies;
+
+        private readonly List<GanttBar> _dependencies = new List<GanttBar>();
+
+        /// <summary>Fills the bar from its start up to <paramref name="fraction"/> (0 to 1) of its length.</summary>
+        public GanttBar Progress(double fraction)
+        {
+            Done = double.IsNaN(fraction) ? 0 : Math.Max(0, Math.Min(1, fraction));
+            return this;
+        }
+
+        /// <summary>
+        /// Says where the work stands: the bar takes the status's colour (over <see cref="Color(GanttBarColor)"/>) and its icon
+        /// is drawn beside the bar, in front of the text.
+        /// </summary>
+        public GanttBar Status(WorkStatus status)
+        {
+            State = status;
+            return this;
+        }
+
+        /// <summary>
+        /// Draws an arrow to this bar from each of <paramref name="bars"/>, the work it waits for. They may be on any row of the
+        /// same chart.
+        /// </summary>
+        public GanttBar DependsOn(params GanttBar[] bars)
+        {
+            foreach (var bar in bars)
+            {
+                if (bar is object && bar != this && !_dependencies.Contains(bar)) _dependencies.Add(bar);
+            }
+
             return this;
         }
 
@@ -205,6 +247,11 @@ namespace Tesserae
         private Func<double, string> _tickFormat;
         private string               _emptyMessage   = "Nothing to show";
         private Action<GanttBar>     _onBarClick;
+        private double               _now            = double.NaN;
+        private string               _nowLabel;
+
+        private readonly Dictionary<GanttBar, HTMLElement> _bars = new Dictionary<GanttBar, HTMLElement>();
+        private HTMLElement          _arrows;
 
         /// <summary>
         /// Initializes a new instance of this class.
@@ -214,6 +261,14 @@ namespace Tesserae
             _grid        = Div(Att("tss-gantt-grid"));
             InnerElement = Div(Att("tss-gantt"), _grid);
             Refresh();
+
+            // The arrows are drawn in pixels, between bars that are placed in percent
+            var resizeObserver = new ResizeObserver((entries, obs) => DrawArrows());
+            DomObserver.WhenMounted(InnerElement, () =>
+            {
+                resizeObserver.observe(_grid);
+                DomObserver.WhenRemoved(InnerElement, () => resizeObserver.unobserve(_grid));
+            });
         }
 
         /// <summary>Sets the heading of the label column. Defaults to "Task".</summary>
@@ -313,6 +368,18 @@ namespace Tesserae
             return this;
         }
 
+        /// <summary>
+        /// Draws a line through every row at <paramref name="position"/> on the axis, labelled in the header: where the present
+        /// is. Call it again as time passes, which moves the line alone. <see cref="double.NaN"/> takes it away.
+        /// </summary>
+        public GanttChart Now(double position, string label = null)
+        {
+            _now      = position;
+            _nowLabel = label;
+            DrawNow();
+            return this;
+        }
+
         /// <summary>Calls <paramref name="onClick"/> with the bar that was clicked.</summary>
         public GanttChart OnBarClick(Action<GanttBar> onClick)
         {
@@ -402,9 +469,87 @@ namespace Tesserae
 
         private static string Percent(double value) => Transpose.Script.Write<string>("{0}.toFixed(4)", value) + "%";
 
+        // The line and its label are found on the page, so moving the present builds nothing else again
+        private void DrawNow()
+        {
+            foreach (var old in _grid.querySelectorAll(".tss-gantt-now, .tss-gantt-now-label")) old.parentElement.removeChild(old);
+
+            var (start, end) = Extent();
+            var visible      = _rows.Count > 0 && _now >= start && _now <= end;
+
+            InnerElement.classList.toggle("tss-gantt-with-now", visible);
+            if (!visible) return;
+
+            var at    = (_now - start) / (end - start) * 100;
+            var line  = Div(Att("tss-gantt-now"));
+            var label = Div(Att("tss-gantt-now-label", text: _nowLabel ?? "Now".t()));
+            line.style.left  = Percent(at);
+            label.style.left = Percent(at);
+
+            if (at < 4)       label.classList.add("tss-gantt-tick-label-start");
+            else if (at > 96) label.classList.add("tss-gantt-tick-label-end");
+
+            _grid.querySelector(".tss-gantt-overlay").As<HTMLElement>().appendChild(line);
+            _grid.querySelector(".tss-gantt-header-track").As<HTMLElement>().appendChild(label);
+        }
+
+        // From the underside of the bar waited for, near its end, to the start of the bar that waits - or down onto that
+        // one's edge when it starts before the arrow could come in from the left.
+        private void DrawArrows()
+        {
+            if (_arrows is null || !_arrows.IsMounted()) return;
+
+            var area = _arrows.getBoundingClientRect().As<DOMRect>();
+            if (area.width <= 0) return;
+
+            var paths = "";
+
+            foreach (var pair in _bars)
+            {
+                foreach (var before in pair.Key.Dependencies)
+                {
+                    if (!_bars.TryGetValue(before, out var element)) continue;
+
+                    var from = element.getBoundingClientRect().As<DOMRect>();
+                    var to   = pair.Value.getBoundingClientRect().As<DOMRect>();
+                    if (Math.Abs(from.top - to.top) < 1) continue; // on one row they follow each other as it is
+
+                    var down   = to.top > from.top;
+                    var turn   = down ? 1 : -1;
+                    var x      = from.right - area.left - Math.Min(8, from.width / 2);
+                    var y      = (down ? from.bottom : from.top) - area.top;
+                    var left   = to.left - area.left;
+                    var edge   = (down ? to.top : to.bottom) - area.top - turn;
+                    var middle = (to.top + to.bottom) / 2 - area.top;
+
+                    if (left - x >= 8)
+                    {
+                        paths += $"<path d=\"M{Px(x)} {Px(y)}V{Px(middle)}H{Px(left - 1)}\"/><path class=\"tss-gantt-arrow-head\" d=\"M{Px(left - 1)} {Px(middle)}l-6 -3.5v7z\"/>";
+                        continue;
+                    }
+
+                    var landing = Math.Max(left + Math.Min(8, to.width / 2), Math.Min(x, to.right - area.left - 4));
+                    var lane    = edge - turn * 9;
+
+                    paths += Math.Abs(landing - x) < 1
+                        ? $"<path d=\"M{Px(x)} {Px(y)}V{Px(edge)}\"/>"
+                        : $"<path d=\"M{Px(x)} {Px(y)}V{Px(lane)}H{Px(landing)}V{Px(edge)}\"/>";
+
+                    paths += $"<path class=\"tss-gantt-arrow-head\" d=\"M{Px(landing)} {Px(edge)}l-3.5 {-6 * turn}h7z\"/>";
+                }
+            }
+
+            // Numbers alone: nothing of the caller's is in the markup
+            _arrows.innerHTML = paths.Length == 0 ? "" : $"<svg aria-hidden=\"true\" width=\"100%\" height=\"100%\">{paths}</svg>";
+        }
+
+        private static string Px(double value) => Transpose.Script.Write<string>("{0}.toFixed(1)", value);
+
         private void Refresh()
         {
             ClearChildren(_grid);
+            _bars.Clear();
+            _arrows = null;
 
             var (start, end) = Extent();
             var span         = end - start;
@@ -479,6 +624,10 @@ namespace Tesserae
 
             _grid.appendChild(lines);
 
+            // Before the rows, whose last label and track a rule counts from the end
+            _arrows = Div(Att("tss-gantt-arrows"));
+            _grid.appendChild(Div(Att("tss-gantt-overlay"), _arrows));
+
             for (int i = 0; i < _rows.Count; i++)
             {
                 var row   = _rows[i];
@@ -499,6 +648,9 @@ namespace Tesserae
                 _grid.appendChild(label);
                 _grid.appendChild(track);
             }
+
+            DrawNow();
+            DrawArrows();
         }
 
         private void RenderBands(HTMLElement headerTrack, HTMLElement lines, Func<double, double> position)
@@ -533,6 +685,16 @@ namespace Tesserae
             }
         }
 
+        private static string NameOf(GanttBar gantt, string row)
+        {
+            var name = string.IsNullOrEmpty(gantt.Label) ? row : row + ": " + gantt.Label;
+
+            if (gantt.State.HasValue) name += ", " + gantt.State.Value.ToText();
+            if (gantt.Done.HasValue)  name += ", " + Math.Round(gantt.Done.Value * 100) + "%";
+
+            return name;
+        }
+
         private HTMLElement RenderBar(GanttBar gantt, double left, double right, HTMLElement rowLabel)
         {
             var bar = Div(Att("tss-gantt-bar tss-gantt-bar-" + gantt.PresetColor.ToString().ToLower()));
@@ -541,6 +703,16 @@ namespace Tesserae
 
             if (!string.IsNullOrEmpty(gantt.CustomColor)) bar.style.setProperty("--tss-gantt-bar-color", gantt.CustomColor);
             if (gantt.IsStriped)                          bar.classList.add("tss-gantt-bar-striped");
+            if (gantt.State.HasValue)                     bar.classList.add("tss-gantt-bar-status", gantt.State.Value.ToCssClass());
+
+            if (gantt.Done.HasValue)
+            {
+                var done = Div(Att("tss-gantt-bar-progress"));
+                done.style.width = Percent(gantt.Done.Value * 100);
+                bar.appendChild(done);
+            }
+
+            _bars[gantt] = bar;
 
             if (_onBarClick is object)
             {
@@ -550,7 +722,7 @@ namespace Tesserae
                 // A bar is a coloured box: it is named after its row and, when it has one, its own text
                 bar.setAttribute("role",       "button");
                 bar.setAttribute("tabindex",   "0");
-                bar.setAttribute("aria-label", string.IsNullOrEmpty(gantt.Label) ? rowLabel.textContent : rowLabel.textContent + ": " + gantt.Label);
+                bar.setAttribute("aria-label", NameOf(gantt, rowLabel.textContent));
                 bar.addEventListener("keydown", e =>
                 {
                     var key = e.As<KeyboardEvent>().key;
@@ -562,17 +734,22 @@ namespace Tesserae
 
             if (gantt.TooltipContent is object) Raw(bar).Tooltip(gantt.TooltipContent, followCursor: true);
 
-            if (string.IsNullOrEmpty(gantt.Label)) return bar;
+            if (string.IsNullOrEmpty(gantt.Label) && !gantt.State.HasValue) return bar;
 
             // Near the right edge there is no room after the bar, so the text goes before it - or inside it, when the bar spans the axis.
-            var text = Span(Att("tss-gantt-bar-text", text: gantt.Label));
+            var text = Span(Att("tss-gantt-bar-text", text: gantt.Label ?? ""));
 
-            if (right > 80 && left < 20)
+            if (gantt.State.HasValue) text.insertBefore(new WorkStatusMark(gantt.State.Value).Render(), text.firstChild);
+
+            // The arrows come in from the left, so the text of a bar that waits stays out of there. An icon alone needs little room.
+            var waits = gantt.Dependencies.Count > 0;
+
+            if (right > 80 && (left < 20 || waits) && !(waits && string.IsNullOrEmpty(gantt.Label) && right <= 95))
             {
                 text.classList.add("tss-gantt-bar-text-inside");
                 text.style.right = Percent(100 - right);
             }
-            else if (right > 80)
+            else if (right > 80 && !waits)
             {
                 text.style.right = Percent(100 - left);
             }

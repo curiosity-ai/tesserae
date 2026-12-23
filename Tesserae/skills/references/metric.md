@@ -25,6 +25,10 @@ Bring the factory into scope with `using static Tesserae.UI;`.
 - `.SetIcon(UIcons, color, weight)` / `.SetIcon(string text, color, TextSize?)` / `.SetIcon(IComponent, color)` — an `IconTile` in front of the title and the value: the same rounded, tinted square an `OmniResult` row leads with. Pass the full-strength colour the glyph should be; the wash behind it is computed from it. A null component takes the tile away.
 - `.IconSize(UnitSize)` — how big that tile is (44px by default).
 - `.OnClick(Action)` / `.OnClick((metric, mouseEvent) => ...)` — make the tile clickable, to drill into what it counts. It shows the pointer and a hover state, and becomes keyboard reachable (`role="button"`, `tabindex="0"`, Enter or Space while the tile has focus). The hover wash is drawn outside the tile with a spread shadow, so making it clickable does not move its contents.
+- `.SetValue(string)` / `.SetValue(IComponent)` — change the value in place, without building the tile again.
+- `.Unit(string)` — a smaller unit after the value ("ms").
+- `.Note(string)` — one quiet line under the value ("Median of the last hour").
+- `.Explain(string)` — an info button by the title that says how the number is counted.
 - `.ValueFirst(bool = true)` — draw the value above the title, so the number reads first and the words under it only say what was counted ("5 / In my scope").
 - `.Compact(bool = true)` — put the title and the value on one line, sharing a baseline ("Requests 1.1k"). Combine with `.ValueFirst()` for the number first ("42 open tickets"). The change stays on the same line; a chart wraps under both; the leading icon tile shrinks to 32px (`.IconSize()` still wins).
 - `.Large(bool = true)` — the headline-tile variation: a bigger value with the `Change` indicator on the same line right after it ("63 ms ↗ 43.2%"), and more room above the `Chart` under them. Pair it with a `Sparkline` (give it a height, e.g. `Sparkline(data, width: 400, height: 56)`, a viewBox about as wide as the tile, since the chart keeps its aspect ratio).

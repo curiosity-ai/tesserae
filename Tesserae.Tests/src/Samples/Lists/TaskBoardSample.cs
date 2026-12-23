@@ -41,6 +41,7 @@ namespace Tesserae.Tests.Samples
                                 ))
                         ),
                     inProgress
+                        .Limit(2)
                         .OnCardAdd(e => console.log("Card added to In Progress"))
                         .OnCardRemove(e => console.log("Card removed from In Progress"))
                         .OnCardDrop(e => console.log("Card dropped in In Progress"))

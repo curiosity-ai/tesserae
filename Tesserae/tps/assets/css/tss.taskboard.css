@@ -106,6 +106,26 @@
     background: var(--tss-default-background-color);
 }
 
+/* How many cards a column holds, and out of how many when it has a limit. */
+.tss-taskboard-column-count {
+    flex: none;
+    margin: 0 auto 0 8px;
+    padding: 0 6px;
+    border-radius: var(--tss-border-radius-full);
+    background: var(--tss-default-background-color);
+    color: var(--tss-secondary-foreground-color);
+    font-size: var(--tss-font-size-small);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.tss-taskboard-column-count.tss-taskboard-count-over,
+.tss-taskboard-tab .tss-taskboard-tab-count.tss-taskboard-count-over {
+    background: var(--tss-danger-background-color);
+    color: var(--tss-danger-foreground-color);
+    font-weight: var(--tss-font-weight-semibold);
+}
+
 .tss-taskboard-compact > .tss-taskboard-scroller {
     scroll-snap-type: x mandatory;
     scrollbar-width: none;

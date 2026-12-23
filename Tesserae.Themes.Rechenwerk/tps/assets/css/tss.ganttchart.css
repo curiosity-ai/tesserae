@@ -132,3 +132,12 @@ body.tss-theme-rechenwerk .tss-gantt-empty {
         transition: none;
     }
 }
+
+/* Bars are solid here, so one that shows its progress is paper up to its edge and solid as far as it has come. */
+body.tss-theme-rechenwerk .tss-gantt-bar:has(> .tss-gantt-bar-progress) {
+    background: rgb(var(--tss-secondary-background-color-root));
+}
+
+body.tss-theme-rechenwerk .tss-gantt-bar-progress {
+    background: var(--tss-gantt-bar-color);
+}
