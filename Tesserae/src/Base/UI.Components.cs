@@ -1768,6 +1768,20 @@ namespace Tesserae
         public static SearchableList<T> SearchableList<T>(ObservableList<T> components, params UnitSize[] columns) where T : ISearchableItem => new SearchableList<T>(components, columns);
 
         /// <summary>
+        /// Creates a <see cref="Tesserae.SearchableList{T}"/> over a <see cref="Transpose.Signals.StateList{T}"/>: a change of the list updates the rows that changed.
+        /// </summary>
+        // Named, so the overloads that existed before keep their numbered JS names.
+        [Transpose.Name("SearchableList$signal")]
+        public static SearchableList<T> SearchableList<T>(Transpose.Signals.StateList<T> components, params UnitSize[] columns) where T : ISearchableItem => new SearchableList<T>(new T[0], columns).From(() => components);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.SearchableList{T}"/> over a reactive value (an <see cref="Transpose.Signals.AsyncState{T}"/>, a <see cref="Transpose.Signals.Computed{T}"/>): a change of it updates the rows that changed.
+        /// </summary>
+        // Named, so the overloads that existed before keep their numbered JS names.
+        [Transpose.Name("SearchableList$readable")]
+        public static SearchableList<T> SearchableList<T>(Transpose.Signals.IReadable<IReadOnlyList<T>> components, params UnitSize[] columns) where T : ISearchableItem => new SearchableList<T>(new T[0], columns).From(() => components.Value);
+
+        /// <summary>
         /// Creates a <see cref="Tesserae.SearchableGroupedList{T}"/> component.
         /// </summary>
         public static SearchableGroupedList<T> SearchableGroupedList<T>(T[] components, Func<string, IComponent> groupedItemHeaderGenerator, params UnitSize[] columns) where T : ISearchableGroupedItem => new SearchableGroupedList<T>(components, groupedItemHeaderGenerator, columns);
@@ -1776,6 +1790,20 @@ namespace Tesserae
         /// Creates a <see cref="Tesserae.SearchableGroupedList{T}"/> component.
         /// </summary>
         public static SearchableGroupedList<T> SearchableGroupedList<T>(ObservableList<T> components, Func<string, IComponent> groupedItemHeaderGenerator, params UnitSize[] columns) where T : ISearchableGroupedItem => new SearchableGroupedList<T>(components, groupedItemHeaderGenerator, columns);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.SearchableGroupedList{T}"/> over a <see cref="Transpose.Signals.StateList{T}"/>: a change of the list updates the rows that changed.
+        /// </summary>
+        // Named, so the overloads that existed before keep their numbered JS names.
+        [Transpose.Name("SearchableGroupedList$signal")]
+        public static SearchableGroupedList<T> SearchableGroupedList<T>(Transpose.Signals.StateList<T> components, Func<string, IComponent> groupedItemHeaderGenerator, params UnitSize[] columns) where T : ISearchableGroupedItem => new SearchableGroupedList<T>(new T[0], groupedItemHeaderGenerator, columns).From(() => components);
+
+        /// <summary>
+        /// Creates a <see cref="Tesserae.SearchableGroupedList{T}"/> over a reactive value (an <see cref="Transpose.Signals.AsyncState{T}"/>, a <see cref="Transpose.Signals.Computed{T}"/>): a change of it updates the rows that changed.
+        /// </summary>
+        // Named, so the overloads that existed before keep their numbered JS names.
+        [Transpose.Name("SearchableGroupedList$readable")]
+        public static SearchableGroupedList<T> SearchableGroupedList<T>(Transpose.Signals.IReadable<IReadOnlyList<T>> components, Func<string, IComponent> groupedItemHeaderGenerator, params UnitSize[] columns) where T : ISearchableGroupedItem => new SearchableGroupedList<T>(new T[0], groupedItemHeaderGenerator, columns).From(() => components.Value);
 
         /// <summary>
         /// Creates a <see cref="Tesserae.ItemsList"/> component.

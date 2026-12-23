@@ -39,6 +39,8 @@ in a binding, `readable.ToObservable()` hands a signal to a component that takes
 | `new ObservableList<T>(...)` | `new StateList<T>(...)` (same `Add`, `Remove`, `Insert`, `ReplaceAll`, `Clear`) |
 | `DeferSync(obs, v => TextBlock(...))` | `TextBlock(() => $"... {state.Value}")` |
 | `DeferSync(obs, v => component)` that changes one property | `component.Bind(() => state.Value, (c, v) => c.SetX(v))` |
+| `DeferSync(obs, v => v == A ? ViewA() : ViewB())` (other content per value) | `Switch(() => state.Value, v => v == A ? ViewA() : ViewB())`, `Show(() => cond, () => content)` |
+| `SearchableList(observableList)` | `SearchableList(stateList)`, or `SearchableList(asyncState)` for a list that is loaded |
 | `DeferSync(list, items => Stack().Children(items.Select(Row)))` | `ForEach(list, i => i.Id, Row)` |
 | `Defer(obs, async v => { var data = await Load(v); return View(data); })` | `var data = new AsyncState<D>(async ct => await Load(state.Value, ct));` then `Loading(() => View(data), () => Skeleton(...))` |
 | A request counter to drop stale responses | Nothing: `AsyncState` ignores the result of a load that was replaced |
