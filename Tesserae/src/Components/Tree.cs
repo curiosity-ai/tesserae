@@ -63,8 +63,8 @@ namespace Tesserae
             // Shift+Tab from a row leaves the tree instead of landing on the tree and bouncing back in.
             InnerElement.tabIndex = 0;
             InnerElement.addEventListener("focus",    _ => FocusTabStop());
-            DelegatedEvents.On(InnerElement, "focusin", e => OnFocusIn(e));
-            DelegatedEvents.On(InnerElement, "focusout", e => OnFocusOut(e));
+            ElementEvents.On(InnerElement, "focusin", e => OnFocusIn(e));
+            ElementEvents.On(InnerElement, "focusout", e => OnFocusOut(e));
             InnerElement.addEventListener("keydown",  e => OnKeyDown(e.As<KeyboardEvent>()));
 
             DomObserver.WhenMounted(InnerElement, () =>
@@ -889,11 +889,9 @@ namespace Tesserae
                 InnerElement.tabIndex = -1;
                 InnerElement[ItemMarker] = this;
 
-                // Delegated like the commands in the header: a direct listener here would run first, and its
-                // StopEvent would keep the click from ever reaching a command button's handler.
-                DelegatedEvents.On(_headerDiv,    "click", e => ClickHandler(e.As<MouseEvent>()));
-                DelegatedEvents.On(_chevronSpan,  "click", e => ChevronClickHandler(e.As<MouseEvent>()));
-                DelegatedEvents.On(_checkboxSpan, "click", e => CheckboxClickHandler(e.As<MouseEvent>()));
+                ElementEvents.On(_headerDiv,    "click", e => ClickHandler(e.As<MouseEvent>()));
+                ElementEvents.On(_chevronSpan,  "click", e => ChevronClickHandler(e.As<MouseEvent>()));
+                ElementEvents.On(_checkboxSpan, "click", e => CheckboxClickHandler(e.As<MouseEvent>()));
 
                 AttachContextMenu();
 

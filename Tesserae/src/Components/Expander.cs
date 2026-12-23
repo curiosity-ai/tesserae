@@ -53,7 +53,7 @@ namespace Tesserae
             SetContent(content);
             UpdateExpandedState();
 
-            DelegatedEvents.On(_header, "click", _ => Toggle());
+            ElementEvents.On(_header, "click", _ => Toggle());
 
             // Only the header's own keystrokes: a button or a field in a custom header keeps Enter and Space for itself
             _header.addEventListener("keydown", e =>

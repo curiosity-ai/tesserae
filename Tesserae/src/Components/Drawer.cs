@@ -412,7 +412,7 @@ namespace Tesserae
             //A vertical drag on the grip is the sheet's, not a scroll of the page under it
             grip.style.touchAction = "none";
 
-            DelegatedEvents.On(grip, "pointerdown", (Action<Event>)(e =>
+            ElementEvents.On(grip, "pointerdown", (Action<Event>)(e =>
             {
                 if (!_dragToDismiss || e.target.As<HTMLElement>().closest(".tss-drawer-close") is object) return;
 
@@ -441,7 +441,7 @@ namespace Tesserae
                 if (dismiss) Hide();
             };
 
-            DelegatedEvents.On(grip, "pointerup", release);
+            ElementEvents.On(grip, "pointerup", release);
             grip.addEventListener("pointercancel", release);
         }
 

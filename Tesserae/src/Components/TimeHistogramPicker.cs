@@ -151,8 +151,8 @@ namespace Tesserae
             HookKeyboardEvents(_rightThumb, false);
 
             // One pair of handlers for every bar, rather than two per bar rebuilt on each render.
-            DelegatedEvents.On(_histogram, "mouseover", e => HoverBar(BarOf(e.target)));
-            DelegatedEvents.On(_histogram, "mouseout",  e =>
+            ElementEvents.On(_histogram, "mouseover", e => HoverBar(BarOf(e.target)));
+            ElementEvents.On(_histogram, "mouseout",  e =>
             {
                 var related = e.As<MouseEvent>().relatedTarget;
                 if (BarOf(related) != _hoveredBar) HoverBar(null);

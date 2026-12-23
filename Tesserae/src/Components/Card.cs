@@ -200,8 +200,7 @@ namespace Tesserae
                 _headerContainer.insertBefore(_headerAction, _headerContainer.firstChild);
                 NameAction();
 
-                // Delegated like the commands inside the header, so a command that stops its click is not a header click.
-                DelegatedEvents.On(_headerContainer, "click", e =>
+                ElementEvents.On(_headerContainer, "click", e =>
                 {
                     var ev = e.As<MouseEvent>();
                     StopEvent(ev); // a header click is not a card click

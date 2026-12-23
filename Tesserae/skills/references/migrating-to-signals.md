@@ -67,11 +67,6 @@ var search = SearchBox().Bind(filter);
 
 ## Things that change behaviour
 
-- **Event order.** Component events (`OnClick`, `OnInput`, `OnKeyDown`, ...) are delegated: they run after
-  every direct `addEventListener` listener on the way up, a parent's included. A direct parent listener
-  that calls `StopEvent` now stops a child's `OnClick`. Give the parent its handler through the parent
-  component's own `OnClick` / `OnKeyDown` (also delegated, so it runs after the child's) instead of a
-  bare `addEventListener` on its element.
 - **A removed component stops.** Bindings stop when the component leaves the page. See "Lifetime" in
   `signals.md` for `KeepAlive` and `RestartOnMount`.
 - **Items must have a stable key and value equality** for `ForEach` to keep their rows (a `record`, or

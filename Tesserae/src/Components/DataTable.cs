@@ -447,7 +447,7 @@ namespace Tesserae
 
             var selectable = _selection.Attach(element, row.Key, checkCell, name);
 
-            DelegatedEvents.On(element, "click", e =>
+            ElementEvents.On(element, "click", e =>
             {
                 if (!RowKeys.StartedOnControl(e, element)) _selection.OnRowClick(e.As<MouseEvent>(), selectable, rowHasOwnClick: false);
             });

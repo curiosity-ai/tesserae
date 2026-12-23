@@ -32,8 +32,8 @@ namespace Tesserae
             _selection = selection;
 
             // One listener for every row, present and future: rows come and go with sorting and paging.
-            DelegatedEvents.On(body, "keydown", e => OnKeyDown(e.As<KeyboardEvent>()));
-            DelegatedEvents.On(body, "focusin", OnFocusIn);
+            ElementEvents.On(body, "keydown", e => OnKeyDown(e.As<KeyboardEvent>()));
+            ElementEvents.On(body, "focusin", OnFocusIn);
         }
 
         /// <summary>Focuses an element without scrolling it into view: it was just clicked, so it is where the user is looking.</summary>

@@ -138,8 +138,8 @@ namespace Tesserae
             el.style.background = entry.Color;
             Raw(el).Tooltip(entry.Label);
 
-            DelegatedEvents.On(el, "click",   _ => SelectColor(entry.Color, el));
-            DelegatedEvents.On(el, "keydown", e =>
+            ElementEvents.On(el, "click",   _ => SelectColor(entry.Color, el));
+            ElementEvents.On(el, "keydown", e =>
             {
                 var kb = e.As<KeyboardEvent>();
                 if (kb.key == "Enter" || kb.key == " ") { SelectColor(entry.Color, el); e.preventDefault(); }

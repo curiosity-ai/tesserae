@@ -704,8 +704,7 @@ namespace Tesserae
 
             if (clickable || selectable is object)
             {
-                // Delegated like the cells' components, so a button in a cell that stops its click does not select the row.
-                DelegatedEvents.On(detailsListItemContainer, "click", e =>
+                ElementEvents.On(detailsListItemContainer, "click", e =>
                 {
                     // A button or a field in a cell is pressed for itself, not to open the row.
                     if (RowKeys.StartedOnControl(e, detailsListItemContainer)) return;

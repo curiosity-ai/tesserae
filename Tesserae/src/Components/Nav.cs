@@ -238,12 +238,10 @@ namespace Tesserae
             // Off for a header that only shows its content (ComponentNavLink).
             protected bool _headerClickEnabled = true;
 
-            // Delegated, like the handlers of the content in the header: a direct listener here would run
-            // first, and its StopEvent would keep the click from a component in the header.
             private void AttachHeaderEvents()
             {
-                DelegatedEvents.On(_headerDiv,    "click", e => { if (_headerClickEnabled) ClickHandler(e.As<MouseEvent>()); });
-                DelegatedEvents.On(_expandButton, "click", e => ExpandHandler(e.As<MouseEvent>()));
+                ElementEvents.On(_headerDiv,    "click", e => { if (_headerClickEnabled) ClickHandler(e.As<MouseEvent>()); });
+                ElementEvents.On(_expandButton, "click", e => ExpandHandler(e.As<MouseEvent>()));
             }
 
             /// <summary>

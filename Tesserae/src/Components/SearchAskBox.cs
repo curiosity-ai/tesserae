@@ -272,7 +272,7 @@ namespace Tesserae
             _suggestionsPanel = Div(Att("tss-searchaskbox-suggestions", id: _listId, role: "listbox"));
             _suggestionsPanel.hidden = true;
             //A press in the list must not take the caret out of the field, or the list would close under it.
-            DelegatedEvents.On(_suggestionsPanel, "mousedown", e => e.preventDefault());
+            ElementEvents.On(_suggestionsPanel, "mousedown", e => e.preventDefault());
             _reposition = _ => PlaceSuggestions();
 
             _host = Div(Att("tss-searchaskbox-host"), _container);
@@ -295,7 +295,7 @@ namespace Tesserae
             InnerElement.addEventListener("keydown", e => OnKeyDown(e.As<KeyboardEvent>()));
 
             //A press on the frame around the chips puts the caret in the field, as a press on any text box would.
-            DelegatedEvents.On(_field, "mousedown", e =>
+            ElementEvents.On(_field, "mousedown", e =>
             {
                 if (e.target == _field || e.target == _chipsRow)
                 {
@@ -999,7 +999,7 @@ namespace Tesserae
                 var remove = Button(Att("tss-searchaskbox-chip-remove", type: "button", ariaLabel: "Remove " + chip.Label, title: "Remove"),
                                     I(UIcons.CrossSmall));
                 remove.tabIndex = -1;
-                DelegatedEvents.On(remove, "mousedown", e => e.preventDefault());
+                ElementEvents.On(remove, "mousedown", e => e.preventDefault());
                 remove.addEventListener("click", _ =>
                 {
                     RemoveChip(c);
