@@ -25,13 +25,14 @@ namespace Tesserae
 
         private int               _minimumItemsToShowBox = 0;
         private Func<string, Task<T[]>> _backgroundSearcher;
-        private Pagination        _pagination;
         private string            _lastSearchTerm = "";
         private object            _searchMarker;
 
-        private readonly State<string>   _query         = new State<string>("");
-        private readonly State<int>      _page          = new State<int>(1);
-        private readonly State<UnitSize> _virtualHeight = new State<UnitSize>(null);
+        private readonly State<string>     _query           = new State<string>("");
+        private readonly State<int>        _page            = new State<int>(1);
+        private readonly State<Pagination> _paginationState = new State<Pagination>(null);
+        private Pagination        _pagination            => _paginationState.Peek();
+        private readonly State<UnitSize>   _virtualHeight   = new State<UnitSize>(null);
         private UnitSize          _virtualizedItemHeight => _virtualHeight.Peek();
         private double            _virtualizedTimeout = 0;
         private double            _virtualizedViewportMinTop = 0;
@@ -96,7 +97,7 @@ namespace Tesserae
             var body = Div(Att(), _list.S().Render());
             _body = Raw(body).WS().Grow();
             // Items.Tracked() reads the list as a signal and is a new array on every run, so any change of the list filters again.
-            _body.RestartOnMount().Bind(() => (_query.Value, _page.Value, _virtualHeight.Value, TrackSignalItems() ?? Items.Tracked()), (_, __) => Filter(columns));
+            _body.RestartOnMount().Bind(() => (_query.Value, _page.Value, _paginationState.Value, _virtualHeight.Value, TrackSignalItems() ?? Items.Tracked()), (_, __) => Filter(columns));
 
 
             _searchBox.OnSearch((_, __) => _query.Value = _searchBox.Text ?? "");
@@ -325,6 +326,7 @@ namespace Tesserae
         public SearchableList<T> HideSearchBoxIfLessThan(int items)
         {
             _minimumItemsToShowBox = items;
+            UpdateSearchBoxVisibility();
             return this;
         }
 
@@ -428,9 +430,10 @@ namespace Tesserae
         /// </summary>
         public SearchableList<T> WithPagination(int pageSize)
         {
-            _pagination = new Pagination(0, pageSize, 1).AsListFooter().WS();
-            _pagination.OnPageChange(p => _page.Value = p.CurrentPage);
-            _stack.Children(_searchBoxContainer, _body.Scroll(), _pagination);
+            var pagination = new Pagination(0, pageSize, 1).AsListFooter().WS();
+            pagination.OnPageChange(p => _page.Value = p.CurrentPage);
+            _stack.Children(_searchBoxContainer, _body.Scroll(), pagination);
+            _paginationState.Value = pagination;
             return this;
         }
     }
