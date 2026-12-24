@@ -161,7 +161,8 @@ namespace Tesserae
                 }
 
                 _iconSpan.className = value;
-                InnerElement.UpdateClassIf(string.IsNullOrEmpty(Text), "tss-btn-only-icon");
+                // Not Text: innerText forces a layout, which costs one per row when a list of buttons sets its icons on the page
+                InnerElement.UpdateClassIf(string.IsNullOrEmpty(_textSpan.textContent), "tss-btn-only-icon");
             }
         }
 
