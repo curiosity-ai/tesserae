@@ -705,6 +705,20 @@ namespace Tesserae
         /// <param name="useShadowDom">Enable Shadow DOM mode</param>
         /// <returns></returns>
         public static DeltaComponent DeltaComponent(IComponent initial, bool useShadowDom = false) => new DeltaComponent(initial, useShadowDom);
+
+        /// <summary>
+        /// Lets a component that updates itself be part of content that is built anew for every
+        /// <see cref="Tesserae.DeltaComponent.ReplaceContent"/>: a streaming <see cref="Tesserae.MarkdownBlock"/> inside the stack a chat reply is
+        /// re-rendered as. Wrap the same instance each time. While it is already on the page it is left exactly where
+        /// it is, untouched, and costs the reconciler nothing.
+        /// </summary>
+        /// <remarks>
+        /// Only for content handed to a <see cref="Tesserae.DeltaComponent"/> (or a <see cref="Tesserae.ChatMessage"/>), which is what
+        /// recognizes it. Style and size the component itself, once: what is set on the wrapper of a component that is
+        /// already on the page is dropped.
+        /// </remarks>
+        public static IComponent InPlace(IComponent component) => Tesserae.DeltaComponent.InPlace(component);
+
         /// <summary>
         /// A Stack is a container-type component that abstracts the implementation of a flexbox in order to define the layout of its children components.
         /// </summary>

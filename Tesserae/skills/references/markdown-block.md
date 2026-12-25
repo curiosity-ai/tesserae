@@ -6,7 +6,8 @@ description: Renders Markdown source as sanitized HTML using the bundled marked 
 # MarkdownBlock
 
 Renders a Markdown string into sanitized HTML, so untrusted input is safe to
-display. Setting `Text` re-renders.
+display. Setting `Text` re-renders. For text a model is still writing, turn on
+[streaming](#streaming): only the block being written is rendered again.
 
 ## Create
 
@@ -17,6 +18,8 @@ display. Setting `Text` re-renders.
 ## Key configuration
 
 - `.Text` / `.SetText(string)` — get/set the Markdown source; assigning re-renders the sanitized HTML.
+- `.Streaming(bool = true)` / `.Append(string)` / `.Animated(bool = true)` /
+  `.IsStreaming` — see [Streaming](#streaming).
 - `.HTML` — read the rendered, sanitized HTML.
 - `.CanWrap` — whether the rendered text may wrap (false adds `tss-text-nowrap`).
 - `.Sanitization(MarkdownSanitization)` — change how strictly the HTML is sanitized
@@ -26,7 +29,8 @@ display. Setting `Text` re-renders.
   render keeps it. See [Content sources](#content-sources).
 - `.OnAfterRender(Action<HTMLElement>)` — called with the inner element every time
   the source is re-parsed, for post-processing the rendered tree (rewriting links,
-  adding controls of your own, …).
+  adding controls of your own, …). While streaming it gets an element holding only the
+  blocks just rendered, before they reach the page.
 - `.CodeCopyButtons(bool show = true)` — on by default: a code block shows a **Copy code**
   button over its corner while hovered or focused (`div.tss-markdown-code` wraps the
   `pre`). The button shows a check when the copy worked, or a cross, with no toast. Pass `false` when you attach your own. Diagrams and charts get none.
@@ -39,6 +43,38 @@ display. Setting `Text` re-renders.
 
 The rich copy is also available on its own as `Clipboard.CopyHtml(html, plainText)`
 (call it from a click handler — browsers only allow a copy inside a user gesture).
+
+## Streaming
+
+```csharp
+var reply = MarkdownBlock().Flint().Streaming().Animated();
+
+reply.Append(chunk);      // each piece as it arrives, or reply.Text = everythingSoFar
+reply.Streaming(false);   // the source is complete
+```
+
+While it is on:
+
+- A chunk costs the top-level block it lands in (a paragraph, list, table, code block),
+  not the whole text. Everything above stays on the page untouched: selection, scroll
+  position, drawn charts and diagrams.
+- The unfinished end is completed: `**bo` is bold, half a link is its text, and a table
+  row, image or list marker still being typed waits.
+- A `mermaid` or `flint` fence is a code block until it is whole, then drawn once.
+
+`Streaming(false)` renders the end as written and leaves the content a block given the
+whole text at once would have. Always call it, also when the reply is cancelled or fails.
+
+Keep **one** block for the life of the reply; a new `MarkdownBlock(text)` per chunk is
+what this replaces. When the content around it is built again for every chunk (tool calls
+between texts), wrap the same instance in `InPlace(...)`
+(`delta-component.md`). In a chat, see `chat.md`.
+
+A single block is still rendered whole, so one very long list costs more per chunk as it
+grows. A source with link definitions (`[docs]: https://…`) is read whole on every chunk.
+
+For a renderer of your own, `Markdown.CompletePartial(text)` returns the source with its
+unfinished end completed. Never apply it to the finished source.
 
 ## Sanitization
 
@@ -175,7 +211,8 @@ A `MarkdownFenceFailure` carries:
 - `RedrawAsync(string source)` — draws a corrected source in its place; answers `null`
   when it drew, otherwise the reason, and the code block stays as it was.
 
-A fence still being streamed fails too, so act only once the Markdown is final.
+A fence still being written fails too unless the block is `.Streaming()`, so act only once the
+Markdown is final.
 
 ```csharp
 var md = MarkdownBlock(reply).Flint().OnFenceFailed(async failure =>

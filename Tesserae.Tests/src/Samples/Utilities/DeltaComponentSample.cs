@@ -245,7 +245,7 @@ namespace Tesserae.Tests.Samples
                     consumerDelta,
                     pickedLabel
                 )).SetTitle("A component from outside the toolkit")))
-                .SeeAlso(typeof(MetricSample), typeof(SparklineSample), typeof(ChartsSample), typeof(ContributionBarSample), typeof(BadgeSample));
+                .SeeAlso(typeof(MarkdownStreamingSample), typeof(MetricSample), typeof(SparklineSample), typeof(ChartsSample), typeof(ContributionBarSample), typeof(BadgeSample));
         }
 
         //Two components that render the same tag, so only their identity tells the reconciler that

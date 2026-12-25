@@ -98,6 +98,11 @@ namespace Tesserae
         {
             var newRoot = newContent.Render();
 
+            //The whole content is a component kept in place (see InPlace). Anywhere but where it already is, it is the
+            //component itself that goes on the page and not what stood in for it.
+            var live = LiveOf(newRoot);
+            if (live is object && live != (_shadowRoot is object ? _shadowRoot.firstChild : _root)) newRoot = live;
+
             UI.MarkComponent(newRoot, newContent);
 
             if (_shadowRoot != null)
@@ -113,12 +118,14 @@ namespace Tesserae
                 // Assuming there is one child which is the root of the component.
                 if (_shadowRoot.firstChild != null)
                 {
-                    DiffAndPatch(_shadowRoot.firstChild, newRoot);
+                    DiffAndPatch(_shadowRoot.firstChild, newRoot, _isAnimated);
                 }
                 else
                 {
                     _shadowRoot.appendChild(newRoot);
                 }
+
+                PutLiveComponentsBack(_shadowRoot.As<Node>());
             }
             else
             {
@@ -134,7 +141,7 @@ namespace Tesserae
                 var previousRoot = _root;
                 var wasStackItem = previousRoot.classList.contains("tss-stack-item");
 
-                _root          = DiffAndPatch(_root, newRoot).As<HTMLElement>();
+                _root          = DiffAndPatch(_root, newRoot, _isAnimated).As<HTMLElement>();
                 _rootComponent = newContent;
 
                 if (_root != previousRoot)
@@ -167,7 +174,68 @@ namespace Tesserae
                 //patch a tooltip is not replayed: its listener and tippy instance are still on the node
                 //the patch kept, and asking for another one per frame would stack them up.
                 ReapplyStyling(afterPatch: _root == previousRoot);
+
+                PutLiveComponentsBack(_root);
             }
+        }
+
+        /// <summary>See <see cref="UI.InPlace"/>.</summary>
+        internal static IComponent InPlace(IComponent component) => new InPlaceComponent(component);
+
+        private const string InPlaceAttribute = "data-tss-in-place";
+        private const string LiveMarker       = "_tssLive";
+
+        private static int _lastInPlaceKey;
+
+        //Adding an element to the content being built would take it off the page, so once it is somewhere an empty
+        //element of the same key goes there in its place: the reconciler keeps what is on screen for it.
+        private sealed class InPlaceComponent : IComponent
+        {
+            private readonly HTMLElement _element;
+
+            public InPlaceComponent(IComponent component)
+            {
+                var live = component.Render();
+
+                if (!live.hasAttribute(KeyAttribute)) live.setAttribute(KeyAttribute, "in-place:" + (++_lastInPlaceKey));
+
+                if (live.parentNode is null)
+                {
+                    _element = live;
+                    return;
+                }
+
+                _element = document.createElement(live.nodeName).As<HTMLElement>();
+                _element.setAttribute(KeyAttribute, live.getAttribute(KeyAttribute));
+                _element.setAttribute(InPlaceAttribute, "");
+                _element[LiveMarker] = live;
+            }
+
+            public HTMLElement Render() => _element;
+        }
+
+        private static HTMLElement LiveOf(HTMLElement element) => element.hasAttribute(InPlaceAttribute) ? element[LiveMarker].As<HTMLElement>() : null;
+
+        //A stand-in that did end up on the page, because the content around it changed shape: the component moves there.
+        private static void PutLiveComponentsBack(Node root)
+        {
+            foreach (var found in Script.Write<HTMLElement[]>("Array.from({0}.querySelectorAll({1}))", root, "[" + InPlaceAttribute + "]"))
+            {
+                var live = LiveOf(found);
+                live.classList.remove("tss-fade-in"); //it was here before, it only moves
+                found.parentNode.replaceChild(live, found);
+            }
+        }
+
+        /// <summary>
+        /// Reconciles <paramref name="count"/> of the children of <paramref name="parent"/>, from
+        /// <paramref name="start"/> on, with the children of <paramref name="next"/>. The ones around them are not looked at.
+        /// Every line break of <paramref name="next"/> is content: the caller has removed the ones that only format it.
+        /// </summary>
+        internal static void PatchChildren(HTMLElement parent, int start, int count, HTMLElement next, bool animated)
+        {
+            var end = start + count;
+            DiffChildren(parent, next, animated, true, start, end < parent.childNodes.length ? parent.childNodes[(uint)end].As<Node>() : null);
         }
 
         /// <summary>
@@ -175,7 +243,7 @@ namespace Tesserae
         /// two cannot be reconciled. Returns the node that is on screen afterwards, which is
         /// <paramref name="current"/> for a patch and <paramref name="next"/> for a swap.
         /// </summary>
-        private Node DiffAndPatch(Node current, Node next)
+        private static Node DiffAndPatch(Node current, Node next, bool animated, bool keepLineBreaks = false)
         {
             if (!CanReconcile(current, next))
             {
@@ -186,7 +254,7 @@ namespace Tesserae
                     // survive a ReplaceContent (cloneNode never copies
                     // listeners added via addEventListener). The replaced node
                     // is detached from its previous parent automatically.
-                    if (_isAnimated && next is HTMLElement)
+                    if (animated && next is HTMLElement)
                     {
                         next.As<HTMLElement>().classList.add("tss-fade-in");
                     }
@@ -212,7 +280,7 @@ namespace Tesserae
                         var deltaSpan = document.createElement("span");
                         deltaSpan.textContent = delta;
 
-                        if (_isAnimated)
+                        if (animated)
                         {
                             deltaSpan.classList.add("tss-fade-in");
                         }
@@ -255,7 +323,7 @@ namespace Tesserae
                 }
                 else
                 {
-                    DiffChildren(currentElement, nextElement);
+                    DiffChildren(currentElement, nextElement, animated, keepLineBreaks);
                 }
             }
 
@@ -330,7 +398,7 @@ namespace Tesserae
             return string.Empty;
         }
 
-        private void SyncAttributes(HTMLElement current, HTMLElement next)
+        private static void SyncAttributes(HTMLElement current, HTMLElement next)
         {
             var currentAttributes = current.attributes;
             if(currentAttributes.length  > 0)
@@ -359,7 +427,8 @@ namespace Tesserae
             }
         }
 
-        private void DiffChildren(HTMLElement currentParent, HTMLElement nextParent)
+        //From child "currentIndex" of currentParent up to "stop", which stays; null for all the rest of them.
+        private static void DiffChildren(HTMLElement currentParent, HTMLElement nextParent, bool animated, bool keepLineBreaks = false, int currentIndex = 0, Node stop = null)
         {
             var currentChildren = currentParent.childNodes;
             var nextChildrenLive = nextParent.childNodes;
@@ -372,8 +441,9 @@ namespace Tesserae
             var nextChildrenSnapshot = new Node[nextLen];
             for (int i = 0; i < nextLen; i++) nextChildrenSnapshot[i] = (Node)nextChildrenLive[(uint)i];
 
-            int currentIndex = 0;
             int nextIndex = 0;
+
+            bool HasCurrent() => currentIndex < currentChildren.length && (stop is null || currentChildren[(uint)currentIndex].As<Node>() != stop);
 
             // Console.WriteLine($"Diffing Children: CurrentLen={currentChildren.length}, NextLen={nextLen}");
 
@@ -384,9 +454,10 @@ namespace Tesserae
                 if (nextChild.nodeType == TEXT_NODE)
                 {
                     string targetText = nextChild.textContent;
+                    Node   matched    = null;
                     // Console.WriteLine($"Processing Text Node: '{targetText}'");
 
-                    while (targetText.Length > 0 && currentIndex < currentChildren.length)
+                    while (targetText.Length > 0 && HasCurrent())
                     {
                         var currentChild = (Node)currentChildren[currentIndex];
 
@@ -404,6 +475,8 @@ namespace Tesserae
                         {
                             // Console.WriteLine($"Match Prefix: '{currentContent}'");
                             targetText = targetText.Substring(currentContent.Length);
+                            matched    = currentChild.nodeType == TEXT_NODE ? currentChild
+                                       : currentChild is HTMLElement span && span.attributes.length == 0 ? (Node)currentChild.firstChild : null;
                             currentIndex++;
                         }
                         else
@@ -414,19 +487,26 @@ namespace Tesserae
 
                     if (targetText.Length > 0)
                     {
-                        if (string.IsNullOrWhiteSpace(targetText) && targetText.Contains("\n"))
+                        if (!keepLineBreaks && matched is null && string.IsNullOrWhiteSpace(targetText) && targetText.Contains("\n"))
                         {
                             // Only newlines between block elements (the formatting a Markdown or HTML
                             // renderer puts between <p>, <ul>, <table>...) is dropped. A space is
                             // content: it is the one between "a" and <strong>bold</strong>, and
-                            // dropping it glued the words together.
+                            // dropping it glued the words together. So is a line break that ends the text
+                            // already on screen: "a line\n" grows into "a line", then "\n<em>the next</em>".
+                        }
+                        else if (!animated && matched is object)
+                        {
+                            // Nothing to fade in, so nothing needs an element of its own: a long reply
+                            // would otherwise end up as a span per chunk.
+                            Script.Write("{0}.appendData({1})", matched, targetText);
                         }
                         else
                         {
                             var deltaSpan = document.createElement("span");
                             deltaSpan.textContent = targetText;
 
-                            if (_isAnimated)
+                            if (animated)
                             {
                                 deltaSpan.classList.add("tss-fade-in");
                             }
@@ -449,18 +529,18 @@ namespace Tesserae
                     // Element. We move the live next-tree node instead of
                     // cloneNode(true)-ing it so component event listeners
                     // (e.g. ToolCall expand-on-click) survive a ReplaceContent.
-                    if (currentIndex < currentChildren.length)
+                    if (HasCurrent())
                     {
                         var currentChild = (Node)currentChildren[currentIndex];
 
                         if (CanReconcile(currentChild, nextChild))
                         {
-                            DiffAndPatch(currentChild, nextChild);
+                            DiffAndPatch(currentChild, nextChild, animated, keepLineBreaks);
                             currentIndex++;
                         }
                         else
                         {
-                            if (_isAnimated && nextChild is HTMLElement newElement)
+                            if (animated && nextChild is HTMLElement newElement)
                             {
                                 newElement.classList.add("tss-fade-in");
                             }
@@ -473,11 +553,11 @@ namespace Tesserae
                     }
                     else
                     {
-                        if (_isAnimated && nextChild is HTMLElement newElement)
+                        if (animated && nextChild is HTMLElement newElement)
                         {
                             newElement.classList.add("tss-fade-in");
                         }
-                        currentParent.appendChild(nextChild);
+                        currentParent.insertBefore(nextChild, stop);
                         currentIndex++;
                     }
                     nextIndex++;
@@ -485,7 +565,7 @@ namespace Tesserae
             }
 
             // Remove extra children
-            while (currentIndex < currentChildren.length)
+            while (HasCurrent())
             {
                 currentParent.removeChild(currentChildren[currentIndex]);
             }

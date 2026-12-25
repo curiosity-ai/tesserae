@@ -19,6 +19,7 @@ Bring factories into scope with `using static Tesserae.UI;`.
 
 - `.Animated()` — adds a `tss-fade-in` class to newly inserted nodes.
 - `.ReplaceContent(IComponent newContent)` — diff against current content and patch in place.
+- `UI.InPlace(IComponent)` — see [Components that update themselves](#components-that-update-themselves).
 
 ## What is kept, and what is swapped
 
@@ -127,7 +128,25 @@ finishes drawing itself after it reaches the page, which a patch from content th
 reached the page would otherwise undo. Markdown's Flint charts use it, which is what
 keeps a chart drawn once in a streamed reply (`flint-charts.md`).
 
+## Components that update themselves
+
+A component that keeps itself current, such as a streaming `MarkdownBlock`, should not be
+reconciled at all. Wrap the same instance in `InPlace(...)` each time the
+content around it is built: once on the page it stays there, untouched.
+
+```csharp
+var text = MarkdownBlock().Streaming();   // one instance, kept
+
+void Render() => delta.ReplaceContent(VStack().Children(
+    ToolCall(UIcons.Search, title), InPlace(text)));
+```
+
+Use it only in content given to a `DeltaComponent` or a `ChatMessage`, and size and style the
+component itself rather than the wrapper.
+
 ## Related
+
+- MarkdownBlock — `markdown-block.md`
 
 - TextBlock — `text-block.md`
 - Flint charts — `flint-charts.md`

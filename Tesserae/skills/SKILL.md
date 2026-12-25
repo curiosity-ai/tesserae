@@ -197,6 +197,8 @@ references. Open the reference for whatever you are working with. The full set:
 - `references/markdown-block.md` ("Content sources") — `MarkdownContentSources`: which
   hosts rendered Markdown may load images, diagram pictures and chart data from
   (`Any`, `SameOrigin`, `SameOriginAnd(hosts)`), for Markdown a model wrote.
+- `references/markdown-block.md` ("Streaming") — Markdown a model is still writing:
+  `MarkdownBlock().Streaming()` and `.Append(chunk)`, never a new block per chunk.
 - `references/flint-charts.md` — `flint` fences in Markdown drawn as charts
   (`MarkdownBlock.Flint()`), themed through `IFlintTheme` / `FlintThemes`.
   The same specs as a component, with click events and Vega-Lite legend / scale binding:

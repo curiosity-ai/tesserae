@@ -825,6 +825,22 @@ namespace Tesserae
         }
 
         /// <summary>
+        /// Runs <paramref name="change"/>, which updates the message's content in place - a chunk appended to a
+        /// streaming <see cref="MarkdownBlock"/> - and keeps the end of the chat in view if the reader is there, the
+        /// way <see cref="ReplaceContent"/> followed by <see cref="KeepVisible"/> does for content that is replaced.
+        /// </summary>
+        public ChatMessage Update(Action change)
+        {
+            _parent?.ReengageFollowIfNearBottom();
+
+            change();
+
+            ContentHash = Guid.NewGuid().ToString();
+            KeepVisible();
+            return this;
+        }
+
+        /// <summary>
         /// Scrolls the chat to its end after this message has grown. Does nothing while the reader has scrolled up, or before the
         /// message is in a chat.
         /// </summary>
