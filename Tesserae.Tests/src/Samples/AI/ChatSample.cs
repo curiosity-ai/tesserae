@@ -225,7 +225,7 @@ namespace Tesserae.Tests.Samples
                     TextBlock("ChatArea and ChatMessage components allow building modern chat experiences with dynamic, animatable messages using DeltaComponent."),
                     chatContainer.MT(16)
                 )).SetTitle("Overview").S(), grow: true)
-                .SeeAlso(typeof(OmniBoxSample), typeof(ToolCallSample), typeof(PlanSample), typeof(ContextCardSample), typeof(MarkdownBlockSample), typeof(AvatarSample), typeof(PixelAvatarSample));
+                .SeeAlso(typeof(OmniBoxSample), typeof(ToolCallSample), typeof(PlanSample), typeof(ContextCardSample), typeof(MarkdownStreamingSample), typeof(MarkdownBlockSample), typeof(AvatarSample), typeof(PixelAvatarSample));
         }
 
         public HTMLElement Render() => _content.Render();

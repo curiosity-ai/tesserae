@@ -291,7 +291,7 @@ flowchart LR
                         sourcesRow("MarkdownContentSources.SameOrigin", MarkdownContentSources.SameOrigin),
                         sourcesRow("MarkdownContentSources.SameOriginAnd(\"images.example.invalid\")", MarkdownContentSources.SameOriginAnd("images.example.invalid"))
                     )).SetTitle("Usage")))
-               .SeeAlso(typeof(TextBlockSample), typeof(ChatSample), typeof(CodeDiffSample), typeof(SanitizeHTMLSample), typeof(AnnotatedTextEditorSample));
+               .SeeAlso(typeof(TextBlockSample), typeof(MarkdownStreamingSample), typeof(ChatSample), typeof(CodeDiffSample), typeof(SanitizeHTMLSample), typeof(AnnotatedTextEditorSample));
         }
 
         public HTMLElement Render() => _content.Render();

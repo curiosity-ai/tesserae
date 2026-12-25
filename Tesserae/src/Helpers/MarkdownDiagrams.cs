@@ -17,11 +17,14 @@ namespace Tesserae
     /// </remarks>
     internal static class MarkdownDiagrams
     {
+        /// <summary>The code blocks that are to become diagrams.</summary>
+        internal const string Fences = "pre > code.language-mermaid";
+
         /// <summary>Turns every <c>mermaid</c> code block under <paramref name="root"/> into a diagram.</summary>
         /// <param name="onFailed">Told about each fence that could not be drawn, with a way to draw a corrected source in its place.</param>
         internal static void Render(HTMLElement root, MarkdownSanitization sanitization, MarkdownContentSources sources, Action<MarkdownFenceFailure> onFailed = null)
         {
-            foreach (var found in root.querySelectorAll("pre > code.language-mermaid"))
+            foreach (var found in root.querySelectorAll(Fences))
             {
                 var code = found.As<HTMLElement>();
                 var pre  = code.parentElement;

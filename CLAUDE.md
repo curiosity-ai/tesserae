@@ -259,6 +259,23 @@ already follow; each theme package also has a small `tss.mermaid.css` that match
 and lines to its code blocks (RetroOS: ink frame with hard shadow, Stratus: filled surface, Curiosity:
 ink lines and the Signal accent, Rechenwerk: the code-block frame with its hard signal-colour shadow).
 
+## Streaming Markdown (`MarkdownBlock.Streaming`)
+
+`MarkdownBlock().Streaming()` + `.Append(chunk)` renders a reply a top-level block at a time.
+[MarkdownStream.cs](Tesserae/src/Helpers/MarkdownStream.cs) lexes from the last block that can still change, and
+[MarkdownTail.cs](Tesserae/src/Helpers/MarkdownTail.cs) completes the unfinished end first
+(`Markdown.CompletePartial`). What to keep when touching it:
+
+- **The finished DOM equals the one-shot render.** Blocks are direct children of the root, with no wrapper, and
+  `Streaming(false)` compares the joined HTML with `ConvertMarkdownSanitized` of the whole and renders that when they
+  differ. A pass added to `ConvertMarkdownSanitized` goes into the shared `Sanitize`, or every stream ends in a redraw.
+- **A block settles only once the first line of the next one is whole**, since `--` or `2` can still belong to the
+  block above. Link definitions apply backwards, so a source that has any is read whole.
+- **A code block that is to become a diagram is replaced, never patched**: the drawing waits for Pele to load and looks
+  for that very element, and the patch would keep the other one.
+- **`UI.InPlace(component)`** keeps a self-updating component on the page while the content around it is
+  rebuilt (text between tool calls). It rides on `KeyAttribute`, with an empty stand-in for the component.
+
 ## Where Markdown may load content from (`MarkdownContentSources`)
 
 `MarkdownContentSources` ([MarkdownContentSources.cs](Tesserae/src/Helpers/MarkdownContentSources.cs)) is the policy for

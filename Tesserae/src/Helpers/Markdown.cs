@@ -75,7 +75,35 @@ namespace Tesserae
         public static string ConvertMarkdownSanitized(string text, MarkdownContentSources sources, MarkdownSanitization sanitization = MarkdownSanitization.Default)
         {
             var marked = GetShared();
-            var parsedAsMarkdown = Script.Write<string>("{0}.parse({1})", marked, text);
+            return Sanitize(Script.Write<string>("{0}.parse({1})", marked, text), sources, sanitization);
+        }
+
+        /// <summary>
+        /// Completes the end of a Markdown source that is still being written, so it renders the way it will once the
+        /// rest has arrived: an open <c>**</c>, <c>`</c> or <c>~~</c> is closed, a half-typed link shows its text, and
+        /// what would only flash as raw syntax (an image without its address, a list marker without its item, a table
+        /// row being typed) is held back. For your own renderer; <see cref="MarkdownBlock.Streaming(bool)"/> already does it.
+        /// Never apply it to the finished source.
+        /// </summary>
+        /// <param name="text">The source so far.</param>
+        public static string CompletePartial(string text) => MarkdownTail.Complete(NormalizeLineBreaks(text ?? string.Empty), out _);
+
+        //As marked does before it reads a source, so a position in its tokens is a position in the text.
+        internal static string NormalizeLineBreaks(string text)
+            => text.IndexOf('\r') < 0 ? text : text.Replace("\r\n", "\n").Replace("\r", "\n");
+
+        //marked ends its HTML with a line break, and an element that keeps white space shows it as an empty line.
+        internal static string WithoutTrailingLineBreak(string html) => html.TrimEnd('\n');
+
+        /// <summary>The top-level tokens of <paramref name="text"/>, as marked's lexer answers them (with their <c>links</c>).</summary>
+        internal static object Lex(string text) => Script.Write<object>("{0}.lexer({1})", GetShared(), text);
+
+        /// <summary>The sanitized HTML of some of the tokens <see cref="Lex"/> answered.</summary>
+        internal static string ConvertTokensSanitized(object[] tokens, MarkdownContentSources sources, MarkdownSanitization sanitization)
+            => Sanitize(Script.Write<string>("{0}.parser({1})", GetShared(), tokens), sources, sanitization);
+
+        private static string Sanitize(string parsedAsMarkdown, MarkdownContentSources sources, MarkdownSanitization sanitization)
+        {
             var cleaned = RemoveExcessiveNewLines(parsedAsMarkdown);
 
             var config  = sanitization == MarkdownSanitization.NoLinksOrEmbeddedContent ? GetNoLinksOrEmbeddedContentConfig() : null;
@@ -144,7 +172,7 @@ namespace Tesserae
         private static HTMLElement Render(string text, MarkdownSanitization sanitization, MarkdownContentSources sources, MarkdownChartOptions charts)
         {
             var convertedText = ConvertMarkdownSanitized(text, sources, sanitization);
-            var el            = Raw(convertedText, forceParseAsHTML: true);
+            var el            = Raw(WithoutTrailingLineBreak(convertedText), forceParseAsHTML: true);
             el.classList.add("tss-markdown");
             el.style.whiteSpace = "break-spaces";
             MarkdownDiagrams.Render(el, sanitization, sources);

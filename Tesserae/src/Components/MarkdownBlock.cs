@@ -29,6 +29,9 @@ namespace Tesserae
         private readonly List<MarkdownFenceFailure>   _fenceFailures = new List<MarkdownFenceFailure>();
         private          int                          _renderGeneration;
 
+        private MarkdownStream _stream; //only while the source is streaming in
+        private bool           _isAnimated;
+
         /// <summary>
         /// Initializes a new instance of the <see cref="MarkdownBlock"/> class.
         /// </summary>
@@ -51,25 +54,141 @@ namespace Tesserae
             Text                          = text ?? string.Empty;
         }
 
-        /// <summary>Gets or sets the Markdown source text. Setting this re-renders the sanitized HTML.</summary>
+        /// <summary>
+        /// Gets or sets the Markdown source text. Setting this re-renders the sanitized HTML; while the block is
+        /// <see cref="Streaming(bool)"/>, only the part of it that changed.
+        /// </summary>
         public string Text
         {
             get => _text;
             set
             {
                 _text = value ?? string.Empty;
-                DestroyTableActionTooltips();
-                MarkdownDiagrams.Dispose(InnerElement);
-                MarkdownCharts.Dispose(InnerElement);
-                _fenceFailures.Clear();
-                var onFenceFailed = FenceFailedHandlerFor(++_renderGeneration);
-                InnerElement.innerHTML = Tesserae.Markdown.ConvertMarkdownSanitized(_text, _sources, _sanitization);
-                if (_tableCopyButtons) AddTableCopyButtons(InnerElement);
-                if (_codeCopyButtons)  AddCodeCopyButtons(InnerElement);
-                MarkdownDiagrams.Render(InnerElement, _sanitization, _sources, onFenceFailed);
-                MarkdownCharts.Render(InnerElement, _sanitization, _sources, _charts, onFenceFailed);
-                _onAfterRender?.Invoke(InnerElement);
+
+                if (_stream is object)
+                {
+                    _stream.Update(Tesserae.Markdown.NormalizeLineBreaks(_text), _isAnimated);
+                }
+                else
+                {
+                    Render(Tesserae.Markdown.ConvertMarkdownSanitized(_text, _sources, _sanitization));
+                }
             }
+        }
+
+        private void Render(string html)
+        {
+            Release(InnerElement);
+            var onFenceFailed = StartRender();
+            InnerElement.innerHTML = Tesserae.Markdown.WithoutTrailingLineBreak(html);
+            Decorate(InnerElement, drawFences: true, onFenceFailed);
+        }
+
+        private Action<MarkdownFenceFailure> StartRender()
+        {
+            _fenceFailures.Clear();
+            return FenceFailedHandlerFor(++_renderGeneration);
+        }
+
+        private void Decorate(HTMLElement root, bool drawFences, Action<MarkdownFenceFailure> onFenceFailed)
+        {
+            if (_tableCopyButtons) AddTableCopyButtons(root);
+            if (_codeCopyButtons)  AddCodeCopyButtons(root);
+
+            if (drawFences)
+            {
+                MarkdownDiagrams.Render(root, _sanitization, _sources, onFenceFailed);
+                MarkdownCharts.Render(root, _sanitization, _sources, _charts, onFenceFailed);
+            }
+
+            _onAfterRender?.Invoke(root);
+        }
+
+        private static void Release(HTMLElement root)
+        {
+            DestroyTableActionTooltips(root);
+            MarkdownDiagrams.Dispose(root);
+            MarkdownCharts.Dispose(root);
+        }
+
+        /// <summary>Gets whether the source is still being written. See <see cref="Streaming(bool)"/>.</summary>
+        public bool IsStreaming => _stream is object;
+
+        /// <summary>
+        /// Says that the source is still being written, by a model for one: call it before the first chunk, give the
+        /// block the text so far as it grows (<see cref="Text"/>) or each new piece of it (<see cref="Append"/>), and
+        /// call <c>Streaming(false)</c> when it is complete.
+        /// <para>
+        /// While it is on, a chunk costs the paragraph, list, table or code block it lands in rather than the whole
+        /// text: every top-level block above that one stays on the page untouched, with its selection, its scroll
+        /// position and its drawn charts and diagrams. The unfinished end is completed rather than shown as raw syntax
+        /// (<c>**bo</c> is bold, half a link is its text, half a table row waits), and a <c>```mermaid</c> or
+        /// <c>```flint</c> fence is a code block until it is whole, then drawn once.
+        /// </para>
+        /// <para>
+        /// Turning it off renders the end as it was written, and leaves the same content on the page as a block that
+        /// was given the whole text at once.
+        /// </para>
+        /// </summary>
+        /// <remarks>
+        /// While it is on, <see cref="OnAfterRender"/> is called with an element that holds only the blocks that were
+        /// just rendered, before they reach the page.
+        /// </remarks>
+        public MarkdownBlock Streaming(bool streaming = true)
+        {
+            if (streaming == IsStreaming) return this;
+
+            if (streaming)
+            {
+                StartStream();
+                Text = _text;
+                return this;
+            }
+
+            var html   = Tesserae.Markdown.ConvertMarkdownSanitized(_text, _sources, _sanitization);
+            var isSame = _stream.Finish(Tesserae.Markdown.NormalizeLineBreaks(_text), html, _isAnimated);
+
+            _stream = null;
+
+            if (!isSame) Render(html);
+
+            return this;
+        }
+
+        private void StartStream()
+        {
+            Release(InnerElement);
+
+            var onFenceFailed = StartRender();
+
+            _stream = new MarkdownStream(
+                InnerElement,
+                tokens => Tesserae.Markdown.ConvertTokensSanitized(tokens, _sources, _sanitization),
+                (root, isOpenFence) => Decorate(root, drawFences: !isOpenFence, onFenceFailed),
+                Release);
+        }
+
+        //An option changed, so what is drawn was drawn with another.
+        private MarkdownBlock RenderAgain()
+        {
+            if (_stream is object) StartStream();
+
+            Text = _text;
+            return this;
+        }
+
+        /// <summary>Adds <paramref name="chunk"/> to the end of the source. Meant for a <see cref="Streaming(bool)"/> block; any other renders the whole text again.</summary>
+        public MarkdownBlock Append(string chunk)
+        {
+            if (!string.IsNullOrEmpty(chunk)) Text = _text + chunk;
+            return this;
+        }
+
+        /// <summary>Fades in what a <see cref="Streaming(bool)"/> block adds. Off by default.</summary>
+        public MarkdownBlock Animated(bool animated = true)
+        {
+            _isAnimated = animated;
+            return this;
         }
 
         /// <summary>Replaces the Markdown source and renders it again.</summary>
@@ -85,8 +204,7 @@ namespace Tesserae
         public MarkdownBlock Sanitization(MarkdownSanitization sanitization)
         {
             _sanitization = sanitization;
-            Text          = _text;
-            return this;
+            return RenderAgain();
         }
 
         /// <summary>
@@ -105,8 +223,7 @@ namespace Tesserae
         public MarkdownBlock ContentSources(MarkdownContentSources sources)
         {
             _sources = sources;
-            Text     = _text;
-            return this;
+            return RenderAgain();
         }
 
         /// <summary>
@@ -117,8 +234,7 @@ namespace Tesserae
         public MarkdownBlock TableCopyButtons(bool show = true)
         {
             _tableCopyButtons = show;
-            Text              = _text;
-            return this;
+            return RenderAgain();
         }
 
         /// <summary>
@@ -129,8 +245,7 @@ namespace Tesserae
         public MarkdownBlock CodeCopyButtons(bool show = true)
         {
             _codeCopyButtons = show;
-            Text             = _text;
-            return this;
+            return RenderAgain();
         }
 
         /// <summary>
@@ -161,8 +276,7 @@ namespace Tesserae
         private MarkdownBlock SetCharts(MarkdownChartOptions charts)
         {
             _charts = charts;
-            Text    = _text;
-            return this;
+            return RenderAgain();
         }
 
         /// <summary>Gets the rendered sanitized HTML (derived from <see cref="Text"/>).</summary>
@@ -203,7 +317,8 @@ namespace Tesserae
         /// never reported. Re-registering replaces any previously-attached callback.
         /// </summary>
         /// <remarks>
-        /// A fence still being streamed fails as well, being incomplete; act on a failure only once the Markdown is final.
+        /// A fence still being streamed fails as well, being incomplete, unless the block is <see cref="Streaming(bool)"/>;
+        /// act on a failure only once the Markdown is final.
         /// </remarks>
         public MarkdownBlock OnFenceFailed(Action<MarkdownFenceFailure> callback)
         {
@@ -269,9 +384,9 @@ namespace Tesserae
         }
 
         //A tooltip that is showing lives on document.body, so it would outlive the button innerHTML is about to drop.
-        private void DestroyTableActionTooltips()
+        private static void DestroyTableActionTooltips(HTMLElement root)
         {
-            foreach (var button in InnerElement.querySelectorAll(".tss-markdown-table-actions .tss-btn, .tss-markdown-code-actions .tss-btn"))
+            foreach (var button in root.querySelectorAll(".tss-markdown-table-actions .tss-btn, .tss-markdown-code-actions .tss-btn"))
             {
                 Script.Write("if ({0}._tippy) {0}._tippy.destroy();", button);
             }

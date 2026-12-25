@@ -57,6 +57,8 @@ ChatMessage:
 - `.Animated()` — fade in streamed deltas.
 - `.ReplaceContent(IComponent)` — swap content (use for streaming text).
 - `.WithReferences(IEnumerable<IComponent>)` — attach reference chips.
+- `.Update(Action)` — run a change to content that updates itself (a streaming
+  `MarkdownBlock`) and keep the live edge in view, without replacing anything.
 - `.KeepVisible()` — keep this message at the live edge while it streams (respects the reader's
   scroll — a no-op if they scrolled away).
 - `.Background(string)` — this bubble's background.
@@ -87,6 +89,25 @@ reply.KeepVisible();
 chat.Busy(false);
 ```
 
+## Streaming a Markdown reply
+
+Keep one `MarkdownBlock` in `.Streaming()` for the reply and append to it. Do not build a new
+one per chunk: that parses the whole reply every time (`markdown-block.md`, "Streaming").
+
+```csharp
+var markdown = MarkdownBlock().Streaming().Animated();
+var reply    = ChatMessage(markdown, Avatar(null, "AI")).MaxWidth();
+chat.Add(reply);
+chat.Busy(true);
+
+onChunk = chunk => reply.Update(() => markdown.Append(chunk));
+onEnd   = ()    => { reply.Update(() => markdown.Streaming(false)); chat.Busy(false); };
+```
+
+When tool calls sit between the texts and the reply is rebuilt from its parts, keep one block
+per text part and wrap it: `reply.ReplaceContent(VStack().WS().Children(toolCall,
+InPlace(markdown)))`.
+
 ## Queueing a message typed mid-reply
 
 An `OmniBox` configured with `AllowSendWhileGenerating = true` (see `omni-box.md`) keeps sending
@@ -106,6 +127,7 @@ queuedStack.Add(queued);                              // a VStack below the Chat
 
 - Pixel-art cats as chat avatars — `pixel-avatar.md`
 
+- MarkdownBlock — `markdown-block.md`
 - Avatar — `avatar.md`
 - Questionnaire — an inline question a turn can ask — `questionnaire.md`
 - ActionCard — actions (such as follow-up questions) about an object a reply mentioned — `action-card.md`
