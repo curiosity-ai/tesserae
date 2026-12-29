@@ -31,6 +31,8 @@ namespace Tesserae
         private readonly SettableObservable<bool>                        _selected;
         private readonly Func<IComponent>                                _closedContent;
         private readonly Func<IComponent>                                _openContent;
+        private          HTMLElement                                     _closedContainer;
+        private          HTMLElement                                     _openContainer;
         private          SidebarCommand[]                                _commands;
         private          bool                                            _isHidden;
         private          bool                                            _isSortable    = false;
@@ -156,8 +158,8 @@ namespace Tesserae
 
             _selected = new SettableObservable<bool>(false);
 
-            _closedContent = () => DeferSync(_items, (items) => RenderClosed(items));
-            _openContent   = () => DeferSync(_items, (items) => RenderOpened(items));
+            _closedContent = () => RenderLive(RenderClosed, c => _closedContainer = c, () => _closedContainer);
+            _openContent   = () => RenderLive(RenderOpened, c => _openContainer = c, () => _openContainer);
 
             _arrow.OnClick(() =>
             {
@@ -459,6 +461,66 @@ namespace Tesserae
             _closedHeader.OnContextMenu((b,     e) => action(b, e));
             _openHeaderButton.OnContextMenu((b, e) => action(b, e));
             return this;
+        }
+
+        // Draws the group at once and again whenever its items change. Changes made together are drawn once, in a
+        // microtask, so the browser never paints the group empty or half filled.
+        private IComponent RenderLive(Func<IReadOnlyList<ISidebarItem>, IComponent> render, Action<HTMLElement> setLatest, Func<HTMLElement> getLatest)
+        {
+            var                         container = Div(Att());
+            IReadOnlyList<ISidebarItem> drawn     = null;
+            var                         isQueued  = false;
+
+            setLatest(container);
+
+            Draw();
+            FollowItems();
+
+            return Raw(container);
+
+            void Draw()
+            {
+                //The header is one element moved into the latest drawing, so an older one must not take it back
+                if (getLatest() != container) return;
+
+                drawn = _items.Value;
+
+                var content = render(drawn).Render();
+                ClearChildren(container);
+                container.appendChild(content);
+            }
+
+            void DrawIfChanged()
+            {
+                isQueued = false;
+
+                if (!ReferenceEquals(drawn, _items.Value)) Draw();
+            }
+
+            void OnItemsChanged(IReadOnlyList<ISidebarItem> _)
+            {
+                if (isQueued) return;
+
+                isQueued = true;
+                Script.Write("queueMicrotask({0})", (Action)DrawIfChanged);
+            }
+
+            void FollowItems()
+            {
+                DomObserver.WhenMounted(container, () =>
+                {
+                    DrawIfChanged();
+
+                    _items.ObserveFutureChanges(OnItemsChanged);
+
+                    DomObserver.WhenRemoved(container, () =>
+                    {
+                        _items.StopObserving(OnItemsChanged);
+
+                        if (getLatest() == container) FollowItems();
+                    });
+                });
+            }
         }
 
         private IComponent RenderOpened(IReadOnlyList<ISidebarItem> items)

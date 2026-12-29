@@ -28,6 +28,8 @@ namespace Tesserae
         private          bool                                            _pageClicksHooked;
         private readonly List<NavOverlay>                                _navOverlays = new List<NavOverlay>();
         private          bool                                            _pressingNavHeader;
+        private          int                                             _updateDepth;
+        private          bool                                            _updateNeedsRefresh;
 
         private Action<Dictionary<string, string[]>> _onSortingChanged;
 
@@ -122,43 +124,51 @@ namespace Tesserae
                 //Do this on a timeout to improve the animation behaviour
                 window.clearTimeout(_closedTimeout);
 
-                _closedTimeout = window.setTimeout((_) =>
-                {
-                    //A page has no rail to collapse into: the state is kept for when the sidebar stops being one
-                    if (IsPage) return;
-
-                    if (isClosed)
-                    {
-                        _sidebar.Class(_isNavbar ? "tss-navbar-closed" : "tss-sidebar-closed");
-                    }
-                    else
-                    {
-                        _sidebar.RemoveClass(_isNavbar ? "tss-navbar-closed" : "tss-sidebar-closed");
-                    }
-                }, 15);
+                _closedTimeout = window.setTimeout(_ => ApplyClosedState(), 15);
             });
 
 
             var combined = new CombinedObservable<IReadOnlyList<ISidebarItem>, IReadOnlyList<ISidebarItem>, IReadOnlyList<ISidebarItem>, bool>(_header, _middleContent, _footer, _closed);
 
             combined.ObserveFutureChanges(content => RenderSidebar(content.first, content.second, content.third, content.forth));
+        }
 
-            _pageShowsContent.ObserveFutureChanges(_ => ApplyPageState());
+        /// <summary>
+        /// Makes several changes to the sidebar and draws it once, when <paramref name="update"/> returns. Use it to rebuild
+        /// a sidebar (<see cref="Clear"/> and adding its items again) without a half-built one ever being painted.
+        /// </summary>
+        /// <param name="update">Makes the changes. It has to be synchronous.</param>
+        /// <returns>The current instance.</returns>
+        public Sidebar Update(Action update)
+        {
+            _updateDepth++;
 
-            // disable Reordering in a closed sidebar
-            _closed.ObserveFutureChanges(closed =>
+            try
             {
-                if (closed)
+                update();
+            }
+            finally
+            {
+                _updateDepth--;
+
+                if (_updateDepth == 0)
                 {
-                    if (_isSortable)
-                    {
-                        var before = _isSortable;
-                        _isSortable = false;
-                        Refresh();
-                        _isSortable = before;
-                    }
+                    var force = _updateNeedsRefresh;
+                    _updateNeedsRefresh = false;
+                    ApplyClosedState();
+                    RenderSidebar(_header.Value, _middleContent.Value, _footer.Value, _closed.Value, force);
                 }
-            });
+            }
+
+            return this;
+        }
+
+        private void ApplyClosedState()
+        {
+            //A page has no rail to collapse into: the state is kept for when the sidebar stops being one
+            if (IsPage) return;
+
+            _sidebar.Render().UpdateClassIf(_closed.Value, _isNavbar ? "tss-navbar-closed" : "tss-sidebar-closed");
         }
 
         /// <summary>
@@ -178,6 +188,8 @@ namespace Tesserae
         /// <returns>The current instance.</returns>
         public Sidebar Sortable(bool sortable = true)
         {
+            if (_isSortable == sortable) return this;
+
             _isSortable = sortable;
             Refresh();
             return this;
@@ -343,6 +355,7 @@ namespace Tesserae
         {
             CloseNavOverlays();
             _pageShowsContent.Value = true;
+            ApplyPageState(); //the observable reports a frame later, and by then the sidebar would have been painted
             return this;
         }
 
@@ -354,6 +367,7 @@ namespace Tesserae
         public Sidebar ShowSidebar()
         {
             _pageShowsContent.Value = false;
+            ApplyPageState();
             return this;
         }
 
@@ -549,9 +563,16 @@ namespace Tesserae
 
         private void RenderSidebar(IReadOnlyList<ISidebarItem> header, IReadOnlyList<ISidebarItem> middle, IReadOnlyList<ISidebarItem> footer, bool closed, bool force = false)
         {
+            if (_updateDepth > 0)
+            {
+                _updateNeedsRefresh = _updateNeedsRefresh || force;
+                return;
+            }
+
             closed = closed && !IsPage;
 
-            var layout = (closed ? "closed" : "open") + (_isSortable ? "|sortable" : "") + (_shiftChild is object ? "|shift" : "");
+            var sortableRows = _isSortable && !closed; //a closed sidebar cannot be reordered
+            var layout       = (closed ? "closed" : "open") + (sortableRows ? "|sortable" : "") + (_shiftChild is object ? "|shift" : "");
 
             if (!force && !_isNavbar && layout == _renderedLayout)
             {
@@ -565,7 +586,7 @@ namespace Tesserae
 
             var stackMiddle = VStack();
 
-            if (_isSortable)
+            if (sortableRows)
             {
                 var sortable = new Sortable(stackMiddle.Render(), new SortableOptions()
                 {
@@ -714,7 +735,7 @@ namespace Tesserae
 
                 if (existing is null)
                 {
-                    if (isMiddle && _isSortable) MakeSortable(item);
+                    if (isMiddle && _isSortable && !closed) MakeSortable(item);
 
                     existing = new RenderedItem { Item = item, Component = closed ? item.RenderClosed() : item.RenderOpen() };
                 }

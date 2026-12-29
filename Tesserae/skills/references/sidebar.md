@@ -23,6 +23,9 @@ Bring factories into scope with `using static Tesserae.UI;`.
   `ISidebarItem` in the top / scrollable middle / bottom section.
 - `.InsertAfterContent(item, addAfter)` — insert relative to an existing item.
 - `.RemoveContent(item)`, `.ClearContent()`, `.Clear()` — remove items.
+- `.Update(() => { ... })` — make several changes and draw once, when the action returns.
+  Rebuild a sidebar (`.Clear()` and add everything again) inside it, or the half-built
+  one can be painted for a few frames.
 - `.Closed(bool = true)` / `.Toggle()` / `.IsClosed` — collapse to icon rail.
 - `.ShiftTo(childSidebar)` / `.ShiftBack()` / `.IsShifted` — slide into a nested
   sidebar (see below).
