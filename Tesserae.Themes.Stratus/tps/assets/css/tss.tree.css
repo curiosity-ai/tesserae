@@ -49,7 +49,28 @@ body.tss-theme-stratus .tss-tree-chevron:hover {
     background-color: var(--tss-default-background-hover-color);
 }
 
-body.tss-theme-stratus .tippy-box[data-theme~='tss-tree-tippy'] {
+/* A command's menu is a menu surface, not a tooltip (tss.tooltip.css): elevated, opaque, the page's text colour. The
+   theme's buttons are transparent with navy type, which on the tooltip's navy box could not be read. A toned row
+   (primary, warning, danger, success) keeps its fill. */
+body.tss-theme-stratus .tippy-box[data-theme~='tss-tree-tippy']:not([data-theme~='tss-popover']) {
+    background-color: var(--tss-str-elevated-surface);
+    color: var(--tss-default-foreground-color);
     border-radius: var(--tss-border-radius-lg);
     box-shadow: var(--tss-str-elev-4);
+    opacity: 1;
+}
+body.tss-theme-stratus .tippy-box[data-theme~='tss-tree-tippy']:not([data-theme~='tss-popover'])[data-state=hidden] { opacity: 0; }
+
+body.tss-theme-stratus .tippy-box[data-theme~='tss-tree-tippy'] .tss-tree-menu .tss-tree-command:not(.tss-btn-danger):not(.tss-btn-warning):not(.tss-btn-primary):not(.tss-btn-success) {
+    background: transparent;
+    color: var(--tss-default-foreground-color);
+    border-color: transparent;
+}
+
+body.tss-theme-stratus .tippy-box[data-theme~='tss-tree-tippy'] .tss-tree-menu .tss-tree-command:not(.tss-btn-danger):not(.tss-btn-warning):not(.tss-btn-primary):not(.tss-btn-success):hover {
+    background: var(--tss-default-background-hover-color);
+}
+
+body.tss-theme-stratus .tippy-box[data-theme~='tss-tree-tippy'] .tss-tree-menu .tss-tree-command:not(.tss-btn-danger):not(.tss-btn-warning):not(.tss-btn-primary):not(.tss-btn-success):active {
+    background: var(--tss-default-background-active-color);
 }
