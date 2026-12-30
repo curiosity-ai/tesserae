@@ -151,7 +151,10 @@
     z-index: 2;
 }
 
+/* A command whose menu is open keeps the commands on show: the pointer leaves the row on its way to the menu, and
+   Tippy.ShowFor closes a popover as soon as its anchor is display: none. */
 .tss-tree-item-content:hover > .tss-tree-commands,
+.tss-tree-commands.tss-tree-command-menu-is-open,
 .tss-tree-item-content.tss-tree-keyboard-focus > .tss-tree-commands,
 .tss-tree-item-content.tss-selected > .tss-tree-commands,
 .tss-tree-item-content.tss-tree-commands-always-visible > .tss-tree-commands {
