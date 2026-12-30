@@ -10,8 +10,7 @@ using static Transpose.Core.dom.Node;
 namespace Tesserae
 {
     /// <summary>
-    /// A virtualised, sortable, multi-column table for displaying large lists of typed items, similar to Fluent UI's
-    /// DetailsList.
+    /// A virtualised, sortable, multi-column table for displaying large lists of typed items.
     /// </summary>
     [Transpose.Name("tss.DetailsList")]
     public class DetailsList<TDetailsListItem> : IComponent, ISpecialCaseStyling where TDetailsListItem : class, IDetailsListItem<TDetailsListItem>

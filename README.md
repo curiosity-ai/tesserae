@@ -1,88 +1,131 @@
-[![Build Status](https://dev.azure.com/curiosity-ai/mosaik/_apis/build/status/h5.tesserae?branchName=master)](https://dev.azure.com/curiosity-ai/mosaik/_build/latest?definitionId=42&branchName=master)
-
-<img src="https://raw.githubusercontent.com/curiosity-ai/tesserae/refs/heads/master/logo.png" width="100" height="100" />
-
 # Tesserae
 
-**Tesserae** is a UI toolkit for building web applications entirely in C#, inspired by Microsoft's [Fluent UI](https://github.com/microsoft/fluentui) toolkit. It leverages the [Transpose C# to JavaScript compiler](https://github.com/curiosity-ai/transpose) to provide a strongly typed, easy-to-use UI development experience.
+[![NuGet](https://img.shields.io/nuget/v/Tesserae.svg)](https://www.nuget.org/packages/Tesserae) [![Build Status](https://dev.azure.com/curiosity-ai/mosaik/_apis/build/status/h5.tesserae?branchName=master)](https://dev.azure.com/curiosity-ai/mosaik/_build/latest?definitionId=42&branchName=master)
 
-> 📖 **Official Documentation:** [**docs.curiosity.ai/tesserae**](https://docs.curiosity.ai/tesserae) &nbsp;·&nbsp; 🎨 **Live Samples:** [curiosity.ai/tesserae](https://curiosity.ai/tesserae)
->
-> The documentation site is the recommended starting point for new users and includes guides, API references, and interactive examples for every component.
+**Build web applications entirely in C#.** Tesserae is a strongly typed UI toolkit whose components you create, configure and compose in C#. The [Transpose](https://github.com/curiosity-ai/transpose) compiler turns your code into JavaScript that runs in the browser.
 
-## Getting Started
+[**Documentation**](https://docs.curiosity.ai/tesserae) · [**Live samples**](https://curiosity-ai.github.io/tesserae/)
 
-To create a new, blank Tesserae project from scratch, follow these steps:
+```csharp
+using Tesserae;
+using static Tesserae.UI;
 
-1.  **Update or install the Transpose compiler:**
-    ```bash
-    dotnet tool update --global Transpose.Compiler
-    ```
+public static class Program
+{
+    private static void Main()
+    {
+        var count = new SettableObservable<int>(0);
 
-2.  **Install the Transpose project templates:**
-    ```bash
-    dotnet new install Transpose.Template
-    ```
+        MountCenteredToBody(
+            VStack().AlignItemsCenter().Gap(16.px()).Children(
+                TextBlock(count, c => $"Count: {c}").Large().SemiBold(),
+                HStack().Gap(8.px()).Children(
+                    Button("Reset").OnClick(() => count.Value = 0),
+                    Button("Add").Primary().OnClick(() => count.Value++))));
+    }
+}
+```
 
-3.  **Create a new Transpose project:**
-    ```bash
-    dotnet new transpose
-    ```
+## What you get
 
-4.  **Add the Tesserae package:**
-    ```bash
-    dotnet add package Tesserae
-    ```
+- **Components for whole applications**: inputs and forms, navigation, lists and tables, search, dialogs, date and time, charts and diagrams, media, and AI chat.
+- **A fluent API**: chain methods to configure any component, with the compiler and your IDE checking every call.
+- **Layout in C#**: stacks, grids, split views and dockable panes, with sizing and spacing helpers that work on every component.
+- **Reactive state**: bind text and inputs to observables, and re-render only the parts that change.
+- **Routing**: hash-based routes for single-page applications.
+- **Theming**: light and dark modes, your own colors, or a complete theme from a package.
 
-## Build Process
+## Getting started
 
-Tesserae projects are compiled from C# to JavaScript using the **Transpose compiler**.
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
-### tps.json Configuration
-The build process is controlled by the `tps.json` file located in your project root. This file defines:
--   **Output Directory**: Where the compiled files will be placed (e.g., `"output": "$(OutDir)/tps/"`).
--   **Entry Point**: The name of the generated JavaScript file (e.g., `"fileName": "app.js"`).
--   **HTML Generation**: Whether to generate an `index.html` file and its title.
--   **Resources**: Additional CSS, images, or JavaScript files to be included in the build output.
+1. Install the Transpose compiler, and `dotnet-serve` to run your app locally:
 
-### Compilation Output
-When you build the project (e.g., via `dotnet build` or in Visual Studio), the Transpose compiler translates your C# code into JavaScript and copies necessary assets to the output folder. By default, these files are located in:
-`bin/Debug/netstandard2.0/tps/` (or `bin/Release/...` depending on your configuration).
+   ```bash
+   dotnet tool update --global Transpose.Compiler
+   dotnet tool update --global dotnet-serve
+   ```
 
-## Local Testing
+2. In a new folder, create `MyApp.csproj`. Use the latest version of [Transpose.Build.Target](https://www.nuget.org/packages/Transpose.Build.Target):
 
-To test your application locally, we recommend using the `dotnet-serve` tool, which is a simple command-line HTTP server.
+   ```xml
+   <Project Sdk="Transpose.Build.Target/26.10.7421">
+     <PropertyGroup>
+       <TargetFramework>netstandard2.0</TargetFramework>
+     </PropertyGroup>
+   </Project>
+   ```
 
-1.  **Install dotnet-serve:**
-    ```bash
-    dotnet tool install dotnet-serve --global
-    ```
+3. Next to it, create `tps.json`, which configures the compiler's output:
 
-2.  **Serve the compiled files:**
-    Navigate to the Transpose output directory and start the server:
-    ```bash
-    cd bin/Debug/netstandard2.0/tps/
-    dotnet serve --port 5000
-    ```
+   ```json
+   {
+     "output": "$(OutDir)/tps/",
+     "fileName": "app.js",
+     "html": { "disabled": false, "title": "My App" }
+   }
+   ```
 
-3.  **View your app:**
-    Open your browser and navigate to `http://localhost:5000/`.
+4. Save the example above as `Program.cs`, then add Tesserae and build:
 
-## Documentation
+   ```bash
+   dotnet add package Tesserae
+   dotnet build
+   ```
 
-For comprehensive guides, API references, and interactive component examples, visit the official documentation:
+5. Serve the output and open `http://localhost:5000`:
 
-### 📖 [docs.curiosity.ai/tesserae](https://docs.curiosity.ai/tesserae)
+   ```bash
+   cd bin/Debug/netstandard2.0/tps/
+   dotnet serve --port 5000
+   ```
 
-Quick links to docs within this repo:
+## Themes
 
--   [Styling](./docs/STYLING.md)
--   [Custom Styles](./docs/CUSTOM_STYLES.md)
--   [Colors](./docs/COLORS.md)
--   [Iconography](./docs/ICONOGRAPHY.md)
--   [Layout & Alignment](./docs/LAYOUT_ALIGNMENT.md)
--   [Routing](./docs/ROUTING.md)
+Switch between light and dark with `UI.Theme.Light()` and `UI.Theme.Dark()`.
 
-## Samples
+To change the whole look, add a theme package and activate it at run time:
 
-The `Tesserae.Tests` project contains numerous examples demonstrating how to use the library components. A live version of these samples is hosted at [https://curiosity.ai/tesserae](https://curiosity.ai/tesserae).
+```bash
+dotnet add package Tesserae.Themes.Curiosity
+```
+
+```csharp
+using Tesserae.Themes.Curiosity;
+
+await UI.Theme.SetCustomTheme(CuriosityTheme.Instance);
+```
+
+Browse all [theme packages on NuGet](https://www.nuget.org/packages?q=Tesserae.Themes), or try them in the [live samples](https://curiosity-ai.github.io/tesserae/).
+
+## Using Claude Code
+
+The package includes a [skill](https://github.com/curiosity-ai/tesserae/tree/master/Tesserae/skills) that teaches Claude Code the Tesserae API. If your project or one of its parent folders has a `.claude` folder, building installs the skill there and keeps it in step with your package version.
+
+## Learn more
+
+- [Core concepts](https://docs.curiosity.ai/tesserae/core-concepts)
+- [Layout and alignment](https://docs.curiosity.ai/tesserae/get-started/layout-alignment)
+- [Styling](https://docs.curiosity.ai/tesserae/get-started/styling), [custom styles](https://docs.curiosity.ai/tesserae/get-started/custom-styles) and [colors](https://docs.curiosity.ai/tesserae/get-started/colors)
+- [Iconography](https://docs.curiosity.ai/tesserae/get-started/iconography)
+- [Routing](https://docs.curiosity.ai/tesserae/get-started/routing)
+- [Creating a component](https://docs.curiosity.ai/tesserae/extending/creating-a-component)
+- [JavaScript interop](https://docs.curiosity.ai/tesserae/extending/javascript-interop)
+
+## Building this repository
+
+With the tools from step 1 installed, build the sample gallery and serve it:
+
+```bash
+git clone https://github.com/curiosity-ai/tesserae.git
+cd tesserae
+dotnet build Tesserae.Tests
+cd Tesserae.Tests/bin/Debug/netstandard2.0/tps/
+dotnet serve --port 5000
+```
+
+The toolkit is in `Tesserae/`, the samples are in `Tesserae.Tests/`, and each theme has its own `Tesserae.Themes.*` folder.
+
+## License
+
+[MIT](https://github.com/curiosity-ai/tesserae/blob/master/LICENSE)
