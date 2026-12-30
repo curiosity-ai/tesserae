@@ -7,7 +7,7 @@ description: Build web UIs in C# with the Tesserae toolkit (compiled to JavaScri
 
 Tesserae is a C# UI toolkit for building web applications. You write strongly-typed
 C#; the **Transpose** compiler translates it to JavaScript that runs in the browser. The
-API is fluent and component-based, loosely inspired by Microsoft's Fluent UI.
+API is fluent and component-based.
 
 Bring the factories and DOM helpers into scope at the top of a file:
 
